@@ -1,0 +1,209 @@
+// Khung xem trước: bố cục, hộp chọn kéo/xoay/thu phóng trực tiếp, lưới, biểu đồ màu, đo âm lượng
+import { state, bus, touch, commit, select } from '../core/store.js';
+import { findClip, visualTracks, setKeyframe, propValue, clipEnd } from '../core/model.js';
+import { Compositor } from '../render/compositor.js';
+import { player } from '../engine/playback.js';
+import { h, clamp } from '../core/util.js';
+
+/** Đặt thuộc tính biến đổi, tôn trọng keyframe nếu thuộc tính đang có keyframe */
+export function setProp(clip, prop, v) {
+  const local = clamp(state.time - clip.start, 0, clip.duration);
+  if (clip.keyframes?.[prop]?.length) setKeyframe(clip, prop, local, v);
+  else if (prop === 'volume') clip.volume = v;
+  else clip.transform[prop] = v;
+}
+
+export class Preview {
+  constructor() {
+    this.stage = document.getElementById('stage');
+    this.frameEl = document.getElementById('frame');
+    this.canvas = document.getElementById('preview');
+    this.guides = document.getElementById('guides');
+    this.overlay = document.getElementById('overlay');
+    this.comp = new Compositor(this.canvas);
+    player.init(this.comp);
+    new ResizeObserver(() => this.layout()).observe(this.stage);
+    let lastDims = '';
+    bus.on('project', () => {
+      const d = `${state.project.width}x${state.project.height}`;
+      if (d !== lastDims) { lastDims = d; this.layout(); }
+    });
+    bus.on('resize', () => this.layout());
+    bus.on('rendered', () => { this.drawOverlay(); this.scopes(); });
+    bus.on('selection', () => this.drawOverlay());
+    bus.on('meter', (pk) => { this.meter.style.height = Math.min(100, Math.sqrt(pk) * 100) + '%'; });
+    bus.on('playstate', () => { if (!state.playing) this.meter.style.height = '0'; });
+    this.meter = document.querySelector('#meter > div');
+    this.overlay.addEventListener('pointerdown', (e) => this.pick(e));
+    this.layout();
+  }
+
+  layout() {
+    const p = state.project;
+    const sw = this.stage.clientWidth - 24, sh = this.stage.clientHeight - 24;
+    if (sw <= 0 || sh <= 0) return;
+    const k = Math.min(sw / p.width, sh / p.height);
+    const cw = Math.floor(p.width * k), ch = Math.floor(p.height * k);
+    this.frameEl.style.width = cw + 'px';
+    this.frameEl.style.height = ch + 'px';
+    this.k = k;
+    const dpr = devicePixelRatio || 1;
+    const q = state.previewQuality;
+    // độ phân giải dựng = % độ phân giải dự án, không vượt quá kích thước hiển thị (trừ khi chọn 100%)
+    const r = q >= 1 ? 1 : Math.max(0.15, Math.min(q, (cw * dpr) / p.width));
+    this.comp.resize(p.width * r, p.height * r);
+    this.guides.width = cw * dpr; this.guides.height = ch * dpr;
+    this.drawGuides();
+    player.requestRender();
+  }
+
+  drawGuides() {
+    const g = this.guides.getContext('2d');
+    const W = this.guides.width, H = this.guides.height;
+    g.clearRect(0, 0, W, H);
+    const mode = state.guides;
+    if (mode === 'none') return;
+    g.lineWidth = Math.max(1, devicePixelRatio);
+    g.strokeStyle = '#ffffff88';
+    g.setLineDash([6, 6]);
+    if (mode === 'thirds') {
+      g.beginPath();
+      for (const f of [1 / 3, 2 / 3]) { g.moveTo(W * f, 0); g.lineTo(W * f, H); g.moveTo(0, H * f); g.lineTo(W, H * f); }
+      g.stroke();
+    } else if (mode === 'safe') {
+      g.strokeRect(W * 0.05, H * 0.05, W * 0.9, H * 0.9);
+      g.strokeStyle = '#facc1588';
+      g.strokeRect(W * 0.1, H * 0.1, W * 0.8, H * 0.8);
+    } else if (mode === 'center') {
+      g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+    } else if (mode === 'tiktok') {
+      g.setLineDash([]);
+      g.fillStyle = '#ef444430';
+      g.fillRect(0, 0, W, H * 0.12);
+      g.fillRect(0, H * 0.8, W, H * 0.2);
+      g.fillRect(W * 0.85, H * 0.35, W * 0.15, H * 0.45);
+      g.fillStyle = '#fff';
+      g.font = `${12 * devicePixelRatio}px system-ui`;
+      g.fillText('Vùng bị giao diện che (TikTok/Reels/Shorts)', 8 * devicePixelRatio, H * 0.12 - 6 * devicePixelRatio);
+    }
+  }
+
+  /** Chọn clip bằng cách nhấp vào khung hình */
+  pick(e) {
+    if (e.target !== this.overlay) return;
+    const r = this.overlay.getBoundingClientRect();
+    const px = (e.clientX - r.left) / this.k, py = (e.clientY - r.top) / this.k;
+    const t = state.time;
+    for (const track of visualTracks(state.project)) {
+      if (track.hidden || track.locked) continue;
+      for (const c of track.clips) {
+        if (t < c.start || t >= clipEnd(c) || c.type === 'adjust') continue;
+        const g = this.comp.geoms.get(c.id);
+        if (!g) continue;
+        const a = (-g.rot * Math.PI) / 180;
+        const dx = px - g.cx, dy = py - g.cy;
+        const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+        if (Math.abs(lx) <= Math.abs(g.w) / 2 && Math.abs(ly) <= Math.abs(g.h) / 2) {
+          select(c.id);
+          requestAnimationFrame(() => this.box?.dispatchEvent(new PointerEvent('pointerdown', e)));
+          return;
+        }
+      }
+    }
+    select([]);
+  }
+
+  drawOverlay() {
+    const id = state.selection.length === 1 ? state.selection[0] : null;
+    const f = id && findClip(state.project, id);
+    const g = f && this.comp.geoms.get(id);
+    if (!f || !g || f.clip.type === 'audio' || f.clip.type === 'adjust') { this.box?.remove(); this.box = null; return; }
+    if (!this.box) {
+      this.box = h('div', { class: 'sel-box' },
+        h('div', { class: 'h tl' }), h('div', { class: 'h tr' }), h('div', { class: 'h bl' }), h('div', { class: 'h br' }), h('div', { class: 'h rot' }));
+      this.box.addEventListener('pointerdown', (e) => this.drag(e));
+      this.overlay.append(this.box);
+    }
+    const k = this.k;
+    Object.assign(this.box.style, {
+      left: (g.cx - Math.abs(g.w) / 2) * k + 'px', top: (g.cy - Math.abs(g.h) / 2) * k + 'px',
+      width: Math.abs(g.w) * k + 'px', height: Math.abs(g.h) * k + 'px', transform: `rotate(${g.rot}deg)`,
+    });
+    this.box.dataset.id = id;
+  }
+
+  drag(e) {
+    e.stopPropagation();
+    e.preventDefault();
+    const f = findClip(state.project, this.box.dataset.id);
+    if (!f) return;
+    const clip = f.clip;
+    const local = clamp(state.time - clip.start, 0, clip.duration);
+    const mode = e.target.classList.contains('rot') ? 'rot' : e.target.classList.contains('h') ? 'scale' : 'move';
+    const r = this.overlay.getBoundingClientRect();
+    const g = this.comp.geoms.get(clip.id);
+    const cxs = r.left + g.cx * this.k, cys = r.top + g.cy * this.k;
+    const x0 = e.clientX, y0 = e.clientY;
+    const o = { x: propValue(clip, 'x', local), y: propValue(clip, 'y', local), scale: propValue(clip, 'scale', local), rotation: propValue(clip, 'rotation', local) };
+    const d0 = Math.hypot(x0 - cxs, y0 - cys);
+    const a0 = Math.atan2(y0 - cys, x0 - cxs);
+    const W = state.project.width, H = state.project.height;
+    let moved = false;
+    const move = (ev) => {
+      moved = true;
+      if (mode === 'move') {
+        let nx = o.x + (ev.clientX - x0) / this.k, ny = o.y + (ev.clientY - y0) / this.k;
+        // hít vào tâm khung
+        if (!ev.altKey) { if (Math.abs(nx) < W * 0.012) nx = 0; if (Math.abs(ny) < H * 0.012) ny = 0; }
+        setProp(clip, 'x', Math.round(nx)); setProp(clip, 'y', Math.round(ny));
+      } else if (mode === 'scale') {
+        const d = Math.hypot(ev.clientX - cxs, ev.clientY - cys);
+        setProp(clip, 'scale', clamp(+(o.scale * (d / Math.max(4, d0))).toFixed(3), 0.02, 20));
+      } else {
+        const a = Math.atan2(ev.clientY - cys, ev.clientX - cxs);
+        let deg = o.rotation + ((a - a0) * 180) / Math.PI;
+        if (ev.shiftKey) deg = Math.round(deg / 15) * 15;
+        setProp(clip, 'rotation', +deg.toFixed(1));
+      }
+      touch();
+      player.requestRender();
+    };
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      if (moved) commit('Biến đổi trên khung hình');
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+  }
+
+  scopes() {
+    if (!state.scopes) return;
+    const now = performance.now();
+    if (now - (this.lastScope || 0) < 150) return;
+    this.lastScope = now;
+    const px = this.comp.readSmall(160, 90);
+    if (!px) return;
+    const bins = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+    for (let i = 0; i < px.length; i += 4) {
+      bins[0][px[i]]++; bins[1][px[i + 1]]++; bins[2][px[i + 2]]++;
+      bins[3][Math.round(px[i] * 0.2126 + px[i + 1] * 0.7152 + px[i + 2] * 0.0722)]++;
+    }
+    const c = document.getElementById('histo');
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 110);
+    g.globalCompositeOperation = 'lighter';
+    const max = Math.max(1, ...bins.slice(0, 3).map((b) => Math.max(...b.slice(2, 254))));
+    const cols = ['#ff3b3b', '#3bff6a', '#3b8bff', '#ffffff55'];
+    bins.forEach((b, j) => {
+      g.fillStyle = cols[j];
+      g.beginPath(); g.moveTo(0, 110);
+      for (let i = 0; i < 256; i++) g.lineTo(i, 110 - Math.min(110, (b[i] / max) * 105));
+      g.lineTo(255, 110); g.fill();
+    });
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  snapshot() {
+    return new Promise((res) => this.canvas.toBlob(res, 'image/png'));
+  }
+}

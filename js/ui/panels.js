@@ -1,0 +1,395 @@
+// Các tab bên trái: thư viện, chữ, nhãn dán, giọng AI, âm thanh, hiệu ứng, chuyển cảnh, bộ lọc, công cụ Pro
+import { state, bus, commit, toast, select } from '../core/store.js';
+import { h, fmtTime, downloadBlob } from '../core/util.js';
+import { importFiles, runtime, createColorMedia, addMedia } from '../media/library.js';
+import { addMediaClip, addTextClip, TEXT_PRESETS, addSticker, addAdjustLayer, newEffect, selectedClips, changeAspect } from '../core/actions.js';
+import { EFFECTS, TRANSITIONS, FILTERS } from '../render/shaders.js';
+import { ASPECTS, findClip } from '../core/model.js';
+import { VI_VOICES, speakersOf, isVoiceCached, systemVoicePreview, clearVoiceCache } from '../tts/piper.js';
+import { synthesizeScript, placeNarration, scriptToVideo } from '../tts/narration.js';
+import { parseSRT, toSRT, toVTT, toChapters } from '../tools/subtitles.js';
+import { syncClipsToBeats, beatMarkers, autoKenBurns, transitionAll } from '../tools/pro.js';
+import { player } from '../engine/playback.js';
+import { icon, mascot, MASCOT } from './icons.js';
+
+export const TABS = [
+  ['media', 'film', 'Media'], ['text', 'type', 'Văn bản'], ['sticker', 'sticker', 'Nhãn dán'], ['tts', 'mic', 'Giọng AI'],
+  ['audio', 'music', 'Âm thanh'], ['effects', 'sparkles', 'Hiệu ứng'], ['transitions', 'transition', 'Chuyển cảnh'],
+  ['filters', 'palette', 'Bộ lọc'], ['pro', 'wand', 'Pro'],
+];
+
+const ttsState = { text: 'Xin chào các bạn! Chào mừng đến với MinkProCut – trình biên tập video miễn phí. Hôm nay là ngày 25/12/2026, nhiệt độ khoảng 28°C.', voiceId: VI_VOICES[0].id, speaker: 0, speed: 1, expressive: 1, pause: 0.25, subtitles: true, preset: 'tiktok', maxWords: 6, normalize: true };
+
+export class Panels {
+  constructor(tabsEl, panelEl) {
+    this.tabsEl = tabsEl; this.el = panelEl;
+    for (const [id, ic, label] of TABS) {
+      const b = h('button', { 'data-tab': id, title: label, html: icon(ic, 21) + `<span>${label}</span>`, class: id === 'pro' ? 'pro' : '' });
+      b.addEventListener('click', () => this.show(id));
+      tabsEl.append(b);
+    }
+    bus.on('media', () => { if (['media', 'audio'].includes(state.activeTab)) this.show(state.activeTab); });
+    bus.on('thumbs', () => { if (state.activeTab === 'media') this.refreshThumbs(); });
+    this.show('media');
+  }
+
+  show(id) {
+    state.activeTab = id;
+    for (const b of this.tabsEl.children) b.classList.toggle('active', b.dataset.tab === id);
+    this.el.innerHTML = '';
+    this['p_' + id]?.(this.el);
+  }
+
+  // ---------- Media ----------
+  p_media(el) {
+    el.append(h('h3', {}, 'Thư viện media'));
+    const box = h('div', { class: 'import-box', onclick: () => document.getElementById('fileInput').click() },
+      h('b', {}, '＋ Nhập video, ảnh, nhạc'), h('span', { class: 'dim small' }, 'hoặc kéo thả file vào đây / vào timeline'));
+    el.append(box);
+    const items = Object.values(state.project.media);
+    if (!items.length) el.append(h('div', { class: 'mascot-card' }, mascot('chao', 120), h('b', {}, 'Xin chào, mình là Mink!'), 'Thả video, ảnh hoặc nhạc vào để bắt đầu nhé. Mọi thứ xử lý ngay trên máy bạn – riêng tư & miễn phí.'));
+    const grid = h('div', { class: 'media-grid' });
+    for (const m of items) grid.append(this.mediaItem(m));
+    el.append(grid);
+    el.append(h('h4', {}, 'Nền màu & gradient'));
+    const bgs = [['#000000'], ['#ffffff'], ['#0f172a', '#1e293b'], ['#22d3ee', '#8b5cf6'], ['#f472b6', '#facc15'], ['#16a34a', '#0ea5e9'], ['#dc2626', '#facc15'], ['#fb923c', '#c084fc'], ['#111827', '#4c1d95', '#db2777']];
+    el.append(h('div', { class: 'grid sm' }, bgs.map((cols) => h('div', { class: 'tile', title: 'Thêm nền', onclick: async () => {
+      const p = state.project;
+      const m = await createColorMedia(cols, cols.length > 1 ? 'Gradient' : 'Màu ' + cols[0], p.width, p.height);
+      addMediaClip(m.id);
+    } }, h('div', { class: 'sw', style: { background: cols.length > 1 ? `linear-gradient(135deg, ${cols.join(',')})` : cols[0], border: '1px solid var(--line2)' } })))));
+  }
+
+  mediaItem(m) {
+    const rt = runtime.get(m.id);
+    const kind = { video: '🎬', image: '🖼', audio: '🎵' }[m.type];
+    const th = h('div', { class: 'thumb', style: rt?.poster ? { backgroundImage: `url(${rt.poster})` } : {} }, rt?.poster ? '' : kind);
+    const el = h('div', { class: 'media-item', draggable: true, 'data-media': m.id, title: `${m.name}\nNhấp đúp để thêm vào timeline` },
+      th, h('span', { class: 'kind' }, m.generated === 'tts' ? '🎙 AI' : kind),
+      m.type !== 'image' ? h('span', { class: 'dur' }, fmtTime(m.duration, 30, false)) : null,
+      h('button', { class: 'add', title: 'Thêm vào timeline', onclick: (e) => { e.stopPropagation(); addMediaClip(m.id); } }, '＋'),
+      h('div', { class: 'meta' }, m.name));
+    el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('application/x-mink-media', m.id); e.dataTransfer.effectAllowed = 'copy'; });
+    el.addEventListener('dblclick', () => addMediaClip(m.id));
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const used = state.project.tracks.some((t) => t.clips.some((c) => c.mediaId === m.id));
+      if (confirm(used ? `“${m.name}” đang được dùng. Xoá khỏi thư viện và timeline?` : `Xoá “${m.name}” khỏi thư viện?`)) {
+        for (const t of state.project.tracks) t.clips = t.clips.filter((c) => c.mediaId !== m.id);
+        delete state.project.media[m.id];
+        commit('Xoá media');
+        bus.emit('media');
+      }
+    });
+    return el;
+  }
+
+  refreshThumbs() {
+    for (const el of this.el.querySelectorAll('.media-item')) {
+      const rt = runtime.get(el.dataset.media);
+      const th = el.querySelector('.thumb');
+      if (rt?.poster && !th.style.backgroundImage) { th.style.backgroundImage = `url(${rt.poster})`; th.textContent = ''; }
+    }
+  }
+
+  // ---------- Văn bản ----------
+  p_text(el) {
+    el.append(h('h3', {}, 'Văn bản & phụ đề'));
+    el.append(h('div', { class: 'grid' }, Object.entries(TEXT_PRESETS).map(([k, pr]) => {
+      const s = pr.style;
+      const pv = h('div', { class: 'sw', style: {
+        display: 'grid', placeItems: 'center', background: s.bgOpacity ? s.bgColor : 'repeating-conic-gradient(#0003 0 25%, transparent 0 50%) 0 0/12px 12px',
+        color: s.color, fontFamily: `"${s.fontFamily || 'Be Vietnam Pro'}"`, fontWeight: s.bold === false ? 400 : 700, fontStyle: s.italic ? 'italic' : 'normal',
+        fontSize: '15px', WebkitTextStroke: s.strokeWidth ? `1px ${s.strokeColor}` : '', textShadow: s.shadowBlur ? `0 0 8px ${s.shadowColor}` : '',
+        backgroundImage: s.gradient ? `linear-gradient(${s.color}, ${s.gradientColor})` : undefined, WebkitBackgroundClip: s.gradient ? 'text' : undefined,
+        WebkitTextFillColor: s.gradient ? 'transparent' : undefined } }, 'Aa');
+      return h('div', { class: 'tile', onclick: () => addTextClip(k) }, pv, pr.name);
+    })));
+    el.append(h('h4', {}, 'Phụ đề'));
+    el.append(h('button', { class: 'btn block', onclick: () => document.getElementById('srtInput').click() }, '📥 Nhập phụ đề SRT/VTT'));
+    el.append(h('div', { class: 'hint' }, 'Mẹo: tab “Giọng AI” tự tạo phụ đề khớp từng câu với giọng đọc.'));
+  }
+
+  // ---------- Nhãn dán ----------
+  p_sticker(el) {
+    el.append(h('h3', {}, 'Nhãn dán'));
+    el.append(h('h4', {}, 'Mink – linh vật MinkProCut'));
+    const poses = [['chao', 'Chào'], ['mung', 'Ăn mừng'], ['doc', 'Soi kỹ'], ['nghi', 'Đứng yên'], ['loi', 'Thắc mắc'], ['ngu', 'Buồn ngủ'], ['dau', 'Tai nghe']];
+    el.append(h('div', { class: 'grid sm mink-stickers' }, poses.map(([k, l]) => h('div', { class: 'tile', title: 'Thêm nhãn dán Mink', onclick: () => this.addMinkSticker(k, l) },
+      h('img', { src: MASCOT[k], alt: l, draggable: false }), l))));
+    const groups = {
+      'Cảm xúc': '😀 😂 🥰 😍 😎 🤩 😭 😡 🤯 🥳 😱 🤔 😴 🤗 😇 🙄 😏 🤫'.split(' '),
+      'Biểu tượng': '❤️ 💖 🔥 ⭐ ✨ 💯 ✅ ❌ ⚡ 💥 💫 🎉 🎊 👑 💎 🎁 🏆 📌'.split(' '),
+      'Cử chỉ': '👍 👎 👏 🙌 🙏 💪 👉 👈 👆 👇 ✌️ 🤞 👌 🫶 🤝 👋'.split(' '),
+      'Việt Nam': '🇻🇳 🏮 🧧 🎋 🍜 🥢 ☕ 🛵 🌾 🪷 🐉 🎆 🎑 🥮 🍉 🌸'.split(' '),
+      'Mạng xã hội': '▶️ 🔔 💬 📢 📸 🎬 🎵 🎧 📱 💻 🔗 🆕 🆓 🔝'.split(' '),
+    };
+    for (const [g, list] of Object.entries(groups)) {
+      el.append(h('h4', {}, g));
+      el.append(h('div', { class: 'grid sm' }, list.map((e) => h('div', { class: 'tile emoji', onclick: () => addSticker(e) }, e))));
+    }
+  }
+
+  async addMinkSticker(pose, label) {
+    const blob = await (await fetch(MASCOT[pose])).blob();
+    const m = await addMedia(blob, { type: 'image', name: `Mink – ${label}`, generated: 'sticker' });
+    const c = addMediaClip(m.id, { overlay: true, duration: 3, noCommit: true, start: state.time });
+    if (c) {
+      const p = state.project;
+      c.transform.scale = 0.38; c.transform.x = p.width * 0.28; c.transform.y = p.height * 0.18;
+      c.animIn = { type: 'pop', duration: 0.45 }; c.animLoop = { type: 'float', speed: 1 };
+      // đưa lên lớp trên cùng thay vì track chính
+      const tr = p.tracks.find((t) => t.clips.includes(c));
+      if (tr === p.tracks.filter((t) => t.kind === 'visual').at(-1)) {
+        tr.clips = tr.clips.filter((x) => x !== c);
+        const { placeClip } = await import('../core/actions.js');
+        placeClip(c, null, { forceNew: true, trackName: 'Nhãn dán' });
+      }
+      commit('Thêm nhãn dán Mink'); select(c.id);
+    }
+  }
+
+  // ---------- Giọng đọc AI ----------
+  p_tts(el) {
+    const s = ttsState;
+    el.append(h('h3', {}, 'Giọng đọc tiếng Việt AI ', h('span', { class: 'pro-tag' }, 'MIỄN PHÍ')));
+    el.append(h('div', { class: 'hint' }, 'Chạy ngay trong trình duyệt bằng mô hình Piper – không cần tài khoản, không giới hạn ký tự. Lần đầu tải mô hình (~30–60 MB), sau đó dùng offline.'));
+    const ta = h('textarea', { rows: 7, placeholder: 'Nhập nội dung cần đọc…' });
+    ta.value = s.text;
+    ta.addEventListener('input', () => { s.text = ta.value; cnt.textContent = `${ta.value.length} ký tự`; });
+    ta.addEventListener('keydown', (e) => e.stopPropagation());
+    const cnt = h('div', { class: 'dim small', style: { textAlign: 'right' } }, `${s.text.length} ký tự`);
+    el.append(ta, cnt);
+    const voiceSel = h('select', {}, VI_VOICES.map((v) => h('option', { value: v.id, selected: v.id === s.voiceId }, `${v.name} (${v.size})`)));
+    const spkRow = h('div', { class: 'row hidden' }, h('label', {}, 'Người đọc'), h('div', { class: 'ctl' }));
+    const loadSpk = async () => {
+      spkRow.classList.add('hidden');
+      try {
+        const sp = await speakersOf(s.voiceId);
+        if (sp.length > 1) {
+          const ss = h('select', {}, sp.map((x) => h('option', { value: x.sid, selected: x.sid === s.speaker }, `Giọng #${x.sid + 1} (${x.name})`)));
+          ss.addEventListener('change', () => { s.speaker = +ss.value; });
+          spkRow.lastChild.replaceChildren(ss);
+          spkRow.classList.remove('hidden');
+        } else s.speaker = 0;
+      } catch { /* chưa có mạng */ }
+    };
+    voiceSel.addEventListener('change', () => { s.voiceId = voiceSel.value; s.speaker = 0; loadSpk(); cacheInfo(); });
+    el.append(h('div', { class: 'row' }, h('label', {}, 'Giọng'), h('div', { class: 'ctl' }, voiceSel)), spkRow);
+    loadSpk();
+    const rng = (label, key, min, max, step, fmt) => {
+      const r = h('input', { type: 'range', min, max, step, value: s[key] });
+      const v = h('span', { class: 'dim small', style: { width: '44px', textAlign: 'right' } }, fmt(s[key]));
+      r.addEventListener('input', () => { s[key] = +r.value; v.textContent = fmt(s[key]); });
+      return h('div', { class: 'row' }, h('label', {}, label), h('div', { class: 'ctl' }, r, v));
+    };
+    el.append(rng('Tốc độ đọc', 'speed', 0.5, 2, 0.05, (x) => x.toFixed(2) + '×'),
+      rng('Biểu cảm', 'expressive', 0.3, 1.6, 0.05, (x) => Math.round(x * 100) + '%'),
+      rng('Nghỉ giữa câu', 'pause', 0, 1.5, 0.05, (x) => x.toFixed(2) + 's'));
+    const chk = (label, key) => { const c = h('input', { type: 'checkbox', checked: s[key] }); c.addEventListener('change', () => { s[key] = c.checked; }); return h('label', { class: 'row', style: { cursor: 'pointer' } }, c, label); };
+    el.append(chk('Chuẩn hoá tiếng Việt (đọc số, ngày, giờ, đơn vị, viết tắt)', 'normalize'), chk('Tự tạo phụ đề khớp giọng đọc', 'subtitles'));
+    const pre = h('select', {}, Object.entries(TEXT_PRESETS).map(([k, p]) => h('option', { value: k, selected: k === s.preset }, p.name)));
+    pre.addEventListener('change', () => { s.preset = pre.value; });
+    el.append(h('div', { class: 'row' }, h('label', {}, 'Kiểu phụ đề'), h('div', { class: 'ctl' }, pre)), rng('Số từ/dòng', 'maxWords', 2, 16, 1, (x) => x));
+    const prog = h('div', { class: 'progress hidden' }, h('div'));
+    const status = h('div', { class: 'dim small' });
+    const work = h('div', { class: 'mascot-card hidden' }, mascot('doc', 80), h('b', {}, 'Mink đang đọc…'));
+    const btn = h('button', { class: 'btn primary block', onclick: async () => {
+      btn.disabled = true; prog.classList.remove('hidden'); work.classList.remove('hidden');
+      try {
+        const res = await synthesizeScript(s.text, s, (p) => {
+          status.textContent = p.label + (p.total > 1000 ? ` ${(p.loaded / 1048576).toFixed(1)}/${(p.total / 1048576).toFixed(1)} MB` : '');
+          prog.firstChild.style.width = (p.total ? (p.loaded / p.total) * 100 : 50) + '%';
+        });
+        placeNarration(res, s, state.time);
+        commit('Thêm giọng đọc AI');
+        toast(`Đã tạo giọng đọc ${res.duration.toFixed(1)} giây${s.subtitles ? ` + ${res.captions.length} dòng phụ đề` : ''}`, 'ok');
+        status.textContent = '✅ Xong!';
+        cacheInfo();
+      } catch (e) {
+        console.error(e);
+        status.textContent = '❌ ' + e.message;
+        toast('Không tạo được giọng: ' + e.message, 'error', 7000);
+      } finally { btn.disabled = false; prog.classList.add('hidden'); work.classList.add('hidden'); }
+    } }, '🎙 Tạo giọng & thêm vào timeline');
+    el.append(h('div', { style: { display: 'flex', gap: '6px', marginTop: '6px' } },
+      h('button', { class: 'btn', title: 'Nghe nhanh bằng giọng có sẵn của hệ điều hành (không xuất được)', onclick: () => { if (!systemVoicePreview(s.text.slice(0, 300), s.speed)) toast('Máy chưa có giọng hệ thống tiếng Việt – hãy dùng nút Tạo giọng', 'warn'); } }, '🔈 Nghe nhanh')), btn, prog, status, work);
+    const cacheEl = h('div', { class: 'hint' });
+    const cacheInfo = async () => {
+      const lines = await Promise.all(VI_VOICES.map(async (v) => `${(await isVoiceCached(v.id)) ? '✅' : '⬇️'} ${v.id}`));
+      cacheEl.innerHTML = 'Mô hình trên máy:<br>' + lines.join('<br>');
+    };
+    cacheInfo();
+    el.append(h('h4', {}, 'Bộ nhớ đệm'), cacheEl, h('button', { class: 'btn small', onclick: async () => { await clearVoiceCache(); cacheInfo(); toast('Đã xoá mô hình giọng đã tải'); } }, 'Xoá mô hình đã tải'));
+  }
+
+  // ---------- Âm thanh ----------
+  p_audio(el) {
+    el.append(h('h3', {}, 'Âm thanh & lồng tiếng'));
+    const recBtn = h('button', { class: 'btn primary block' }, '⏺ Ghi âm lồng tiếng (vừa xem vừa nói)');
+    const info = h('div', { class: 'dim small' });
+    let rec = null;
+    recBtn.addEventListener('click', async () => {
+      if (rec) { rec.stop(); return; }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        const chunks = [];
+        rec = new MediaRecorder(stream);
+        const t0 = state.time; const w0 = performance.now();
+        rec.ondataavailable = (e) => chunks.push(e.data);
+        rec.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          player.pause();
+          clearInterval(iv); rec = null;
+          recBtn.textContent = '⏺ Ghi âm lồng tiếng (vừa xem vừa nói)';
+          const blob = new Blob(chunks, { type: chunks[0]?.type || 'audio/webm' });
+          const m = await addMedia(blob, { type: 'audio', name: `🎤 Ghi âm ${new Date().toLocaleTimeString('vi')}`, generated: 'record', role: 'voice' });
+          addMediaClip(m.id, { start: t0 });
+          toast('Đã thêm bản ghi âm vào timeline', 'ok');
+        };
+        rec.start(200);
+        player.play();
+        recBtn.textContent = '⏹ Dừng ghi';
+        const iv = setInterval(() => { info.textContent = `🔴 Đang ghi ${((performance.now() - w0) / 1000).toFixed(1)}s`; }, 100);
+      } catch (e) { toast('Không truy cập được micro: ' + e.message, 'error'); rec = null; }
+    });
+    el.append(recBtn, info, h('div', { class: 'hint' }, 'Bản ghi đặt đúng vị trí đầu phát lúc bắt đầu và được gắn vai trò “Giọng nói” để tự giảm nhạc nền.'));
+    el.append(h('h4', {}, 'Âm thanh trong thư viện'));
+    const list = Object.values(state.project.media).filter((m) => m.type === 'audio');
+    if (!list.length) el.append(h('div', { class: 'hint' }, 'Chưa có. Nhập file nhạc (MP3, WAV, M4A…) ở tab Media.'));
+    const grid = h('div', { class: 'media-grid' });
+    for (const m of list) grid.append(this.mediaItem(m));
+    el.append(grid);
+  }
+
+  // ---------- Hiệu ứng ----------
+  p_effects(el) {
+    el.append(h('h3', {}, 'Hiệu ứng'));
+    el.append(h('div', { class: 'hint' }, 'Nhấp để thêm vào clip đang chọn. Không chọn clip → tạo “lớp hiệu ứng” 3 giây tại đầu phát áp cho mọi thứ bên dưới.'));
+    el.append(h('button', { class: 'btn small block', onclick: () => addAdjustLayer() }, '＋ Lớp điều chỉnh trống'));
+    const cats = {};
+    for (const [k, d] of Object.entries(EFFECTS)) (cats[d.cat] ||= []).push([k, d]);
+    for (const [cat, list] of Object.entries(cats)) {
+      el.append(h('h4', {}, cat === 'Pro' ? 'Pro · tự viết shader' : cat));
+      el.append(h('div', { class: 'grid' }, list.map(([k, d]) => h('div', { class: 'tile', onclick: () => this.applyEffect(k, d) }, h('span', { class: 'ic' }, d.icon), d.name))));
+    }
+  }
+
+  applyEffect(k, d) {
+    const vis = selectedClips((c) => c.type !== 'audio');
+    if (vis.length) {
+      for (const { clip } of vis) clip.effects.push(newEffect(k, d));
+      commit('Thêm hiệu ứng');
+      toast(`Đã thêm “${d.name}” cho ${vis.length} clip`, 'ok');
+      bus.emit('selection');
+    } else addAdjustLayer({ effect: newEffect(k, d), name: d.icon + ' ' + d.name });
+  }
+
+  // ---------- Chuyển cảnh ----------
+  p_transitions(el) {
+    el.append(h('h3', {}, 'Chuyển cảnh'));
+    el.append(h('div', { class: 'hint' }, 'Chọn clip phía SAU điểm nối rồi nhấp chuyển cảnh. Hoặc áp cho tất cả điểm nối.'));
+    let last = 'fade';
+    el.append(h('div', { class: 'grid' }, Object.entries(TRANSITIONS).map(([k, t]) => h('div', { class: 'tile', onclick: () => {
+      last = k;
+      const vis = selectedClips((c) => c.type !== 'audio' && c.transitionIn);
+      if (!vis.length) return toast('Hãy chọn một clip (clip phía sau điểm nối)', 'warn');
+      for (const { clip } of vis) clip.transitionIn = { type: k, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : 0.6 };
+      commit('Chuyển cảnh');
+      toast(`Đã áp “${t.name}”`, 'ok');
+    } }, h('span', { class: 'ic' }, t.icon), t.name))));
+    el.append(h('button', { class: 'btn block', style: { marginTop: '12px' }, onclick: () => transitionAll(last) }, '⇋ Áp chuyển cảnh vừa chọn cho mọi điểm nối'));
+  }
+
+  // ---------- Bộ lọc ----------
+  p_filters(el) {
+    el.append(h('h3', {}, 'Bộ lọc màu'));
+    el.append(h('div', { class: 'hint' }, 'Áp cho clip đang chọn, hoặc tạo lớp bộ lọc tại đầu phát. Chỉnh cường độ ở bảng bên phải.'));
+    el.append(h('div', { class: 'grid' }, Object.entries(FILTERS).map(([k, f]) => {
+      const a = f.st?.[0] || '#334155', b = f.ht?.[0] || '#94a3b8';
+      const sat = (f.p.saturation ?? 0) <= -90;
+      const bg = sat ? 'linear-gradient(135deg,#111,#eee)' : `linear-gradient(135deg, ${a}, ${b})`;
+      return h('div', { class: 'tile', onclick: () => {
+        const vis = selectedClips((c) => c.type !== 'audio' && c.type !== 'text');
+        if (vis.length) { for (const { clip } of vis) clip.filter = { id: k, intensity: 1 }; commit('Bộ lọc'); toast(`Đã áp “${f.name}”`, 'ok'); }
+        else addAdjustLayer({ filter: { id: k, intensity: 1 }, name: '🎨 ' + f.name });
+      } }, h('div', { class: 'sw', style: { background: bg, filter: `saturate(${1 + (f.p.saturation || 0) / 100}) contrast(${1 + (f.p.contrast || 0) / 150})` } }), f.name);
+    })));
+  }
+
+  // ---------- Công cụ Pro ----------
+  p_pro(el) {
+    el.append(h('h3', {}, 'Công cụ Pro ', h('span', { class: 'pro-tag' }, 'MIỄN PHÍ')));
+    // Kịch bản → video
+    const card1 = h('div', { class: 'card' }, h('b', {}, '📝 Kịch bản → Video tự động'),
+      h('div', { class: 'hint' }, 'Dán kịch bản (mỗi đoạn = 1 cảnh). Mink tự đọc bằng giọng AI, ghép ảnh/video trong thư viện làm nền (có Ken Burns), chèn phụ đề & chuyển cảnh.'));
+    const ta = h('textarea', { rows: 6, placeholder: 'Đoạn 1: Giới thiệu…\n\nĐoạn 2: Nội dung chính…\n\nĐoạn 3: Kêu gọi đăng ký kênh!' });
+    ta.addEventListener('keydown', (e) => e.stopPropagation());
+    const st = h('div', { class: 'dim small' });
+    const pb = h('div', { class: 'progress hidden' }, h('div'));
+    const go = h('button', { class: 'btn primary block', onclick: async () => {
+      go.disabled = true; pb.classList.remove('hidden');
+      try {
+        const end = await scriptToVideo(ta.value, { ...ttsState, transition: 'fade' }, (p) => { st.textContent = p.label || ''; pb.firstChild.style.width = (p.total ? (p.loaded / p.total) * 100 : 40) + '%'; });
+        st.textContent = `✅ Xong – video dài ${fmtTime(end, 30, false)}`;
+        toast('Đã dựng video từ kịch bản!', 'ok');
+      } catch (e) { st.textContent = '❌ ' + e.message; toast(e.message, 'error', 6000); }
+      finally { go.disabled = false; pb.classList.add('hidden'); }
+    } }, '✨ Dựng video từ kịch bản');
+    card1.append(ta, h('div', { class: 'hint' }, 'Dùng giọng, tốc độ & kiểu phụ đề đang chọn ở tab “Giọng AI”.'), go, pb, st);
+    el.append(card1);
+
+    // Nhịp nhạc
+    const card2 = h('div', { class: 'card' }, h('b', {}, '🥁 Tự động cắt theo nhịp nhạc'),
+      h('div', { class: 'hint' }, '1) Chọn clip nhạc trên timeline → Dò nhịp. 2) Khớp các clip trên track chính vào nhịp.'));
+    let everyN = 1;
+    const nSel = h('select', {}, [1, 2, 4, 8].map((n) => h('option', { value: n }, `Mỗi clip ${n} nhịp`)));
+    nSel.addEventListener('change', () => { everyN = +nSel.value; });
+    card2.append(h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
+      h('button', { class: 'btn small', onclick: () => {
+        const a = selectedClips((c) => c.type === 'audio' || c.type === 'video')[0];
+        if (!a) return toast('Chọn một clip nhạc trước', 'warn');
+        beatMarkers(a.clip.id);
+      } }, 'Dò nhịp'), nSel, h('button', { class: 'btn small primary', onclick: () => syncClipsToBeats(everyN) }, 'Khớp clip theo nhịp'),
+      h('button', { class: 'btn small', onclick: () => { state.project.markers = state.project.markers.filter((m) => !m.beat); commit('Xoá mốc nhịp'); } }, 'Xoá mốc nhịp')));
+    el.append(card2);
+
+    el.append(h('div', { class: 'card' }, h('b', {}, '🎞️ Chuyển động & bố cục'),
+      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' } },
+        h('button', { class: 'btn small', onclick: autoKenBurns }, 'Ken Burns cho mọi ảnh'),
+        h('button', { class: 'btn small', onclick: () => transitionAll('fade') }, 'Hoà tan mọi điểm nối')),
+      h('div', { class: 'hint' }, 'Đổi khung hình nhanh (giữ bố cục, tự bật nền mờ):'),
+      h('div', { class: 'grid sm' }, ['16:9', '9:16', '1:1', '4:5'].map((a) => h('div', { class: 'tile', onclick: () => {
+        const [w, hh] = ASPECTS[a]; changeAspect(w, hh); state.project.background.type = 'blur'; commit('Nền mờ'); document.getElementById('aspectSel').value = a;
+      } }, a)))));
+
+    el.append(h('div', { class: 'card' }, h('b', {}, '💬 Phụ đề & chương'),
+      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' } },
+        h('button', { class: 'btn small', onclick: () => document.getElementById('srtInput').click() }, 'Nhập SRT'),
+        h('button', { class: 'btn small', onclick: () => downloadBlob(new Blob([toSRT(state.project)], { type: 'text/plain' }), `${state.project.name}.srt`) }, 'Xuất SRT'),
+        h('button', { class: 'btn small', onclick: () => downloadBlob(new Blob([toVTT(state.project)], { type: 'text/vtt' }), `${state.project.name}.vtt`) }, 'Xuất VTT'),
+        h('button', { class: 'btn small', onclick: async () => { const t = toChapters(state.project); try { await navigator.clipboard.writeText(t); toast('Đã chép chương YouTube vào bộ nhớ tạm', 'ok'); } catch { prompt('Chương YouTube:', t); } } }, 'Chép chương YouTube')),
+      h('div', { class: 'hint' }, 'Chương YouTube lấy từ các mốc 🚩 (phím M) trên timeline.')));
+
+    el.append(h('div', { class: 'card' }, h('b', {}, '🧪 Khác'),
+      h('ul', { class: 'hint feature-list' },
+        h('li', {}, 'Hiệu ứng GLSL tự viết: tab Hiệu ứng → “GLSL tuỳ chỉnh”.'),
+        h('li', {}, 'Biểu đồ màu RGB: nút 📊 dưới khung xem trước.'),
+        h('li', {}, 'Đổi giọng / xoá khoảng lặng / chuẩn hoá: chọn clip âm thanh → bảng phải.'),
+        h('li', {}, 'Lưu cả dự án + media thành 1 file .mink để mang sang máy khác.'))));
+  }
+}
+
+export async function importSRTFile(file) {
+  const subs = parseSRT(await file.text());
+  if (!subs.length) return toast('Không đọc được phụ đề trong file', 'error');
+  const p = state.project;
+  const { createTrack } = await import('../core/model.js');
+  const tr = createTrack('visual', 'Phụ đề'); tr.keep = true;
+  p.tracks.unshift(tr);
+  for (const s of subs) addTextClip('subtitle', { text: s.text, start: s.start, duration: Math.max(0.2, s.end - s.start), noCommit: true, track: tr.id });
+  commit('Nhập phụ đề');
+  toast(`Đã nhập ${subs.length} dòng phụ đề`, 'ok');
+}
+
+export { findClip, importFiles };

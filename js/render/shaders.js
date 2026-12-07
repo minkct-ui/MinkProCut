@@ -1,0 +1,594 @@
+// Thư viện shader: lớp (layer), chỉnh màu, bộ lọc, hiệu ứng, chuyển cảnh, hoà trộn
+export const HEAD = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 outColor;
+uniform vec2 u_res;
+uniform float u_time;
+float rand(vec2 co){ return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+  return mix(mix(rand(i), rand(i+vec2(1,0)), u.x), mix(rand(i+vec2(0,1)), rand(i+vec2(1,1)), u.x), u.y); }
+float luma(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 rgb2hsv(vec3 c){ vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
+  vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+  float d = q.x - min(q.w, q.y); float e = 1.0e-10;
+  return vec3(abs(q.z + (q.w - q.y) / (6.0*d + e)), d / (q.x + e), q.x); }
+vec3 hsv2rgb(vec3 c){ vec4 K = vec4(1.0, 2.0/3.0, 1.0/3.0, 3.0);
+  vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+  return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y); }
+vec4 unpremul(vec4 c){ return c.a > 0.0001 ? vec4(c.rgb / c.a, c.a) : vec4(0.0); }
+vec4 premul(vec4 c){ return vec4(c.rgb * c.a, c.a); }
+`;
+
+// u_g: 0 exposure,1 brightness,2 contrast,3 saturation,4 vibrance,5 temperature,6 tint,7 hue,
+//      8 highlights,9 shadows,10 fade,11 vignette,12 grain,13 sharpen,14 shadowTintAmt,15 highTintAmt
+export const GRADE = `
+uniform float u_g[16];
+uniform vec3 u_shadowTint;
+uniform vec3 u_highTint;
+vec3 grade(vec3 c, vec2 uv){
+  c *= pow(2.0, u_g[0] * 1.5);
+  c += u_g[1] * 0.25;
+  c = (c - 0.5) * (1.0 + u_g[2]) + 0.5;
+  c.r += u_g[5] * 0.12; c.b -= u_g[5] * 0.12; c.g += u_g[6] * 0.10;
+  float l = luma(c);
+  c += u_g[9] * 0.3 * (1.0 - smoothstep(0.0, 0.55, l));
+  c += u_g[8] * 0.3 * smoothstep(0.45, 1.0, l);
+  if (abs(u_g[7]) > 0.001) { vec3 h = rgb2hsv(clamp(c, 0.0, 1.0)); h.x = fract(h.x + u_g[7] * 0.5); c = hsv2rgb(h); }
+  l = luma(c);
+  c = mix(vec3(l), c, 1.0 + u_g[3]);
+  float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+  c = mix(vec3(l), c, 1.0 + u_g[4] * (1.0 - clamp(mx - mn, 0.0, 1.0)));
+  l = clamp(luma(c), 0.0, 1.0);
+  c += (u_shadowTint - 0.5) * u_g[14] * (1.0 - l) * 0.8;
+  c += (u_highTint - 0.5) * u_g[15] * l * 0.8;
+  c = c * (1.0 - u_g[10] * 0.35) + u_g[10] * 0.12;
+  float v = smoothstep(0.25, 0.95, length((uv - 0.5) * vec2(1.25, 1.0)) * 1.3);
+  c = u_g[11] >= 0.0 ? c * (1.0 - u_g[11] * v) : mix(c, vec3(1.0), -u_g[11] * v);
+  c += (rand(uv * u_res + fract(u_time) * 91.7) - 0.5) * u_g[12] * 0.25;
+  return clamp(c, 0.0, 1.0);
+}
+`;
+
+export const LAYER_FS = HEAD + GRADE + `
+uniform sampler2D u_tex;
+uniform vec4 u_crop;
+uniform vec2 u_flip;
+uniform float u_opacity;
+uniform vec2 u_texel;
+uniform float u_doGrade;
+uniform float u_chroma;
+uniform vec3 u_key;
+uniform float u_sim, u_smooth, u_spill;
+uniform float u_maskType;
+uniform vec4 u_mask;
+uniform float u_maskRot, u_maskFeather, u_maskRound, u_maskInv;
+uniform vec2 u_size;
+vec2 chromaVec(vec3 c){ return vec2(-0.1687*c.r - 0.3313*c.g + 0.5*c.b, 0.5*c.r - 0.4187*c.g - 0.0813*c.b); }
+float maskAlpha(vec2 uv){
+  if (u_maskType < 0.5) return 1.0;
+  float asp = u_size.x / max(u_size.y, 1.0);
+  vec2 p = uv - vec2(u_mask.x, 1.0 - u_mask.y);
+  p.x *= asp;
+  float r = -u_maskRot * 0.0174533; float cr = cos(r), sr = sin(r);
+  p = vec2(p.x*cr - p.y*sr, p.x*sr + p.y*cr);
+  vec2 hs = u_mask.zw * 0.5 * vec2(asp, 1.0);
+  float d;
+  if (u_maskType < 1.5) { float rr = u_maskRound * min(hs.x, hs.y); vec2 q = abs(p) - hs + rr; d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rr; }
+  else if (u_maskType < 2.5) { d = (length(p / max(hs, vec2(1e-4))) - 1.0) * min(hs.x, hs.y); }
+  else if (u_maskType < 3.5) { d = p.y; }
+  else { d = abs(p.y) - hs.y; }
+  float f = max(u_maskFeather, 0.002);
+  float a = 1.0 - smoothstep(-f, f, d);
+  return u_maskInv > 0.5 ? 1.0 - a : a;
+}
+void main(){
+  vec2 uv = v_uv;
+  if (u_flip.x > 0.5) uv.x = 1.0 - uv.x;
+  if (u_flip.y > 0.5) uv.y = 1.0 - uv.y;
+  vec2 tuv = mix(u_crop.xy, u_crop.zw, uv);
+  vec4 c = texture(u_tex, tuv);
+  if (abs(u_g[13]) > 0.001) {
+    vec4 b = (texture(u_tex, tuv + vec2(u_texel.x, 0.0)) + texture(u_tex, tuv - vec2(u_texel.x, 0.0))
+            + texture(u_tex, tuv + vec2(0.0, u_texel.y)) + texture(u_tex, tuv - vec2(0.0, u_texel.y))) * 0.25;
+    c = clamp(c + (c - b) * u_g[13] * 3.0, 0.0, 1.0);
+  }
+  c = unpremul(c);
+  if (u_chroma > 0.5) {
+    float d = distance(chromaVec(c.rgb), chromaVec(u_key));
+    float a = smoothstep(u_sim * 0.5, u_sim * 0.5 + u_smooth * 0.5 + 0.001, d);
+    c.a *= a;
+    float sp = 1.0 - smoothstep(u_sim * 0.5, u_sim * 0.5 + 0.25, d);
+    c.rgb = mix(c.rgb, vec3(luma(c.rgb)), sp * u_spill);
+  }
+  if (u_doGrade > 0.5) c.rgb = grade(c.rgb, v_uv);
+  c.a *= maskAlpha(v_uv) * u_opacity;
+  outColor = vec4(clamp(c.rgb, 0.0, 1.0) * c.a, c.a);
+}`;
+
+export const COPY_FS = HEAD + `
+uniform sampler2D u_tex; uniform float u_opacity;
+void main(){ outColor = texture(u_tex, v_uv) * u_opacity; }`;
+
+export const SOLID_FS = HEAD + `
+uniform vec4 u_color;
+void main(){ outColor = u_color; }`;
+
+export const BLUR_FS = HEAD + `
+uniform sampler2D u_tex; uniform vec2 u_dir; uniform float u_radius;
+void main(){
+  vec4 s = vec4(0.0); float ws = 0.0;
+  for (int i = -12; i <= 12; i++) {
+    float x = float(i) / 12.0; float w = exp(-x * x * 2.5);
+    s += texture(u_tex, v_uv + u_dir * x * u_radius / u_res) * w; ws += w;
+  }
+  outColor = s / ws;
+}`;
+
+// Pass chỉnh màu toàn khung (dùng cho lớp điều chỉnh)
+export const GRADE_FS = HEAD + GRADE + `
+uniform sampler2D u_tex; uniform float u_mix;
+void main(){
+  vec4 o = texture(u_tex, v_uv);
+  vec4 c = unpremul(o);
+  if (abs(u_g[13]) > 0.001) {
+    vec2 t = 1.0 / u_res;
+    vec4 b = (texture(u_tex, v_uv + vec2(t.x,0)) + texture(u_tex, v_uv - vec2(t.x,0)) + texture(u_tex, v_uv + vec2(0,t.y)) + texture(u_tex, v_uv - vec2(0,t.y))) * 0.25;
+    c.rgb = clamp(c.rgb + (c.rgb - unpremul(b).rgb) * u_g[13] * 3.0, 0.0, 1.0);
+  }
+  c.rgb = grade(c.rgb, v_uv);
+  outColor = mix(o, premul(c), u_mix);
+}`;
+
+export const BLEND_MODES = {
+  normal: 'Bình thường', multiply: 'Nhân (Multiply)', screen: 'Màn hình (Screen)', overlay: 'Phủ (Overlay)',
+  softlight: 'Ánh sáng dịu', hardlight: 'Ánh sáng gắt', add: 'Cộng sáng (Add)', lighten: 'Làm sáng', darken: 'Làm tối',
+  difference: 'Khác biệt', colordodge: 'Né màu', colorburn: 'Đốt màu',
+};
+
+export const BLEND_FS = HEAD + `
+uniform sampler2D u_base; uniform sampler2D u_top; uniform float u_mode;
+vec3 blendf(vec3 b, vec3 s, float m){
+  if (m < 0.5) return s;
+  if (m < 1.5) return b * s;
+  if (m < 2.5) return 1.0 - (1.0 - b) * (1.0 - s);
+  if (m < 3.5) return mix(2.0*b*s, 1.0 - 2.0*(1.0-b)*(1.0-s), step(0.5, b));
+  if (m < 4.5) return mix(2.0*b*s + b*b*(1.0-2.0*s), sqrt(b)*(2.0*s-1.0) + 2.0*b*(1.0-s), step(0.5, s));
+  if (m < 5.5) return mix(2.0*b*s, 1.0 - 2.0*(1.0-b)*(1.0-s), step(0.5, s));
+  if (m < 6.5) return min(b + s, 1.0);
+  if (m < 7.5) return max(b, s);
+  if (m < 8.5) return min(b, s);
+  if (m < 9.5) return abs(b - s);
+  if (m < 10.5) return min(b / max(1.0 - s, 0.001), 1.0);
+  return 1.0 - min((1.0 - b) / max(s, 0.001), 1.0);
+}
+void main(){
+  vec4 B = texture(u_base, v_uv); vec4 S = texture(u_top, v_uv);
+  vec3 b = unpremul(B).rgb; vec3 s = unpremul(S).rgb;
+  vec3 r = blendf(b, s, u_mode);
+  // công thức hoà trộn chuẩn W3C với alpha
+  vec3 c = S.a * (1.0 - B.a) * s + S.a * B.a * r + (1.0 - S.a) * B.a * b;
+  float a = S.a + B.a * (1.0 - S.a);
+  outColor = vec4(c, a);
+}`;
+export const BLEND_INDEX = Object.fromEntries(Object.keys(BLEND_MODES).map((k, i) => [k, i]));
+
+// ================== BỘ LỌC MÀU (preset chỉnh màu) ==================
+// Giá trị theo thang -100..100 cộng vào chỉnh màu của clip, nhân với cường độ
+export const FILTERS = {
+  none: { name: 'Gốc', p: {} },
+  vivid: { name: 'Sống động', p: { saturation: 30, contrast: 15, vibrance: 25 } },
+  cinematic: { name: 'Điện ảnh', p: { contrast: 18, saturation: -12, fade: 6 }, st: ['#00a0a0', 35], ht: ['#ff9a3c', 28] },
+  vintage: { name: 'Cổ điển', p: { saturation: -25, fade: 30, temperature: 18, vignette: 30, grain: 20 }, st: ['#3a5a7a', 18], ht: ['#ffd9a0', 22] },
+  bw: { name: 'Đen trắng', p: { saturation: -100, contrast: 20 } },
+  noir: { name: 'Noir', p: { saturation: -100, contrast: 50, vignette: 45, exposure: -10 } },
+  sepia: { name: 'Nâu đỏ', p: { saturation: -100, contrast: 5 }, st: ['#5a3a1e', 45], ht: ['#d8b07e', 60] },
+  warm: { name: 'Ấm áp', p: { temperature: 35, tint: 5, vibrance: 10 } },
+  cool: { name: 'Lạnh', p: { temperature: -35, tint: -3 } },
+  sunset: { name: 'Hoàng hôn', p: { temperature: 40, tint: 10, saturation: 15 }, ht: ['#ff7e5f', 35] },
+  moon: { name: 'Ánh trăng', p: { temperature: -40, exposure: -15, saturation: -30 }, st: ['#1e2a5a', 35] },
+  kodak: { name: 'Phim Kodak', p: { contrast: 10, temperature: 15, saturation: 10, grain: 10 }, ht: ['#ffe0a0', 18] },
+  fuji: { name: 'Phim Fuji', p: { tint: -10, saturation: 5 }, st: ['#2e6b5a', 25], ht: ['#f0f0d0', 12] },
+  matte: { name: 'Mờ sương', p: { fade: 45, contrast: -15, saturation: -15 } },
+  cyber: { name: 'Cyberpunk', p: { contrast: 22, saturation: 20 }, st: ['#00e5ff', 45], ht: ['#ff2bd6', 45] },
+  neon: { name: 'Neon đêm', p: { exposure: -10, saturation: 40, contrast: 25 }, st: ['#3b0a7a', 40] },
+  pastel: { name: 'Hồng pastel', p: { fade: 20, tint: 15, saturation: -10 }, ht: ['#ffc0d9', 40] },
+  mint: { name: 'Xanh mint', p: { temperature: -10, tint: -15, fade: 10 }, ht: ['#b9fbc0', 30] },
+  korea: { name: 'Hàn Quốc', p: { exposure: 10, contrast: -10, saturation: -5, fade: 15 }, ht: ['#fff1f6', 18] },
+  food: { name: 'Ẩm thực', p: { saturation: 25, temperature: 15, contrast: 10, vibrance: 20 } },
+  landscape: { name: 'Phong cảnh', p: { vibrance: 40, contrast: 15, highlights: -20, shadows: 20 } },
+  portrait: { name: 'Chân dung', p: { highlights: -10, shadows: 12, temperature: 8, vibrance: -5 } },
+  drama: { name: 'Kịch tính', p: { contrast: 40, saturation: -20, vignette: 40, highlights: -20 } },
+  hdr: { name: 'HDR', p: { shadows: 50, highlights: -50, contrast: 20, vibrance: 30, sharpen: 30 } },
+  polaroid: { name: 'Polaroid', p: { fade: 25, temperature: 10, tint: -5, vignette: 20 }, st: ['#304060', 22], ht: ['#fff0c0', 22] },
+  lomo: { name: 'Lomo', p: { saturation: 30, contrast: 30, vignette: 70 } },
+  retro80: { name: 'Retro 80s', p: { grain: 25, fade: 15 }, st: ['#4b1d6b', 40], ht: ['#ffb347', 35] },
+  forest: { name: 'Rừng xanh', p: { tint: -12, saturation: 10, shadows: 10 }, st: ['#1d4d2b', 30] },
+  golden: { name: 'Giờ vàng', p: { temperature: 30, exposure: 5, highlights: 10 }, ht: ['#ffcf70', 40] },
+  bleach: { name: 'Tẩy màu', p: { saturation: -45, contrast: 35, highlights: 10 } },
+};
+
+export const ADJUST_KEYS = ['exposure', 'brightness', 'contrast', 'saturation', 'vibrance', 'temperature', 'tint', 'hue',
+  'highlights', 'shadows', 'fade', 'vignette', 'grain', 'sharpen'];
+export const ADJUST_LABELS = {
+  exposure: 'Phơi sáng', brightness: 'Độ sáng', contrast: 'Tương phản', saturation: 'Bão hoà', vibrance: 'Sống động',
+  temperature: 'Nhiệt độ màu', tint: 'Sắc thái', hue: 'Xoay màu (Hue)', highlights: 'Vùng sáng', shadows: 'Vùng tối',
+  fade: 'Bạc màu', vignette: 'Tối góc', grain: 'Hạt nhiễu', sharpen: 'Độ nét',
+};
+
+/** Ghép chỉnh màu của clip + bộ lọc → uniform */
+export function gradeUniforms(adjust, filter) {
+  const f = FILTERS[filter?.id] || FILTERS.none;
+  const k = filter?.intensity ?? 1;
+  const g = new Array(16).fill(0);
+  let any = false;
+  ADJUST_KEYS.forEach((key, i) => {
+    const v = ((adjust?.[key] || 0) + (f.p[key] || 0) * k) / 100;
+    g[i] = v;
+    if (Math.abs(v) > 1e-4) any = true;
+  });
+  const hx = (h) => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+  let st = [0.5, 0.5, 0.5], ht = [0.5, 0.5, 0.5];
+  if (f.st) { st = hx(f.st[0]); g[14] = (f.st[1] / 100) * k; any = true; }
+  if (f.ht) { ht = hx(f.ht[0]); g[15] = (f.ht[1] / 100) * k; any = true; }
+  return { any, u: { u_g: { fv: g }, u_shadowTint: st, u_highTint: ht } };
+}
+
+// ================== HIỆU ỨNG ==================
+// Mỗi hiệu ứng: thân GLSL định nghĩa vec4 effect(vec2 uv); tham số ánh xạ vào p0..p3, màu vào c0,c1
+export const FX_HEAD = HEAD + `
+uniform sampler2D u_tex;
+uniform float u_intensity;
+uniform float p0, p1, p2, p3;
+uniform vec3 c0, c1;
+vec4 tex(vec2 uv){ return texture(u_tex, uv); }
+`;
+export const FX_MAIN = `
+void main(){ vec4 o = texture(u_tex, v_uv); vec4 e = effect(v_uv); outColor = mix(o, e, clamp(u_intensity, 0.0, 1.0)); }`;
+
+const P = (name, label, min, max, def, step = 1) => ({ name, label, min, max, def, step });
+const C = (name, label, def) => ({ name, label, type: 'color', def });
+
+export const EFFECTS = {
+  blur: { name: 'Làm mờ', cat: 'Cơ bản', icon: '🌫️', special: 'blur', params: [P('radius', 'Bán kính', 0, 80, 14)] },
+  glitch: { name: 'Glitch số', cat: 'Retro', icon: '📺', params: [P('amount', 'Mức', 0, 100, 50), P('speed', 'Tốc độ', 1, 30, 10)], glsl: `
+vec4 effect(vec2 uv){
+  float a = amount / 100.0; float t = floor(u_time * speed);
+  float line = floor(uv.y * 24.0);
+  float blk = step(1.0 - a * 0.6, rand(vec2(t, line)));
+  vec2 u = uv + vec2((rand(vec2(t + 3.0, line)) - 0.5) * 0.15 * a * blk, 0.0);
+  float off = 0.012 * a * (0.5 + rand(vec2(t, 7.0)));
+  vec4 c = tex(u); c.r = tex(u + vec2(off, 0.0)).r; c.b = tex(u - vec2(off, 0.0)).b;
+  if (rand(vec2(t, floor(uv.y * 90.0))) > 1.0 - a * 0.05) c.rgb = c.a - c.rgb;
+  return c;
+}` },
+  rgbsplit: { name: 'Tách màu RGB', cat: 'Retro', icon: '🌈', params: [P('amount', 'Độ lệch', 0, 100, 30), P('angle', 'Góc', 0, 360, 0)], glsl: `
+vec4 effect(vec2 uv){
+  float r = angle * 0.0174533; vec2 d = vec2(cos(r), sin(r)) * amount * 0.0006;
+  vec4 c = tex(uv); return vec4(tex(uv + d).r, c.g, tex(uv - d).b, max(c.a, max(tex(uv+d).a, tex(uv-d).a)));
+}` },
+  vhs: { name: 'Băng VHS', cat: 'Retro', icon: '📼', params: [P('amount', 'Mức', 0, 100, 60), P('lines', 'Vạch quét', 0, 100, 50)], glsl: `
+vec4 effect(vec2 uv){
+  float a = amount / 100.0;
+  float j = (noise(vec2(u_time * 8.0, uv.y * 30.0)) - 0.5) * 0.012 * a;
+  float wob = sin(uv.y * 3.0 + u_time * 2.0) * 0.002 * a;
+  vec2 u = uv + vec2(j + wob, 0.0);
+  vec4 c = tex(u);
+  c.r = tex(u + vec2(0.004 * a, 0.0)).r; c.b = tex(u - vec2(0.004 * a, 0.0)).b;
+  float sl = sin(uv.y * u_res.y * 1.5) * 0.5 + 0.5;
+  c.rgb *= 1.0 - sl * lines / 100.0 * 0.25;
+  c.rgb += (rand(uv * u_res + u_time) - 0.5) * 0.12 * a * c.a;
+  float band = smoothstep(0.0, 0.02, abs(fract(uv.y - u_time * 0.15) - 0.5));
+  c.rgb += (1.0 - band) * 0.15 * a * c.a;
+  c.rgb = mix(c.rgb, vec3(luma(c.rgb)) * vec3(1.05, 1.0, 0.9), 0.25 * a);
+  return c;
+}` },
+  pixelate: { name: 'Khảm điểm ảnh', cat: 'Nghệ thuật', icon: '🟪', params: [P('size', 'Kích thước ô', 2, 120, 24)], glsl: `
+vec4 effect(vec2 uv){ vec2 s = vec2(size) / u_res; return tex((floor(uv / s) + 0.5) * s); }` },
+  grain: { name: 'Hạt phim', cat: 'Retro', icon: '🎞️', params: [P('amount', 'Mức', 0, 100, 40)], glsl: `
+vec4 effect(vec2 uv){ vec4 c = tex(uv); c.rgb += (rand(uv * u_res + fract(u_time * 13.1) * 100.0) - 0.5) * amount / 100.0 * 0.45 * c.a; return c; }` },
+  oldfilm: { name: 'Phim cũ', cat: 'Retro', icon: '🎬', params: [P('amount', 'Mức', 0, 100, 70)], glsl: `
+vec4 effect(vec2 uv){
+  float a = amount / 100.0;
+  vec2 u = uv + vec2(0.0, (rand(vec2(floor(u_time * 12.0), 1.0)) - 0.5) * 0.004 * a);
+  vec4 c = tex(u); vec3 s = vec3(luma(c.rgb)) * vec3(1.07, 0.92, 0.72);
+  c.rgb = mix(c.rgb, s, a);
+  float fl = 1.0 + (rand(vec2(floor(u_time * 18.0), 3.0)) - 0.5) * 0.18 * a; c.rgb *= fl;
+  float x = rand(vec2(floor(u_time * 10.0), 9.0));
+  float sc = step(0.9985, 1.0 - abs(uv.x - x) * 0.6) * step(0.4, rand(vec2(floor(u_time * 10.0), 2.0)));
+  c.rgb = mix(c.rgb, vec3(0.95) * c.a, sc * a * 0.7);
+  c.rgb += (rand(uv * u_res + u_time) - 0.5) * 0.15 * a * c.a;
+  float v = smoothstep(0.3, 0.9, length(uv - 0.5) * 1.3); c.rgb *= 1.0 - v * 0.6 * a;
+  return c;
+}` },
+  mirror: { name: 'Gương', cat: 'Méo', icon: '🪞', params: [P('mode', 'Kiểu (0 ngang, 1 dọc, 2 bốn ô)', 0, 2, 0)], glsl: `
+vec4 effect(vec2 uv){
+  vec2 u = uv;
+  if (mode < 0.5 || mode > 1.5) u.x = u.x > 0.5 ? 1.0 - u.x : u.x;
+  if (mode > 0.5) u.y = u.y < 0.5 ? 1.0 - u.y : u.y;
+  return tex(u);
+}` },
+  kaleido: { name: 'Kính vạn hoa', cat: 'Nghệ thuật', icon: '🔯', params: [P('segments', 'Số cánh', 2, 16, 6), P('spin', 'Tốc độ xoay', 0, 100, 10)], glsl: `
+vec4 effect(vec2 uv){
+  vec2 p = (uv - 0.5) * vec2(u_res.x / u_res.y, 1.0);
+  float r = length(p); float a = atan(p.y, p.x) + u_time * spin * 0.01;
+  float seg = 6.2831853 / segments; a = mod(a, seg); a = abs(a - seg * 0.5);
+  vec2 q = vec2(cos(a), sin(a)) * r; q.x /= u_res.x / u_res.y;
+  return tex(fract(q + 0.5));
+}` },
+  sketch: { name: 'Phác hoạ chì', cat: 'Nghệ thuật', icon: '✏️', params: [P('strength', 'Độ đậm nét', 0, 100, 60)], glsl: `
+vec4 effect(vec2 uv){
+  vec2 t = 1.0 / u_res;
+  float tl = luma(tex(uv + t * vec2(-1, 1)).rgb), tc = luma(tex(uv + t * vec2(0, 1)).rgb), tr = luma(tex(uv + t * vec2(1, 1)).rgb);
+  float ml = luma(tex(uv + t * vec2(-1, 0)).rgb), mr = luma(tex(uv + t * vec2(1, 0)).rgb);
+  float bl = luma(tex(uv + t * vec2(-1, -1)).rgb), bc = luma(tex(uv + t * vec2(0, -1)).rgb), br = luma(tex(uv + t * vec2(1, -1)).rgb);
+  float gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br, gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br;
+  float e = clamp(length(vec2(gx, gy)) * strength / 20.0, 0.0, 1.0);
+  float a = tex(uv).a; return vec4(vec3(1.0 - e) * a, a);
+}` },
+  neonedge: { name: 'Viền neon', cat: 'Ánh sáng', icon: '💡', params: [P('strength', 'Độ sáng', 0, 100, 60), C('color', 'Màu', '#22d3ee')], glsl: `
+vec4 effect(vec2 uv){
+  vec2 t = 1.5 / u_res;
+  float gx = luma(tex(uv + vec2(t.x, 0)).rgb) - luma(tex(uv - vec2(t.x, 0)).rgb);
+  float gy = luma(tex(uv + vec2(0, t.y)).rgb) - luma(tex(uv - vec2(0, t.y)).rgb);
+  float e = clamp(length(vec2(gx, gy)) * strength / 6.0, 0.0, 1.0);
+  vec4 c = tex(uv); return vec4(c.rgb * 0.15 + color * e, c.a);
+}` },
+  comic: { name: 'Truyện tranh', cat: 'Nghệ thuật', icon: '💥', params: [P('levels', 'Số mức màu', 2, 10, 4)], glsl: `
+vec4 effect(vec2 uv){
+  vec4 c = unpremul(tex(uv)); vec3 q = floor(c.rgb * levels + 0.5) / levels;
+  vec2 t = 1.0 / u_res;
+  float e = abs(luma(tex(uv + vec2(t.x, 0)).rgb) - luma(tex(uv - vec2(t.x, 0)).rgb)) + abs(luma(tex(uv + vec2(0, t.y)).rgb) - luma(tex(uv - vec2(0, t.y)).rgb));
+  q *= 1.0 - smoothstep(0.08, 0.2, e);
+  return premul(vec4(q, c.a));
+}` },
+  shake: { name: 'Rung máy quay', cat: 'Chuyển động', icon: '📳', params: [P('amount', 'Biên độ', 0, 100, 40), P('speed', 'Tốc độ', 1, 40, 15)], glsl: `
+vec4 effect(vec2 uv){
+  float a = amount / 100.0 * 0.03;
+  vec2 o = vec2(noise(vec2(u_time * speed, 1.0)) - 0.5, noise(vec2(u_time * speed, 7.0)) - 0.5) * 2.0 * a;
+  return tex((uv - 0.5) / (1.0 + a * 2.0) + 0.5 + o);
+}` },
+  zoompulse: { name: 'Nhịp phóng to', cat: 'Chuyển động', icon: '💓', params: [P('amount', 'Biên độ', 0, 100, 30), P('bpm', 'Nhịp/phút', 40, 200, 120)], glsl: `
+vec4 effect(vec2 uv){
+  float ph = fract(u_time * bpm / 60.0); float k = exp(-ph * 6.0) * amount / 100.0 * 0.25;
+  return tex((uv - 0.5) / (1.0 + k) + 0.5);
+}` },
+  wave: { name: 'Gợn sóng', cat: 'Méo', icon: '🌊', params: [P('amp', 'Biên độ', 0, 100, 30), P('freq', 'Tần số', 1, 60, 12), P('speed', 'Tốc độ', 0, 20, 4)], glsl: `
+vec4 effect(vec2 uv){ return tex(uv + vec2(sin(uv.y * freq + u_time * speed), cos(uv.x * freq + u_time * speed)) * amp * 0.0003); }` },
+  heat: { name: 'Sóng nhiệt', cat: 'Méo', icon: '♨️', params: [P('amount', 'Mức', 0, 100, 40)], glsl: `
+vec4 effect(vec2 uv){ float n = noise(uv * vec2(20.0, 30.0) + vec2(0.0, -u_time * 4.0)); return tex(uv + vec2(n - 0.5) * amount * 0.0003); }` },
+  swirl: { name: 'Xoáy', cat: 'Méo', icon: '🌀', params: [P('strength', 'Lực xoáy', -100, 100, 50), P('radius', 'Bán kính', 5, 100, 50)], glsl: `
+vec4 effect(vec2 uv){
+  vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 p = (uv - 0.5) * asp; float r = length(p); float R = radius / 100.0;
+  if (r < R) { float k = (R - r) / R; float a = k * k * strength * 0.08; float s = sin(a), c = cos(a); p = vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
+  return tex(p / asp + 0.5);
+}` },
+  fisheye: { name: 'Mắt cá', cat: 'Méo', icon: '🐟', params: [P('amount', 'Độ cong', -100, 100, 50)], glsl: `
+vec4 effect(vec2 uv){ vec2 p = uv - 0.5; float r = length(p); float k = amount / 100.0; vec2 q = p * (1.0 - k * 0.5 + k * r * r * 2.0) ; return tex(q + 0.5); }` },
+  lightleak: { name: 'Ánh sáng lọt', cat: 'Ánh sáng', icon: '🌅', params: [P('amount', 'Mức', 0, 100, 60), P('speed', 'Tốc độ', 0, 20, 3), C('color', 'Màu', '#ff8a3c')], glsl: `
+vec4 effect(vec2 uv){
+  vec4 c = tex(uv);
+  vec2 p = vec2(0.2 + 0.6 * sin(u_time * speed * 0.1), 0.8 + 0.2 * cos(u_time * speed * 0.13));
+  float d = length((uv - p) * vec2(0.8, 1.6)); float l = exp(-d * 2.6) * amount / 100.0;
+  float d2 = length((uv - vec2(1.0 - p.x, 0.1)) * vec2(1.4, 0.8)); l += exp(-d2 * 3.5) * amount / 100.0 * 0.6;
+  c.rgb = 1.0 - (1.0 - c.rgb) * (1.0 - color * l * c.a);
+  return c;
+}` },
+  glow: { name: 'Phát sáng', cat: 'Ánh sáng', icon: '✨', params: [P('amount', 'Độ sáng', 0, 100, 60), P('radius', 'Toả rộng', 1, 30, 10), P('threshold', 'Ngưỡng', 0, 100, 60)], glsl: `
+vec4 effect(vec2 uv){
+  vec4 c = tex(uv); vec3 g = vec3(0.0); float ws = 0.0;
+  for (int i = 0; i < 24; i++) {
+    float a = float(i) * 2.39996; float r = sqrt(float(i) / 24.0) * radius;
+    vec2 o = vec2(cos(a), sin(a)) * r * 2.0 / u_res;
+    vec3 s = tex(uv + o).rgb; float b = max(luma(s) - threshold / 100.0, 0.0);
+    g += s * b; ws += 1.0;
+  }
+  c.rgb += g / ws * amount / 100.0 * 4.0;
+  return c;
+}` },
+  halftone: { name: 'Chấm bán sắc', cat: 'Nghệ thuật', icon: '⚫', params: [P('size', 'Kích thước chấm', 3, 40, 10)], glsl: `
+vec4 effect(vec2 uv){
+  vec2 px = uv * u_res; float a = 0.785; mat2 R = mat2(cos(a), -sin(a), sin(a), cos(a));
+  vec2 q = R * px; vec2 cell = (floor(q / size) + 0.5) * size; vec2 cuv = (transpose(R) * cell) / u_res;
+  vec4 c = tex(cuv); float l = luma(c.rgb);
+  float d = length(q - cell) / (size * 0.5); float dt = 1.0 - smoothstep(sqrt(1.0 - l) - 0.08, sqrt(1.0 - l) + 0.08, d);
+  float a2 = tex(uv).a; return vec4(vec3(1.0 - dt) * a2, a2);
+}` },
+  thermal: { name: 'Ảnh nhiệt', cat: 'Nghệ thuật', icon: '🌡️', params: [], glsl: `
+vec4 effect(vec2 uv){
+  vec4 c = tex(uv); float l = luma(unpremul(c).rgb);
+  vec3 a = vec3(0.0, 0.0, 0.5), b = vec3(0.0, 0.9, 1.0), d = vec3(1.0, 1.0, 0.0), e = vec3(1.0, 0.0, 0.0);
+  vec3 r = l < 0.33 ? mix(a, b, l / 0.33) : l < 0.66 ? mix(b, d, (l - 0.33) / 0.33) : mix(d, e, (l - 0.66) / 0.34);
+  return vec4(r * c.a, c.a);
+}` },
+  nightvision: { name: 'Nhìn đêm', cat: 'Nghệ thuật', icon: '🟢', params: [P('amount', 'Nhiễu', 0, 100, 40)], glsl: `
+vec4 effect(vec2 uv){
+  vec4 c = tex(uv); float l = luma(c.rgb) * 1.6 + (rand(uv * u_res + u_time) - 0.5) * amount / 100.0 * 0.4;
+  l *= 0.85 + 0.15 * sin(uv.y * u_res.y * 0.8);
+  float v = 1.0 - smoothstep(0.35, 0.75, length(uv - 0.5)); return vec4(vec3(0.1, 1.0, 0.2) * l * v, c.a);
+}` },
+  invert: { name: 'Âm bản', cat: 'Cơ bản', icon: '🔄', params: [], glsl: `
+vec4 effect(vec2 uv){ vec4 c = tex(uv); return vec4(c.a - c.rgb, c.a); }` },
+  duotone: { name: 'Song sắc', cat: 'Nghệ thuật', icon: '🎨', params: [C('color', 'Màu tối', '#1e1b4b'), C('color2', 'Màu sáng', '#f472b6')], glsl: `
+vec4 effect(vec2 uv){ vec4 c = tex(uv); float l = luma(unpremul(c).rgb); return vec4(mix(color, color2, l) * c.a, c.a); }` },
+  snow: { name: 'Tuyết rơi', cat: 'Thời tiết', icon: '❄️', params: [P('density', 'Mật độ', 0, 100, 50), P('speed', 'Tốc độ', 0, 100, 40)], glsl: `
+vec4 effect(vec2 uv){
+  vec4 c = tex(uv); float s = 0.0; vec2 asp = vec2(u_res.x / u_res.y, 1.0);
+  for (int i = 0; i < 4; i++) {
+    float L = float(i) + 1.0; float sc = 8.0 + L * 7.0;
+    vec2 p = uv * asp * sc; p.y += u_time * speed / 40.0 * (1.0 + L * 0.4) * sc * 0.08; p.x += sin(u_time * 0.7 + L * 2.0 + p.y * 0.3) * 0.4;
+    vec2 id = floor(p); vec2 f = fract(p) - 0.5; float r = rand(id + L * 13.0);
+    if (r < density / 100.0 * 0.6) { vec2 o = vec2(rand(id + 1.3) - 0.5, rand(id + 4.1) - 0.5) * 0.6; s += smoothstep(0.08 / L + 0.03, 0.0, length(f - o)) * (1.2 - L * 0.2); }
+  }
+  c.rgb = c.rgb + vec3(clamp(s, 0.0, 1.0)); c.a = max(c.a, clamp(s, 0.0, 1.0)); c.rgb = min(c.rgb, vec3(c.a));
+  return c;
+}` },
+  rain: { name: 'Mưa', cat: 'Thời tiết', icon: '🌧️', params: [P('density', 'Mật độ', 0, 100, 60), P('speed', 'Tốc độ', 0, 100, 60)], glsl: `
+vec4 effect(vec2 uv){
+  vec4 c = tex(uv); c.rgb *= 0.85; float s = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float L = float(i) + 1.0; vec2 p = uv * vec2(60.0 + L * 30.0, 4.0 + L);
+    p.y += u_time * speed / 10.0 * (2.0 + L); p.x += p.y * 0.08;
+    vec2 id = floor(p); vec2 f = fract(p);
+    if (rand(id + L * 7.0) < density / 100.0 * 0.35) s += smoothstep(0.08, 0.0, abs(f.x - 0.5)) * smoothstep(0.0, 0.7, f.y) * (1.0 - f.y) * 1.5;
+  }
+  c.rgb = min(c.rgb + vec3(0.7, 0.8, 0.9) * s * 0.5, vec3(max(c.a, s * 0.5))); c.a = max(c.a, s * 0.5);
+  return c;
+}` },
+  bokeh: { name: 'Bokeh lấp lánh', cat: 'Ánh sáng', icon: '🔆', params: [P('amount', 'Mật độ', 0, 100, 50), C('color', 'Màu', '#ffd27a')], glsl: `
+vec4 effect(vec2 uv){
+  vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); float s = 0.0;
+  for (int i = 0; i < 18; i++) {
+    float fi = float(i); if (fi > amount / 100.0 * 18.0) break;
+    vec2 p = vec2(rand(vec2(fi, 1.0)), rand(vec2(fi, 2.0)));
+    p += vec2(sin(u_time * 0.3 + fi), cos(u_time * 0.25 + fi * 1.7)) * 0.05;
+    float r = 0.03 + rand(vec2(fi, 3.0)) * 0.06; float d = length((uv - p) * asp);
+    s += smoothstep(r, r * 0.8, d) * (0.35 + 0.25 * sin(u_time * 2.0 + fi));
+  }
+  c.rgb = 1.0 - (1.0 - c.rgb) * (1.0 - color * s * 0.8); return c;
+}` },
+  hearts: { name: 'Tim bay', cat: 'Thời tiết', icon: '💖', params: [P('amount', 'Mật độ', 0, 100, 50), C('color', 'Màu', '#ff4d8d')], glsl: `
+float heart(vec2 p){ p.y -= 0.25; p.x = abs(p.x); float a = atan(p.x, p.y) / 3.1416; float r = length(p);
+  float h = abs(a); float d = (13.0 * h - 22.0 * h * h + 10.0 * h * h * h) / (6.0 - 5.0 * h); return r - d * 0.45; }
+vec4 effect(vec2 uv){
+  vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); float s = 0.0;
+  for (int i = 0; i < 20; i++) {
+    float fi = float(i); if (fi > amount / 100.0 * 20.0) break;
+    float sp = 0.05 + rand(vec2(fi, 5.0)) * 0.1; float y = fract(rand(vec2(fi, 6.0)) + u_time * sp) * 1.3 - 0.15;
+    vec2 p = vec2(rand(vec2(fi, 7.0)) + sin(u_time + fi) * 0.03, y);
+    float sz = 0.03 + rand(vec2(fi, 8.0)) * 0.04;
+    s = max(s, smoothstep(0.01, -0.01, heart((uv - p) * asp / sz) * sz));
+  }
+  c.rgb = mix(c.rgb, color, s); c.a = max(c.a, s); return c;
+}` },
+  zoomblur: { name: 'Zoom mờ tốc độ', cat: 'Chuyển động', icon: '💨', params: [P('strength', 'Độ mạnh', 0, 100, 40)], glsl: `
+vec4 effect(vec2 uv){
+  vec4 s = vec4(0.0); vec2 d = (uv - 0.5) * strength / 100.0 * 0.15;
+  for (int i = 0; i < 16; i++) s += tex(uv - d * float(i) / 16.0);
+  return s / 16.0;
+}` },
+  tiltshift: { name: 'Tilt-shift (mô hình)', cat: 'Cơ bản', icon: '🏙️', params: [P('blur', 'Độ mờ', 0, 30, 10), P('focus', 'Vị trí nét', 0, 100, 50), P('width', 'Vùng nét', 5, 80, 20)], glsl: `
+vec4 effect(vec2 uv){
+  float d = abs((1.0 - uv.y) - focus / 100.0); float k = smoothstep(width / 200.0, width / 200.0 + 0.2, d) * blur;
+  vec4 s = vec4(0.0); float ws = 0.0;
+  for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996; float r = sqrt(float(i) / 16.0) * k; s += tex(uv + vec2(cos(a), sin(a)) * r / u_res * 2.0); ws += 1.0; }
+  vec4 c = s / ws; vec4 u = unpremul(c); u.rgb = mix(vec3(luma(u.rgb)), u.rgb, 1.25); return premul(clamp(u, 0.0, 1.0));
+}` },
+  strobe: { name: 'Chớp sáng', cat: 'Ánh sáng', icon: '⚡', params: [P('bpm', 'Nhịp/phút', 30, 300, 120), P('strength', 'Độ mạnh', 0, 100, 60)], glsl: `
+vec4 effect(vec2 uv){ vec4 c = tex(uv); float ph = fract(u_time * bpm / 60.0); c.rgb += vec3(exp(-ph * 10.0) * strength / 100.0) * c.a; return c; }` },
+  letterbox: { name: 'Viền điện ảnh', cat: 'Cơ bản', icon: '🎦', params: [P('amount', 'Độ dày', 0, 40, 12)], glsl: `
+vec4 effect(vec2 uv){ float b = amount / 100.0; return (uv.y < b || uv.y > 1.0 - b) ? vec4(0.0, 0.0, 0.0, 1.0) : tex(uv); }` },
+  spotlight: { name: 'Đèn sân khấu', cat: 'Ánh sáng', icon: '🔦', params: [P('size', 'Kích thước', 5, 100, 40), P('move', 'Di chuyển', 0, 100, 30)], glsl: `
+vec4 effect(vec2 uv){
+  vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 p = vec2(0.5 + sin(u_time * 0.8) * move / 250.0, 0.5 + cos(u_time * 0.6) * move / 400.0);
+  float d = length((uv - p) * asp); float l = smoothstep(size / 100.0, size / 100.0 * 0.6, d);
+  vec4 c = tex(uv); c.rgb *= 0.15 + l * 1.05; return c;
+}` },
+  prism: { name: 'Lăng kính', cat: 'Ánh sáng', icon: '🔺', params: [P('amount', 'Mức', 0, 100, 40)], glsl: `
+vec4 effect(vec2 uv){
+  vec2 d = (uv - 0.5) * amount / 100.0 * 0.04; vec4 c = tex(uv);
+  return vec4(tex(uv + d).r, tex(uv).g, tex(uv - d).b, c.a);
+}` },
+  posterize: { name: 'Áp phích', cat: 'Nghệ thuật', icon: '🖼️', params: [P('levels', 'Số mức', 2, 16, 5)], glsl: `
+vec4 effect(vec2 uv){ vec4 c = unpremul(tex(uv)); return premul(vec4(floor(c.rgb * levels) / (levels - 1.0), c.a)); }` },
+  popart: { name: 'Pop Art 4 ô', cat: 'Nghệ thuật', icon: '🟨', params: [], glsl: `
+vec4 effect(vec2 uv){
+  vec2 q = fract(uv * 2.0); vec2 id = floor(uv * 2.0); vec4 c = tex(q); float l = luma(unpremul(c).rgb);
+  vec3 a = id.x < 0.5 ? (id.y < 0.5 ? vec3(1.0, 0.9, 0.1) : vec3(0.1, 0.8, 1.0)) : (id.y < 0.5 ? vec3(1.0, 0.2, 0.6) : vec3(0.4, 1.0, 0.3));
+  vec3 r = mix(a * 0.25, a, step(0.45, l)); return vec4(r, 1.0);
+}` },
+  rgbshake: { name: 'Rung RGB nhịp', cat: 'Chuyển động', icon: '🎵', params: [P('bpm', 'Nhịp/phút', 40, 200, 120), P('amount', 'Biên độ', 0, 100, 50)], glsl: `
+vec4 effect(vec2 uv){
+  float ph = fract(u_time * bpm / 60.0); float k = exp(-ph * 8.0) * amount / 100.0;
+  vec2 u = (uv - 0.5) / (1.0 + k * 0.08) + 0.5; vec2 d = vec2(0.02 * k, 0.0);
+  vec4 c = tex(u); return vec4(tex(u + d).r, c.g, tex(u - d).b, c.a);
+}` },
+  custom: { name: 'GLSL tuỳ chỉnh', cat: 'Pro', icon: '🧪', custom: true, params: [P('p0', 'Tham số A', 0, 100, 50), P('p1', 'Tham số B', 0, 100, 50), C('color', 'Màu', '#ffffff')] },
+};
+
+export const CUSTOM_GLSL_TEMPLATE = `// Viết hàm effect(uv) trả về màu (premultiplied).
+// Có sẵn: tex(uv), u_time (giây), u_res (px), p0, p1 (0..100), color (vec3),
+// rand(), noise(), luma(), rgb2hsv(), hsv2rgb()
+vec4 effect(vec2 uv){
+  vec2 p = uv - 0.5;
+  float w = sin(length(p) * (10.0 + p0) - u_time * 4.0) * p1 * 0.0004;
+  vec4 c = tex(uv + normalize(p + 1e-5) * w);
+  c.rgb = mix(c.rgb, c.rgb * color, 0.3);
+  return c;
+}`;
+
+/** Dựng mã fragment shader cho hiệu ứng: ánh xạ tên tham số → p0..p3, c0..c1 */
+export function buildEffectSource(def, customCode) {
+  let defines = '';
+  let fi = 0, ci = 0;
+  for (const p of def.params) {
+    if (p.type === 'color') defines += `#define ${p.name} c${ci++}\n`;
+    else if (p.name !== `p${fi}`) defines += `#define ${p.name} p${fi++}\n`; else fi++;
+  }
+  return FX_HEAD + defines + (customCode ?? def.glsl) + FX_MAIN;
+}
+
+export function effectUniforms(def, params) {
+  const u = { p0: 0, p1: 0, p2: 0, p3: 0, c0: [1, 1, 1], c1: [1, 1, 1] };
+  let fi = 0, ci = 0;
+  for (const p of def.params) {
+    const v = params?.[p.name] ?? p.def;
+    if (p.type === 'color') { const n = parseInt(String(v).slice(1), 16); u[`c${ci++}`] = [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+    else u[`p${fi++}`] = +v;
+  }
+  return u;
+}
+
+// ================== CHUYỂN CẢNH ==================
+export const TR_HEAD = HEAD + `
+uniform sampler2D u_from, u_to; uniform float progress;
+vec4 getFromColor(vec2 uv){ return (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? vec4(0.0) : texture(u_from, uv); }
+vec4 getToColor(vec2 uv){ return (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? vec4(0.0) : texture(u_to, uv); }
+float ease(float t){ return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0; }
+`;
+export const TR_MAIN = `
+void main(){ outColor = transition(v_uv); }`;
+
+export const TRANSITIONS = {
+  fade: { name: 'Hoà tan', icon: '◐', glsl: `vec4 transition(vec2 uv){ return mix(getFromColor(uv), getToColor(uv), progress); }` },
+  fadeblack: { name: 'Qua màn đen', icon: '⬛', glsl: `vec4 transition(vec2 uv){ vec4 b = vec4(0,0,0,1); return progress < 0.5 ? mix(getFromColor(uv), b, progress * 2.0) : mix(b, getToColor(uv), progress * 2.0 - 1.0); }` },
+  fadewhite: { name: 'Lóe trắng', icon: '⬜', glsl: `vec4 transition(vec2 uv){ vec4 b = vec4(1.0); return progress < 0.5 ? mix(getFromColor(uv), b, progress * 2.0) : mix(b, getToColor(uv), progress * 2.0 - 1.0); }` },
+  slideleft: { name: 'Trượt trái', icon: '⬅️', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); return uv.x > 1.0 - p ? getToColor(uv - vec2(1.0 - p, 0.0)) : getFromColor(uv); }` },
+  slideright: { name: 'Trượt phải', icon: '➡️', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); return uv.x < p ? getToColor(uv + vec2(1.0 - p, 0.0)) : getFromColor(uv); }` },
+  slideup: { name: 'Trượt lên', icon: '⬆️', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); return uv.y < p ? getToColor(uv + vec2(0.0, 1.0 - p)) : getFromColor(uv); }` },
+  slidedown: { name: 'Trượt xuống', icon: '⬇️', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); return uv.y > 1.0 - p ? getToColor(uv - vec2(0.0, 1.0 - p)) : getFromColor(uv); }` },
+  pushleft: { name: 'Đẩy sang trái', icon: '⏪', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); return uv.x < 1.0 - p ? getFromColor(uv + vec2(p, 0.0)) : getToColor(uv - vec2(1.0 - p, 0.0)); }` },
+  pushup: { name: 'Đẩy lên', icon: '⏫', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); return uv.y > p ? getFromColor(uv - vec2(0.0, p)) : getToColor(uv + vec2(0.0, 1.0 - p)); }` },
+  wipeleft: { name: 'Quét trái', icon: '◀', glsl: `vec4 transition(vec2 uv){ return mix(getFromColor(uv), getToColor(uv), smoothstep(-0.02, 0.02, uv.x - 1.0 + progress * 1.04 - 0.02)); }` },
+  wiperight: { name: 'Quét phải', icon: '▶', glsl: `vec4 transition(vec2 uv){ return mix(getFromColor(uv), getToColor(uv), smoothstep(-0.02, 0.02, progress * 1.04 - 0.02 - uv.x)); }` },
+  wipeup: { name: 'Quét lên', icon: '▲', glsl: `vec4 transition(vec2 uv){ return mix(getFromColor(uv), getToColor(uv), smoothstep(-0.02, 0.02, progress * 1.04 - 0.02 - uv.y)); }` },
+  wipediag: { name: 'Quét chéo', icon: '◢', glsl: `vec4 transition(vec2 uv){ float d = (uv.x + uv.y) * 0.5; return mix(getFromColor(uv), getToColor(uv), smoothstep(-0.03, 0.03, progress * 1.06 - 0.03 - d)); }` },
+  circleopen: { name: 'Mở tròn', icon: '⭕', glsl: `vec4 transition(vec2 uv){ vec2 a = vec2(u_res.x / u_res.y, 1.0); float r = length((uv - 0.5) * a); float R = ease(progress) * length(a * 0.5) * 1.05; return mix(getToColor(uv), getFromColor(uv), smoothstep(R - 0.01, R + 0.01, r)); }` },
+  circleclose: { name: 'Đóng tròn', icon: '🔘', glsl: `vec4 transition(vec2 uv){ vec2 a = vec2(u_res.x / u_res.y, 1.0); float r = length((uv - 0.5) * a); float R = (1.0 - ease(progress)) * length(a * 0.5) * 1.05; return mix(getFromColor(uv), getToColor(uv), smoothstep(R - 0.01, R + 0.01, r)); }` },
+  diamond: { name: 'Kim cương', icon: '🔷', glsl: `vec4 transition(vec2 uv){ float d = abs(uv.x - 0.5) + abs(uv.y - 0.5); return mix(getToColor(uv), getFromColor(uv), smoothstep(-0.02, 0.02, d - progress * 1.05)); }` },
+  heart: { name: 'Trái tim', icon: '❤️', glsl: `
+float hs(vec2 p){ p = (p - vec2(0.5, 0.4)) * vec2(1.0, -1.0) * 1.6; p.y += 0.25; p.x = abs(p.x); float v = p.x * p.x + p.y * p.y - 0.3; return v * v * v - p.x * p.x * p.y * p.y * p.y; }
+vec4 transition(vec2 uv){ vec2 a = vec2(u_res.x / u_res.y, 1.0); vec2 p = (uv - 0.5) * a / max(ease(progress) * 2.2, 0.001) + 0.5; return hs(vec2(p.x, 1.0 - p.y)) < 0.0 ? getToColor(uv) : getFromColor(uv); }` },
+  clock: { name: 'Kim đồng hồ', icon: '🕐', glsl: `vec4 transition(vec2 uv){ vec2 p = uv - 0.5; float a = atan(p.x, p.y) / 6.2831853 + 0.5; return mix(getFromColor(uv), getToColor(uv), smoothstep(-0.005, 0.005, progress - a)); }` },
+  zoomin: { name: 'Phóng to', icon: '🔍', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); vec4 a = getFromColor((uv - 0.5) / (1.0 + p * 2.0) + 0.5); vec4 b = getToColor((uv - 0.5) * (1.0 + (1.0 - p) * 0.6) + 0.5); return mix(a, b, smoothstep(0.3, 0.8, p)); }` },
+  zoomout: { name: 'Thu nhỏ', icon: '🔎', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); vec4 a = getFromColor((uv - 0.5) * (1.0 + p * 1.5) + 0.5); vec4 b = getToColor((uv - 0.5) / (1.0 + (1.0 - p) * 0.8) + 0.5); return mix(a, b, smoothstep(0.3, 0.8, p)); }` },
+  spin: { name: 'Xoay vòng', icon: '🔃', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); vec2 a = vec2(u_res.x / u_res.y, 1.0); vec2 q = (uv - 0.5) * a; float ang = p * 6.2831853; float s = 1.0 + sin(p * 3.1416) * 1.5;
+  q = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * q * s; vec2 u = q / a + 0.5; return mix(getFromColor(u), getToColor(u), smoothstep(0.4, 0.6, p)); }` },
+  blur: { name: 'Mờ nhoè', icon: '💫', glsl: `vec4 transition(vec2 uv){ float k = sin(progress * 3.1416) * 0.025; vec4 a = vec4(0.0), b = vec4(0.0);
+  for (int i = 0; i < 16; i++) { float an = float(i) * 2.39996; vec2 o = vec2(cos(an), sin(an)) * k * sqrt(float(i) / 16.0); a += getFromColor(uv + o); b += getToColor(uv + o); }
+  return mix(a, b, smoothstep(0.2, 0.8, progress)) / 16.0; }` },
+  glitch: { name: 'Glitch', icon: '👾', glsl: `vec4 transition(vec2 uv){ float k = sin(progress * 3.1416); float t = floor(progress * 20.0);
+  float sh = (rand(vec2(t, floor(uv.y * 20.0))) - 0.5) * 0.3 * k * step(0.5, rand(vec2(t, floor(uv.y * 10.0) + 3.0)));
+  vec2 u = uv + vec2(sh, 0.0); vec4 a = progress < 0.5 ? getFromColor(u) : getToColor(u);
+  vec4 r = progress < 0.5 ? getFromColor(u + vec2(0.02 * k, 0.0)) : getToColor(u + vec2(0.02 * k, 0.0));
+  vec4 b = progress < 0.5 ? getFromColor(u - vec2(0.02 * k, 0.0)) : getToColor(u - vec2(0.02 * k, 0.0)); return vec4(r.r, a.g, b.b, a.a); }` },
+  pixelize: { name: 'Vỡ điểm ảnh', icon: '🧩', glsl: `vec4 transition(vec2 uv){ float k = sin(progress * 3.1416); float s = max(1.0, floor(k * 60.0)); vec2 c = s / u_res; vec2 u = k > 0.01 ? (floor(uv / c) + 0.5) * c : uv; return mix(getFromColor(u), getToColor(u), smoothstep(0.4, 0.6, progress)); }` },
+  dissolve: { name: 'Tan rã', icon: '🌪️', glsl: `vec4 transition(vec2 uv){ float n = noise(uv * 30.0) * 0.6 + rand(uv) * 0.4; return mix(getFromColor(uv), getToColor(uv), step(n, progress * 1.1 - 0.05)); }` },
+  ripple: { name: 'Gợn nước', icon: '💧', glsl: `vec4 transition(vec2 uv){ vec2 d = uv - 0.5; float l = length(d); float k = sin(progress * 3.1416); vec2 o = d / max(l, 1e-4) * sin(l * 40.0 - progress * 30.0) * 0.03 * k; return mix(getFromColor(uv + o), getToColor(uv + o), smoothstep(0.3, 0.7, progress)); }` },
+  crosswarp: { name: 'Cong vênh', icon: '〰️', glsl: `vec4 transition(vec2 uv){ float x = smoothstep(0.0, 1.0, progress * 2.0 + uv.x - 1.0); return mix(getFromColor((uv - 0.5) * (1.0 - x) + 0.5), getToColor((uv - 0.5) * x + 0.5), x); }` },
+  dreamy: { name: 'Mộng mơ', icon: '☁️', glsl: `vec4 transition(vec2 uv){ float k = sin(progress * 3.1416); vec2 o = vec2(0.0, sin(uv.x * 10.0 + progress * 10.0) * 0.03 * k); return mix(getFromColor(uv + o), getToColor(uv - o), progress); }` },
+  flash: { name: 'Lóe sáng nhanh', icon: '📸', glsl: `vec4 transition(vec2 uv){ vec4 c = progress < 0.5 ? getFromColor(uv) : getToColor(uv); return c + vec4(vec3(exp(-abs(progress - 0.5) * 12.0)), 0.0); }` },
+  blinds: { name: 'Rèm cửa', icon: '🪟', glsl: `vec4 transition(vec2 uv){ return fract(uv.x * 10.0) < progress ? getToColor(uv) : getFromColor(uv); }` },
+  squares: { name: 'Ô vuông', icon: '🔲', glsl: `vec4 transition(vec2 uv){ vec2 g = floor(uv * vec2(16.0, 9.0)); float r = rand(g); return mix(getFromColor(uv), getToColor(uv), step(r, progress)); }` },
+};

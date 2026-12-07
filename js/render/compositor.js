@@ -1,0 +1,391 @@
+// Bộ dựng khung hình bằng WebGL2: ghép lớp, hiệu ứng, chuyển cảnh, chế độ hoà trộn
+import { Program, FBO, VERT_QUAD, VERT_FULL, createTexture, quadMatrix } from './gl.js';
+import {
+  LAYER_FS, COPY_FS, BLUR_FS, GRADE_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
+  buildEffectSource, effectUniforms, gradeUniforms, TR_HEAD, TR_MAIN,
+} from './shaders.js';
+import { rasterizeText } from './text.js';
+import { runtime } from '../media/library.js';
+import { propValue, animModifiers, clipEnd } from '../core/model.js';
+import { hexToRgb, clamp } from '../core/util.js';
+
+/** Khoảng thời gian clip cần hiển thị (gồm phần chồng lấn chuyển cảnh) */
+export function clipWindow(track, idx) {
+  const c = track.clips[idx];
+  let s = c.start, e = clipEnd(c);
+  const tr = c.transitionIn;
+  const prev = track.clips[idx - 1];
+  const prevAdj = prev && Math.abs(clipEnd(prev) - c.start) < 0.05;
+  if (tr && tr.type !== 'none' && prevAdj) s -= Math.min(tr.duration, c.duration, prev.duration) / 2;
+  const next = track.clips[idx + 1];
+  if (next && next.transitionIn?.type !== 'none' && Math.abs(next.start - e) < 0.05) e += Math.min(next.transitionIn.duration, next.duration, c.duration) / 2;
+  return [s, e];
+}
+
+/** Xác định nội dung track tại t: một clip, hoặc chuyển cảnh giữa hai clip */
+export function trackItemAt(track, t) {
+  const cl = track.clips;
+  for (let i = 0; i < cl.length; i++) {
+    const c = cl[i];
+    const tr = c.transitionIn;
+    if (!tr || tr.type === 'none') continue;
+    const prev = cl[i - 1];
+    const adj = prev && Math.abs(clipEnd(prev) - c.start) < 0.05;
+    if (adj) {
+      const d = Math.min(tr.duration, c.duration, prev.duration);
+      if (t >= c.start - d / 2 && t < c.start + d / 2) return { from: prev, to: c, p: (t - (c.start - d / 2)) / d, type: tr.type };
+    } else {
+      const d = Math.min(tr.duration, c.duration);
+      if (t >= c.start && t < c.start + d) return { from: null, to: c, p: (t - c.start) / d, type: tr.type };
+    }
+  }
+  for (const c of cl) if (t >= c.start && t < clipEnd(c)) return { clip: c };
+  return null;
+}
+
+export class Compositor {
+  constructor(canvas) {
+    this.canvas = canvas;
+    const gl = canvas.getContext('webgl2', { alpha: false, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
+    if (!gl) throw new Error('Trình duyệt không hỗ trợ WebGL2');
+    this.gl = gl;
+    this.progs = new Map();
+    this.errors = new Map();
+    this.textures = new Map();
+    this.pool = [];
+    this.geoms = new Map();
+    this.rw = 0; this.rh = 0;
+    const vbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  resize(rw, rh) {
+    rw = Math.max(2, Math.round(rw)); rh = Math.max(2, Math.round(rh));
+    if (rw === this.rw && rh === this.rh) return;
+    this.rw = rw; this.rh = rh;
+    this.canvas.width = rw; this.canvas.height = rh;
+    for (const f of this.pool) f.dispose();
+    this.pool = [];
+    this.accum?.dispose();
+    this.accum = null;
+  }
+
+  acquire() { return this.pool.pop() || new FBO(this.gl, this.rw, this.rh); }
+  release(f) { if (f && f.w === this.rw && f.h === this.rh) this.pool.push(f); else f?.dispose(); }
+
+  prog(key, fsFn, vs = VERT_FULL) {
+    if (this.progs.has(key)) return this.progs.get(key);
+    let p = null;
+    try { p = new Program(this.gl, vs, fsFn()); this.errors.delete(key); }
+    catch (e) { this.errors.set(key, String(e.message || e)); console.warn('Shader', key, e.message); }
+    this.progs.set(key, p);
+    return p;
+  }
+
+  dropProgram(key) { const p = this.progs.get(key); p?.dispose(); this.progs.delete(key); this.errors.delete(key); }
+
+  // ---------- texture nguồn ----------
+  sourceTexture(clip, t, provider, rsText, reveal) {
+    const gl = this.gl;
+    let key, el, w, h, need = false, stamp;
+    if (clip.type === 'text') {
+      const local = clamp(t - clip.start, 0, clip.duration);
+      const r = rasterizeText(clip, local, rsText, provider.project.width, reveal);
+      key = 't:' + clip.id; el = r.canvas; w = r.w; h = r.h; stamp = r.key;
+    } else if (clip.type === 'image') {
+      const rt = runtime.get(clip.mediaId);
+      if (!rt?.img?.complete) return null;
+      key = 'm:' + clip.mediaId; el = rt.img; w = el.naturalWidth; h = el.naturalHeight; stamp = 1;
+    } else if (clip.type === 'video') {
+      el = provider.videoFor(clip);
+      key = 'v:' + clip.id;
+      if (!el) return null;
+      w = el.videoWidth; h = el.videoHeight;
+      const ready = el.readyState >= 2 && !el.seeking && w > 0;
+      stamp = ready ? `${el.currentTime}|${w}` : null;
+      if (!ready) { const ex = this.textures.get(key); return ex && ex.w ? ex : null; }
+    } else return null;
+    let tx = this.textures.get(key);
+    if (!tx) { tx = { tex: createTexture(gl), stamp: null, w: 0, h: 0 }; this.textures.set(key, tx); }
+    if (tx.stamp !== stamp) need = true;
+    if (need) {
+      gl.bindTexture(gl.TEXTURE_2D, tx.tex);
+      try {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
+        tx.stamp = stamp;
+      } catch (e) { console.warn('upload', e); }
+    }
+    tx.w = w; tx.h = h;
+    return tx;
+  }
+
+  dropTexture(key) { const t = this.textures.get(key); if (t) { this.gl.deleteTexture(t.tex); this.textures.delete(key); } }
+
+  /** Dọn texture của clip không còn tồn tại */
+  gc(project) {
+    const live = new Set();
+    for (const tr of project.tracks) for (const c of tr.clips) { live.add('t:' + c.id); live.add('v:' + c.id); }
+    for (const id of Object.keys(project.media)) live.add('m:' + id);
+    for (const k of [...this.textures.keys()]) if (!live.has(k)) this.dropTexture(k);
+  }
+
+  // ---------- hình học ----------
+  geometry(clip, t, tx, W, H, anim) {
+    const local = clamp(t - clip.start, 0, clip.duration);
+    const cr = clip.crop || { left: 0, right: 0, top: 0, bottom: 0 };
+    const cw = Math.max(1, tx.w * (1 - cr.left - cr.right));
+    const ch = Math.max(1, tx.h * (1 - cr.top - cr.bottom));
+    let sx = 1, sy = 1;
+    if (clip.fit === 'contain') sx = sy = Math.min(W / cw, H / ch);
+    else if (clip.fit === 'cover') sx = sy = Math.max(W / cw, H / ch);
+    else if (clip.fit === 'fill') { sx = W / cw; sy = H / ch; }
+    const sc = propValue(clip, 'scale', local) * anim.scale;
+    return {
+      cx: W / 2 + propValue(clip, 'x', local) + anim.dx,
+      cy: H / 2 + propValue(clip, 'y', local) + anim.dy,
+      w: cw * sx * sc, h: ch * sy * sc,
+      rot: propValue(clip, 'rotation', local) + anim.rot,
+      opacity: clamp(propValue(clip, 'opacity', local) * anim.opacity, 0, 1),
+      crop: [cr.left, cr.bottom, 1 - cr.right, 1 - cr.top],
+    };
+  }
+
+  /** Vẽ clip (không hiệu ứng) vào framebuffer đang bind */
+  drawLayer(clip, t, provider, W, H, anim, blend) {
+    const gl = this.gl;
+    const local = clamp(t - clip.start, 0, clip.duration);
+    const sc = Math.abs(propValue(clip, 'scale', local) * anim.scale) || 1;
+    const rsText = clamp((this.rw / W) * sc, 0.1, 4);
+    const tx = this.sourceTexture(clip, t, provider, rsText, anim.reveal);
+    if (!tx || !tx.w) return false;
+    const g = this.geometry(clip, t, tx, W, H, anim);
+    this.geoms.set(clip.id, g);
+    if (g.opacity <= 0.001) return true;
+    const p = this.prog('layer', () => LAYER_FS, VERT_QUAD).use();
+    const gu = gradeUniforms(clip.adjust, clip.filter);
+    const ck = clip.chroma || {};
+    const mk = clip.mask || { type: 'none' };
+    const mtypes = { none: 0, rect: 1, ellipse: 2, linear: 3, band: 4 };
+    p.set({
+      u_mat: { m3: quadMatrix(g.cx, g.cy, g.w, g.h, g.rot, W, H) },
+      u_tex: { i: 0 }, u_crop: g.crop, u_flip: [clip.transform?.flipX ? 1 : 0, clip.transform?.flipY ? 1 : 0],
+      u_opacity: g.opacity, u_texel: [1 / tx.w, 1 / tx.h], u_res: [this.rw, this.rh], u_time: local,
+      u_doGrade: gu.any ? 1 : 0, ...gu.u,
+      u_chroma: ck.enabled ? 1 : 0, u_key: hexToRgb(ck.color || '#00ff00'), u_sim: ck.similarity ?? 0.35, u_smooth: ck.smoothness ?? 0.08, u_spill: ck.spill ?? 0.5,
+      u_maskType: mtypes[mk.type] || 0, u_mask: [mk.x ?? 0.5, mk.y ?? 0.5, mk.w ?? 0.5, mk.h ?? 0.5],
+      u_maskRot: mk.rotation || 0, u_maskFeather: mk.feather ?? 0.02, u_maskRound: mk.roundness || 0, u_maskInv: mk.invert ? 1 : 0,
+      u_size: [g.w, g.h],
+    });
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tx.tex);
+    if (blend) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disable(gl.BLEND);
+    return true;
+  }
+
+  fullPass(prog, uniforms, textures, target, blend = false) {
+    const gl = this.gl;
+    if (target) target.bind(false); else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.rw, this.rh); }
+    prog.use().set({ u_res: [this.rw, this.rh], ...uniforms });
+    textures.forEach((tex, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex); });
+    if (blend) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disable(gl.BLEND);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  blur(src, radius) {
+    if (radius <= 0.01) return src;
+    const p = this.prog('blur', () => BLUR_FS);
+    const r = radius * (this.rw / this.W);
+    let cur = src;
+    // nhiều lượt cho bán kính lớn → mượt hơn
+    const passes = r > 24 ? 2 : 1;
+    for (let i = 0; i < passes; i++) {
+      const a = this.acquire(); a.bind(true);
+      this.fullPass(p, { u_tex: { i: 0 }, u_dir: [1, 0], u_radius: r / passes }, [cur.tex], a);
+      if (cur !== src || i > 0) this.release(cur);
+      const b = this.acquire(); b.bind(true);
+      this.fullPass(p, { u_tex: { i: 0 }, u_dir: [0, 1], u_radius: r / passes }, [a.tex], b);
+      this.release(a);
+      cur = b;
+    }
+    this.release(src);
+    return cur;
+  }
+
+  /** Áp chuỗi hiệu ứng lên FBO, trả về FBO kết quả */
+  applyEffects(src, effects, localT) {
+    let cur = src;
+    for (const fx of effects) {
+      if (fx.enabled === false) continue;
+      const def = EFFECTS[fx.type];
+      if (!def) continue;
+      const k = fx.intensity ?? 1;
+      if (def.special === 'blur') { cur = this.blur(cur, (fx.params?.radius ?? 14) * k); continue; }
+      const key = def.custom ? 'fx:custom:' + hash(fx.code || '') : 'fx:' + fx.type;
+      const p = this.prog(key, () => buildEffectSource(def, def.custom ? fx.code : undefined));
+      if (!p) continue;
+      const out = this.acquire(); out.bind(true);
+      this.fullPass(p, { u_tex: { i: 0 }, u_time: localT, u_intensity: k, ...effectUniforms(def, fx.params) }, [cur.tex], out);
+      this.release(cur);
+      cur = out;
+    }
+    return cur;
+  }
+
+  /** Dựng một clip vào FBO riêng (kèm hiệu ứng) */
+  layerFBO(clip, t, provider, W, H) {
+    const local = clamp(t - clip.start, 0, clip.duration);
+    const anim = animModifiers(clip, local, W, H);
+    const f = this.acquire(); f.bind(true);
+    this.drawLayer(clip, t, provider, W, H, anim, false);
+    let fx = clip.effects || [];
+    if (anim.blur > 0.1) fx = [...fx, { type: 'blur', params: { radius: anim.blur } }];
+    return this.applyEffects(f, fx, local);
+  }
+
+  composite(layer, blend = 'normal', opacity = 1) {
+    if (blend === 'normal' || !(blend in BLEND_INDEX)) {
+      this.fullPass(this.prog('copy', () => COPY_FS), { u_tex: { i: 0 }, u_opacity: opacity }, [layer.tex], this.accum, true);
+      return;
+    }
+    const out = this.acquire(); out.bind(true);
+    this.fullPass(this.prog('blend', () => BLEND_FS), { u_base: { i: 0 }, u_top: { i: 1 }, u_mode: BLEND_INDEX[blend] }, [this.accum.tex, layer.tex], out);
+    this.release(this.accum);
+    this.accum = out;
+  }
+
+  transition(item, t, provider, W, H) {
+    const a = item.from ? this.layerFBO(item.from, t, provider, W, H) : (() => { const f = this.acquire(); f.bind(true); return f; })();
+    const b = this.layerFBO(item.to, t, provider, W, H);
+    const def = TRANSITIONS[item.type] || TRANSITIONS.fade;
+    const p = this.prog('tr:' + item.type, () => TR_HEAD + def.glsl + TR_MAIN);
+    const out = this.acquire(); out.bind(true);
+    if (p) this.fullPass(p, { u_from: { i: 0 }, u_to: { i: 1 }, progress: clamp(item.p, 0, 1), u_time: t }, [a.tex, b.tex], out);
+    this.release(a); this.release(b);
+    this.composite(out, item.to.blend || 'normal');
+    this.release(out);
+  }
+
+  adjustLayer(clip, t) {
+    const local = clamp(t - clip.start, 0, clip.duration);
+    const anim = animModifiers(clip, local, this.W, this.H);
+    const op = clamp(propValue(clip, 'opacity', local) * anim.opacity, 0, 1);
+    const gu = gradeUniforms(clip.adjust, clip.filter);
+    let cur = this.accum;
+    const before = this.acquire(); before.bind(true);
+    this.fullPass(this.prog('copy', () => COPY_FS), { u_tex: { i: 0 }, u_opacity: 1 }, [cur.tex], before);
+    if (gu.any) {
+      const out = this.acquire(); out.bind(true);
+      this.fullPass(this.prog('grade', () => GRADE_FS), { u_tex: { i: 0 }, u_mix: 1, u_time: local, ...gu.u }, [cur.tex], out);
+      cur = out;
+    } else {
+      const out = this.acquire(); out.bind(true);
+      this.fullPass(this.prog('copy', () => COPY_FS), { u_tex: { i: 0 }, u_opacity: 1 }, [cur.tex], out);
+      cur = out;
+    }
+    let fx = clip.effects || [];
+    if (anim.blur > 0.1) fx = [...fx, { type: 'blur', params: { radius: anim.blur } }];
+    cur = this.applyEffects(cur, fx, local);
+    // trộn theo độ mờ đục của lớp điều chỉnh
+    const res = this.acquire(); res.bind(true);
+    this.fullPass(this.prog('copy', () => COPY_FS), { u_tex: { i: 0 }, u_opacity: 1 - op }, [before.tex], res, true);
+    this.fullPass(this.prog('copy', () => COPY_FS), { u_tex: { i: 0 }, u_opacity: op }, [cur.tex], res, true);
+    this.release(before); this.release(cur); this.release(this.accum);
+    this.accum = res;
+  }
+
+  background(project, t, provider) {
+    const bg = project.background || {};
+    const gl = this.gl;
+    const [r, g, b] = hexToRgb(bg.color || '#000000');
+    this.accum.bind(false);
+    gl.clearColor(r, g, b, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    if (bg.type !== 'blur') return;
+    const vt = project.tracks.filter((x) => x.kind === 'visual' && !x.hidden);
+    const main = vt[vt.length - 1];
+    const it = main && trackItemAt(main, t);
+    const clip = it?.clip || it?.to;
+    if (!clip || (clip.type !== 'video' && clip.type !== 'image')) return;
+    const ghost = { ...clip, fit: 'cover', transform: { ...clip.transform, x: 0, y: 0, scale: 1.05, rotation: 0, opacity: 1 }, keyframes: {}, mask: { type: 'none' }, animIn: null, animOut: null, animLoop: null };
+    const f = this.acquire(); f.bind(true);
+    this.drawLayer(ghost, t, provider, this.W, this.H, { dx: 0, dy: 0, scale: 1, rot: 0, opacity: 1, reveal: 1 }, false);
+    this.geoms.delete(clip.id);
+    const bl = this.blur(f, bg.blur ?? 40);
+    this.composite(bl);
+    this.release(bl);
+  }
+
+  /**
+   * Dựng khung hình tại thời điểm t.
+   * provider: { project, videoFor(clip) }
+   */
+  render(project, t, provider) {
+    const gl = this.gl;
+    this.W = project.width; this.H = project.height;
+    this.geoms.clear();
+    if (!this.accum) this.accum = this.acquire();
+    this.background(project, t, provider);
+    const vt = project.tracks.filter((x) => x.kind === 'visual');
+    for (let i = vt.length - 1; i >= 0; i--) {
+      const track = vt[i];
+      if (track.hidden) continue;
+      const item = trackItemAt(track, t);
+      if (!item) continue;
+      if (item.to) { this.transition(item, t, provider, this.W, this.H); continue; }
+      const clip = item.clip;
+      if (clip.type === 'adjust') { this.adjustLayer(clip, t); continue; }
+      const local = clamp(t - clip.start, 0, clip.duration);
+      const anim = animModifiers(clip, local, this.W, this.H);
+      const hasFx = (clip.effects || []).some((e) => e.enabled !== false) || anim.blur > 0.1;
+      if (!hasFx && (clip.blend || 'normal') === 'normal') {
+        this.accum.bind(false);
+        this.drawLayer(clip, t, provider, this.W, this.H, anim, true);
+      } else {
+        const l = this.layerFBO(clip, t, provider, this.W, this.H);
+        this.composite(l, clip.blend);
+        this.release(l);
+      }
+    }
+    // xuất ra màn hình
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.rw, this.rh);
+    this.fullPass(this.prog('copy', () => COPY_FS), { u_tex: { i: 0 }, u_opacity: 1 }, [this.accum.tex], null);
+  }
+
+  /** Đọc ảnh thu nhỏ của khung hiện tại (cho biểu đồ màu) */
+  readSmall(w = 160, h = 90) {
+    const gl = this.gl;
+    if (!this.accum) return null;
+    if (!this.small || this.small.w !== w) { this.small?.dispose(); this.small = new FBO(gl, w, h); }
+    this.small.bind(true);
+    this.prog('copy', () => COPY_FS).use().set({ u_tex: { i: 0 }, u_opacity: 1, u_res: [w, h] });
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.accum.tex);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    const px = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return px;
+  }
+
+  /** Thử biên dịch GLSL tuỳ chỉnh, trả về lỗi (nếu có) */
+  testCustom(code) {
+    const key = 'fx:custom:' + hash(code);
+    this.prog(key, () => buildEffectSource(EFFECTS.custom, code));
+    return this.errors.get(key) || null;
+  }
+}
+
+function hash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}

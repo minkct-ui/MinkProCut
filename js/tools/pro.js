@@ -1,0 +1,156 @@
+// Công cụ Pro tác động lên dự án (đều hoàn tác được)
+import { state, commit, toast, select } from '../core/store.js';
+import { findClip, clipEnd, sortTrack, cloneClip, mainTrack, setKeyframe, visualTracks, createClip } from '../core/model.js';
+import { ensureAudio, addMedia } from '../media/library.js';
+import { detectBeats, detectSpeech, normalizeGain, applyVoiceFx } from './audio-tools.js';
+import { placeClip } from '../core/actions.js';
+
+const P = () => state.project;
+
+function srcRange(clip) { return [clip.in, clip.in + clip.duration * (clip.speed || 1)]; }
+
+/** Xoá khoảng lặng: cắt clip thành các đoạn có tiếng và dồn lại */
+export async function removeSilence(clipId, opts = {}) {
+  const f = findClip(P(), clipId);
+  if (!f) return;
+  const { clip, track } = f;
+  const buf = await ensureAudio(clip.mediaId);
+  if (!buf) return toast('Clip không có âm thanh để phân tích', 'warn');
+  const [a, b] = srcRange(clip);
+  const segs = detectSpeech(buf, { ...opts, from: a, to: b });
+  if (!segs.length) return toast('Không tìm thấy đoạn có tiếng (thử hạ ngưỡng dB)', 'warn');
+  const sp = clip.speed || 1;
+  const oldEnd = clipEnd(clip);
+  track.clips = track.clips.filter((c) => c !== clip);
+  let t = clip.start;
+  const ids = [];
+  segs.forEach(([s, e], i) => {
+    const c = i === 0 ? clip : cloneClip(clip);
+    c.start = t; c.in = s; c.duration = (e - s) / sp;
+    if (i > 0) { c.transitionIn = { type: 'none', duration: 0.6 }; if (c.animIn) c.animIn = { type: 'none', duration: 0.5 }; c.keyframes = {}; }
+    t += c.duration;
+    track.clips.push(c);
+    ids.push(c.id);
+  });
+  const removed = oldEnd - t;
+  for (const c of track.clips) if (!ids.includes(c.id) && c.start >= oldEnd - 1e-3) c.start -= removed;
+  sortTrack(track);
+  commit('Xoá khoảng lặng');
+  select(ids);
+  toast(`Đã xoá ${removed.toFixed(1)} giây khoảng lặng · ${segs.length} đoạn`, 'ok');
+}
+
+/** Dò nhịp nhạc → thêm mốc trên timeline */
+export async function beatMarkers(clipId, sensitivity = 1) {
+  const f = findClip(P(), clipId);
+  if (!f) return null;
+  const { clip } = f;
+  const buf = await ensureAudio(clip.mediaId);
+  if (!buf) { toast('Clip không có âm thanh', 'warn'); return null; }
+  const [a, b] = srcRange(clip);
+  const { beats, bpm } = detectBeats(buf, { from: a, to: b, sensitivity });
+  const times = beats.map((bt) => clip.start + (bt - clip.in) / (clip.speed || 1));
+  const p = P();
+  p.markers = p.markers.filter((m) => !m.beat);
+  times.forEach((t, i) => p.markers.push({ id: 'beat' + i, time: t, label: i % 4 === 0 ? `♪${i / 4 + 1}` : '•', color: '#f472b6', beat: true }));
+  p.markers.sort((x, y) => x.time - y.time);
+  commit('Dò nhịp');
+  toast(`Tìm thấy ${beats.length} nhịp${bpm ? ` · ~${bpm} BPM` : ''}`, 'ok');
+  return { times, bpm };
+}
+
+/** Sắp xếp lại các clip hình trên track chính theo nhịp (mỗi clip N nhịp) */
+export function syncClipsToBeats(everyN = 1) {
+  const p = P();
+  const beats = p.markers.filter((m) => m.beat).map((m) => m.time);
+  if (beats.length < 2) return toast('Hãy dò nhịp từ một clip nhạc trước', 'warn');
+  const track = mainTrack(p);
+  const clips = [...track.clips].sort((a, b) => a.start - b.start);
+  if (!clips.length) return toast('Track chính chưa có clip', 'warn');
+  let bi = 0;
+  for (const c of clips) {
+    if (bi + everyN >= beats.length) { c.start = clipEnd(clips[clips.indexOf(c) - 1] || { start: beats[bi], duration: 0 }); continue; }
+    const s = beats[bi], e = beats[bi + everyN];
+    c.start = s;
+    let d = e - s;
+    if (c.type === 'video') { const m = p.media[c.mediaId]; d = Math.min(d, (m.duration - c.in) / (c.speed || 1)); }
+    c.duration = Math.max(0.1, d);
+    bi += everyN;
+  }
+  sortTrack(track);
+  commit('Khớp clip theo nhịp');
+  toast(`Đã khớp ${clips.length} clip theo nhịp`, 'ok');
+}
+
+/** Chuẩn hoá âm lượng (RMS ~ -16 dB) cho clip */
+export async function normalizeClips(ids, targetDb = -16) {
+  let n = 0;
+  for (const id of ids) {
+    const f = findClip(P(), id);
+    if (!f || (f.clip.type !== 'audio' && f.clip.type !== 'video')) continue;
+    const buf = await ensureAudio(f.clip.mediaId);
+    if (!buf) continue;
+    f.clip.volume = +normalizeGain(buf, targetDb).toFixed(2);
+    n++;
+  }
+  if (n) { commit('Chuẩn hoá âm lượng'); toast(`Đã chuẩn hoá ${n} clip về ${targetDb} dB`, 'ok'); }
+}
+
+/** Đổi giọng: tạo bản âm thanh mới đã xử lý và thay vào clip */
+export async function voiceChange(clipId, fxId) {
+  const f = findClip(P(), clipId);
+  if (!f) return;
+  const { clip } = f;
+  const buf = await ensureAudio(clip.mediaId);
+  if (!buf) return toast('Clip không có âm thanh', 'warn');
+  const [a, b] = srcRange(clip);
+  const sr = buf.sampleRate;
+  const s0 = Math.floor(a * sr), s1 = Math.min(buf.length, Math.ceil(b * sr));
+  const ctx = new OfflineAudioContext(buf.numberOfChannels, Math.max(1, s1 - s0), sr);
+  const part = ctx.createBuffer(buf.numberOfChannels, Math.max(1, s1 - s0), sr);
+  for (let c = 0; c < buf.numberOfChannels; c++) part.copyToChannel(buf.getChannelData(c).subarray(s0, s1), c);
+  const wav = await applyVoiceFx(part, fxId);
+  const meta = await addMedia(wav, { type: 'audio', name: `🎭 ${fxId} – ${clip.name || 'giọng'}.wav`, generated: 'voicefx', role: 'voice' });
+  if (clip.type === 'video') {
+    clip.muted = true;
+    const ac = createClip('audio', { mediaId: meta.id, name: '🎭 ' + fxId });
+    Object.assign(ac, { start: clip.start, duration: meta.duration / (clip.speed || 1), speed: clip.speed || 1, role: 'voice' });
+    placeClip(ac, null);
+  } else {
+    clip.mediaId = meta.id; clip.in = 0; clip.duration = meta.duration / (clip.speed || 1);
+    clip.name = '🎭 ' + (clip.name || fxId);
+  }
+  commit('Đổi giọng');
+  toast('Đã đổi giọng – bản gốc vẫn còn trong thư viện', 'ok');
+}
+
+/** Tự thêm chuyển động Ken Burns cho toàn bộ ảnh tĩnh */
+export function autoKenBurns() {
+  let n = 0;
+  for (const tr of visualTracks(P())) tr.clips.forEach((c, i) => {
+    if (c.type !== 'image') return;
+    c.keyframes = {};
+    const zin = i % 2 === 0;
+    setKeyframe(c, 'scale', 0, zin ? 1 : 1.18, 'linear');
+    setKeyframe(c, 'scale', c.duration, zin ? 1.18 : 1, 'linear');
+    const dir = [[-1, 0], [1, 0], [0, -1], [0, 1]][i % 4];
+    setKeyframe(c, 'x', 0, 0, 'linear'); setKeyframe(c, 'x', c.duration, dir[0] * P().width * 0.04, 'linear');
+    setKeyframe(c, 'y', 0, 0, 'linear'); setKeyframe(c, 'y', c.duration, dir[1] * P().height * 0.04, 'linear');
+    n++;
+  });
+  if (!n) return toast('Chưa có ảnh nào trên timeline', 'warn');
+  commit('Ken Burns tự động');
+  toast(`Đã thêm chuyển động cho ${n} ảnh`, 'ok');
+}
+
+/** Áp chuyển cảnh cho mọi điểm nối giữa các clip */
+export function transitionAll(type, duration = 0.6) {
+  let n = 0;
+  for (const tr of visualTracks(P())) tr.clips.forEach((c, i) => {
+    const prev = tr.clips[i - 1];
+    if (prev && Math.abs(clipEnd(prev) - c.start) < 0.05 && c.type !== 'text' && c.type !== 'adjust') { c.transitionIn = { type, duration }; n++; }
+  });
+  if (!n) return toast('Không có điểm nối nào giữa các clip liền kề', 'warn');
+  commit('Chuyển cảnh cho tất cả');
+  toast(`Đã thêm chuyển cảnh cho ${n} điểm nối`, 'ok');
+}
