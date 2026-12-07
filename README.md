@@ -3,7 +3,7 @@
 ![MinkProCut](docs/screenshots/01_tong_quan.jpg)
 
 MinkProCut là trình biên tập video kiểu CapCut: **miễn phí 100%**, **không watermark**, **không cần tài khoản**, có **giọng đọc AI tiếng Việt**.
-Ứng dụng chạy trên **Windows 10 / 11** (bộ cài chỉ **~2 MB**), và cũng chạy được ngay trên trình duyệt Chrome / Edge.
+Ứng dụng chạy trên **Windows 10 / 11** (bộ cài chỉ **1.85 MB**), và cũng chạy được ngay trên trình duyệt Chrome / Edge.
 Mọi xử lý (dựng hình, hiệu ứng, giọng đọc, xuất file) đều diễn ra **trên máy bạn**: video không bị tải lên máy chủ nào.
 
 Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào khi mở app, đọc tài liệu khi xuất video, ăn mừng khi xong, và báo lỗi khi có sự cố.
@@ -14,7 +14,7 @@ Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào 
 
 | | |
 |---|---|
-| **Bộ cài** | `MinkProCut_1.0.0_x64-setup.exe`, **~2 MB** (bản `.msi` cũng có) |
+| **Bộ cài** | `MinkProCut_1.0.0_x64-setup.exe` **1.85 MB**, hoặc `MinkProCut_1.0.0_x64_en-US.msi` 2.4 MB |
 | **Yêu cầu** | Windows 10 / 11 64-bit. Dùng **WebView2** có sẵn trong Windows (máy thiếu sẽ được tự cài) |
 | **Quyền** | Cài cho người dùng hiện tại, **không cần quyền Admin** |
 | **Tải về** | Tab **Actions → Build Windows app → Artifacts** (mỗi lần đẩy code), hoặc **Releases** khi gắn tag `v*` |
@@ -32,7 +32,7 @@ Bản Windows có thêm:
 
 | Tối ưu | Cách làm |
 |---|---|
-| 📦 **Bộ cài ~2 MB, app ~4.4 MB** | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
+| 📦 **Bộ cài 1.85 MB, app 4.2 MB** | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
 | 💾 **Xuất video không giữ trong RAM** | Video được mã hoá và **ghi từng khối xuống ổ đĩa** ngay khi dựng. Âm thanh được trộn và mã hoá **theo từng đoạn 10 giây**, xen kẽ với hình. Xuất video 1 giờ hay 1 phút đều dùng lượng RAM gần như nhau |
 | 🎵 **Bộ đệm âm thanh có giới hạn** | Âm thanh đã giải mã nằm trong bộ đệm **LRU** (448 MB, chế độ tiết kiệm 160 MB). Các file được giải mã **lần lượt từng file** nên RAM không bùng lên khi nhập hàng loạt. Dạng sóng được lưu sẵn, mở lại dự án không phải giải mã lại |
 | 🎞 **Giới hạn bộ giải mã video** | Chỉ giữ tối đa 12 bộ giải mã video (tiết kiệm: 6). Clip ở xa đầu phát được trả bộ giải mã cho hệ thống |
