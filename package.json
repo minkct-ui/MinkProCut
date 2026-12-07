@@ -1,0 +1,15 @@
+{
+  "name": "minkprocut",
+  "private": true,
+  "version": "1.0.0",
+  "description": "MinkProCut – trình biên tập video miễn phí, nhẹ, có giọng đọc AI tiếng Việt",
+  "scripts": {
+    "serve": "npx --yes serve web -l 8080",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "icons": "tauri icon src-tauri/icons/source.png -o src-tauri/icons"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0"
+  }
+}

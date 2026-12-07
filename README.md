@@ -1,9 +1,68 @@
-# 🐵 MinkProCut — Trình biên tập video miễn phí, chạy ngay trên trình duyệt
+# 🐵 MinkProCut — Trình biên tập video miễn phí, nhẹ, cho Windows
 
-MinkProCut là trình biên tập video kiểu CapCut, **miễn phí 100%**, **không watermark**, **không cần tài khoản**.
-Mọi xử lý (dựng hình, hiệu ứng, giọng đọc AI, xuất file) đều chạy **ngay trong trình duyệt** của bạn: video không bị tải lên máy chủ nào.
+![MinkProCut](docs/screenshots/01_tong_quan.jpg)
+
+MinkProCut là trình biên tập video kiểu CapCut: **miễn phí 100%**, **không watermark**, **không cần tài khoản**, có **giọng đọc AI tiếng Việt**.
+Ứng dụng chạy trên **Windows 10 / 11** (bộ cài chỉ **~2 MB**), và cũng chạy được ngay trên trình duyệt Chrome / Edge.
+Mọi xử lý (dựng hình, hiệu ứng, giọng đọc, xuất file) đều diễn ra **trên máy bạn**: video không bị tải lên máy chủ nào.
 
 Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào khi mở app, đọc tài liệu khi xuất video, ăn mừng khi xong, và báo lỗi khi có sự cố.
+
+---
+
+## 💻 Cài trên Windows
+
+| | |
+|---|---|
+| **Bộ cài** | `MinkProCut_1.0.0_x64-setup.exe`, **~2 MB** (bản `.msi` cũng có) |
+| **Yêu cầu** | Windows 10 / 11 64-bit. Dùng **WebView2** có sẵn trong Windows (máy thiếu sẽ được tự cài) |
+| **Quyền** | Cài cho người dùng hiện tại, **không cần quyền Admin** |
+| **Tải về** | Tab **Actions → Build Windows app → Artifacts** (mỗi lần đẩy code), hoặc **Releases** khi gắn tag `v*` |
+
+> Bộ cài chưa được ký số, nên Windows SmartScreen có thể hiện cảnh báo "Windows protected your PC". Chọn **More info → Run anyway**.
+
+Bản Windows có thêm:
+- Hộp thoại **Lưu** của Windows; video xuất **ghi thẳng xuống ổ đĩa** trong lúc dựng, xong có nút **📂 Mở thư mục**
+- Nhấp đúp file **`.mink`** để mở dự án (app đang chạy thì mở ngay trong cửa sổ cũ, vì chỉ chạy một phiên bản)
+- Nhớ kích thước / vị trí cửa sổ, khởi động gần như tức thì
+
+---
+
+## ⚡ Nhẹ & ổn định: vì sao không ngốn máy như các trình dựng khác
+
+| Tối ưu | Cách làm |
+|---|---|
+| 📦 **Bộ cài ~2 MB, app ~4.4 MB** | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
+| 💾 **Xuất video không giữ trong RAM** | Video được mã hoá và **ghi từng khối xuống ổ đĩa** ngay khi dựng. Âm thanh được trộn và mã hoá **theo từng đoạn 10 giây**, xen kẽ với hình. Xuất video 1 giờ hay 1 phút đều dùng lượng RAM gần như nhau |
+| 🎵 **Bộ đệm âm thanh có giới hạn** | Âm thanh đã giải mã nằm trong bộ đệm **LRU** (448 MB, chế độ tiết kiệm 160 MB). Các file được giải mã **lần lượt từng file** nên RAM không bùng lên khi nhập hàng loạt. Dạng sóng được lưu sẵn, mở lại dự án không phải giải mã lại |
+| 🎞 **Giới hạn bộ giải mã video** | Chỉ giữ tối đa 12 bộ giải mã video (tiết kiệm: 6). Clip ở xa đầu phát được trả bộ giải mã cho hệ thống |
+| 🖼 **Dọn bộ nhớ GPU tự động** | Texture không dùng sẽ được giải phóng. Ảnh siêu lớn (ảnh điện thoại 50 MP…) tự thu về tối đa 4096 px |
+| 🎯 **Giới hạn khung hình xem trước** | Màn 120–165 Hz không phải dựng gấp 4–5 lần: xem trước theo FPS dự án (tuỳ chỉnh 30 / 60 / 120) |
+| 🍃 **Chế độ tiết kiệm** | Một chạm: xem trước 30 fps, độ phân giải thấp, tắt nền mờ / hiệu ứng giao diện, giảm bộ đệm. Tự bật trên máy ≤ 4 nhân hoặc ≤ 4 GB RAM |
+| 📈 **Giám sát tài nguyên** | Chip trên timeline cho biết FPS, thời gian dựng mỗi khung và bộ nhớ ước tính (JS, âm thanh, GPU) |
+| 🌙 **Thu nhỏ là nghỉ** | Ẩn / thu nhỏ cửa sổ thì dừng phát, ngừng cập nhật, và sau 30 giây trả lại bộ nhớ đệm |
+| ↩️ **Lịch sử hoàn tác có giới hạn** | Tối đa 120 bước **và** giới hạn dung lượng, nên dự án lớn không ngốn RAM |
+
+**Ổn định:**
+- **Tự phục hồi khi GPU / driver bị reset**: bộ dựng tự tạo lại, không treo app
+- Lỗi bất ngờ được bắt và báo nhẹ nhàng, không sập ứng dụng
+- **Tự lưu dự án** liên tục
+- Huỷ xuất giữa chừng sẽ xoá file dở dang
+
+---
+
+## 🖼 Hình minh hoạ
+
+| | |
+|---|---|
+| ![Giọng đọc AI](docs/screenshots/02_giong_doc_ai.jpg) **Giọng đọc AI tiếng Việt** và phụ đề karaoke tự khớp từng câu | ![Hiệu ứng](docs/screenshots/03_hieu_ung.jpg) **38 hiệu ứng GPU**, chỉnh tham số trực tiếp |
+| ![Chuyển cảnh](docs/screenshots/04_chuyen_canh.jpg) **31 chuyển cảnh** (đang chạy: trái tim) | ![Màu](docs/screenshots/05_mau_bo_loc.jpg) **30 bộ lọc**, chỉnh màu chuyên sâu, **biểu đồ RGB** |
+| ![Pro](docs/screenshots/06_cong_cu_pro.jpg) **Công cụ Pro**: kịch bản → video, dò nhịp nhạc (mốc hồng), auto-ducking | ![GLSL](docs/screenshots/07_glsl_tu_viet.jpg) **Tự viết hiệu ứng bằng GLSL** |
+| ![Xuất](docs/screenshots/08_xuat_video.jpg) **Xuất MP4 / WebM** tới 4K 60 fps, không watermark | ![Giao diện](docs/screenshots/09_giao_dien_hieu_nang.jpg) **Giao diện & hiệu năng**: 8 chủ đề, màu nhấn, chế độ tiết kiệm |
+
+![Chủ đề 1](docs/screenshots/11_chu_de_1.jpg)
+![Chủ đề 2](docs/screenshots/11_chu_de_2.jpg)
+![Logo, linh vật & icon](docs/screenshots/00_logo_icon.jpg)
 
 ---
 
@@ -55,7 +114,10 @@ Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào 
 | 🔄 **Đổi khung một chạm** | Đổi 16:9 ↔ 9:16 và tự bật nền làm mờ để không bị viền đen |
 | 💾 **File dự án .mink** | Đóng gói dự án **cùng toàn bộ media** thành một file để chuyển máy |
 | 📤 **Xuất không watermark** | MP4 (H.264 / AAC hoặc Opus) / WebM (VP9), lên tới **4K 60fps**, xuất riêng WAV, chụp khung hình PNG |
-| 🔒 **Riêng tư tuyệt đối** | Không upload, không tài khoản, tự lưu dự án trong trình duyệt (IndexedDB) |
+| 🔒 **Riêng tư tuyệt đối** | Không upload, không tài khoản, dự án tự lưu ngay trên máy |
+| 💽 **Xuất ghi thẳng ổ đĩa** | Video dài bao nhiêu cũng không tràn RAM; huỷ giữa chừng tự dọn file dở |
+| 🍃 **Chế độ tiết kiệm + giám sát tài nguyên** | Xem FPS / thời gian dựng / bộ nhớ ngay trên timeline, một chạm để chạy mượt trên máy yếu |
+| 🛟 **Tự phục hồi GPU** | Driver đồ hoạ reset cũng không làm treo app hay mất dự án |
 
 ---
 
@@ -75,29 +137,32 @@ Nhấn nút **🖌 (Giao diện)** trên thanh công cụ để chọn:
 | 🇻🇳 Việt Nam đỏ – vàng | Đỏ cờ, sao vàng |
 
 Ngoài ra bạn có thể chọn **10 màu nhấn**, **độ bo góc**, **mật độ** (gọn / vừa / thoáng), bật / tắt **linh vật Mink**, và chọn **giảm chuyển động**.
-Hơn 55 icon SVG được vẽ riêng cho app; app cũng có icon PWA (cài lên màn hình chính được).
+57 icon SVG vẽ riêng, logo Mink đeo tai nghe dùng cho icon Windows (.ico đủ cỡ 16–256 px), ảnh bộ cài và icon PWA.
 
 ---
 
-## ▶️ Cách chạy
+## ▶️ Chạy & build từ mã nguồn
 
-App là trang web tĩnh, **không cần build**. Chỉ cần mở bằng một máy chủ HTTP bất kỳ:
-
+**Chạy bản web** (không cần build):
 ```bash
-# cách 1: Python
-python3 -m http.server 8080
-
-# cách 2: Node
-npx serve .
+npm run serve            # hoặc: cd web && python3 -m http.server 8080
 ```
+Sau đó mở **http://localhost:8080** bằng Chrome / Edge.
+> ⚠️ Không mở trực tiếp file `web/index.html` (đường dẫn `file://`), vì trình duyệt chặn ES module và WebAssembly.
 
-Sau đó mở **http://localhost:8080**.
+**Build bản Windows** (cần [Rust](https://rustup.rs) + Node 18+):
+```bash
+npm install
+npm run dev              # chạy thử cửa sổ ứng dụng
+npm run build            # tạo bộ cài: src-tauri/target/release/bundle/{nsis,msi}/
+```
+Build chéo từ Linux (chỉ ra NSIS): cài `mingw-w64` và `nsis`, rồi
+`rustup target add x86_64-pc-windows-gnu && npx tauri build --target x86_64-pc-windows-gnu --bundles nsis`.
 
-> ⚠️ Không mở trực tiếp file `index.html` (đường dẫn `file://`), vì trình duyệt chặn ES module và WebAssembly.
+Mỗi lần đẩy code, GitHub Actions (`.github/workflows/windows.yml`) tự build trên Windows (MSVC) và đính kèm bộ cài vào mục Artifacts.
+Bản web có thể đưa lên GitHub Pages bằng workflow `pages.yml`.
 
-**Đưa lên mạng miễn phí:** repo đã có sẵn workflow `.github/workflows/pages.yml`. Bật *Settings → Pages → Source: GitHub Actions* là có link dùng ngay.
-
-### Yêu cầu trình duyệt
+### Yêu cầu khi dùng bản web
 - **Chrome / Edge 113+** (khuyên dùng): đủ WebGL2 + WebCodecs, xuất nhanh nhất
 - Firefox 130+ / Safari 17+: dùng được; nếu thiếu WebCodecs, app tự chuyển sang chế độ ghi thời gian thực (MediaRecorder)
 
@@ -128,21 +193,25 @@ Sau đó mở **http://localhost:8080**.
 ## 🧱 Cấu trúc mã nguồn
 
 ```
-index.html            giao diện chính
-css/app.css           giao diện + 8 chủ đề
-js/main.js            khởi động, phím tắt, tự lưu
-js/core/              mô hình dự án, store (undo/redo), hành động, IndexedDB, file .mink
-js/render/            WebGL2 compositor, shader hiệu ứng / bộ lọc / chuyển cảnh, vẽ chữ
-js/engine/            phát xem trước đồng bộ âm thanh, xuất video (WebCodecs + muxer)
-js/tts/               Piper TTS, chuẩn hoá tiếng Việt, ghép giọng + phụ đề, kịch bản → video
-js/tools/             công cụ âm thanh (nhịp, khoảng lặng, đổi giọng), phụ đề, công cụ pro
-js/ui/                timeline, preview, inspector, các bảng, hộp thoại, icon, chủ đề
-assets/               icon app, linh vật Mink
-vendor/               thư viện bên thứ ba (xem bên dưới)
+web/                      ứng dụng (HTML/CSS/JS thuần, không cần build)
+  index.html, css/app.css   giao diện + 8 chủ đề
+  js/main.js                khởi động, phím tắt, tự lưu, giám sát tài nguyên
+  js/core/                  mô hình dự án, undo/redo, IndexedDB, file .mink,
+                            perf.js (tiết kiệm/giám sát), native.js (lưu file Windows)
+  js/render/                WebGL2 compositor, shader hiệu ứng / bộ lọc / chuyển cảnh, chữ
+  js/engine/                phát xem trước, xuất video (WebCodecs + ghi luồng)
+  js/tts/                   Piper TTS, chuẩn hoá tiếng Việt, giọng + phụ đề, kịch bản → video
+  js/tools/                 nhịp, khoảng lặng, đổi giọng, phụ đề, công cụ pro
+  js/ui/                    timeline, preview, inspector, bảng, hộp thoại, icon, chủ đề
+  assets/                   logo, icon, linh vật Mink
+  vendor/                   thư viện bên thứ ba
+src-tauri/                vỏ ứng dụng Windows (Rust/Tauri 2): ghi file theo luồng, mở .mink
+docs/screenshots/         hình minh hoạ
 ```
 
 ## 📜 Giấy phép bên thứ ba
 - [mp4-muxer](https://github.com/Vanilagy/mp4-muxer), [webm-muxer](https://github.com/Vanilagy/webm-muxer): MIT, © Vanilagy
 - [piper-wasm / piper_phonemize](https://github.com/diffusionstudio/piper-wasm): MIT (xem `vendor/piper/NOTICE.md`)
+- [Tauri](https://tauri.app): MIT / Apache-2.0
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime): MIT, tải từ CDN
 - Mô hình giọng tiếng Việt Piper (vais1000, 25hours_single, vivos): theo giấy phép của từng bộ dữ liệu trên [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)

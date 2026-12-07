@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Quyền của cửa sổ chính MinkProCut: hộp thoại lưu/mở, mở thư mục chứa file, nhớ kích thước cửa sổ",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "dialog:allow-save",
+    "dialog:allow-open",
+    "dialog:allow-message",
+    "opener:allow-reveal-item-in-dir",
+    "window-state:default"
+  ]
+}

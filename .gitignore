@@ -1,6 +1,8 @@
-node_modules/
-.DS_Store
 *.log
+*.mink
 *.mp4
 *.webm
-*.mink
+.DS_Store
+node_modules/
+src-tauri/gen/schemas/
+src-tauri/target/
