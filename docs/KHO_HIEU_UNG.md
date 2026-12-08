@@ -56,6 +56,11 @@ Nhóm hiển thị bám CapCut: hiệu ứng *Neon, Ánh sáng, Màu sắc, Sao 
 - Ảnh động của ô chỉ dựng khi ô cuộn vào màn hình (hoặc bấm “⬇ Tải tất cả”), nên mở tab với ~1100 hiệu ứng vẫn dưới 1 giây.
 - Xem thử bằng mắt: `IDS="nl_sparkle,nl_neonframe" OUT=/tmp/s.png node tests/browser/store_sheet.cjs` (hoặc `RE="^tm_" KIND=tr LIMIT=60`; `IMG=sky` dùng ảnh bầu trời) → bảng ảnh các ô.
 
+### Gộp biến thể (1.10)
+Mỗi mục đăng ký từ gói có trường `fam` (id của họ = mục gốc của `use`; mục gốc tự là họ của nó). `ui/catalog.js` nhận `family: (id, def) => def.fam` và gộp mọi mục cùng `fam` trong một nhóm thành **một ô** (ưu tiên mục gốc) kèm nút **▾ +N**. Không gộp khi tìm kiếm, ở “Yêu thích / Gần đây” và nhóm ảo (“Phổ biến”). **Quy ước khi thêm hiệu ứng mới:** hiệu ứng thật sự khác (thuật toán khác) → viết thành *họ mới* (`fam`), chỉ kèm vài biến thể đáng giá; đừng nhân bản hàng loạt biến thể màu cho họ không cần.
+
+Gói `creative` (`tools/store/fx_d5.py`): 33 họ khác nhau thật sự + ~60 biến thể.
+
 ## Nguồn & giấy phép (dùng cá nhân, không thương mại)
 Các gói đi kèm đều **tự viết** (không sao chép từ CapCut hay bất kỳ ứng dụng nào). Nếu bạn thêm nội dung bên ngoài, ghi rõ giấy phép trong `author` / `license` của gói:
 gl-transitions (MIT), Shadertoy (từng shader có giấy phép riêng — phần lớn CC BY-NC-SA, hợp với dùng cá nhân nhưng cần ghi công), LottieFiles / Pixabay / Pexels / Mixkit (kiểm tra điều khoản từng tệp), OpenMoji (CC BY-SA 4.0), Twemoji (CC BY 4.0).

@@ -47,7 +47,7 @@ function register(pack) {
     const d = resolve(pack, 'effects', d0);
     const id = pre + k; if (EFFECTS[id]) continue;
     const cat = d.cat || 'Kho';
-    EFFECTS[id] = { name: d.name, icon: d.icon || '✨', cat, params: d.params || [], glsl: d.glsl, pack: pack.id };
+    EFFECTS[id] = { name: d.name, icon: d.icon || '✨', cat, params: d.params || [], glsl: d.glsl, pack: pack.id, fam: pre + (d0.use || k) };
     if (!EFFECT_CAT_ORDER.includes(cat)) EFFECT_CAT_ORDER.splice(Math.max(0, EFFECT_CAT_ORDER.indexOf('Pro')), 0, cat);
     ids.effects.push(id);
   }
@@ -55,7 +55,7 @@ function register(pack) {
     const d = resolve(pack, 'transitions', d0);
     const id = pre + k; if (TRANSITIONS[id]) continue;
     const cat = d.cat || 'Kho';
-    TRANSITIONS[id] = { name: d.name, icon: d.icon || '✨', cat, glsl: TRANS_LIB + d.glsl, ...(d.params ? { params: d.params } : {}), pack: pack.id };
+    TRANSITIONS[id] = { name: d.name, icon: d.icon || '✨', cat, glsl: TRANS_LIB + d.glsl, ...(d.params ? { params: d.params } : {}), pack: pack.id, fam: pre + (d0.use || k) };
     (TRANSITION_CATS[cat] ||= []).push(id);
     ids.transitions.push(id);
   }

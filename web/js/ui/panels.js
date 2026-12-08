@@ -588,11 +588,11 @@ export class Panels {
 
   // ---------- Hiệu ứng ----------
   p_effects(el) {
-    el.append(h('h3', {}, 'Hiệu ứng ', h('span', { class: 'dim small' }, `${Object.keys(EFFECTS).length - 2} hiệu ứng`)));
+    el.append(h('h3', {}, 'Hiệu ứng ', h('span', { class: 'dim small' }, `${Object.keys(EFFECTS).length - 2} hiệu ứng · ${new Set(Object.entries(EFFECTS).map(([k, d]) => d.fam || k)).size - 2} kiểu`)));
     el.append(h('div', { class: 'hint' }, 'Kéo hiệu ứng thả lên clip (hoặc lên timeline để tạo lớp hiệu ứng 3 giây), hoặc nhấp để thêm vào clip đang chọn. Rê chuột để xem chuyển động.'));
     el.append(h('button', { class: 'btn small block', onclick: () => addAdjustLayer() }, '＋ Lớp điều chỉnh trống'));
     catalog(el, {
-      id: 'effects', entries: Object.entries(EFFECTS), cats: EFFECT_CAT_ORDER, virtual: { 'Phổ biến': POPULAR_EFFECTS }, defaultCat: 'Phổ biến',
+      id: 'effects', family: (k, d) => d.fam, entries: Object.entries(EFFECTS), cats: EFFECT_CAT_ORDER, virtual: { 'Phổ biến': POPULAR_EFFECTS }, defaultCat: 'Phổ biến',
       catOf: (k, d) => d.cat, placeholder: 'Tìm hiệu ứng… (vd: glitch, neon, mưa)', preview: (k, d) => (k === 'lut' ? null : ['fx', k, d, d.name]),
       tile: (k, d) => (k === 'lut'
         ? h('div', { class: 'tile', title: 'Nhập file .cube (LUT 3D từ DaVinci Resolve, Premiere, Photoshop…)', onclick: () => this.importLut() }, h('span', { class: 'ic' }, d.icon), d.name)
@@ -687,11 +687,11 @@ export class Panels {
 
   // ---------- Chuyển cảnh ----------
   p_transitions(el) {
-    el.append(h('h3', {}, 'Chuyển cảnh ', h('span', { class: 'dim small' }, `${Object.keys(TRANSITIONS).length} kiểu`)));
+    el.append(h('h3', {}, 'Chuyển cảnh ', h('span', { class: 'dim small' }, `${Object.keys(TRANSITIONS).length} chuyển cảnh · ${new Set(Object.entries(TRANSITIONS).map(([k, d]) => d.fam || k)).size} kiểu`)));
     el.append(h('div', { class: 'hint' }, 'Kéo chuyển cảnh thả lên clip phía SAU điểm nối, hoặc chọn clip rồi nhấp. Hoặc áp cho tất cả điểm nối.'));
     this.lastTransition ||= 'fade';
     catalog(el, {
-      id: 'transitions', entries: Object.entries(TRANSITIONS), cats: Object.keys(TRANSITION_CATS), virtual: { 'Phổ biến': POPULAR_TRANSITIONS }, defaultCat: 'Phổ biến', catOf: (k, t) => t.cat, placeholder: 'Tìm chuyển cảnh… (vd: glitch, lửa, tim)', preview: (k, t) => ['tr', k, t, t.name],
+      id: 'transitions', family: (k, t) => t.fam, entries: Object.entries(TRANSITIONS), cats: Object.keys(TRANSITION_CATS), virtual: { 'Phổ biến': POPULAR_TRANSITIONS }, defaultCat: 'Phổ biến', catOf: (k, t) => t.cat, placeholder: 'Tìm chuyển cảnh… (vd: glitch, lửa, tim)', preview: (k, t) => ['tr', k, t, t.name],
       tile: (k, t) => thumbTile({ kind: 'tr', id: k, def: t, name: t.name, icon: t.icon, badge: t.params?.length ? h('span', { class: 'tile-dot', title: 'Có tuỳ chọn màu / cường độ' }) : null, onclick: () => {
         this.lastTransition = k;
         const vis = selectedClips((c) => c.type !== 'audio' && c.transitionIn);

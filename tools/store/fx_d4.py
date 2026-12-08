@@ -62,7 +62,7 @@ for ck in PAL:
 F('orbglow', 'Mặt trời / Trăng / Quầng sáng', '🌙', [P('ox', 'Vị trí X', 0, 100, 75), P('oy', 'Vị trí Y', 0, 100, 80), P('size', 'Cỡ', 5, 100, 40), P('amount', 'Độ sáng', 0, 100, 70), C('color', 'Màu', '#ffc94a')], SCR + '''
 vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 d = (uv - vec2(ox, oy) * 0.01) * vec2(u_res.x / u_res.y, 1.0); float r = length(d); float R = 0.01 + size * 0.0035;
   float core = smoothstep(R, R * 0.6, r); float glow = exp(-r / (R * 3.0)) * (0.85 + 0.15 * sin(u_time * 1.5));
-  vec3 g = color * glow * amount * 0.012 + vec3(1.0) * core * 0.9 * amount * 0.01; return vec4(scr(c.rgb, g), c.a); }''', cat='Ánh sáng 2')
+  vec3 g = color * glow * amount * 0.012 + vec3(1.0) * core * 0.9 * amount * 0.01; return vec4(scr(c.rgb, g), c.a); }''', cat='Ánh sáng')
 _POS = [('tl', 'góc trên trái', 14, 84), ('tr', 'góc trên phải', 86, 84), ('bl', 'góc dưới trái', 14, 16), ('br', 'góc dưới phải', 86, 16), ('tc', 'giữa phía trên', 50, 86), ('ct', 'giữa khung', 50, 50)]
 for ck in PAL:
     n, c = PALD[ck[0]]
@@ -78,7 +78,7 @@ F('edgelight', 'Ánh sáng viền / góc', '💡', [P('side', 'Cạnh (0 tất c
 vec4 effect(vec2 uv){ vec4 c = tex(uv); float asp = u_res.x / u_res.y; float dT = 1.0 - uv.y, dB = uv.y, dL = uv.x * asp * 0.56, dR = (1.0 - uv.x) * asp * 0.56; float d;
   if (side < 0.5) d = min(min(dT, dB), min(dL, dR)); else if (side < 1.5) d = dT; else if (side < 2.5) d = dB; else if (side < 3.5) d = dL; else if (side < 4.5) d = dR;
   else if (side < 5.5) d = length(vec2(dL, dT)) * 0.8; else if (side < 6.5) d = length(vec2(dR, dT)) * 0.8; else if (side < 7.5) d = length(vec2(dL, dB)) * 0.8; else d = length(vec2(dR, dB)) * 0.8;
-  float glow = exp(-d / (0.02 + width * 0.003)) * (0.78 + 0.22 * sin(u_time * pulse)); return vec4(scr(c.rgb, color * glow * amount * 0.03), c.a); }''', cat='Ánh sáng 2')
+  float glow = exp(-d / (0.02 + width * 0.003)) * (0.78 + 0.22 * sin(u_time * pulse)); return vec4(scr(c.rgb, color * glow * amount * 0.03), c.a); }''', cat='Ánh sáng')
 _SIDE = ['viền', 'cạnh trên', 'cạnh dưới', 'cạnh trái', 'cạnh phải', 'góc trên trái', 'góc trên phải', 'góc dưới trái', 'góc dưới phải']
 for ck in PAL:
     n, c = PALD[ck[0]]
@@ -88,14 +88,14 @@ for ck in PAL:
 F('prism', 'Lăng kính cầu vồng', '🔺', [P('angle', 'Hướng', 0, 360, 0), P('spread', 'Độ toả', 1, 100, 40), P('amount', 'Mức', 0, 100, 70)], '''
 vec4 effect(vec2 uv){ vec4 c = tex(uv); float a = radians(angle); vec2 o = vec2(cos(a), sin(a) * u_res.x / u_res.y) * spread * 0.0006; vec3 s = vec3(0.0), ws = vec3(0.0);
   for (int i = 0; i < 7; i++) { float t = float(i) / 6.0; vec3 w = hsv2rgb(vec3(t * 0.8, 0.9, 1.0)); s += tex(uv + o * (t - 0.5)).rgb * w; ws += w; }
-  return vec4(mix(c.rgb, s / ws, amount * 0.01), c.a); }''', cat='Ánh sáng 2')
+  return vec4(mix(c.rgb, s / ws, amount * 0.01), c.a); }''', cat='Màu sắc')
 for ang in range(0, 360, 45):
     V('prism', f'a{ang}', f'Lăng kính {ang}°', angle=ang)
     V('prism', f'm{ang}', f'Lăng kính mạnh {ang}°', angle=ang, spread=90)
     V('prism', f'n{ang}', f'Lăng kính nhẹ {ang}°', angle=ang, spread=15, amount=55)
 
 # ======================= GÓI 2: ÁNH SÁNG & ỐNG KÍNH 2 =======================
-pk2 = Pack('Ánh sáng 2')
+pk2 = Pack('Ánh sáng')
 F, V = pk2.fam, pk2.var
 
 F('lensflare', 'Chói ống kính hạt sáng', '✴️', [P('ox', 'Nguồn X', 0, 100, 15), P('oy', 'Nguồn Y', 0, 100, 85), P('size', 'Độ lan', 1, 100, 45), P('amount', 'Độ sáng', 0, 100, 70), C('color', 'Màu', '#ffc94a')], SCR + '''
@@ -129,7 +129,7 @@ vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0);
   for (int i = 0; i < 8; i++) { float fi = float(i); if (fi >= count) break; vec2 o = vec2((fi + 0.5) / count * asp.x, 1.05); float a = sin(u_time * speed * 0.2 + fi * 1.7) * 0.5;
     vec2 dir = vec2(sin(a), -cos(a)); vec2 v = p - o; float along = dot(v, dir); float dist = abs(v.x * dir.y * -1.0 + v.y * dir.x);
     float wid = 0.01 + max(along, 0.0) * spread * 0.004; float I = exp(-(dist * dist) / (wid * wid)) * step(0.0, along) * (1.0 - clamp(along * 0.6, 0.0, 0.9)); g += mix(color, color2, mod(fi, 2.0)) * I; }
-  return vec4(scr(c.rgb, g * amount * 0.018), c.a); }''', cat='Tiệc & Disco')
+  return vec4(scr(c.rgb, g * amount * 0.018), c.a); }''', cat='Ánh sáng')
 for ck in PAL:
     n, c = PALD[ck[0]]
     for cn, k in ((1, 'm'), (3, 'b'), (5, 'n')):
@@ -162,7 +162,7 @@ F('hologram', 'Hologram', '🔮', [P('amount', 'Mức', 0, 100, 55), P('lines', 
 vec4 effect(vec2 uv){ float j = (rand(vec2(floor(uv.y * 40.0), floor(u_time * 8.0))) - 0.5) * jitter * 0.0008 * step(0.9, rand(vec2(floor(u_time * 6.0), floor(uv.y * 20.0))));
   vec2 u2 = uv + vec2(j, 0.0); float o = 0.0012 + amount * 0.00004; vec3 s = vec3(tex(u2 + vec2(o, 0.0)).r, tex(u2).g, tex(u2 - vec2(o, 0.0)).b); float L = luma(s);
   float sl = 0.75 + 0.25 * sin(uv.y * u_res.y * lines * 0.06 + u_time * 4.0); vec3 t = mix(s, color * (0.35 + L * 1.3), amount * 0.01) * sl;
-  return vec4(t + color * 0.06 * amount * 0.01, tex(uv).a); }''')
+  return vec4(t + color * 0.06 * amount * 0.01, tex(uv).a); }''', cat='Hiệu ứng số')
 for ck in PAL:
     n, c = PALD[ck[0]]
     V('hologram', f'{ck[0]}n', f'Hologram {n.lower()} nhẹ', amount=35, color=c)
@@ -173,7 +173,7 @@ vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0);
   if (orient < 0.5) d = abs(uv.y - pos * 0.01); else if (orient < 1.5) d = abs(uv.x - pos * 0.01) * asp.x * 0.56; else d = length((uv - vec2(0.5, pos * 0.01)) * asp);
   float hw = band * 0.005; float m = 1.0 - smoothstep(hw - 0.01, hw + 0.01, d); float r = 0.002 + blur * 0.0004; vec3 b = vec3(0.0);
   for (int i = 0; i < 12; i++) { float a = float(i) * 2.399; float rr2 = sqrt((float(i) + 0.5) / 12.0) * r; b += tex(uv + vec2(cos(a), sin(a) * asp.x) * rr2).rgb; }
-  b /= 12.0; b = mix(b, color, 0.18) + (rand(uv * u_res) - 0.5) * 0.03; return vec4(mix(c.rgb, b, m), c.a); }''')
+  b /= 12.0; b = mix(b, color, 0.18) + (rand(uv * u_res) - 0.5) * 0.03; return vec4(mix(c.rgb, b, m), c.a); }''', cat='Mờ & Zoom')
 for o, on in ((0, 'ngang'), (1, 'dọc'), (2, 'tròn')):
     for p in (25, 50, 75):
         V('frosted', f'w{o}{p}', f'Kính mờ {on} ({p}%)', orient=o, pos=p)
@@ -204,7 +204,7 @@ for nx, ny in ((2, 1), (1, 2), (2, 2), (3, 3)):
 F('ghost', 'Bóng lặp', '👥', [P('angle', 'Hướng', 0, 360, 0), P('dist', 'Khoảng cách', 1, 100, 30), P('amount', 'Mức', 0, 100, 60), P('cnt', 'Số bóng', 1, 6, 3), C('color', 'Màu bóng', '#ffffff')], '''
 vec4 effect(vec2 uv){ vec4 c = tex(uv); float a = radians(angle); vec2 o = vec2(cos(a), sin(a) * u_res.x / u_res.y) * dist * 0.0015; vec3 e = vec3(0.0); float ws = 0.0;
   for (int i = 1; i < 7; i++) { if (float(i) > cnt) break; float w = 1.0 - float(i) / (cnt + 1.0); e += tex(uv - o * float(i)).rgb * w; ws += w; }
-  e /= max(ws, 0.001); vec3 t = mix(e, e * color * 1.6, 0.6); return vec4(mix(c.rgb, max(c.rgb, t), amount * 0.01), c.a); }''')
+  e /= max(ws, 0.001); vec3 t = mix(e, e * color * 1.6, 0.6); return vec4(mix(c.rgb, max(c.rgb, t), amount * 0.01), c.a); }''', cat='Chuyển động')
 for ang in range(0, 360, 45):
     for ck in ('trang', 'hong', 'cyan', 'vang'):
         n, c = PALD[ck]
@@ -214,7 +214,7 @@ for ang in range(0, 360, 45):
 F('dissolvepx', 'Tan thành điểm ảnh', '🧩', [P('size', 'Cỡ ô', 1, 100, 30), P('speed', 'Tốc độ', 0, 20, 4), P('amount', 'Mức', 0, 100, 70), C('color', 'Màu ô', '#000000')], '''
 vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 id = floor(uv * vec2(u_res.x / u_res.y, 1.0) * (120.0 / (2.0 + size * 0.6))); float h = rand(id);
   float th = (0.5 + 0.5 * sin(u_time * speed * 0.5)) * amount * 0.01; float on = step(h, th); float edge = step(h, th + 0.04) - on;
-  return vec4(mix(c.rgb, color, on), c.a) + vec4(vec3(edge) * 0.5, 0.0); }''')
+  return vec4(mix(c.rgb, color, on), c.a) + vec4(vec3(edge) * 0.5, 0.0); }''', cat='Nghệ thuật')
 for ck in ['trang'] + [k for k, _, _ in PAL]:
     n, c = PALD[ck]
     V('dissolvepx', f'{ck}v', f'Tan điểm ảnh {n.lower()}', color=c)

@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## 1.10.0 — Gộp biến thể theo họ + hiệu ứng khác nhau thật sự
+- **Bố cục gọn:** các biến thể cùng một họ (đổi màu / hướng / mức) nay gộp thành **một ô**; góc ô có nút **▾ +N** — bấm để mở ngay dưới ô đó N biến thể, bấm lại để thu gọn. Áp dụng cho tab Hiệu ứng và Chuyển cảnh; tìm kiếm, “Yêu thích”, “Gần đây”, “Phổ biến” vẫn hiện từng mục. Tab “Tất cả” từ ~2200 ô còn ~370 ô; tiêu đề nhóm ghi “N kiểu · M mục”.
+- **Sắp lại danh mục hiệu ứng** theo thứ tự hợp lý (Màu sắc → Phủ màu → Ánh sáng → Neon → Sao → Thiên nhiên / Thời tiết → Mờ & Zoom → Méo → Chuyển động → Glitch → Số → Retro → Nghệ thuật → Khung → Chia màn → Điện ảnh); chuyển các họ vào đúng nhóm (bỏ nhóm “Ánh sáng 2”).
+- **Gói `creative` — 33 hiệu ứng mới, mỗi kiểu một thuật toán riêng** (không phải đổi màu): sơn dầu, vẽ gạch chéo, truyện tranh, kính màu / pha lê, khảm tam giác, pixel toả tròn, dưới nước, hơi nóng rung, giọt nước trên kính, băng giá, khói, kính nhìn đêm, tia X, hồng ngoại / Aerochrome, solarize, kính 3D, đường hầm, hành tinh nhỏ, hình lồng vô tận, kính lúp bong bóng, gương chéo, vòng xoay lệch pha, cuộn dải, quang sai quay vòng, vệt sáng kéo dài, nắng xuyên lá, bóng rèm cửa, nắng qua cửa sổ, đèn pha rọi, viền lửa, tốc độ ánh sáng, quét HUD, bản vẽ kỹ thuật (kèm ~60 biến thể).
+- Kiểm thử mới: `family_ui.cjs` (gộp / mở / thu gọn, tìm kiếm phẳng, nhóm ảo không gộp, ảnh chụp màn hình).
+
 ## 1.9.1 — Đủ “hàng nghìn” hiệu ứng
 - **Thêm 3 gói hiệu ứng, 982 mục:** `lookfx` (phủ gradient mọi cặp màu, sọc, chấm bi, lưới kẻ, mặt trời / trăng / quầng sáng, ánh sáng viền & góc, lăng kính), `lensfx` (chói ống kính, bokeh hình tim / sao / hoa…, chùm đèn sân khấu, tia sáng xoay, sóng vòng toả, hologram, kính mờ), `layoutfx` (chia màn 2×2…6×6 có lật gương, bóng lặp theo hướng, tan thành điểm ảnh, mưa số nhiều màu). Gói mới tự bật một lần cho người dùng cũ.
 - **Tổng cộng:** ~2075 hiệu ứng, ~469 chuyển cảnh, ~390 bộ lọc. Chuyển cảnh và bộ lọc đã đạt “vài trăm” nên dừng ở đó.

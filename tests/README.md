@@ -25,6 +25,7 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `store_compile.cjs` | Nạp mọi gói trong Kho, biên dịch từng shader hiệu ứng / chuyển cảnh (1.9: ~1000 + ~330), báo lỗi / ảnh không đổi / ảnh đen, in tóm tắt cuối (`SELFCHECK=1`: tự thử bằng shader hỏng) |
 | `store_sheet.cjs` | Dựng bảng ảnh xem trước (contact sheet) của một số hiệu ứng / chuyển cảnh trong gói để xem bằng mắt |
 | `catalog_big.cjs` | Tab hiệu ứng / chuyển cảnh / bộ lọc với ~1100 ô: thời gian mở, đếm ô, tìm kiếm, ảnh nhỏ tải lười, người dùng cũ được bật gói mới đúng một lần |
+| `family_ui.cjs` | Gộp biến thể theo họ: một ô + nút ▾ +N, mở / thu gọn, tìm kiếm hiện phẳng, nhóm “Phổ biến” không gộp, chụp ảnh màn hình (`SHOT=`) |
 | `dragfx.cjs` | Ảnh thu nhỏ thật + kéo thả hiệu ứng / chuyển cảnh / bộ lọc / chữ / hoạt ảnh chữ / hiệu ứng chữ / hoạt ảnh clip lên clip, chỗ trống timeline, khung xem trước |
 | `templates.cjs` | Trang chủ hiện 8 mẫu dựng sẵn có ảnh động; bấm từng mẫu → đúng khung hình, đủ track / chữ / hiệu ứng / nền, khung dựng không trống |
 | `overlays.cjs` | Nhập ảnh + webm phủ, nhấp / kéo thả lên timeline → lớp trên cùng, blend Screen, tắt tiếng; còn sau khi tải lại |

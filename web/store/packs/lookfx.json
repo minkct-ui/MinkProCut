@@ -2893,7 +2893,7 @@
   },
   "orbglow": {
    "name": "Mặt trời / Trăng / Quầng sáng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "params": [
     {
@@ -2939,7 +2939,7 @@
   },
   "orbglow_dotl": {
    "name": "Quầng đỏ góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -2950,7 +2950,7 @@
   },
   "orbglow_dotr": {
    "name": "Quầng đỏ góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -2961,7 +2961,7 @@
   },
   "orbglow_dobl": {
    "name": "Quầng đỏ góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -2972,7 +2972,7 @@
   },
   "orbglow_dobr": {
    "name": "Quầng đỏ góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -2983,7 +2983,7 @@
   },
   "orbglow_dotc": {
    "name": "Quầng đỏ giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -2994,7 +2994,7 @@
   },
   "orbglow_doct": {
    "name": "Quầng đỏ giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3005,7 +3005,7 @@
   },
   "orbglow_camtl": {
    "name": "Quầng cam góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3016,7 +3016,7 @@
   },
   "orbglow_camtr": {
    "name": "Quầng cam góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3027,7 +3027,7 @@
   },
   "orbglow_cambl": {
    "name": "Quầng cam góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3038,7 +3038,7 @@
   },
   "orbglow_cambr": {
    "name": "Quầng cam góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3049,7 +3049,7 @@
   },
   "orbglow_camtc": {
    "name": "Quầng cam giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3060,7 +3060,7 @@
   },
   "orbglow_camct": {
    "name": "Quầng cam giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3071,7 +3071,7 @@
   },
   "orbglow_vangtl": {
    "name": "Quầng vàng góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3082,7 +3082,7 @@
   },
   "orbglow_vangtr": {
    "name": "Quầng vàng góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3093,7 +3093,7 @@
   },
   "orbglow_vangbl": {
    "name": "Quầng vàng góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3104,7 +3104,7 @@
   },
   "orbglow_vangbr": {
    "name": "Quầng vàng góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3115,7 +3115,7 @@
   },
   "orbglow_vangtc": {
    "name": "Quầng vàng giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3126,7 +3126,7 @@
   },
   "orbglow_vangct": {
    "name": "Quầng vàng giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3137,7 +3137,7 @@
   },
   "orbglow_latl": {
    "name": "Quầng xanh lá góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3148,7 +3148,7 @@
   },
   "orbglow_latr": {
    "name": "Quầng xanh lá góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3159,7 +3159,7 @@
   },
   "orbglow_labl": {
    "name": "Quầng xanh lá góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3170,7 +3170,7 @@
   },
   "orbglow_labr": {
    "name": "Quầng xanh lá góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3181,7 +3181,7 @@
   },
   "orbglow_latc": {
    "name": "Quầng xanh lá giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3192,7 +3192,7 @@
   },
   "orbglow_lact": {
    "name": "Quầng xanh lá giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3203,7 +3203,7 @@
   },
   "orbglow_ngoctl": {
    "name": "Quầng xanh ngọc góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3214,7 +3214,7 @@
   },
   "orbglow_ngoctr": {
    "name": "Quầng xanh ngọc góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3225,7 +3225,7 @@
   },
   "orbglow_ngocbl": {
    "name": "Quầng xanh ngọc góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3236,7 +3236,7 @@
   },
   "orbglow_ngocbr": {
    "name": "Quầng xanh ngọc góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3247,7 +3247,7 @@
   },
   "orbglow_ngoctc": {
    "name": "Quầng xanh ngọc giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3258,7 +3258,7 @@
   },
   "orbglow_ngocct": {
    "name": "Quầng xanh ngọc giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3269,7 +3269,7 @@
   },
   "orbglow_lamtl": {
    "name": "Quầng xanh lam góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3280,7 +3280,7 @@
   },
   "orbglow_lamtr": {
    "name": "Quầng xanh lam góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3291,7 +3291,7 @@
   },
   "orbglow_lambl": {
    "name": "Quầng xanh lam góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3302,7 +3302,7 @@
   },
   "orbglow_lambr": {
    "name": "Quầng xanh lam góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3313,7 +3313,7 @@
   },
   "orbglow_lamtc": {
    "name": "Quầng xanh lam giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3324,7 +3324,7 @@
   },
   "orbglow_lamct": {
    "name": "Quầng xanh lam giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3335,7 +3335,7 @@
   },
   "orbglow_timtl": {
    "name": "Quầng tím góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3346,7 +3346,7 @@
   },
   "orbglow_timtr": {
    "name": "Quầng tím góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3357,7 +3357,7 @@
   },
   "orbglow_timbl": {
    "name": "Quầng tím góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3368,7 +3368,7 @@
   },
   "orbglow_timbr": {
    "name": "Quầng tím góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3379,7 +3379,7 @@
   },
   "orbglow_timtc": {
    "name": "Quầng tím giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3390,7 +3390,7 @@
   },
   "orbglow_timct": {
    "name": "Quầng tím giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3401,7 +3401,7 @@
   },
   "orbglow_hongtl": {
    "name": "Quầng hồng góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3412,7 +3412,7 @@
   },
   "orbglow_hongtr": {
    "name": "Quầng hồng góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3423,7 +3423,7 @@
   },
   "orbglow_hongbl": {
    "name": "Quầng hồng góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3434,7 +3434,7 @@
   },
   "orbglow_hongbr": {
    "name": "Quầng hồng góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3445,7 +3445,7 @@
   },
   "orbglow_hongtc": {
    "name": "Quầng hồng giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3456,7 +3456,7 @@
   },
   "orbglow_hongct": {
    "name": "Quầng hồng giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3467,7 +3467,7 @@
   },
   "orbglow_trangtl": {
    "name": "Quầng trắng góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3478,7 +3478,7 @@
   },
   "orbglow_trangtr": {
    "name": "Quầng trắng góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3489,7 +3489,7 @@
   },
   "orbglow_trangbl": {
    "name": "Quầng trắng góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3500,7 +3500,7 @@
   },
   "orbglow_trangbr": {
    "name": "Quầng trắng góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3511,7 +3511,7 @@
   },
   "orbglow_trangtc": {
    "name": "Quầng trắng giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3522,7 +3522,7 @@
   },
   "orbglow_trangct": {
    "name": "Quầng trắng giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3533,7 +3533,7 @@
   },
   "orbglow_kimtl": {
    "name": "Quầng vàng kim góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3544,7 +3544,7 @@
   },
   "orbglow_kimtr": {
    "name": "Quầng vàng kim góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3555,7 +3555,7 @@
   },
   "orbglow_kimbl": {
    "name": "Quầng vàng kim góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3566,7 +3566,7 @@
   },
   "orbglow_kimbr": {
    "name": "Quầng vàng kim góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3577,7 +3577,7 @@
   },
   "orbglow_kimtc": {
    "name": "Quầng vàng kim giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3588,7 +3588,7 @@
   },
   "orbglow_kimct": {
    "name": "Quầng vàng kim giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3599,7 +3599,7 @@
   },
   "orbglow_magtl": {
    "name": "Quầng magenta góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3610,7 +3610,7 @@
   },
   "orbglow_magtr": {
    "name": "Quầng magenta góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3621,7 +3621,7 @@
   },
   "orbglow_magbl": {
    "name": "Quầng magenta góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3632,7 +3632,7 @@
   },
   "orbglow_magbr": {
    "name": "Quầng magenta góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3643,7 +3643,7 @@
   },
   "orbglow_magtc": {
    "name": "Quầng magenta giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3654,7 +3654,7 @@
   },
   "orbglow_magct": {
    "name": "Quầng magenta giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3665,7 +3665,7 @@
   },
   "orbglow_cyantl": {
    "name": "Quầng cyan góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3676,7 +3676,7 @@
   },
   "orbglow_cyantr": {
    "name": "Quầng cyan góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3687,7 +3687,7 @@
   },
   "orbglow_cyanbl": {
    "name": "Quầng cyan góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3698,7 +3698,7 @@
   },
   "orbglow_cyanbr": {
    "name": "Quầng cyan góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3709,7 +3709,7 @@
   },
   "orbglow_cyantc": {
    "name": "Quầng cyan giữa phía trên",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3720,7 +3720,7 @@
   },
   "orbglow_cyanct": {
    "name": "Quầng cyan giữa khung",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3731,7 +3731,7 @@
   },
   "orbglow_suntl": {
    "name": "Mặt trời góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3744,7 +3744,7 @@
   },
   "orbglow_moontl": {
    "name": "Trăng góc trên trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3757,7 +3757,7 @@
   },
   "orbglow_suntr": {
    "name": "Mặt trời góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3770,7 +3770,7 @@
   },
   "orbglow_moontr": {
    "name": "Trăng góc trên phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3783,7 +3783,7 @@
   },
   "orbglow_sunbl": {
    "name": "Mặt trời góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3796,7 +3796,7 @@
   },
   "orbglow_moonbl": {
    "name": "Trăng góc dưới trái",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3809,7 +3809,7 @@
   },
   "orbglow_sunbr": {
    "name": "Mặt trời góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3822,7 +3822,7 @@
   },
   "orbglow_moonbr": {
    "name": "Trăng góc dưới phải",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3835,7 +3835,7 @@
   },
   "orbglow_lan": {
    "name": "Mặt trời lặn",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3848,7 +3848,7 @@
   },
   "orbglow_bd": {
    "name": "Trăng tròn đêm",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "🌙",
    "use": "orbglow",
    "def": {
@@ -3861,7 +3861,7 @@
   },
   "edgelight": {
    "name": "Ánh sáng viền / góc",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "params": [
     {
@@ -3907,7 +3907,7 @@
   },
   "edgelight_do0": {
    "name": "Sáng viền đỏ",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -3917,7 +3917,7 @@
   },
   "edgelight_do1": {
    "name": "Sáng cạnh trên đỏ",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -3927,7 +3927,7 @@
   },
   "edgelight_do2": {
    "name": "Sáng cạnh dưới đỏ",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -3937,7 +3937,7 @@
   },
   "edgelight_do3": {
    "name": "Sáng cạnh trái đỏ",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -3947,7 +3947,7 @@
   },
   "edgelight_do4": {
    "name": "Sáng cạnh phải đỏ",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -3957,7 +3957,7 @@
   },
   "edgelight_do5": {
    "name": "Sáng góc trên trái đỏ",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -3967,7 +3967,7 @@
   },
   "edgelight_do6": {
    "name": "Sáng góc trên phải đỏ",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -3977,7 +3977,7 @@
   },
   "edgelight_do7": {
    "name": "Sáng góc dưới trái đỏ",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -3987,7 +3987,7 @@
   },
   "edgelight_do8": {
    "name": "Sáng góc dưới phải đỏ",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -3997,7 +3997,7 @@
   },
   "edgelight_cam0": {
    "name": "Sáng viền cam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4007,7 +4007,7 @@
   },
   "edgelight_cam1": {
    "name": "Sáng cạnh trên cam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4017,7 +4017,7 @@
   },
   "edgelight_cam2": {
    "name": "Sáng cạnh dưới cam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4027,7 +4027,7 @@
   },
   "edgelight_cam3": {
    "name": "Sáng cạnh trái cam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4037,7 +4037,7 @@
   },
   "edgelight_cam4": {
    "name": "Sáng cạnh phải cam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4047,7 +4047,7 @@
   },
   "edgelight_cam5": {
    "name": "Sáng góc trên trái cam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4057,7 +4057,7 @@
   },
   "edgelight_cam6": {
    "name": "Sáng góc trên phải cam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4067,7 +4067,7 @@
   },
   "edgelight_cam7": {
    "name": "Sáng góc dưới trái cam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4077,7 +4077,7 @@
   },
   "edgelight_cam8": {
    "name": "Sáng góc dưới phải cam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4087,7 +4087,7 @@
   },
   "edgelight_vang0": {
    "name": "Sáng viền vàng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4097,7 +4097,7 @@
   },
   "edgelight_vang1": {
    "name": "Sáng cạnh trên vàng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4107,7 +4107,7 @@
   },
   "edgelight_vang2": {
    "name": "Sáng cạnh dưới vàng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4117,7 +4117,7 @@
   },
   "edgelight_vang3": {
    "name": "Sáng cạnh trái vàng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4127,7 +4127,7 @@
   },
   "edgelight_vang4": {
    "name": "Sáng cạnh phải vàng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4137,7 +4137,7 @@
   },
   "edgelight_vang5": {
    "name": "Sáng góc trên trái vàng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4147,7 +4147,7 @@
   },
   "edgelight_vang6": {
    "name": "Sáng góc trên phải vàng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4157,7 +4157,7 @@
   },
   "edgelight_vang7": {
    "name": "Sáng góc dưới trái vàng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4167,7 +4167,7 @@
   },
   "edgelight_vang8": {
    "name": "Sáng góc dưới phải vàng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4177,7 +4177,7 @@
   },
   "edgelight_la0": {
    "name": "Sáng viền xanh lá",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4187,7 +4187,7 @@
   },
   "edgelight_la1": {
    "name": "Sáng cạnh trên xanh lá",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4197,7 +4197,7 @@
   },
   "edgelight_la2": {
    "name": "Sáng cạnh dưới xanh lá",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4207,7 +4207,7 @@
   },
   "edgelight_la3": {
    "name": "Sáng cạnh trái xanh lá",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4217,7 +4217,7 @@
   },
   "edgelight_la4": {
    "name": "Sáng cạnh phải xanh lá",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4227,7 +4227,7 @@
   },
   "edgelight_la5": {
    "name": "Sáng góc trên trái xanh lá",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4237,7 +4237,7 @@
   },
   "edgelight_la6": {
    "name": "Sáng góc trên phải xanh lá",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4247,7 +4247,7 @@
   },
   "edgelight_la7": {
    "name": "Sáng góc dưới trái xanh lá",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4257,7 +4257,7 @@
   },
   "edgelight_la8": {
    "name": "Sáng góc dưới phải xanh lá",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4267,7 +4267,7 @@
   },
   "edgelight_ngoc0": {
    "name": "Sáng viền xanh ngọc",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4277,7 +4277,7 @@
   },
   "edgelight_ngoc1": {
    "name": "Sáng cạnh trên xanh ngọc",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4287,7 +4287,7 @@
   },
   "edgelight_ngoc2": {
    "name": "Sáng cạnh dưới xanh ngọc",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4297,7 +4297,7 @@
   },
   "edgelight_ngoc3": {
    "name": "Sáng cạnh trái xanh ngọc",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4307,7 +4307,7 @@
   },
   "edgelight_ngoc4": {
    "name": "Sáng cạnh phải xanh ngọc",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4317,7 +4317,7 @@
   },
   "edgelight_ngoc5": {
    "name": "Sáng góc trên trái xanh ngọc",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4327,7 +4327,7 @@
   },
   "edgelight_ngoc6": {
    "name": "Sáng góc trên phải xanh ngọc",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4337,7 +4337,7 @@
   },
   "edgelight_ngoc7": {
    "name": "Sáng góc dưới trái xanh ngọc",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4347,7 +4347,7 @@
   },
   "edgelight_ngoc8": {
    "name": "Sáng góc dưới phải xanh ngọc",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4357,7 +4357,7 @@
   },
   "edgelight_lam0": {
    "name": "Sáng viền xanh lam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4367,7 +4367,7 @@
   },
   "edgelight_lam1": {
    "name": "Sáng cạnh trên xanh lam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4377,7 +4377,7 @@
   },
   "edgelight_lam2": {
    "name": "Sáng cạnh dưới xanh lam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4387,7 +4387,7 @@
   },
   "edgelight_lam3": {
    "name": "Sáng cạnh trái xanh lam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4397,7 +4397,7 @@
   },
   "edgelight_lam4": {
    "name": "Sáng cạnh phải xanh lam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4407,7 +4407,7 @@
   },
   "edgelight_lam5": {
    "name": "Sáng góc trên trái xanh lam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4417,7 +4417,7 @@
   },
   "edgelight_lam6": {
    "name": "Sáng góc trên phải xanh lam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4427,7 +4427,7 @@
   },
   "edgelight_lam7": {
    "name": "Sáng góc dưới trái xanh lam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4437,7 +4437,7 @@
   },
   "edgelight_lam8": {
    "name": "Sáng góc dưới phải xanh lam",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4447,7 +4447,7 @@
   },
   "edgelight_tim0": {
    "name": "Sáng viền tím",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4457,7 +4457,7 @@
   },
   "edgelight_tim1": {
    "name": "Sáng cạnh trên tím",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4467,7 +4467,7 @@
   },
   "edgelight_tim2": {
    "name": "Sáng cạnh dưới tím",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4477,7 +4477,7 @@
   },
   "edgelight_tim3": {
    "name": "Sáng cạnh trái tím",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4487,7 +4487,7 @@
   },
   "edgelight_tim4": {
    "name": "Sáng cạnh phải tím",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4497,7 +4497,7 @@
   },
   "edgelight_tim5": {
    "name": "Sáng góc trên trái tím",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4507,7 +4507,7 @@
   },
   "edgelight_tim6": {
    "name": "Sáng góc trên phải tím",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4517,7 +4517,7 @@
   },
   "edgelight_tim7": {
    "name": "Sáng góc dưới trái tím",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4527,7 +4527,7 @@
   },
   "edgelight_tim8": {
    "name": "Sáng góc dưới phải tím",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4537,7 +4537,7 @@
   },
   "edgelight_hong0": {
    "name": "Sáng viền hồng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4547,7 +4547,7 @@
   },
   "edgelight_hong1": {
    "name": "Sáng cạnh trên hồng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4557,7 +4557,7 @@
   },
   "edgelight_hong2": {
    "name": "Sáng cạnh dưới hồng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4567,7 +4567,7 @@
   },
   "edgelight_hong3": {
    "name": "Sáng cạnh trái hồng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4577,7 +4577,7 @@
   },
   "edgelight_hong4": {
    "name": "Sáng cạnh phải hồng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4587,7 +4587,7 @@
   },
   "edgelight_hong5": {
    "name": "Sáng góc trên trái hồng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4597,7 +4597,7 @@
   },
   "edgelight_hong6": {
    "name": "Sáng góc trên phải hồng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4607,7 +4607,7 @@
   },
   "edgelight_hong7": {
    "name": "Sáng góc dưới trái hồng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4617,7 +4617,7 @@
   },
   "edgelight_hong8": {
    "name": "Sáng góc dưới phải hồng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4627,7 +4627,7 @@
   },
   "edgelight_trang0": {
    "name": "Sáng viền trắng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4637,7 +4637,7 @@
   },
   "edgelight_trang1": {
    "name": "Sáng cạnh trên trắng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4647,7 +4647,7 @@
   },
   "edgelight_trang2": {
    "name": "Sáng cạnh dưới trắng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4657,7 +4657,7 @@
   },
   "edgelight_trang3": {
    "name": "Sáng cạnh trái trắng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4667,7 +4667,7 @@
   },
   "edgelight_trang4": {
    "name": "Sáng cạnh phải trắng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4677,7 +4677,7 @@
   },
   "edgelight_trang5": {
    "name": "Sáng góc trên trái trắng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4687,7 +4687,7 @@
   },
   "edgelight_trang6": {
    "name": "Sáng góc trên phải trắng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4697,7 +4697,7 @@
   },
   "edgelight_trang7": {
    "name": "Sáng góc dưới trái trắng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4707,7 +4707,7 @@
   },
   "edgelight_trang8": {
    "name": "Sáng góc dưới phải trắng",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4717,7 +4717,7 @@
   },
   "edgelight_kim0": {
    "name": "Sáng viền vàng kim",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4727,7 +4727,7 @@
   },
   "edgelight_kim1": {
    "name": "Sáng cạnh trên vàng kim",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4737,7 +4737,7 @@
   },
   "edgelight_kim2": {
    "name": "Sáng cạnh dưới vàng kim",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4747,7 +4747,7 @@
   },
   "edgelight_kim3": {
    "name": "Sáng cạnh trái vàng kim",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4757,7 +4757,7 @@
   },
   "edgelight_kim4": {
    "name": "Sáng cạnh phải vàng kim",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4767,7 +4767,7 @@
   },
   "edgelight_kim5": {
    "name": "Sáng góc trên trái vàng kim",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4777,7 +4777,7 @@
   },
   "edgelight_kim6": {
    "name": "Sáng góc trên phải vàng kim",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4787,7 +4787,7 @@
   },
   "edgelight_kim7": {
    "name": "Sáng góc dưới trái vàng kim",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4797,7 +4797,7 @@
   },
   "edgelight_kim8": {
    "name": "Sáng góc dưới phải vàng kim",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4807,7 +4807,7 @@
   },
   "edgelight_mag0": {
    "name": "Sáng viền magenta",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4817,7 +4817,7 @@
   },
   "edgelight_mag1": {
    "name": "Sáng cạnh trên magenta",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4827,7 +4827,7 @@
   },
   "edgelight_mag2": {
    "name": "Sáng cạnh dưới magenta",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4837,7 +4837,7 @@
   },
   "edgelight_mag3": {
    "name": "Sáng cạnh trái magenta",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4847,7 +4847,7 @@
   },
   "edgelight_mag4": {
    "name": "Sáng cạnh phải magenta",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4857,7 +4857,7 @@
   },
   "edgelight_mag5": {
    "name": "Sáng góc trên trái magenta",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4867,7 +4867,7 @@
   },
   "edgelight_mag6": {
    "name": "Sáng góc trên phải magenta",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4877,7 +4877,7 @@
   },
   "edgelight_mag7": {
    "name": "Sáng góc dưới trái magenta",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4887,7 +4887,7 @@
   },
   "edgelight_mag8": {
    "name": "Sáng góc dưới phải magenta",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4897,7 +4897,7 @@
   },
   "edgelight_cyan0": {
    "name": "Sáng viền cyan",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4907,7 +4907,7 @@
   },
   "edgelight_cyan1": {
    "name": "Sáng cạnh trên cyan",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4917,7 +4917,7 @@
   },
   "edgelight_cyan2": {
    "name": "Sáng cạnh dưới cyan",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4927,7 +4927,7 @@
   },
   "edgelight_cyan3": {
    "name": "Sáng cạnh trái cyan",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4937,7 +4937,7 @@
   },
   "edgelight_cyan4": {
    "name": "Sáng cạnh phải cyan",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4947,7 +4947,7 @@
   },
   "edgelight_cyan5": {
    "name": "Sáng góc trên trái cyan",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4957,7 +4957,7 @@
   },
   "edgelight_cyan6": {
    "name": "Sáng góc trên phải cyan",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4967,7 +4967,7 @@
   },
   "edgelight_cyan7": {
    "name": "Sáng góc dưới trái cyan",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4977,7 +4977,7 @@
   },
   "edgelight_cyan8": {
    "name": "Sáng góc dưới phải cyan",
-   "cat": "Ánh sáng 2",
+   "cat": "Ánh sáng",
    "icon": "💡",
    "use": "edgelight",
    "def": {
@@ -4987,7 +4987,7 @@
   },
   "prism": {
    "name": "Lăng kính cầu vồng",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "params": [
     {
@@ -5019,7 +5019,7 @@
   },
   "prism_a0": {
    "name": "Lăng kính 0°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5028,7 +5028,7 @@
   },
   "prism_m0": {
    "name": "Lăng kính mạnh 0°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5038,7 +5038,7 @@
   },
   "prism_n0": {
    "name": "Lăng kính nhẹ 0°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5049,7 +5049,7 @@
   },
   "prism_a45": {
    "name": "Lăng kính 45°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5058,7 +5058,7 @@
   },
   "prism_m45": {
    "name": "Lăng kính mạnh 45°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5068,7 +5068,7 @@
   },
   "prism_n45": {
    "name": "Lăng kính nhẹ 45°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5079,7 +5079,7 @@
   },
   "prism_a90": {
    "name": "Lăng kính 90°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5088,7 +5088,7 @@
   },
   "prism_m90": {
    "name": "Lăng kính mạnh 90°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5098,7 +5098,7 @@
   },
   "prism_n90": {
    "name": "Lăng kính nhẹ 90°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5109,7 +5109,7 @@
   },
   "prism_a135": {
    "name": "Lăng kính 135°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5118,7 +5118,7 @@
   },
   "prism_m135": {
    "name": "Lăng kính mạnh 135°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5128,7 +5128,7 @@
   },
   "prism_n135": {
    "name": "Lăng kính nhẹ 135°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5139,7 +5139,7 @@
   },
   "prism_a180": {
    "name": "Lăng kính 180°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5148,7 +5148,7 @@
   },
   "prism_m180": {
    "name": "Lăng kính mạnh 180°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5158,7 +5158,7 @@
   },
   "prism_n180": {
    "name": "Lăng kính nhẹ 180°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5169,7 +5169,7 @@
   },
   "prism_a225": {
    "name": "Lăng kính 225°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5178,7 +5178,7 @@
   },
   "prism_m225": {
    "name": "Lăng kính mạnh 225°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5188,7 +5188,7 @@
   },
   "prism_n225": {
    "name": "Lăng kính nhẹ 225°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5199,7 +5199,7 @@
   },
   "prism_a270": {
    "name": "Lăng kính 270°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5208,7 +5208,7 @@
   },
   "prism_m270": {
    "name": "Lăng kính mạnh 270°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5218,7 +5218,7 @@
   },
   "prism_n270": {
    "name": "Lăng kính nhẹ 270°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5229,7 +5229,7 @@
   },
   "prism_a315": {
    "name": "Lăng kính 315°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5238,7 +5238,7 @@
   },
   "prism_m315": {
    "name": "Lăng kính mạnh 315°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {
@@ -5248,7 +5248,7 @@
   },
   "prism_n315": {
    "name": "Lăng kính nhẹ 315°",
-   "cat": "Ánh sáng 2",
+   "cat": "Màu sắc",
    "icon": "🔺",
    "use": "prism",
    "def": {

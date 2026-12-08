@@ -677,7 +677,7 @@
   },
   "ghost": {
    "name": "Bóng lặp",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "params": [
     {
@@ -723,7 +723,7 @@
   },
   "ghost_trang0": {
    "name": "Bóng lặp trắng 0°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -733,7 +733,7 @@
   },
   "ghost_hong0": {
    "name": "Bóng lặp hồng 0°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -743,7 +743,7 @@
   },
   "ghost_cyan0": {
    "name": "Bóng lặp cyan 0°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -753,7 +753,7 @@
   },
   "ghost_vang0": {
    "name": "Bóng lặp vàng 0°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -763,7 +763,7 @@
   },
   "ghost_xa0": {
    "name": "Bóng xa 0°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -774,7 +774,7 @@
   },
   "ghost_trang45": {
    "name": "Bóng lặp trắng 45°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -784,7 +784,7 @@
   },
   "ghost_hong45": {
    "name": "Bóng lặp hồng 45°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -794,7 +794,7 @@
   },
   "ghost_cyan45": {
    "name": "Bóng lặp cyan 45°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -804,7 +804,7 @@
   },
   "ghost_vang45": {
    "name": "Bóng lặp vàng 45°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -814,7 +814,7 @@
   },
   "ghost_xa45": {
    "name": "Bóng xa 45°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -825,7 +825,7 @@
   },
   "ghost_trang90": {
    "name": "Bóng lặp trắng 90°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -835,7 +835,7 @@
   },
   "ghost_hong90": {
    "name": "Bóng lặp hồng 90°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -845,7 +845,7 @@
   },
   "ghost_cyan90": {
    "name": "Bóng lặp cyan 90°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -855,7 +855,7 @@
   },
   "ghost_vang90": {
    "name": "Bóng lặp vàng 90°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -865,7 +865,7 @@
   },
   "ghost_xa90": {
    "name": "Bóng xa 90°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -876,7 +876,7 @@
   },
   "ghost_trang135": {
    "name": "Bóng lặp trắng 135°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -886,7 +886,7 @@
   },
   "ghost_hong135": {
    "name": "Bóng lặp hồng 135°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -896,7 +896,7 @@
   },
   "ghost_cyan135": {
    "name": "Bóng lặp cyan 135°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -906,7 +906,7 @@
   },
   "ghost_vang135": {
    "name": "Bóng lặp vàng 135°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -916,7 +916,7 @@
   },
   "ghost_xa135": {
    "name": "Bóng xa 135°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -927,7 +927,7 @@
   },
   "ghost_trang180": {
    "name": "Bóng lặp trắng 180°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -937,7 +937,7 @@
   },
   "ghost_hong180": {
    "name": "Bóng lặp hồng 180°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -947,7 +947,7 @@
   },
   "ghost_cyan180": {
    "name": "Bóng lặp cyan 180°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -957,7 +957,7 @@
   },
   "ghost_vang180": {
    "name": "Bóng lặp vàng 180°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -967,7 +967,7 @@
   },
   "ghost_xa180": {
    "name": "Bóng xa 180°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -978,7 +978,7 @@
   },
   "ghost_trang225": {
    "name": "Bóng lặp trắng 225°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -988,7 +988,7 @@
   },
   "ghost_hong225": {
    "name": "Bóng lặp hồng 225°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -998,7 +998,7 @@
   },
   "ghost_cyan225": {
    "name": "Bóng lặp cyan 225°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1008,7 +1008,7 @@
   },
   "ghost_vang225": {
    "name": "Bóng lặp vàng 225°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1018,7 +1018,7 @@
   },
   "ghost_xa225": {
    "name": "Bóng xa 225°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1029,7 +1029,7 @@
   },
   "ghost_trang270": {
    "name": "Bóng lặp trắng 270°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1039,7 +1039,7 @@
   },
   "ghost_hong270": {
    "name": "Bóng lặp hồng 270°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1049,7 +1049,7 @@
   },
   "ghost_cyan270": {
    "name": "Bóng lặp cyan 270°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1059,7 +1059,7 @@
   },
   "ghost_vang270": {
    "name": "Bóng lặp vàng 270°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1069,7 +1069,7 @@
   },
   "ghost_xa270": {
    "name": "Bóng xa 270°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1080,7 +1080,7 @@
   },
   "ghost_trang315": {
    "name": "Bóng lặp trắng 315°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1090,7 +1090,7 @@
   },
   "ghost_hong315": {
    "name": "Bóng lặp hồng 315°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1100,7 +1100,7 @@
   },
   "ghost_cyan315": {
    "name": "Bóng lặp cyan 315°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1110,7 +1110,7 @@
   },
   "ghost_vang315": {
    "name": "Bóng lặp vàng 315°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1120,7 +1120,7 @@
   },
   "ghost_xa315": {
    "name": "Bóng xa 315°",
-   "cat": "Chia màn & Bóng",
+   "cat": "Chuyển động",
    "icon": "👥",
    "use": "ghost",
    "def": {
@@ -1131,7 +1131,7 @@
   },
   "dissolvepx": {
    "name": "Tan thành điểm ảnh",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "params": [
     {
@@ -1169,7 +1169,7 @@
   },
   "dissolvepx_trangv": {
    "name": "Tan điểm ảnh trắng",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1178,7 +1178,7 @@
   },
   "dissolvepx_trangl": {
    "name": "Tan ô to trắng",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1188,7 +1188,7 @@
   },
   "dissolvepx_dov": {
    "name": "Tan điểm ảnh đỏ",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1197,7 +1197,7 @@
   },
   "dissolvepx_dol": {
    "name": "Tan ô to đỏ",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1207,7 +1207,7 @@
   },
   "dissolvepx_camv": {
    "name": "Tan điểm ảnh cam",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1216,7 +1216,7 @@
   },
   "dissolvepx_caml": {
    "name": "Tan ô to cam",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1226,7 +1226,7 @@
   },
   "dissolvepx_vangv": {
    "name": "Tan điểm ảnh vàng",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1235,7 +1235,7 @@
   },
   "dissolvepx_vangl": {
    "name": "Tan ô to vàng",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1245,7 +1245,7 @@
   },
   "dissolvepx_lav": {
    "name": "Tan điểm ảnh xanh lá",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1254,7 +1254,7 @@
   },
   "dissolvepx_lal": {
    "name": "Tan ô to xanh lá",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1264,7 +1264,7 @@
   },
   "dissolvepx_ngocv": {
    "name": "Tan điểm ảnh xanh ngọc",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1273,7 +1273,7 @@
   },
   "dissolvepx_ngocl": {
    "name": "Tan ô to xanh ngọc",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1283,7 +1283,7 @@
   },
   "dissolvepx_lamv": {
    "name": "Tan điểm ảnh xanh lam",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1292,7 +1292,7 @@
   },
   "dissolvepx_laml": {
    "name": "Tan ô to xanh lam",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1302,7 +1302,7 @@
   },
   "dissolvepx_timv": {
    "name": "Tan điểm ảnh tím",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1311,7 +1311,7 @@
   },
   "dissolvepx_timl": {
    "name": "Tan ô to tím",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1321,7 +1321,7 @@
   },
   "dissolvepx_hongv": {
    "name": "Tan điểm ảnh hồng",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1330,7 +1330,7 @@
   },
   "dissolvepx_hongl": {
    "name": "Tan ô to hồng",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1340,7 +1340,7 @@
   },
   "dissolvepx_kimv": {
    "name": "Tan điểm ảnh vàng kim",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1349,7 +1349,7 @@
   },
   "dissolvepx_kiml": {
    "name": "Tan ô to vàng kim",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1359,7 +1359,7 @@
   },
   "dissolvepx_magv": {
    "name": "Tan điểm ảnh magenta",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1368,7 +1368,7 @@
   },
   "dissolvepx_magl": {
    "name": "Tan ô to magenta",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1378,7 +1378,7 @@
   },
   "dissolvepx_cyanv": {
    "name": "Tan điểm ảnh cyan",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1387,7 +1387,7 @@
   },
   "dissolvepx_cyanl": {
    "name": "Tan ô to cyan",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1397,7 +1397,7 @@
   },
   "dissolvepx_den": {
    "name": "Tan điểm ảnh đen",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1406,7 +1406,7 @@
   },
   "dissolvepx_denl": {
    "name": "Tan ô to đen",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {
@@ -1416,7 +1416,7 @@
   },
   "dissolvepx_denn": {
    "name": "Tan điểm ảnh đen nhanh",
-   "cat": "Chia màn & Bóng",
+   "cat": "Nghệ thuật",
    "icon": "🧩",
    "use": "dissolvepx",
    "def": {

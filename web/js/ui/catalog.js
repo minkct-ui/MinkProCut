@@ -7,7 +7,7 @@ import { getFavs, getRecent, isFav, toggleFav, pushRecent } from '../core/favs.j
 
 const FAV = '★ Yêu thích', REC = '🕘 Gần đây';
 
-const memory = new Map(); // tabId -> { cat, q }
+const memory = new Map(); // tabId -> { cat, q, open:Set }
 
 const norm = (s) => String(s).toLocaleLowerCase('vi').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 
@@ -21,6 +21,7 @@ const norm = (s) => String(s).toLocaleLowerCase('vi').normalize('NFD').replace(/
  *   virtual   { 'Phổ biến': [id, …] }  nhóm ảo (một mục có thể thuộc nhiều nhóm)
  *   tile      (id, def) => HTMLElement
  *   count     hiện số lượng ở chip
+ *   family    (id, def) => id họ (biến thể cùng một họ gộp thành MỘT ô, bấm ▾ để mở các biến thể); bỏ qua khi tìm kiếm
  */
 /** Nút đổi / đặt lại ảnh mẫu dùng cho mọi ảnh minh họa */
 function sampleBtns() {
@@ -35,6 +36,7 @@ function sampleBtns() {
 
 export function catalog(el, o) {
   const mem = memory.get(o.id) || { cat: o.defaultCat || 'Tất cả', q: '' };
+  mem.open ||= new Set();
   memory.set(o.id, mem);
   const byId = new Map(o.entries);
   const members = (cat) => {
@@ -70,6 +72,31 @@ export function catalog(el, o) {
     }
     return t;
   };
+  /** Gộp các biến thể cùng họ: [{rep:[id,def], more:[[id,def]…]}] — chỉ áp khi có `family` và không tìm kiếm / không phải nhóm ảo */
+  const group = (ms, on) => {
+    if (!o.family || !on) return ms.map((e) => ({ rep: e, more: [] }));
+    const gs = new Map(), out = [];
+    for (const e of ms) {
+      const f = o.family(e[0], e[1]);
+      if (!f) { out.push({ rep: e, more: [] }); continue; }
+      let g = gs.get(f); if (!g) { g = { fam: f, list: [] }; gs.set(f, g); out.push(g); }
+      g.list.push(e);
+    }
+    return out.map((g) => { if (!g.list) return g; const rep = g.list.find(([id]) => id === g.fam) || g.list[0]; return { fam: g.fam, rep, more: g.list.filter((e) => e !== rep) }; });
+  };
+  const keep = () => { const t = res.scrollTop; drawResults(); res.scrollTop = t; };
+  const cells = (ms, on) => group(ms, on).flatMap((g) => {
+    const t = mk(g.rep[0], g.rep[1]);
+    if (!g.more.length) return [t];
+    const isOpen = mem.open.has(g.fam);
+    const nm = g.rep[1].name;
+    const b = h('button', { class: 'famb' + (isOpen ? ' on' : ''), title: isOpen ? 'Thu gọn các biến thể' : `Mở ${g.more.length} biến thể của “${nm}” (đổi màu / hướng / mức…)`, 'aria-expanded': String(isOpen) }, (isOpen ? '▴ ' : '▾ ') + '+' + g.more.length);
+    b.addEventListener('click', (e) => { e.stopPropagation(); isOpen ? mem.open.delete(g.fam) : mem.open.add(g.fam); keep(); });
+    b.addEventListener('mousedown', (e) => e.stopPropagation());
+    t.append(b); t.classList.add('has-fam');
+    if (!isOpen) return [t];
+    return [t, h('div', { class: 'famsub' }, h('div', { class: 'famsub-h' }, `Biến thể của “${nm}” `, h('span', { class: 'dim' }, `(${g.more.length})`), h('button', { class: 'btn small', onclick: () => { mem.open.delete(g.fam); keep(); } }, 'Thu gọn')), h('div', { class: 'grid' }, g.more.map(([id, d]) => mk(id, d))))];
+  });
   const drawResults = () => {
     const q = norm(mem.q.trim());
     res.replaceChildren();
@@ -78,9 +105,11 @@ export function catalog(el, o) {
     if (mem.cat === 'Tất cả' && !q) { // nhóm theo danh mục
       for (const c of allCats.filter((x) => x !== 'Tất cả')) {
         const ms = members(c); if (!ms.length) continue;
-        res.append(h('h4', {}, `${c} `, h('span', { class: 'dim' }, `(${ms.length})`)), h('div', { class: 'grid' }, ms.map(([id, d]) => mk(id, d))));
+        const on = !o.virtual?.[c];
+        const gn = group(ms, on).length;
+        res.append(h('h4', {}, `${c} `, h('span', { class: 'dim' }, gn === ms.length ? `(${ms.length})` : `(${gn} kiểu · ${ms.length} mục)`)), h('div', { class: 'grid' }, cells(ms, on)));
       }
-    } else res.append(h('div', { class: 'grid' }, list.map(([id, d]) => mk(id, d))));
+    } else res.append(h('div', { class: 'grid' }, cells(list, !q && mem.cat !== FAV && mem.cat !== REC && !o.virtual?.[mem.cat])));
   };
   input.addEventListener('input', () => { mem.q = input.value; drawResults(); });
   input.addEventListener('keydown', (e) => e.stopPropagation()); // không kích hoạt phím tắt của trình biên tập

@@ -636,3 +636,11 @@ body.dragging-fx .clip { transition: box-shadow .12s, outline-color .12s; }
 .wd { cursor: pointer; padding: 1px 3px; border-radius: 4px; }
 .wd:hover { background: var(--panel2); outline: 1px solid var(--line2); }
 .wd.cut { text-decoration: line-through; opacity: .45; background: #ef444422; }
+
+/* Gộp biến thể cùng họ thành một ô */
+.tile .famb { position: absolute; left: 4px; top: 4px; z-index: 3; border: 0; border-radius: 9px; padding: 1px 7px; font-size: 10.5px; line-height: 16px; font-weight: 700; color: #fff; background: rgba(20,24,34,.78); cursor: pointer; backdrop-filter: blur(3px); }
+.tile .famb:hover, .tile .famb.on { background: var(--accent2); }
+.tile.has-fam { box-shadow: 3px 3px 0 -1px var(--panel2), 3px 3px 0 0 rgba(255,255,255,.08); }
+.cat-results .famsub { grid-column: 1 / -1; background: rgba(124,92,255,.07); border: 1px solid rgba(124,92,255,.25); border-radius: 12px; padding: 7px 8px 9px; }
+.famsub-h { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 7px; }
+.famsub-h .btn { margin-left: auto; }
