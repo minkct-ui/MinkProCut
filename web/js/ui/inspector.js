@@ -13,7 +13,7 @@ import { h, clamp, debounce, EASING_LABELS, easeFn } from '../core/util.js';
 import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row } from './controls.js';
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
 import { setProp } from './preview.js';
-import { selectedClips, deleteSelection } from '../core/actions.js';
+import { selectedClips, deleteSelection, breakCompound } from '../core/actions.js';
 import { removeSilence, beatMarkers, normalizeClips, voiceChange, stemSplit, transitionAll } from '../tools/pro.js';
 import { VOICE_FX } from '../tools/audio-tools.js';
 import { denoiseClip, DENOISE_MODELS } from '../tools/denoise.js';
@@ -30,6 +30,7 @@ const TABS = {
   image: [['basic', 'Cơ bản'], ['color', 'Màu'], ['fx', 'Hiệu ứng'], ['anim', 'Hoạt ảnh'], ['trans', 'Chuyển cảnh'], ['mask', 'Mặt nạ & Tách nền']],
   text: [['text', 'Văn bản'], ['basic', 'Cơ bản'], ['anim', 'Hoạt ảnh'], ['fx', 'Hiệu ứng'], ['color', 'Màu'], ['trans', 'Chuyển cảnh']],
   audio: [['audio', 'Âm thanh'], ['voice', 'Đổi giọng'], ['protools', 'Công cụ Pro']],
+  compound: [['basic', 'Cơ bản'], ['audio', 'Âm thanh'], ['color', 'Màu'], ['fx', 'Hiệu ứng'], ['anim', 'Hoạt ảnh'], ['trans', 'Chuyển cảnh']],
   adjust: [['color', 'Màu'], ['fx', 'Hiệu ứng'], ['basic', 'Cơ bản'], ['anim', 'Hoạt ảnh']],
 };
 
@@ -131,6 +132,13 @@ export class Inspector {
   // ---------- tabs ----------
   tab_basic(b, clip) {
     const p = state.project;
+    if (clip.type === 'compound') {
+      const n = (clip.inner?.tracks || []).reduce((a, t) => a + t.clips.length, 0);
+      b.append(section('Clip lồng',
+        h('div', { class: 'hint' }, `Gồm ${n} clip trên ${(clip.inner?.tracks || []).length} track. Hiệu ứng, màu, hoà trộn, độ mờ đục và hoạt ảnh ở đây áp lên cả khối như một lớp.`),
+        h('button', { class: 'btn block', onclick: () => breakCompound() }, '🧩 Mở clip lồng (trả các clip về timeline)'),
+        h('div', { class: 'hint' }, 'Muốn sửa nội dung bên trong: mở clip lồng, chỉnh, rồi gom lại (Ctrl+Alt+G).')));
+    }
     if (clip.type !== 'adjust') {
       b.append(section('Biến đổi',
         this.tslider(clip, 'x', 'Vị trí X', -p.width, p.width),
@@ -344,6 +352,13 @@ export class Inspector {
   }
 
   tab_audio(b, clip) {
+    if (clip.type === 'compound') {
+      b.append(section('Âm lượng clip lồng',
+        slider({ label: 'Âm lượng (%)', min: 0, max: 300, scale: 100, value: clip.volume ?? 1, set: (v) => { clip.volume = v; } }),
+        check({ label: 'Tắt tiếng', value: clip.muted, set: (v) => { clip.muted = v; } }),
+        h('div', { class: 'hint' }, 'Nhân với âm lượng từng clip bên trong. Mờ vào / ra và EQ đặt ở từng clip bên trong (mở clip lồng để chỉnh).')));
+      return;
+    }
     b.append(section('Âm lượng',
       this.audioVolume(clip),
       slider({ label: 'Mờ vào (giây)', min: 0, max: Math.min(10, clip.duration / 2), step: 0.1, value: clip.fadeIn, set: (v) => { clip.fadeIn = v; } }),

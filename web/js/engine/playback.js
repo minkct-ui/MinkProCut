@@ -1,7 +1,7 @@
 // Phát lại xem trước: đồng bộ video/audio với đồng hồ timeline, định tuyến âm thanh qua WebAudio
 import { hasAudioFx, buildAudioFx, applyAudioFx } from './audiofx.js';
 import { state, bus, setTime } from '../core/store.js';
-import { projectDuration, sourceTime, rateAt, clipGainAt, duckFactor, voiceIntervals, clipEnd } from '../core/model.js';
+import { engineProject, projectDuration, sourceTime, rateAt, clipGainAt, duckFactor, voiceIntervals, clipEnd } from '../core/model.js';
 import { runtime } from '../media/library.js';
 import { clipWindow } from '../render/compositor.js';
 import { clamp } from '../core/util.js';
@@ -66,7 +66,7 @@ export class MediaPool {
   }
   prune(project) {
     const live = new Set();
-    for (const t of project.tracks) for (const c of t.clips) live.add(c.id);
+    for (const t of engineProject(project).tracks) for (const c of t.clips) live.add(c.id);
     for (const id of [...this.items.keys()]) if (!live.has(id)) this.drop(id);
   }
   /** Giữ số phần tử media trong giới hạn: bỏ phần tử lâu không dùng nhất */
@@ -89,7 +89,7 @@ class Player {
     bus.on('project', () => {
       this.pool.prune(state.project);
       const live = new Set();
-      for (const t of state.project.tracks) for (const c of t.clips) if (c.reverse) live.add(c.id);
+      for (const t of engineProject(state.project).tracks) for (const c of t.clips) if (c.reverse) live.add(c.id);
       for (const id of [...this.rev.keys()]) if (!live.has(id)) this.stopRev(id);
       this.requestRender();
     });
@@ -172,7 +172,7 @@ class Player {
 
   /** Đồng bộ các phần tử media với thời gian t */
   sync(t) {
-    const p = state.project;
+    const p = engineProject(state.project);
     const playing = state.playing;
     const voice = voiceIntervals(p);
     const actx = this.audio?.ctx;

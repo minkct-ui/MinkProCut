@@ -1,4 +1,5 @@
 // Phông chữ riêng do người dùng nhập (.ttf / .otf / .woff / .woff2): lưu trên máy, đóng gói theo file .mink
+import { allClips } from '../core/model.js';
 import { dbGet, dbPut } from '../core/db.js';
 import { FONTS } from '../render/text.js';
 import { bus, toast } from '../core/store.js';
@@ -72,7 +73,7 @@ export async function restoreFonts() {
 /** Phông riêng đang được dùng trong dự án (để đóng gói vào .mink) */
 export function usedCustomFonts(project) {
   const used = new Set();
-  for (const t of project.tracks) for (const c of t.clips) if (c.type === 'text' && customFonts.has(c.style?.fontFamily)) used.add(c.style.fontFamily);
+  for (const c of allClips(project)) if (c.type === 'text' && customFonts.has(c.style?.fontFamily)) used.add(c.style.fontFamily);
   return [...used];
 }
 

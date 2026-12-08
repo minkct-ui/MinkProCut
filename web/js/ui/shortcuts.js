@@ -20,6 +20,8 @@ export const SHORTCUT_DEFS = [
   { id: 'deselect', label: 'Bỏ chọn', keys: ['Escape'] },
   { id: 'group', label: 'Nhóm clip', keys: ['Ctrl+G'] },
   { id: 'ungroup', label: 'Bỏ nhóm', keys: ['Ctrl+Shift+G'] },
+  { id: 'compound', label: 'Gom thành clip lồng', keys: ['Ctrl+Alt+G'] },
+  { id: 'uncompound', label: 'Mở clip lồng', keys: ['Ctrl+Alt+Shift+G'] },
   { id: 'undo', label: 'Hoàn tác', keys: ['Ctrl+Z'] },
   { id: 'redo', label: 'Làm lại', keys: ['Ctrl+Shift+Z', 'Ctrl+Y'] },
   { id: 'marker', label: 'Thêm mốc / chương', keys: ['M'] },

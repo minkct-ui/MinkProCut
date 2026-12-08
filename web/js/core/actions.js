@@ -332,3 +332,81 @@ export function ungroupSelection() {
   commit('Bỏ nhóm');
   toast('Đã bỏ nhóm', 'ok');
 }
+
+// ---------- Clip lồng nhau (compound) ----------
+/** Gom các clip đang chọn thành một clip lồng: di chuyển / cắt / hiệu ứng / hoà trộn như một lớp duy nhất (Ctrl+Alt+G) */
+export function makeCompound() {
+  const p = P();
+  const items = selectedClips().filter((x) => !x.track.locked);
+  if (!items.length) return toast('Chọn các clip cần gom thành clip lồng', 'warn');
+  if (!items.some((x) => x.clip.type !== 'audio')) return toast('Cần có ít nhất 1 clip hình / chữ để gom thành clip lồng', 'warn');
+  const t0 = Math.min(...items.map((x) => x.clip.start)), t1 = Math.max(...items.map((x) => clipEnd(x.clip)));
+  const ids = new Set(items.map((x) => x.clip.id));
+  // track chứa clip hình cao nhất sẽ chứa clip lồng
+  const vis = p.tracks.filter((t) => t.kind === 'visual' && t.clips.some((c) => ids.has(c.id)));
+  const host = vis[0];
+  const inner = [];
+  for (const tr of p.tracks) {
+    const sel = tr.clips.filter((c) => ids.has(c.id));
+    if (!sel.length) continue;
+    const it = createTrack(tr.kind, tr.name);
+    it.muted = tr.muted; it.hidden = tr.hidden; it.origTrack = tr.id; // nhớ track gốc để mở clip lồng trả về đúng chỗ
+    for (const c of sel) { const n = deepClone(c); n.start -= t0; it.clips.push(n); }
+    inner.push(it);
+    tr.clips = tr.clips.filter((c) => !ids.has(c.id));
+  }
+  const k = createClip('compound', { name: `Clip lồng (${items.length})` });
+  k.start = t0; k.duration = t1 - t0; k.inner.tracks = inner;
+  placeClip(k, host);
+  removeEmptyTracks();
+  select(k.id);
+  commit('Tạo clip lồng');
+  toast(`Đã gom ${items.length} clip thành một clip lồng (Ctrl+Alt+Shift+G để mở ra)`, 'ok');
+}
+
+/** Mở clip lồng: trả các clip bên trong về timeline, giữ nguyên vị trí và thứ tự lớp */
+export function breakCompound() {
+  const p = P();
+  const comps = selectedClips((c) => c.type === 'compound');
+  if (!comps.length) return toast('Chọn một clip lồng để mở ra', 'warn');
+  const placed = [];
+  for (const { clip: k, track: host } of comps) {
+    host.clips = host.clips.filter((c) => c !== k);
+    const w0 = k.in || 0, w1 = w0 + k.duration;
+    let anchor = null; // track hình vừa dùng: track hình tiếp theo (thấp hơn) chèn ngay dưới nó
+    for (const it of k.inner?.tracks || []) {
+      const orig = p.tracks.find((t) => t.id === it.origTrack && t.kind === it.kind && !t.locked);
+      let dest = orig || null;
+      if (dest && it.kind === 'visual') anchor = dest;
+      for (const ic of it.clips) {
+        const c = cloneClip(ic);
+        if (ic.group) c.group = ic.group;
+        let s = ic.start, e = ic.start + ic.duration;
+        if (e <= w0 + 1e-6 || s >= w1 - 1e-6) continue; // nằm ngoài phần đang hiển thị của clip lồng
+        if (s < w0) { // cắt đầu
+          const d = w0 - s;
+          if (!c.speedCurve && !c.reverse && 'in' in c) c.in += d * (c.speed || 1);
+          for (const arr of Object.values(c.keyframes || {})) for (const kf of arr) kf.t -= d;
+          c.duration -= d; s = w0;
+        }
+        if (e > w1) { c.duration -= e - w1; e = w1; }
+        c.start = k.start + (s - w0);
+        if (!dest || !isFree(dest, c.start, c.duration, c.id)) {
+          dest = createTrack(it.kind, it.name);
+          if (!orig && it.origTrack && !p.tracks.some((t) => t.id === it.origTrack)) dest.id = it.origTrack;
+          if (it.kind === 'visual') {
+            const i = p.tracks.indexOf(anchor || host);
+            p.tracks.splice(anchor ? i + 1 : Math.max(0, i), 0, dest);
+            anchor = dest;
+          } else p.tracks.push(dest);
+        }
+        dest.clips.push(c); sortTrack(dest);
+        placed.push(c.id);
+      }
+    }
+  }
+  removeEmptyTracks();
+  select(placed);
+  commit('Mở clip lồng');
+  toast(`Đã mở clip lồng: ${placed.length} clip trở về timeline`, 'ok');
+}

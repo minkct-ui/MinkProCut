@@ -6,7 +6,7 @@ import { Compositor, clipWindow } from '../render/compositor.js';
 import { MediaPool } from './playback.js';
 import { ensureAudio, releaseAudio, runtime } from '../media/library.js';
 import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, AudioReader, resample, FrameReader, ReverseFrameReader } from '../media/decoder.js';
-import { sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration, rateAt } from '../core/model.js';
+import { engineProject, sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration, rateAt } from '../core/model.js';
 import { clamp, waitEvent, sleep } from '../core/util.js';
 import { reversedBuffer, reverseArray } from '../media/reverse.js';
 
@@ -17,6 +17,7 @@ const SR = 48000;
  * readers: Map clip.id → AudioReader giữ qua nhiều lần gọi (xuất theo từng đoạn 10s liền mạch).
  */
 export async function mixAudio(project, t0, t1, { streaming = true, readers } = {}) {
+  project = engineProject(project);
   const own = !readers;
   readers ||= new Map();
   const len = Math.max(1, Math.ceil((t1 - t0) * SR));
@@ -183,7 +184,7 @@ async function pickAudioCodec(format, bitrate = 192000) {
  */
 class ExportProvider {
   constructor(project, { fastDecode = true } = {}) {
-    this.project = project;
+    this.project = engineProject(project);
     this.pool = new MediaPool({ muted: true, original: true });
     this.fast = fastDecode;
     this.readers = new Map(); // clip.id -> FrameReader | null (null = dùng <video>)
@@ -309,6 +310,7 @@ class ExportProvider {
  * sink (tuỳ chọn): ghi thẳng xuống ổ đĩa theo luồng → RAM không phụ thuộc độ dài video
  */
 export async function exportVideo(project, opts) {
+  project = engineProject(project);
   const { fps, format } = opts;
   if (project.tracks.some((t) => t.clips.some((c) => c.bgremove?.enabled))) { // tách nền AI: nạp mô hình trước khi dựng khung
     opts.onProgress?.(0, 'Đang nạp mô hình tách nền…');
@@ -445,6 +447,7 @@ export async function exportVideo(project, opts) {
 
 /** Dự phòng khi không có WebCodecs: ghi thời gian thực bằng MediaRecorder */
 async function exportRealtime(project, opts) {
+  project = engineProject(project);
   const { width: w, height: h, fps, t0, t1 } = opts;
   const canvas = document.createElement('canvas');
   const comp = new Compositor(canvas);
@@ -525,6 +528,7 @@ export function zipStore(entries) {
  * GIF: dựng ~12 khung mẫu để lập bảng màu chung, rồi dựng toàn bộ khung và mã hoá từng khung (bộ nhớ thấp).
  */
 export async function exportImages(project, opts) {
+  project = engineProject(project);
   const { kind, fps } = opts;
   if (project.tracks.some((t) => t.clips.some((c) => c.bgremove?.enabled))) {
     opts.onProgress?.(0, 'Đang nạp mô hình tách nền…');

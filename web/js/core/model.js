@@ -67,9 +67,10 @@ export function createClip(type, opts = {}) {
       transitionIn: { type: 'none', duration: 0.6 },
     });
   }
-  if (type === 'video' || type === 'audio') {
+  if (type === 'video' || type === 'audio' || type === 'compound') {
     Object.assign(base, { volume: 1, fadeIn: 0, fadeOut: 0, muted: false, role: type === 'audio' ? 'music' : 'original' });
   }
+  if (type === 'compound') { base.fit = 'none'; base.inner = { tracks: [] }; }
   if (type === 'text') {
     base.text = opts.text ?? 'Nhập văn bản';
     base.style = Object.assign(DEFAULT_TEXT_STYLE(), opts.style || {});
@@ -88,7 +89,7 @@ export const clipEnd = (c) => c.start + c.duration;
 
 export function projectDuration(p) {
   let d = 0;
-  for (const t of p.tracks) for (const c of t.clips) d = Math.max(d, clipEnd(c));
+  for (const t of p.tracks) if (!t.engineOnly) for (const c of t.clips) d = Math.max(d, clipEnd(c));
   return d;
 }
 
@@ -308,11 +309,12 @@ export function animModifiers(clip, localT, W, H) {
 /** Mức âm lượng của clip tại thời điểm timeline t (fade + keyframe), chưa có ducking */
 export function clipGainAt(clip, t) {
   if (clip.muted) return 0;
+  if (clip.win && (t < clip.win[0] || t >= clip.win[1])) return 0; // clip con của clip lồng: chỉ có tiếng trong phạm vi clip lồng
   const local = t - clip.start;
   let g = propValue(clip, 'volume', local);
   if (clip.fadeIn > 0 && local < clip.fadeIn) g *= clamp(local / clip.fadeIn, 0, 1);
   if (clip.fadeOut > 0 && local > clip.duration - clip.fadeOut) g *= clamp((clip.duration - local) / clip.fadeOut, 0, 1);
-  return Math.max(0, g);
+  return Math.max(0, g * (clip.gainMul ?? 1));
 }
 
 export const hasAudio = (p, clip) =>
@@ -378,4 +380,63 @@ export function migrateProject(p) {
     if (c.adjust) c.adjust = Object.assign(DEFAULT_ADJUST(), c.adjust);
   }
   return p;
+}
+
+
+// ---------- Clip lồng nhau (compound) ----------
+// clip.type === 'compound' chứa clip.inner = { tracks } theo thời gian nội bộ (bắt đầu từ 0). Bên trong clip lồng, thời gian nội bộ x ↔
+// thời gian timeline t = clip.start + (x − clip.in). Các engine (phát, xuất, trộn âm) không biết gì về clip lồng: chúng nhận một "dự án
+// mở rộng" trong đó mỗi clip con được sao chép sang track ảo (engineOnly) với mốc thời gian tuyệt đối. Compositor vẽ clip lồng bằng cách
+// dựng các track con vào một ảnh riêng rồi vẽ như một lớp bình thường. Dự án không có clip lồng → trả về chính nó, không tốn gì.
+let projRev = 0;
+export const bumpProjectRev = () => { projRev++; };
+const expandCache = new WeakMap();
+const MAX_NEST = 4;
+
+export const hasCompound = (p) => p.tracks.some((t) => t.clips.some((c) => c.type === 'compound'));
+
+/** Dự án mở rộng (idempotent; lưu đệm theo bản sửa dự án) */
+export function engineProject(p) {
+  if (!p || p._expanded) return p;
+  const hit = expandCache.get(p);
+  if (hit && hit.rev === projRev) return hit.value;
+  let value = p;
+  if (hasCompound(p)) {
+    const extra = [], compoundTracks = new Map();
+    const expandIn = (tracks, depth, ctx) => {
+      for (const tr of tracks) {
+        for (const c of tr.clips) {
+          if (c.type !== 'compound') continue;
+          // c (đã ở thời gian tuyệt đối) → track con ảo
+          const win = [Math.max(c.start, ctx.win[0]), Math.min(c.start + c.duration, ctx.win[1])];
+          const gainMul = (ctx.gainMul ?? 1) * (c.muted ? 0 : (c.volume ?? 1));
+          const vtracks = [];
+          for (const it of c.inner?.tracks || []) {
+            const vt = { ...it, id: `${c.id}/${it.id}`, engineOnly: true, owner: c.id, muted: ctx.muted || c.muted || it.muted, clips: [] };
+            for (const ic of it.clips) {
+              const v = { ...ic, id: `${c.id}/${ic.id}`, start: c.start + ic.start - (c.in || 0), win, gainMul };
+              if (ic.win) v.win = [Math.max(win[0], ic.win[0]), Math.min(win[1], ic.win[1])];
+              vt.clips.push(v);
+            }
+            vtracks.push(vt);
+          }
+          compoundTracks.set(c.id, vtracks);
+          extra.push(...vtracks);
+          if (depth < MAX_NEST) expandIn(vtracks, depth + 1, { win, gainMul, muted: ctx.muted || c.muted });
+        }
+      }
+    };
+    expandIn(p.tracks, 0, { win: [-Infinity, Infinity], gainMul: 1, muted: false });
+    value = { ...p, tracks: [...p.tracks, ...extra], compoundTracks, _expanded: true };
+  }
+  expandCache.set(p, { rev: projRev, value });
+  return value;
+}
+
+/** Mọi clip kể cả clip con bên trong clip lồng (để quét phông chữ, media đang dùng…) */
+export function* allClips(p) {
+  for (const t of p.tracks) for (const c of t.clips) {
+    yield c;
+    if (c.type === 'compound') yield* allClips(c.inner || { tracks: [] });
+  }
 }

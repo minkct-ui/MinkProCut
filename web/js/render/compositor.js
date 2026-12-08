@@ -7,7 +7,7 @@ import {
 import { rasterizeText } from './text.js';
 import { segment, loadSegmenter, segmenterReady, SEG } from './segment.js';
 import { runtime } from '../media/library.js';
-import { propValue, animModifiers, clipEnd, fxResolve } from '../core/model.js';
+import { propValue, animModifiers, clipEnd, fxResolve, engineProject } from '../core/model.js';
 import { hexToRgb, clamp } from '../core/util.js';
 
 /** Khoảng thời gian clip cần hiển thị (gồm phần chồng lấn chuyển cảnh) */
@@ -111,6 +111,7 @@ export class Compositor {
   sourceTexture(clip, t, provider, rsText, reveal) {
     const gl = this.gl;
     let key, el, w, h, need = false, stamp;
+    if (clip.type === 'compound') return this.compoundTexture(clip, t, provider);
     if (clip.type === 'text') {
       const local = clamp(t - clip.start, 0, clip.duration);
       const r = rasterizeText(clip, local, rsText, provider.project.width, reveal);
@@ -283,6 +284,30 @@ export class Compositor {
 
   /** Vẽ clip (không hiệu ứng) vào framebuffer đang bind */
   drawLayer(clip, t, provider, W, H, anim, blend) {
+    const r = this.drawLayerRaw(clip, t, provider, W, H, anim, blend);
+    if (this.pendingRelease) { this.release(this.pendingRelease); this.pendingRelease = null; } // ảnh dựng của clip lồng đã dùng xong
+    return r;
+  }
+
+  /** Clip lồng: dựng các track con (đã đặt theo thời gian tuyệt đối) vào một ảnh trong suốt, trả về như một texture nguồn */
+  compoundTexture(clip, t, provider) {
+    const gl = this.gl, project = this.curProject;
+    const tracks = project?.compoundTracks?.get(clip.id);
+    if (!tracks) return null;
+    const fb = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    const outer = this.accum;
+    const inner = this.acquire(); inner.bind(true);
+    this.accum = inner;
+    this.nest = (this.nest || 0) + 1;
+    try { if (this.nest <= 6) this.renderTracks(tracks.filter((x) => x.kind === 'visual'), t, provider); }
+    finally { this.nest--; this.accum = outer; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.viewport(0, 0, this.rw, this.rh);
+    this.pendingRelease = inner;
+    return { tex: inner.tex, w: this.W, h: this.H, src: null, rgba: null };
+  }
+
+  drawLayerRaw(clip, t, provider, W, H, anim, blend) {
     const gl = this.gl;
     const local = clamp(t - clip.start, 0, clip.duration);
     const sc = Math.abs(propValue(clip, 'scale', local) * anim.scale) || 1;
@@ -500,6 +525,8 @@ export class Compositor {
    * provider: { project, videoFor(clip) }
    */
   render(project, t, provider) {
+    project = engineProject(project);
+    this.curProject = project;
     const gl = this.gl;
     if (this.lost || gl.isContextLost()) return;
     this.frameNo++;
@@ -508,7 +535,15 @@ export class Compositor {
     this.geoms.clear();
     if (!this.accum) this.accum = this.acquire();
     this.background(project, t, provider);
-    const vt = project.tracks.filter((x) => x.kind === 'visual');
+    this.renderTracks(project.tracks.filter((x) => x.kind === 'visual' && !x.engineOnly), t, provider);
+    // xuất ra màn hình
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.rw, this.rh);
+    this.fullPass(this.prog('copy', () => COPY_FS), { u_tex: { i: 0 }, u_opacity: 1 }, [this.accum.tex], null);
+  }
+
+  /** Ghép các track hình (trên → dưới) vào this.accum tại thời điểm t */
+  renderTracks(vt, t, provider) {
     for (let i = vt.length - 1; i >= 0; i--) {
       const track = vt[i];
       if (track.hidden) continue;
@@ -529,10 +564,6 @@ export class Compositor {
         this.release(l);
       }
     }
-    // xuất ra màn hình
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.rw, this.rh);
-    this.fullPass(this.prog('copy', () => COPY_FS), { u_tex: { i: 0 }, u_opacity: 1 }, [this.accum.tex], null);
   }
 
   /** Đọc ảnh thu nhỏ của khung hiện tại (cho biểu đồ màu) */

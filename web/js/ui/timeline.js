@@ -165,6 +165,7 @@ export class Timeline {
     let label = clip.name || meta?.name || '';
     if (clip.type === 'text') label = (clip.sticker ? '' : '𝐓 ') + clip.text.replace(/\n/g, ' ');
     if (clip.type === 'adjust') label = '✨ ' + (clip.name || 'Lớp điều chỉnh');
+    if (clip.type === 'compound') label = '🧩 ' + (clip.name || 'Clip lồng');
     if (clip.speedCurve) label = `〰 ${SPEED_CURVE_NAME(clip)} · ` + label;
     else if (clip.speed && clip.speed !== 1) label = `${clip.speed}× · ` + label;
     if (clip.reverse) label = '⏪ ' + label;
@@ -363,11 +364,11 @@ export class Timeline {
       if (isTrim) {
         const o = orig.get(clip.id);
         const sp = effSpeed(clip); // đường cong tốc độ co giãn theo clip
-        const mediaT = clip.type === 'video' || clip.type === 'audio';
+        const mediaT = clip.type === 'video' || clip.type === 'audio' || clip.type === 'compound';
         const minD = 2 / fps;
         const availBefore = (c, oo, s2) => (c.reverse ? Math.max(0, (meta?.duration || 0) - oo.in) : oo.in) / s2;
         const availAfter = (c, oo, s2, m2) => srcAvail({ in: oo.in, reverse: c.reverse }, m2.duration) / s2;
-        const setLeft = (c, oo, ns, s2) => { c.start = ns; c.duration = oo.duration - (ns - oo.start); if (c.type === 'video' || c.type === 'audio') c.in = oo.in + srcDir(c) * (ns - oo.start) * s2; };
+        const setLeft = (c, oo, ns, s2) => { c.start = ns; c.duration = oo.duration - (ns - oo.start); if (c.type === 'video' || c.type === 'audio' || c.type === 'compound') c.in = oo.in + srcDir(c) * (ns - oo.start) * s2; };
         const place = (c, ov) => { const el = clipEls.get(c.id); if (el) { el.style.left = c.start * state.zoom + 'px'; el.style.width = c.duration * state.zoom + 'px'; } };
         const neighbors = f.track.clips.filter((c) => c !== clip);
         if (mode === 'roll') {

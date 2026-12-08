@@ -14,9 +14,9 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **77 có**, **7 một phần**, **26 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **78 có**, **7 một phần**, **25 chưa có** (còn 3 dòng là thông tin, không phải có/không).
 - Chỗ thiếu: **3 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 14 trung bình, 18 thấp.
-- **Khoảng 70% số dòng so sánh được đã có** (77 / 110, chưa tính 7 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- **Khoảng 71% số dòng so sánh được đã có** (78 / 110, chưa tính 7 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
@@ -31,7 +31,7 @@
 | Xoá & dồn khoảng trống (ripple delete) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Cắt ripple / roll / slip / slide | 🟡 | 🟡 | ✅ | ✅ | 🟡 | ✅ | Thấp | Ripple (Shift+kéo mép), roll (Alt+kéo mép), slip (Alt+kéo thân). Chưa có slide |
 | Liên kết / nhóm clip (link, group) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | | Nhóm bằng Ctrl+G; chọn / di chuyển / tách / nhân bản cùng nhau |
-| Clip lồng nhau (nested / compound) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Cần cho dự án dài, gom nhiều lớp thành một |
+| Clip lồng nhau (nested / compound) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Đã làm (Đợt 3): gom nhiều clip / track thành một lớp, lồng nhiều tầng, hiệu ứng / hoà trộn / biến đổi áp lên cả khối, mở ra giữ nguyên bố cục. Kiểm thử WebGL: ảnh dựng khớp từng điểm ảnh với bản không lồng; xuất WebM đúng. Chưa có sửa nội dung ngay bên trong (phải mở ra, sửa, gom lại), mờ vào / ra và đường cong âm lượng của clip lồng chưa áp |
 | Dựng đa camera (multicam) | ❌ | 🟡 | ✅ | ✅ | 🟡 | 🟡 | Thấp |  |
 | Mốc / chương, vùng In–Out | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Mốc xuất ra chương YouTube |
 | Hoàn tác nhiều bước | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 120 bước |
@@ -176,7 +176,6 @@
 
 ### Trung bình
 - Theo dõi chuyển động (tracking) — Đã có bám điểm; còn thiếu bám xoay / phóng to và bám mặt nạ
-- Clip lồng nhau (nested / compound) — Cần cho dự án dài, gom nhiều lớp thành một
 - Mẫu dự án / template — Hợp với người làm nội dung đều tay
 - Tự đổi khung theo chủ thể (auto reframe) — Mới có đổi khung + nền mờ, chưa bám chủ thể
 - Làm mượt slow-motion (nội suy khung / optical flow) — Chuyển động chậm bị giật nếu quay 30 fps
@@ -224,7 +223,7 @@
 8. ✅ Tách giọng / nhạc nền bằng AI (HTDemucs ONNX, tải ~180 MB từ HuggingFace khi dùng). Còn thiếu: chạy đa luồng / WebGPU để nhanh hơn, xuất riêng từng nguồn (trống, bass).
 
 **Đợt 3 — dựng nâng cao — ✅ phần lớn đã xong**
-9. ✅ Nhóm clip, cắt ripple–roll–slip, phím tắt tuỳ chỉnh. Còn thiếu: clip lồng nhau (nested), slide.
+9. ✅ Nhóm clip, cắt ripple–roll–slip, phím tắt tuỳ chỉnh. ✅ Clip lồng nhau (nested) đã xong. Còn thiếu: slide, sửa trực tiếp bên trong clip lồng.
 10. ✅ Đường cong keyframe Bezier, mặt nạ vẽ tự do (đa giác), EQ / nén / chặn đỉnh, nhập phông riêng. ✅ Reverb đã xong. Còn thiếu: mặt nạ cong.
 11. ✅ Xuất GIF / chuỗi PNG, hàng đợi xuất. Chưa làm: FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
 

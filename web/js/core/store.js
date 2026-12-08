@@ -1,5 +1,5 @@
 // Trạng thái ứng dụng + sự kiện + lịch sử hoàn tác
-import { createProject } from './model.js';
+import { createProject, bumpProjectRev } from './model.js';
 
 const listeners = new Map();
 export const bus = {
@@ -30,6 +30,7 @@ let histBytes = 0;
 
 /** Ghi lại thay đổi vào lịch sử rồi phát sự kiện cập nhật */
 export function commit(label = '') {
+  bumpProjectRev();
   const snap = JSON.stringify(state.project);
   if (snap === lastSnap) { bus.emit('project', { label }); return; }
   undoStack.push(lastSnap);
@@ -43,7 +44,7 @@ export function commit(label = '') {
 }
 
 /** Cập nhật tạm (khi đang kéo thanh trượt) – không ghi lịch sử */
-export function touch() { bus.emit('project', { live: true }); }
+export function touch() { bumpProjectRev(); bus.emit('project', { live: true }); }
 
 export function undo() {
   if (!undoStack.length) return false;
@@ -64,6 +65,7 @@ export function redo() {
 }
 
 function restore(snap) {
+  bumpProjectRev();
   state.project = JSON.parse(snap);
   state.selection = state.selection.filter((id) => state.project.tracks.some((t) => t.clips.some((c) => c.id === id)));
   bus.emit('project', { label: 'history' });
@@ -75,6 +77,7 @@ export const canUndo = () => undoStack.length > 0;
 export const canRedo = () => redoStack.length > 0;
 
 export function loadProject(p) {
+  bumpProjectRev();
   state.project = p;
   state.selection = [];
   undoStack.length = 0;

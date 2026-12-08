@@ -8,7 +8,7 @@ import { importFiles, restoreMedia, runtime, unloadMedia, releaseAudio } from '.
 import { requestProxy, restoreProxies, proxyWorthy, removeProxy } from './media/proxy.js';
 import {
   splitAtPlayhead, deleteSelection, duplicateSelection, copySelection, paste, detachAudio, freezeFrame, addMarker,
-  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection,
+  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound,
 } from './core/actions.js';
 import { packProject, unpackProject } from './core/projectfile.js';
 import { matchAction } from './ui/shortcuts.js';
@@ -174,6 +174,8 @@ $('#tFreeze').onclick = () => freezeFrame((c) => player.pool.get(c)?.el);
 $('#tDetach').onclick = detachAudio;
 $('#tGroup').onclick = groupSelection;
 $('#tUngroup').onclick = ungroupSelection;
+$('#tCompound').onclick = makeCompound;
+$('#tUncompound').onclick = breakCompound;
 $('#tMarker').onclick = () => addMarker();
 $('#tIn').onclick = () => setInOut('in');
 $('#tOut').onclick = () => setInOut('out');
@@ -224,7 +226,7 @@ const RUN = {
   home: () => player.seek(0), end: () => player.seek(projectDuration(state.project)),
   split: splitAtPlayhead, delete: () => deleteSelection(false), rippleDelete: () => deleteSelection(true),
   duplicate: duplicateSelection, copy: copySelection, paste, selectAll, deselect: () => select([]),
-  group: groupSelection, ungroup: ungroupSelection, undo, redo,
+  group: groupSelection, ungroup: ungroupSelection, compound: makeCompound, uncompound: breakCompound, undo, redo,
   marker: () => addMarker(), markIn: () => setInOut('in'), markOut: () => setInOut('out'),
   snap: () => $('#tSnap').click(), zoomIn: () => timeline.setZoom(state.zoom * 1.3), zoomOut: () => timeline.setZoom(state.zoom / 1.3),
   fit: () => timeline.fit(), export: exportDialog, save: () => $('#btnSave').click(), help: helpDialog,
