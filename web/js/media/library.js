@@ -3,6 +3,7 @@ import { uid, fileExt, waitEvent } from '../core/util.js';
 import { state, bus, toast } from '../core/store.js';
 import { dbPut, dbGet, dbDel } from '../core/db.js';
 import { perf, audioBudget, stats } from '../core/perf.js';
+import { parseCube } from '../render/shaders.js';
 import { openVideoSource, openAudioSource, hasAudioTrack, decodeAudio, keyframeThumbs, frameToCanvas } from './decoder.js';
 
 export const runtime = new Map(); // id -> { blob, url, img, thumbs, peaks, audioBuffer }
@@ -18,6 +19,7 @@ export function mediaType(file) {
   if (t.startsWith('video/') || ['mp4', 'webm', 'mov', 'mkv', 'm4v', 'ogv'].includes(ext)) return 'video';
   if (t.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'avif'].includes(ext)) return 'image';
   if (t.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus', 'weba'].includes(ext)) return 'audio';
+  if (ext === 'cube') return 'lut';
   return null;
 }
 
@@ -48,6 +50,12 @@ export async function addMedia(blob, { type, name, generated, role, id } = {}) {
 }
 
 async function probe(meta, rt) {
+  if (meta.type === 'lut') { // LUT màu 3D
+    rt.lut = parseCube(await rt.blob.text());
+    meta.duration = 0; meta.lutSize = rt.lut.size;
+    if (rt.lut.title) meta.title = rt.lut.title;
+    return;
+  }
   if (meta.type === 'image') {
     rt.img = await loadImage(rt.url);
     meta.width = rt.img.naturalWidth || rt.img.width || 1080;
@@ -97,6 +105,7 @@ async function loadImage(url) {
 }
 
 async function postProcess(meta, rt) {
+  if (meta.type === 'lut') return;
   if (meta.type === 'video') {
     genThumbs(meta, rt).then(() => bus.emit('thumbs', meta.id)).catch(() => {});
   }
@@ -278,6 +287,7 @@ export async function restoreMedia(project) {
     if (!blob) { missing.push(meta.name); continue; }
     const rt = { blob, url: URL.createObjectURL(blob) };
     runtime.set(meta.id, rt);
+    if (meta.type === 'lut') { try { rt.lut = parseCube(await blob.text()); } catch {} }
     if (meta.type === 'image') {
       try { rt.img = await loadImage(rt.url); } catch {}
     }

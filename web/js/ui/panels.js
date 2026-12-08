@@ -1,5 +1,8 @@
 // Các tab bên trái: thư viện, chữ, nhãn dán, giọng AI, âm thanh, hiệu ứng, chuyển cảnh, bộ lọc, công cụ Pro
 import { state, bus, commit, toast, select } from '../core/store.js';
+import { autoSplitScenes } from '../tools/scenes.js';
+import { LOUDNESS_TARGETS, measureProject, gainForTarget, fmtLufs } from '../tools/loudness.js';
+import { requestProxy, cancelProxy, removeProxy, proxyJobs, proxyWorthy } from '../media/proxy.js';
 import { h, fmtTime } from '../core/util.js';
 import { saveBlob } from '../core/native.js';
 import { importFiles, runtime, createColorMedia, addMedia, unloadMedia } from '../media/library.js';
@@ -9,7 +12,7 @@ import { ASPECTS, findClip } from '../core/model.js';
 import { VI_VOICES, speakersOf, isVoiceCached, systemVoicePreview, clearVoiceCache } from '../tts/piper.js';
 import { synthesizeScript, placeNarration, scriptToVideo } from '../tts/narration.js';
 import { parseSRT, toSRT, toVTT, toChapters } from '../tools/subtitles.js';
-import { syncClipsToBeats, beatMarkers, autoKenBurns, transitionAll } from '../tools/pro.js';
+import { syncClipsToBeats, beatMarkers, autoKenBurns, transitionAll, normalizeClips } from '../tools/pro.js';
 import { player } from '../engine/playback.js';
 import { icon, mascot, MASCOT } from './icons.js';
 
@@ -31,6 +34,11 @@ export class Panels {
     }
     bus.on('media', () => { if (['media', 'audio'].includes(state.activeTab)) this.show(state.activeTab); });
     bus.on('thumbs', () => { if (state.activeTab === 'media') this.refreshThumbs(); });
+    bus.on('proxy', () => { if (state.activeTab === 'media') this.show('media'); });
+    bus.on('proxy-progress', (id) => {
+      const b = this.el.querySelector(`.px.run[data-px="${id}"]`);
+      if (b) b.textContent = Math.round((proxyJobs.get(id)?.progress || 0) * 100) + '%';
+    });
     this.show('media');
   }
 
@@ -47,7 +55,7 @@ export class Panels {
     const box = h('div', { class: 'import-box', onclick: () => document.getElementById('fileInput').click() },
       h('b', {}, '＋ Nhập video, ảnh, nhạc'), h('span', { class: 'dim small' }, 'hoặc kéo thả file vào đây / vào timeline'));
     el.append(box);
-    const items = Object.values(state.project.media);
+    const items = Object.values(state.project.media).filter((m) => m.type !== 'lut');
     if (!items.length) el.append(h('div', { class: 'mascot-card' }, mascot('chao', 120), h('b', {}, 'Xin chào, mình là Mink!'), 'Thả video, ảnh hoặc nhạc vào để bắt đầu nhé. Mọi thứ xử lý ngay trên máy bạn – riêng tư & miễn phí.'));
     const grid = h('div', { class: 'media-grid' });
     for (const m of items) grid.append(this.mediaItem(m));
@@ -69,6 +77,7 @@ export class Panels {
       th, h('span', { class: 'kind' }, m.generated === 'tts' ? '🎙 AI' : kind),
       m.type !== 'image' ? h('span', { class: 'dur' }, fmtTime(m.duration, 30, false)) : null,
       h('button', { class: 'add', title: 'Thêm vào timeline', onclick: (e) => { e.stopPropagation(); addMediaClip(m.id); } }, '＋'),
+      this.proxyBadge(m),
       h('div', { class: 'meta' }, m.name));
     el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('application/x-mink-media', m.id); e.dataTransfer.effectAllowed = 'copy'; });
     el.addEventListener('dblclick', () => addMediaClip(m.id));
@@ -77,6 +86,7 @@ export class Panels {
       const used = state.project.tracks.some((t) => t.clips.some((c) => c.mediaId === m.id));
       if (confirm(used ? `“${m.name}” đang được dùng. Xoá khỏi thư viện và timeline?` : `Xoá “${m.name}” khỏi thư viện?`)) {
         for (const t of state.project.tracks) t.clips = t.clips.filter((c) => c.mediaId !== m.id);
+        cancelProxy(m.id);
         delete state.project.media[m.id];
         unloadMedia(m.id);
         commit('Xoá media');
@@ -84,6 +94,16 @@ export class Panels {
       }
     });
     return el;
+  }
+
+  /** Nhãn Proxy: P = đã có bản nháp nhẹ; % = đang tạo; ⚡ = bấm để tạo */
+  proxyBadge(m) {
+    if (!proxyWorthy(m)) return null;
+    const job = proxyJobs.get(m.id);
+    const rt = runtime.get(m.id);
+    if (rt?.proxyUrl) return h('button', { class: 'px ok', title: 'Đã có bản nháp 540p: xem trước mượt, xuất vẫn dùng file gốc.\nBấm để xoá bản nháp', onclick: (e) => { e.stopPropagation(); removeProxy(m.id); } }, 'P');
+    if (job) return h('button', { class: 'px run', 'data-px': m.id, title: 'Đang tạo bản nháp (proxy)… bấm để huỷ', onclick: (e) => { e.stopPropagation(); cancelProxy(m.id); } }, Math.round(job.progress * 100) + '%');
+    return h('button', { class: 'px', title: 'Tạo bản nháp 540p (Proxy) để xem trước mượt trên máy yếu', onclick: (e) => { e.stopPropagation(); requestProxy(m.id); } }, '⚡');
   }
 
   refreshThumbs() {
@@ -272,9 +292,37 @@ export class Panels {
     const cats = {};
     for (const [k, d] of Object.entries(EFFECTS)) (cats[d.cat] ||= []).push([k, d]);
     for (const [cat, list] of Object.entries(cats)) {
-      el.append(h('h4', {}, cat === 'Pro' ? 'Pro · tự viết shader' : cat));
-      el.append(h('div', { class: 'grid' }, list.map(([k, d]) => h('div', { class: 'tile', onclick: () => this.applyEffect(k, d) }, h('span', { class: 'ic' }, d.icon), d.name))));
+      el.append(h('h4', {}, cat === 'Pro' ? 'Pro · LUT & shader tự viết' : cat));
+      el.append(h('div', { class: 'grid' }, list.map(([k, d]) => h('div', { class: 'tile', title: k === 'lut' ? 'Nhập file .cube (LUT 3D từ DaVinci Resolve, Premiere, Photoshop…)' : '', onclick: () => (k === 'lut' ? this.importLut() : this.applyEffect(k, d)) }, h('span', { class: 'ic' }, d.icon), d.name))));
     }
+    const luts = Object.values(state.project.media).filter((m) => m.type === 'lut');
+    if (luts.length) {
+      el.append(h('h4', {}, 'LUT đã nhập'));
+      el.append(h('div', { class: 'grid' }, luts.map((m) => h('div', { class: 'tile', title: `${m.name} · ${m.lutSize}³`, onclick: () => this.applyLut(m) }, h('span', { class: 'ic' }, '🎨'), m.title || m.name.replace(/\.cube$/i, '')))));
+    }
+  }
+
+  /** Nhập LUT .cube rồi áp ngay cho clip đang chọn (hoặc tạo lớp điều chỉnh) */
+  importLut() {
+    const inp = h('input', { type: 'file', accept: '.cube', multiple: true });
+    inp.addEventListener('change', async () => {
+      const metas = await importFiles([...inp.files]);
+      const luts = metas.filter((m) => m.type === 'lut');
+      if (luts.length) { this.applyLut(luts[0]); if (state.activeTab === 'effects') this.show('effects'); }
+    });
+    inp.click();
+  }
+
+  applyLut(m) {
+    const fx = { ...newEffect('lut', EFFECTS.lut), lutId: m.id };
+    const name = m.title || m.name.replace(/\.cube$/i, '');
+    const vis = selectedClips((c) => c.type !== 'audio');
+    if (vis.length) {
+      for (const { clip } of vis) clip.effects.push({ ...fx, id: fx.id + clip.id });
+      commit('Áp LUT');
+      toast(`Đã áp LUT “${name}” cho ${vis.length} clip`, 'ok');
+      bus.emit('selection');
+    } else addAdjustLayer({ effect: fx, name: '🎨 ' + name });
   }
 
   applyEffect(k, d) {
@@ -364,6 +412,53 @@ export class Panels {
       h('div', { class: 'grid sm' }, ['16:9', '9:16', '1:1', '4:5'].map((a) => h('div', { class: 'tile', onclick: () => {
         const [w, hh] = ASPECTS[a]; changeAspect(w, hh); state.project.background.type = 'blur'; commit('Nền mờ'); document.getElementById('aspectSel').value = a;
       } }, a)))));
+
+    // Tách cảnh tự động
+    const sens = h('select', {}, [[0.6, 'Ít nhạy (chỉ cắt rõ)'], [1, 'Vừa (khuyên dùng)'], [1.8, 'Rất nhạy']].map(([v, l]) => h('option', { value: v, selected: v === 1 }, l)));
+    const scSt = h('div', { class: 'dim small' });
+    el.append(h('div', { class: 'card' }, h('b', {}, '✂️ Tách cảnh tự động'),
+      h('div', { class: 'hint' }, 'Phát hiện các điểm chuyển cảnh trong video dài (vlog, phim, video tải về) và cắt sẵn thành từng cảnh để sắp xếp, xoá nhanh.'),
+      h('div', { class: 'row' }, h('label', {}, 'Độ nhạy'), h('div', { class: 'ctl' }, sens)),
+      h('button', { class: 'btn small primary', onclick: async (e) => {
+        const ids = selectedClips((c) => c.type === 'video').map((x) => x.clip.id);
+        if (!ids.length) return toast('Chọn clip video cần tách cảnh trên timeline', 'warn');
+        const btn = e.currentTarget; btn.disabled = true;
+        try { await autoSplitScenes(ids, { sensitivity: +sens.value, onProgress: (k) => { scSt.textContent = `Đang phân tích… ${Math.round(k * 100)}%`; } }); scSt.textContent = ''; }
+        catch (err) { scSt.textContent = '❌ ' + err.message; }
+        finally { btn.disabled = false; }
+      } }, 'Tách cảnh clip đã chọn'), scSt));
+
+    // Đo độ to chuẩn phát sóng
+    const loudOut = h('div', { class: 'loud-grid hidden' });
+    const loudSt = h('div', { class: 'dim small' });
+    const tgt = h('select', {}, LOUDNESS_TARGETS.map(([v, l]) => h('option', { value: v ?? 'off', selected: (state.project.master?.loudness ?? null) === v }, l)));
+    tgt.addEventListener('change', () => { state.project.master = { ...(state.project.master || {}), loudness: tgt.value === 'off' ? null : +tgt.value }; commit('Mục tiêu độ to'); });
+    el.append(h('div', { class: 'card' }, h('b', {}, '📈 Độ to chuẩn LUFS (EBU R128)'),
+      h('div', { class: 'hint' }, 'Đo Integrated LUFS, Short-term, True Peak, LRA của bản trộn cuối. Khi xuất, âm thanh tự chuẩn hoá về mục tiêu – nền tảng sẽ không bóp nhỏ video của bạn.'),
+      h('div', { class: 'row' }, h('label', {}, 'Mục tiêu'), h('div', { class: 'ctl' }, tgt)),
+      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
+        h('button', { class: 'btn small primary', onclick: async (e) => {
+          const btn = e.currentTarget; btn.disabled = true;
+          try {
+            const m = await measureProject(state.project, { onProgress: (k) => { loudSt.textContent = `Đang đo… ${Math.round(k * 100)}%`; } });
+            const t = state.project.master?.loudness;
+            const cell = (label, v, unit, warn) => h('div', { class: 'lg' + (warn ? ' warn' : '') }, h('span', {}, label), h('b', {}, v + ' ' + unit));
+            loudOut.replaceChildren(
+              cell('Integrated', fmtLufs(m.integrated), 'LUFS', t != null && Math.abs(m.integrated - t) > 1),
+              cell('Short-term max', fmtLufs(m.shortTermMax), 'LUFS'),
+              cell('True Peak', fmtLufs(m.truePeak), 'dBTP', m.truePeak > -1),
+              cell('Dải động (LRA)', m.lra.toFixed(1), 'LU'));
+            loudOut.classList.remove('hidden');
+            loudSt.textContent = t == null ? 'Gợi ý: chọn mục tiêu -14 LUFS cho YouTube/TikTok.' : `Khi xuất sẽ chỉnh ${(20 * Math.log10(gainForTarget(m, t))).toFixed(1)} dB để đạt ${t} LUFS (giới hạn đỉnh -1 dBTP).`;
+          } catch (err) { loudSt.textContent = '❌ ' + err.message; }
+          finally { btn.disabled = false; }
+        } }, 'Đo độ to dự án'),
+        h('button', { class: 'btn small', onclick: () => {
+          const ids = selectedClips((c) => c.type === 'audio' || c.type === 'video').map((x) => x.clip.id);
+          if (!ids.length) return toast('Chọn các clip cần cân bằng độ to', 'warn');
+          normalizeClips(ids, state.project.master?.loudness ?? -14);
+        } }, 'Cân bằng các clip đã chọn')),
+      loudOut, loudSt));
 
     el.append(h('div', { class: 'card' }, h('b', {}, '💬 Phụ đề & chương'),
       h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' } },

@@ -1,13 +1,13 @@
 // Công cụ Pro tác động lên dự án (đều hoàn tác được)
 import { state, commit, toast, select } from '../core/store.js';
-import { findClip, clipEnd, sortTrack, cloneClip, mainTrack, setKeyframe, visualTracks, createClip } from '../core/model.js';
+import { findClip, clipEnd, srcSpan, effSpeed, timelineTime, sortTrack, cloneClip, mainTrack, setKeyframe, visualTracks, createClip } from '../core/model.js';
 import { ensureAudio, addMedia } from '../media/library.js';
 import { detectBeats, detectSpeech, normalizeGain, applyVoiceFx } from './audio-tools.js';
 import { placeClip } from '../core/actions.js';
 
 const P = () => state.project;
 
-function srcRange(clip) { return [clip.in, clip.in + clip.duration * (clip.speed || 1)]; }
+function srcRange(clip) { return [clip.in, clip.in + srcSpan(clip)]; }
 
 /** Xoá khoảng lặng: cắt clip thành các đoạn có tiếng và dồn lại */
 export async function removeSilence(clipId, opts = {}) {
@@ -19,7 +19,7 @@ export async function removeSilence(clipId, opts = {}) {
   const [a, b] = srcRange(clip);
   const segs = detectSpeech(buf, { ...opts, from: a, to: b });
   if (!segs.length) return toast('Không tìm thấy đoạn có tiếng (thử hạ ngưỡng dB)', 'warn');
-  const sp = clip.speed || 1;
+  const sp = effSpeed(clip); // đường cong tốc độ → tốc độ trung bình cho các đoạn
   const oldEnd = clipEnd(clip);
   track.clips = track.clips.filter((c) => c !== clip);
   let t = clip.start;
@@ -27,6 +27,7 @@ export async function removeSilence(clipId, opts = {}) {
   segs.forEach(([s, e], i) => {
     const c = i === 0 ? clip : cloneClip(clip);
     c.start = t; c.in = s; c.duration = (e - s) / sp;
+    if (c.speedCurve) { c.speed = sp; delete c.speedCurve; }
     if (i > 0) { c.transitionIn = { type: 'none', duration: 0.6 }; if (c.animIn) c.animIn = { type: 'none', duration: 0.5 }; c.keyframes = {}; }
     t += c.duration;
     track.clips.push(c);
@@ -49,7 +50,7 @@ export async function beatMarkers(clipId, sensitivity = 1) {
   if (!buf) { toast('Clip không có âm thanh', 'warn'); return null; }
   const [a, b] = srcRange(clip);
   const { beats, bpm } = detectBeats(buf, { from: a, to: b, sensitivity });
-  const times = beats.map((bt) => clip.start + (bt - clip.in) / (clip.speed || 1));
+  const times = beats.map((bt) => timelineTime(clip, bt));
   const p = P();
   p.markers = p.markers.filter((m) => !m.beat);
   times.forEach((t, i) => p.markers.push({ id: 'beat' + i, time: t, label: i % 4 === 0 ? `♪${i / 4 + 1}` : '•', color: '#f472b6', beat: true }));
@@ -73,7 +74,7 @@ export function syncClipsToBeats(everyN = 1) {
     const s = beats[bi], e = beats[bi + everyN];
     c.start = s;
     let d = e - s;
-    if (c.type === 'video') { const m = p.media[c.mediaId]; d = Math.min(d, (m.duration - c.in) / (c.speed || 1)); }
+    if (c.type === 'video') { const m = p.media[c.mediaId]; d = Math.min(d, (m.duration - c.in) / effSpeed(c)); }
     c.duration = Math.max(0.1, d);
     bi += everyN;
   }
@@ -83,17 +84,23 @@ export function syncClipsToBeats(everyN = 1) {
 }
 
 /** Chuẩn hoá âm lượng (RMS ~ -16 dB) cho clip */
-export async function normalizeClips(ids, targetDb = -16) {
+/** Chuẩn hoá từng clip về cùng độ to LUFS (đo chuẩn BS.1770, giới hạn đỉnh thật -1 dBTP) */
+export async function normalizeClips(ids, target = -14) {
+  const { measureProject, gainForTarget } = await import('./loudness.js');
   let n = 0;
   for (const id of ids) {
     const f = findClip(P(), id);
     if (!f || (f.clip.type !== 'audio' && f.clip.type !== 'video')) continue;
-    const buf = await ensureAudio(f.clip.mediaId);
-    if (!buf) continue;
-    f.clip.volume = +normalizeGain(buf, targetDb).toFixed(2);
+    // đo riêng clip này (âm lượng gốc 1.0, không keyframe âm lượng)
+    const c = { ...f.clip, volume: 1, muted: false, keyframes: { ...(f.clip.keyframes || {}), volume: [] } };
+    const solo = { ...P(), tracks: [{ ...f.track, muted: false, clips: [c] }] };
+    const m = await measureProject(solo, { t0: c.start, t1: clipEnd(c) });
+    if (!isFinite(m.integrated)) continue;
+    f.clip.volume = +Math.min(8, gainForTarget(m, target)).toFixed(3);
     n++;
   }
-  if (n) { commit('Chuẩn hoá âm lượng'); toast(`Đã chuẩn hoá ${n} clip về ${targetDb} dB`, 'ok'); }
+  if (n) { commit('Chuẩn hoá âm lượng'); toast(`Đã chuẩn hoá ${n} clip về ${target} LUFS`, 'ok'); }
+  else toast('Không có clip âm thanh nào để chuẩn hoá', 'warn');
 }
 
 /** Đổi giọng: tạo bản âm thanh mới đã xử lý và thay vào clip */
@@ -114,10 +121,11 @@ export async function voiceChange(clipId, fxId) {
   if (clip.type === 'video') {
     clip.muted = true;
     const ac = createClip('audio', { mediaId: meta.id, name: '🎭 ' + fxId });
-    Object.assign(ac, { start: clip.start, duration: meta.duration / (clip.speed || 1), speed: clip.speed || 1, role: 'voice' });
+    Object.assign(ac, { start: clip.start, duration: clip.duration, speed: clip.speed || 1, role: 'voice' });
+    if (clip.speedCurve) ac.speedCurve = clip.speedCurve.map((p) => [...p]);
     placeClip(ac, null);
   } else {
-    clip.mediaId = meta.id; clip.in = 0; clip.duration = meta.duration / (clip.speed || 1);
+    clip.mediaId = meta.id; clip.in = 0;
     clip.name = '🎭 ' + (clip.name || fxId);
   }
   commit('Đổi giọng');

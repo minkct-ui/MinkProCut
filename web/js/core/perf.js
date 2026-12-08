@@ -5,7 +5,7 @@ const KEY = 'mink-perf';
 const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
 
 export const perf = Object.assign(
-  { eco: lowEnd, monitor: true, maxPreviewFps: 60 },
+  { eco: lowEnd, monitor: true, maxPreviewFps: 60, useProxy: true, autoProxy: lowEnd },
   (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })(),
 );
 

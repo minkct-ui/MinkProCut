@@ -120,7 +120,79 @@ export function isFree(track, start, dur, ignoreId) {
 }
 
 /** Thời gian nguồn (giây trong file media) tại thời điểm timeline t */
-export const sourceTime = (clip, t) => clip.in + (t - clip.start) * (clip.speed || 1);
+// ---------- Tốc độ & đường cong tốc độ (speed ramp) ----------
+// clip.speedCurve: [[u, v], …] – u: vị trí trong clip (0..1 theo thời lượng trên timeline), v: hệ số tốc độ.
+// Tốc độ thực = clip.speed × v(u). Vị trí nguồn = tích phân tốc độ (tính chính xác cho đường gấp khúc).
+export const SPEED_CURVES = {
+  rampUp: { name: 'Tăng tốc dần', pts: [[0, 0.5], [1, 3]] },
+  rampDown: { name: 'Giảm tốc dần', pts: [[0, 3], [1, 0.5]] },
+  hero: { name: 'Anh hùng', pts: [[0, 2.5], [0.33, 2.5], [0.43, 0.3], [0.6, 0.3], [0.7, 2.5], [1, 2.5]] },
+  bullet: { name: 'Viên đạn', pts: [[0, 1], [0.3, 1], [0.4, 0.15], [0.65, 0.15], [0.75, 1], [1, 1]] },
+  burst: { name: 'Lướt nhanh', pts: [[0, 0.6], [0.4, 0.6], [0.5, 5], [0.6, 0.6], [1, 0.6]] },
+  flashIn: { name: 'Vào nhanh', pts: [[0, 4], [0.25, 4], [0.4, 1], [1, 1]] },
+  flashOut: { name: 'Ra nhanh', pts: [[0, 1], [0.6, 1], [0.75, 4], [1, 4]] },
+  montage: { name: 'Dựng nhịp', pts: [[0, 1], [0.2, 3], [0.4, 0.5], [0.6, 3], [0.8, 0.5], [1, 1]] },
+};
+
+export function curveAt(pts, u) {
+  if (u <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [x1, y1] = pts[i];
+    if (u <= x1) { const [x0, y0] = pts[i - 1]; return y0 + ((y1 - y0) * (u - x0)) / Math.max(1e-9, x1 - x0); }
+  }
+  return pts[pts.length - 1][1];
+}
+
+/** ∫₀ᵘ v(x) dx (chính xác: hình thang trên từng đoạn) */
+export function curveIntegral(pts, u) {
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1] = pts[i];
+    if (u <= x0) break;
+    const xe = Math.min(u, x1);
+    acc += ((y0 + curveAt(pts, xe)) / 2) * (xe - x0);
+  }
+  return acc;
+}
+
+/** Tốc độ trung bình của clip (đổi giữa thời lượng nguồn và thời lượng trên timeline) */
+export const effSpeed = (clip) => (clip.speed || 1) * (clip.speedCurve ? curveIntegral(clip.speedCurve, 1) : 1);
+/** Độ dài đoạn nguồn mà clip sử dụng */
+export const srcSpan = (clip) => clip.duration * effSpeed(clip);
+/** Tốc độ tức thời tại thời điểm t của timeline */
+export const rateAt = (clip, t) => (clip.speed || 1) * (clip.speedCurve ? curveAt(clip.speedCurve, (t - clip.start) / Math.max(1e-6, clip.duration)) : 1);
+
+export function sourceTime(clip, t) {
+  if (!clip.speedCurve) return clip.in + (t - clip.start) * (clip.speed || 1);
+  const D = Math.max(1e-6, clip.duration);
+  const u = Math.max(0, Math.min(1, (t - clip.start) / D));
+  return clip.in + (clip.speed || 1) * D * curveIntegral(clip.speedCurve, u) + Math.max(0, t - clip.start - D) * rateAt(clip, clip.start + D);
+}
+
+/** Ngược lại: thời điểm trên timeline ứng với vị trí nguồn ts (chia đôi – hàm đơn điệu tăng) */
+export function timelineTime(clip, ts) {
+  if (!clip.speedCurve) return clip.start + (ts - clip.in) / (clip.speed || 1);
+  let lo = clip.start, hi = clip.start + clip.duration;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (sourceTime(clip, m) < ts) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+
+/** Cắt đường cong theo khoảng [u0, u1] rồi giãn về [0, 1] (dùng khi tách clip) */
+export function subCurve(pts, u0, u1) {
+  const w = Math.max(1e-9, u1 - u0);
+  const out = [[0, curveAt(pts, u0)]];
+  for (const [x, y] of pts) if (x > u0 + 1e-9 && x < u1 - 1e-9) out.push([(x - u0) / w, y]);
+  out.push([1, curveAt(pts, u1)]);
+  return out;
+}
+
+/** Đặt (hoặc bỏ) đường cong tốc độ, giữ nguyên đoạn nguồn đang dùng */
+export function setSpeedCurve(clip, pts) {
+  const span = srcSpan(clip);
+  clip.speedCurve = pts ? pts.map(([x, y]) => [x, y]) : null;
+  if (!pts) delete clip.speedCurve;
+  clip.duration = span / effSpeed(clip);
+}
 
 // ---------- Keyframes ----------
 export const KF_PROPS = ['x', 'y', 'scale', 'rotation', 'opacity', 'volume'];

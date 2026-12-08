@@ -333,3 +333,18 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 .hint.warn { color: var(--text); background: color-mix(in srgb, #f5a524 16%, transparent); border: 1px solid color-mix(in srgb, #f5a524 40%, transparent); border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .hint.warn.hidden { display: none; }
 label.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
+.media-item .px { position: absolute; left: 5px; bottom: 28px; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--line2); background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--dim); font-size: 11px; font-weight: 700; cursor: pointer; opacity: 0; transition: .15s; }
+.media-item:hover .px, .media-item .px.ok, .media-item .px.run { opacity: 1; }
+.media-item .px.ok { background: var(--grad); color: #fff; border: 0; }
+.media-item .px.run { color: var(--text); font-variant-numeric: tabular-nums; }
+.loud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.loud-grid.hidden { display: none; }
+.loud-grid .lg { background: var(--panel2, rgba(255,255,255,.04)); border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
+.loud-grid .lg span { font-size: 11px; color: var(--dim); }
+.loud-grid .lg b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.loud-grid .lg.warn { border-color: #f5a524; }
+
+/* Đường cong tốc độ */
+.speed-curve .tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; }
+.speed-curve .tile small { font-size: 10px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.speed-curve svg.editor { width: 100%; height: auto; margin-top: 8px; background: var(--bg2, rgba(0,0,0,.25)); border-radius: 8px; touch-action: none; cursor: copy; }

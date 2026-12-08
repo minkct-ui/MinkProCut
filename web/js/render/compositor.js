@@ -1,7 +1,7 @@
 // Bộ dựng khung hình bằng WebGL2: ghép lớp, hiệu ứng, chuyển cảnh, chế độ hoà trộn
 import { Program, FBO, VERT_QUAD, VERT_FULL, createTexture, quadMatrix } from './gl.js';
 import {
-  LAYER_FS, COPY_FS, BLUR_FS, GRADE_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
+  LAYER_FS, COPY_FS, BLUR_FS, LUT_FS, GRADE_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
   buildEffectSource, effectUniforms, gradeUniforms, TR_HEAD, TR_MAIN,
 } from './shaders.js';
 import { rasterizeText } from './text.js';
@@ -141,6 +141,9 @@ export class Compositor {
         el = provider.videoFor(clip);
         if (!el) return null;
         w = el.videoWidth; h = el.videoHeight;
+        // dùng kích thước gốc (bản nháp proxy nhỏ hơn nhưng bố cục phải giữ nguyên)
+        const meta = provider.project.media?.[clip.mediaId];
+        if (meta?.width && w > 0 && Math.abs(meta.width / meta.height - w / h) < 0.02) { w = meta.width; h = meta.height; }
         const ready = el.readyState >= 2 && !el.seeking && w > 0;
         stamp = ready ? `${el.currentTime}|${w}` : null;
         if (!ready) { const ex = this.textures.get(key); if (ex) ex.used = this.frameNo; return ex && ex.w ? ex : null; }
@@ -279,6 +282,7 @@ export class Compositor {
       if (!def) continue;
       const k = fx.intensity ?? 1;
       if (def.special === 'blur') { cur = this.blur(cur, (fx.params?.radius ?? 14) * k); continue; }
+      if (def.special === 'lut') { cur = this.applyLut(cur, fx, k); continue; }
       const key = def.custom ? 'fx:custom:' + hash(fx.code || '') : 'fx:' + fx.type;
       const p = this.prog(key, () => buildEffectSource(def, def.custom ? fx.code : undefined));
       if (!p) continue;
@@ -288,6 +292,39 @@ export class Compositor {
       cur = out;
     }
     return cur;
+  }
+
+  /** Áp LUT 3D (.cube) – texture 3D tạo một lần, dùng lại mọi khung */
+  applyLut(src, fx, k) {
+    const lut = runtime.get(fx.lutId)?.lut;
+    if (!lut) return src;
+    const gl = this.gl;
+    const key = 'lut:' + fx.lutId;
+    let tx = this.textures.get(key);
+    if (!tx) {
+      const n = lut.size, rgba = new Float32Array(n * n * n * 4);
+      for (let i = 0; i < n * n * n; i++) { rgba[i * 4] = lut.data[i * 3]; rgba[i * 4 + 1] = lut.data[i * 3 + 1]; rgba[i * 4 + 2] = lut.data[i * 3 + 2]; rgba[i * 4 + 3] = 1; }
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_3D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, n, n, n, 0, gl.RGBA, gl.FLOAT, rgba);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_3D, p, v);
+      gl.bindTexture(gl.TEXTURE_3D, null);
+      tx = { tex, stamp: 1, w: n * n, h: n * 2 };
+      this.textures.set(key, tx);
+    }
+    tx.used = this.frameNo;
+    const p = this.prog('lut', () => LUT_FS);
+    if (!p) return src;
+    const out = this.acquire(); out.bind(true);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, tx.tex);
+    this.fullPass(p, { u_tex: { i: 0 }, u_lut: { i: 1 }, u_intensity: k, u_size: lut.size, u_dmin: lut.dmin, u_dmax: lut.dmax }, [src.tex], out);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, null); gl.activeTexture(gl.TEXTURE0);
+    this.release(src);
+    return out;
   }
 
   /** Dựng một clip vào FBO riêng (kèm hiệu ứng) */

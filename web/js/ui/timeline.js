@@ -1,12 +1,14 @@
 // Timeline đa track: kéo thả, cắt tỉa, hít dính, chọn vùng, thumbnail & dạng sóng
 import { state, bus, commit, touch, select, toast } from '../core/store.js';
-import { displayTracks, mainTrack, clipEnd, projectDuration, findClip, isFree, sortTrack } from '../core/model.js';
+import { displayTracks, mainTrack, clipEnd, projectDuration, findClip, isFree, sortTrack, effSpeed, sourceTime, rateAt } from '../core/model.js';
 import { moveClip, addMediaClip, removeEmptyTracks } from '../core/actions.js';
 import { runtime, importFiles } from '../media/library.js';
 import { player } from '../engine/playback.js';
 import { h, clamp, fmtTime } from '../core/util.js';
 import { TRANSITIONS } from '../render/shaders.js';
 import { icon } from './icons.js';
+import { SPEED_CURVES } from '../core/model.js';
+const SPEED_CURVE_NAME = (c) => Object.values(SPEED_CURVES).find((v) => JSON.stringify(v.pts) === JSON.stringify(c.speedCurve))?.name || 'Tuỳ chỉnh';
 
 const HEAD = 176;
 
@@ -163,7 +165,8 @@ export class Timeline {
     let label = clip.name || meta?.name || '';
     if (clip.type === 'text') label = (clip.sticker ? '' : '𝐓 ') + clip.text.replace(/\n/g, ' ');
     if (clip.type === 'adjust') label = '✨ ' + (clip.name || 'Lớp điều chỉnh');
-    if (clip.speed && clip.speed !== 1) label = `${clip.speed}× · ` + label;
+    if (clip.speedCurve) label = `〰 ${SPEED_CURVE_NAME(clip)} · ` + label;
+    else if (clip.speed && clip.speed !== 1) label = `${clip.speed}× · ` + label;
     el.append(h('div', { class: 'lbl' }, label));
     const badges = [];
     if (clip.effects?.length) badges.push('✨' + clip.effects.length);
@@ -193,7 +196,7 @@ export class Timeline {
       const th = rt.thumbs[0].img;
       const tw = Math.max(20, (th.width / th.height) * ch);
       for (let x = 0; x < cw; x += tw) {
-        const srcT = clip.in + ((x + tw / 2) / z) * sp;
+        const srcT = clip.speedCurve ? sourceTime(clip, clip.start + (x + tw / 2) / z) : clip.in + ((x + tw / 2) / z) * sp;
         let best = rt.thumbs[0];
         for (const t of rt.thumbs) if (Math.abs(t.t - srcT) < Math.abs(best.t - srcT)) best = t;
         g.drawImage(best.img, x, 0, tw, ch);
@@ -207,10 +210,11 @@ export class Timeline {
       if (!isA) { g.fillStyle = '#0008'; g.fillRect(0, ch - amp - 2, cw, amp + 2); g.fillStyle = '#5eead4bb'; }
       const vol = clip.muted ? 0.15 : Math.min(1.6, clip.volume ?? 1);
       for (let x = 0; x < cw; x++) {
-        const srcT = clip.in + (x / z) * sp;
+        const cv = clip.speedCurve;
+        const srcT = cv ? sourceTime(clip, clip.start + x / z) : clip.in + (x / z) * sp;
         const i = Math.floor(srcT * rate);
         let v = 0;
-        const span = Math.max(1, Math.ceil((sp * rate) / z));
+        const span = Math.max(1, Math.ceil(((cv ? rateAt(clip, clip.start + x / z) : sp) * rate) / z));
         for (let j = 0; j < span; j++) v = Math.max(v, data[i + j] || 0);
         v = Math.min(1, v * vol);
         const hgt = Math.max(0.5, v * amp);
@@ -338,7 +342,7 @@ export class Timeline {
       let d = dxp / state.zoom;
       if (isTrim) {
         const o = orig.get(clip.id);
-        const sp = clip.speed || 1;
+        const sp = effSpeed(clip); // đường cong tốc độ co giãn theo clip
         const neighbors = f.track.clips.filter((c) => c !== clip);
         if (isTrim === 'l') {
           const prevEnd = Math.max(0, ...neighbors.filter((c) => clipEnd(c) <= o.start + 1e-3).map(clipEnd));

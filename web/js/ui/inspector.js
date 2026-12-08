@@ -1,7 +1,7 @@
 // Bảng thuộc tính bên phải: chỉnh clip đang chọn (biến đổi, keyframe, màu, hiệu ứng, chữ, âm thanh…)
 import { state, bus, commit, touch, select } from '../core/store.js';
 import {
-  findClip, propValue, setKeyframe, removeKeyframe, hasKeyAt, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST,
+  findClip, propValue, setKeyframe, srcSpan, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST,
 } from '../core/model.js';
 import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS, CUSTOM_GLSL_TEMPLATE } from '../render/shaders.js';
 import { FONTS } from '../render/text.js';
@@ -90,7 +90,7 @@ export class Inspector {
     }
     if (media.length) {
       body.append(slider({ label: 'Âm lượng', min: 0, max: 200, value: 1, scale: 100, set: (v) => { for (const { clip } of media) clip.volume = v; } }));
-      body.append(row(null, h('button', { class: 'btn small', onclick: () => normalizeClips(media.map((x) => x.clip.id)) }, 'Chuẩn hoá âm lượng (-16 dB)')));
+      body.append(row(null, h('button', { class: 'btn small', onclick: () => normalizeClips(media.map((x) => x.clip.id)) }, 'Chuẩn hoá độ to (-14 LUFS)')));
     }
     body.append(row(null, h('button', { class: 'btn small danger', onclick: () => deleteSelection() }, 'Xoá tất cả')));
     this.el.append(h('div', { class: 'insp-head' }, h('div', { class: 'insp-title' }, h('span', { class: 'pro-tag' }, 'Nhiều clip'))), body);
@@ -145,7 +145,7 @@ export class Inspector {
     if (clip.type === 'video') this.speedSection(b, clip);
     b.append(section('Thời lượng', slider({ label: 'Độ dài (giây)', min: 0.1, max: 120, step: 0.1, value: clip.duration, set: (v) => {
       let d = v;
-      if (clip.type === 'video') { const m = state.project.media[clip.mediaId]; d = Math.min(d, (m.duration - clip.in) / (clip.speed || 1)); }
+      if (clip.type === 'video') { const m = state.project.media[clip.mediaId]; d = Math.min(d, (m.duration - clip.in) / effSpeed(clip)); }
       clip.duration = d;
     } })));
   }
@@ -169,14 +169,65 @@ export class Inspector {
   speedSection(b, clip) {
     const m = state.project.media[clip.mediaId];
     b.append(section('Tốc độ',
-      slider({ label: 'Tốc độ (×)', min: 0.1, max: 10, step: 0.05, value: clip.speed || 1, set: (v) => {
-        const srcDur = clip.duration * (clip.speed || 1);
+      slider({ label: clip.speedCurve ? 'Tốc độ nền (×)' : 'Tốc độ (×)', min: 0.1, max: 10, step: 0.05, value: clip.speed || 1, set: (v) => {
+        const srcDur = srcSpan(clip);
         clip.speed = v;
-        clip.duration = Math.min(srcDur, m ? m.duration - clip.in : srcDur) / v;
+        clip.duration = Math.min(srcDur, m ? m.duration - clip.in : srcDur) / effSpeed(clip);
       } }),
       h('div', { class: 'grid sm' }, [0.25, 0.5, 1, 1.5, 2, 4].map((s) => h('div', { class: 'tile' + (clip.speed === s ? ' active' : ''), onclick: () => {
-        const srcDur = clip.duration * (clip.speed || 1); clip.speed = s; clip.duration = srcDur / s; commit('Tốc độ');
-      } }, s + '×')))));
+        const srcDur = srcSpan(clip); clip.speed = s; clip.duration = srcDur / effSpeed(clip); commit('Tốc độ');
+      } }, s + '×')))),
+      this.curveSection(clip));
+  }
+
+  /** Đường cong tốc độ (speed ramp): chọn mẫu + kéo các điểm để chỉnh, xem trước ngay */
+  curveSection(clip) {
+    const box = h('div', { class: 'card speed-curve' });
+    const cur = clip.speedCurve;
+    const presets = h('div', { class: 'grid sm' }, [
+      h('div', { class: 'tile' + (!cur ? ' active' : ''), onclick: () => { setSpeedCurve(clip, null); commit('Bỏ đường cong tốc độ'); } }, 'Không'),
+      ...Object.entries(SPEED_CURVES).map(([k, v]) => h('div', {
+        class: 'tile' + (cur && JSON.stringify(cur) === JSON.stringify(v.pts) ? ' active' : ''), title: v.name,
+        onclick: () => { setSpeedCurve(clip, v.pts); commit('Đường cong tốc độ'); },
+      }, [curveSvg(v.pts, 54, 22), h('small', {}, v.name)])),
+    ]);
+    box.append(h('div', { style: { fontWeight: 600, marginBottom: '6px' } }, '〰 Đường cong tốc độ'), presets);
+    if (cur) {
+      // trình chỉnh: kéo điểm lên/xuống (tốc độ 0.1×–10×, thang log), nhấp đúp nền để thêm điểm, nhấp đúp điểm để xoá
+      const W = 260, H = 110;
+      const y2v = (y) => 10 ** (1 - (2 * y) / H), v2y = (v) => ((1 - Math.log10(Math.max(0.1, Math.min(10, v)))) * H) / 2;
+      const ed = curveSvg(cur, W, H, true);
+      ed.classList.add('editor');
+      const pts = cur;
+      const redraw = () => { const n = curveSvg(pts, W, H, true); ed.replaceChildren(...n.childNodes); bindPts(); };
+      const bindPts = () => ed.querySelectorAll('circle').forEach((c, i) => {
+        c.onpointerdown = (e) => {
+          e.preventDefault(); e.stopPropagation();
+          const r = ed.getBoundingClientRect();
+          const span = srcSpan(clip);
+          const mv = (ev) => {
+            const y = clamp(((ev.clientY - r.top) / r.height) * H, 0, H);
+            pts[i][1] = +y2v(y).toFixed(3);
+            if (i > 0 && i < pts.length - 1) pts[i][0] = clamp((ev.clientX - r.left) / r.width, pts[i - 1][0] + 0.02, pts[i + 1][0] - 0.02);
+            clip.duration = span / effSpeed(clip); // giữ đoạn nguồn → độ dài clip thay đổi theo
+            redraw(); touch();
+          };
+          const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); commit('Chỉnh đường cong tốc độ'); };
+          addEventListener('pointermove', mv); addEventListener('pointerup', up);
+        };
+        c.ondblclick = (e) => { e.stopPropagation(); if (i > 0 && i < pts.length - 1) { const span = srcSpan(clip); pts.splice(i, 1); clip.duration = span / effSpeed(clip); commit('Xoá điểm tốc độ'); } };
+      });
+      ed.ondblclick = (e) => {
+        const r = ed.getBoundingClientRect(), u = (e.clientX - r.left) / r.width;
+        if (u <= 0.01 || u >= 0.99) return;
+        const span = srcSpan(clip);
+        pts.push([+u.toFixed(3), +curveAt(pts, u).toFixed(3)]); pts.sort((a, b) => a[0] - b[0]);
+        clip.duration = span / effSpeed(clip); commit('Thêm điểm tốc độ');
+      };
+      bindPts();
+      box.append(ed, h('div', { class: 'hint' }, `Kéo điểm lên/xuống để đổi tốc độ · nhấp đúp để thêm/xoá điểm · độ dài clip: ${clip.duration.toFixed(2)}s (nguồn ${srcSpan(clip).toFixed(2)}s). Âm thanh được đổi tốc độ theo đường cong khi xem trước và khi xuất.`));
+    }
+    return box;
   }
 
   tab_audio(b, clip) {
@@ -214,7 +265,7 @@ export class Inspector {
       h('button', { class: 'btn block', onclick: () => beatMarkers(clip.id) }, '🥁 Dò nhịp → thêm mốc trên timeline'),
       h('div', { class: 'hint' }, 'Sau đó vào tab “Công cụ Pro” bên trái → “Khớp clip theo nhịp”.')));
     b.append(section('Âm lượng thông minh',
-      h('button', { class: 'btn block', onclick: () => normalizeClips([clip.id]) }, '📏 Chuẩn hoá âm lượng (-16 dB LUFS xấp xỉ)')));
+      h('button', { class: 'btn block', onclick: () => normalizeClips([clip.id]) }, '📏 Chuẩn hoá độ to (-14 LUFS · chuẩn YouTube/TikTok)')));
   }
 
   tab_color(b, clip) {
@@ -235,10 +286,12 @@ export class Inspector {
       const box = h('div', { class: 'fx-item' });
       const en = h('input', { type: 'checkbox', checked: fx.enabled !== false, title: 'Bật/tắt' });
       en.addEventListener('change', () => { fx.enabled = en.checked; commit('Bật/tắt hiệu ứng'); });
-      box.append(h('div', { class: 'fx-head' }, en, def.icon + ' ' + def.name, h('div', { class: 'grow' }),
+      const lutMeta = fx.type === 'lut' ? state.project.media[fx.lutId] : null;
+      const title = lutMeta ? `${def.icon} LUT: ${lutMeta.title || lutMeta.name.replace(/\.cube$/i, '')}` : def.icon + ' ' + def.name;
+      box.append(h('div', { class: 'fx-head' }, en, title, h('div', { class: 'grow' }),
         i > 0 ? h('button', { class: 'ibtn', title: 'Lên', onclick: () => { clip.effects.splice(i - 1, 0, clip.effects.splice(i, 1)[0]); commit('Sắp xếp'); } }, '↑') : null,
         h('button', { class: 'ibtn', title: 'Xoá', onclick: () => { clip.effects.splice(i, 1); commit('Xoá hiệu ứng'); }, html: icon('trash', 15) })));
-      if (!def.special) box.append(slider({ label: 'Cường độ (%)', min: 0, max: 100, scale: 100, value: fx.intensity ?? 1, set: (v) => { fx.intensity = v; } }));
+      if (!def.special || def.special === 'lut') box.append(slider({ label: 'Cường độ (%)', min: 0, max: 100, scale: 100, value: fx.intensity ?? 1, set: (v) => { fx.intensity = v; } }));
       for (const p of def.params) {
         if (p.type === 'color') box.append(color({ label: p.label, value: fx.params[p.name] ?? p.def, set: (v) => { fx.params[p.name] = v; } }));
         else box.append(slider({ label: p.label, min: p.min, max: p.max, step: p.step || 1, value: fx.params[p.name] ?? p.def, set: (v) => { fx.params[p.name] = v; } }));
@@ -356,3 +409,22 @@ export class Inspector {
 // Truy cập nhanh cho lệnh “thêm hiệu ứng vào clip” từ panel
 export function selectedVisual() { return selectedClips((c) => c.type !== 'audio'); }
 export { select, touch };
+
+/** Vẽ đường cong tốc độ (SVG) – trục dọc thang log 0.1×…10×, đường 1× ở giữa */
+function curveSvg(pts, W, H, handles = false) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const v2y = (v) => ((1 - Math.log10(Math.max(0.1, Math.min(10, v)))) * H) / 2;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  const mk = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); svg.append(e); return e; };
+  mk('line', { x1: 0, x2: W, y1: H / 2, y2: H / 2, stroke: 'currentColor', 'stroke-opacity': 0.25, 'stroke-dasharray': '3 3' });
+  mk('polyline', { points: pts.map(([x, y]) => `${(x * W).toFixed(1)},${v2y(y).toFixed(1)}`).join(' '), fill: 'none', stroke: 'var(--accent, #7c5cff)', 'stroke-width': handles ? 2 : 1.5 });
+  if (handles) {
+    for (const [x, y] of pts) mk('circle', { cx: x * W, cy: v2y(y), r: 5, fill: 'var(--accent, #7c5cff)', stroke: '#fff', 'stroke-width': 1.5, style: 'cursor:ns-resize' });
+    mk('text', { x: 3, y: 10, 'font-size': 9, fill: 'currentColor', 'fill-opacity': 0.6 }).textContent = '10×';
+    mk('text', { x: 3, y: H / 2 - 3, 'font-size': 9, fill: 'currentColor', 'fill-opacity': 0.6 }).textContent = '1×';
+    mk('text', { x: 3, y: H - 3, 'font-size': 9, fill: 'currentColor', 'fill-opacity': 0.6 }).textContent = '0.1×';
+  }
+  return svg;
+}

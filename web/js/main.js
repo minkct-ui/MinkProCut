@@ -5,6 +5,7 @@ import { dbGet, dbPut, dbDel } from './core/db.js';
 import { debounce, $, h, fmtTime } from './core/util.js';
 import { saveBlob, isDesktop } from './core/native.js';
 import { importFiles, restoreMedia, runtime, unloadMedia, releaseAudio } from './media/library.js';
+import { requestProxy, restoreProxies, proxyWorthy, removeProxy } from './media/proxy.js';
 import {
   splitAtPlayhead, deleteSelection, duplicateSelection, copySelection, paste, detachAudio, freezeFrame, addMarker,
   setInOut, selectAll, changeAspect, addMediaClip,
@@ -88,7 +89,7 @@ $('#btnHelp').onclick = () => helpDialog();
 $('#btnTheme').onclick = () => appearanceDialog();
 $('#btnNew').onclick = async () => {
   if (!confirm('Tạo dự án mới? Dự án hiện tại sẽ bị thay thế (hãy “Lưu file” trước nếu cần).')) return;
-  for (const id of [...runtime.keys()]) unloadMedia(id, true);
+  for (const id of [...runtime.keys()]) { removeProxy(id); unloadMedia(id, true); }
   releaseAudio();
   preview.comp.trim();
   loadProject(createProject({ aspect: aspectSel.value in ASPECTS ? aspectSel.value : '16:9' }));
@@ -113,6 +114,7 @@ async function openProjectFile(f) {
     for (const [id, b] of Object.entries(blobs)) { runtime.delete(id); await dbPut('blobs', id, b); }
     migrateProject(project);
     await restoreMedia(project);
+    await restoreProxies(project);
     loadProject(project);
     player.seek(0);
     timeline.fit();
@@ -136,8 +138,9 @@ $('#fileInput').addEventListener('change', async (e) => {
   e.target.value = '';
   const metas = await importFiles(files);
   if (metas.length) toast(`Đã nhập ${metas.length} file`, 'ok');
-  if (metas.length && !state.project.tracks.some((t) => t.clips.length)) {
-    for (const m of metas) addMediaClip(m.id, { noCommit: true });
+  const clipsable = metas.filter((m) => m.type !== 'lut');
+  if (clipsable.length && !state.project.tracks.some((t) => t.clips.length)) {
+    for (const m of clipsable) addMediaClip(m.id, { noCommit: true });
     commit('Thêm media');
     timeline.fit();
   }
@@ -199,7 +202,7 @@ addEventListener('drop', async (e) => {
   const files = [...e.dataTransfer.files];
   const proj = files.find((f) => f.name.endsWith('.mink'));
   if (proj) { const dt = new DataTransfer(); dt.items.add(proj); $('#projInput').files = dt.files; $('#projInput').dispatchEvent(new Event('change')); return; }
-  const metas = await importFiles(files);
+  const metas = (await importFiles(files)).filter((m) => m.type !== 'lut');
   if (metas.length) {
     for (const m of metas) addMediaClip(m.id, { noCommit: true });
     commit('Thả media');
@@ -250,12 +253,18 @@ addEventListener('keydown', (e) => {
 const autosave = debounce(() => dbPut('projects', 'current', state.project), 800);
 bus.on('project', (e) => { if (!e?.live) autosave(); });
 bus.on('media', autosave);
+// Proxy tự động: video ≥ 1080p được tạo bản nháp 540p chạy nền (bật sẵn trên máy yếu)
+bus.on('media', () => {
+  if (!perf.autoProxy) return;
+  for (const m of Object.values(state.project.media)) if (proxyWorthy(m) && !m.proxy && runtime.has(m.id)) requestProxy(m.id);
+});
 
 (async function boot() {
   const saved = await dbGet('projects', 'current');
   if (saved?.tracks) {
     migrateProject(saved);
     const missing = await restoreMedia(saved);
+    await restoreProxies(saved);
     loadProject(saved);
     if (missing.length) toast(`Thiếu ${missing.length} file media (đã bị xoá khỏi bộ nhớ trình duyệt)`, 'warn', 6000);
     else if (Object.keys(saved.media).length) toast(`Đã khôi phục “${saved.name}”`, 'ok');

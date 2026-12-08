@@ -5,7 +5,7 @@ import { Compositor, clipWindow } from '../render/compositor.js';
 import { MediaPool } from './playback.js';
 import { ensureAudio, releaseAudio, runtime } from '../media/library.js';
 import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, AudioReader, resample, FrameReader } from '../media/decoder.js';
-import { sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration } from '../core/model.js';
+import { sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration, rateAt } from '../core/model.js';
 import { clamp, waitEvent, sleep } from '../core/util.js';
 
 const SR = 48000;
@@ -44,7 +44,7 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
           try {
             const PAD = 0.01, sa = sourceTime(clip, cs), sb = sourceTime(clip, ce);
             const planes = await rd.read(sa - PAD, sb + PAD);
-            if (speed === 1) { // khớp lưới mẫu 48kHz của dự án, lọc sinc chất lượng cao
+            if (speed === 1 && !clip.speedCurve) { // khớp lưới mẫu 48kHz của dự án, lọc sinc chất lượng cao
               const n = Math.round(dur * SR);
               buf = new AudioBuffer({ length: n, numberOfChannels: planes.length, sampleRate: SR });
               planes.forEach((pl, c) => buf.copyToChannel(rd.sr === SR ? pl.subarray(Math.round(PAD * SR), Math.round(PAD * SR) + n) : resample(pl, rd.sr, SR, PAD, n), c));
@@ -62,7 +62,12 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
       if (!buf) continue;
       const src = ctx.createBufferSource();
       src.buffer = buf;
-      src.playbackRate.value = clip.speed || 1;
+      if (clip.speedCurve && buf.sampleRate) { // đường cong tốc độ: tự động hoá playbackRate (vị trí nguồn = tích phân tốc độ)
+        const m = Math.max(2, Math.ceil(dur * 200));
+        const rates = new Float32Array(m);
+        for (let i = 0; i < m; i++) rates[i] = rateAt(clip, cs + (i / (m - 1)) * dur);
+        src.playbackRate.setValueCurveAtTime(rates, cs - t0, dur);
+      } else src.playbackRate.value = clip.speed || 1;
       const gain = ctx.createGain();
       src.connect(gain).connect(ctx.destination);
       const n = Math.max(2, Math.ceil(dur * 100));
@@ -75,7 +80,7 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
       }
       gain.gain.setValueCurveAtTime(curve, cs - t0, dur);
       if (off >= buf.duration) continue;
-      src.start(cs - t0, off, dur * speed);
+      src.start(cs - t0, off, clip.speedCurve ? sourceTime(clip, ce) - sourceTime(clip, cs) + 0.02 : dur * speed);
     }
   }
   return await ctx.startRendering();
@@ -170,7 +175,7 @@ async function pickAudioCodec(format) {
 class ExportProvider {
   constructor(project, { fastDecode = true } = {}) {
     this.project = project;
-    this.pool = new MediaPool({ muted: true });
+    this.pool = new MediaPool({ muted: true, original: true });
     this.fast = fastDecode;
     this.readers = new Map(); // clip.id -> FrameReader | null (null = dùng <video>)
     this.opening = new Map();
@@ -301,6 +306,7 @@ export async function exportVideo(project, opts) {
   if (t1 - t0 <= 0) throw new Error('Dự án trống – chưa có gì để xuất');
   if (!('VideoEncoder' in window)) return exportRealtime(project, { ...opts, width: w, height: h, t0, t1 });
 
+  let loudnessInfo = null;
   const vc = await pickVideoCodec(format, w, h, fps, opts.bitrate, opts.codec || (format === 'mp4' ? 'h264' : 'vp9'), opts.hardware !== false);
   if (!vc) throw new Error('Trình duyệt không có bộ mã hoá video phù hợp cho định dạng này. Hãy thử WebM hoặc độ phân giải thấp hơn.');
   const ac = opts.audio === false ? null : await pickAudioCodec(format);
@@ -325,6 +331,15 @@ export async function exportVideo(project, opts) {
   // ----- âm thanh: trộn & mã hoá từng đoạn 10s xen kẽ với hình → RAM ổn định với video dài -----
   const SEG = 10;
   const audioReaders = new Map();
+  // chuẩn hoá độ to (LUFS): đo trước toàn bộ bản trộn (nhanh, RAM cố định) rồi nhân hệ số khi mã hoá
+  let masterGain = 1;
+  if (ac && opts.loudness != null) {
+    const { measureProject, gainForTarget, fmtLufs } = await import('../tools/loudness.js');
+    const m = await measureProject(project, { t0, t1, signal: opts.signal, onProgress: (k) => opts.onProgress?.(0, `Đang đo độ to (LUFS)… ${Math.round(k * 100)}%`) });
+    masterGain = gainForTarget(m, opts.loudness);
+    opts.onProgress?.(0, `Độ to gốc ${fmtLufs(m.integrated)} LUFS → mục tiêu ${opts.loudness} LUFS (${(20 * Math.log10(masterGain)).toFixed(1)} dB)`);
+    loudnessInfo = { measured: m.integrated, truePeak: m.truePeak, target: opts.loudness, gainDb: 20 * Math.log10(masterGain) };
+  }
   let aenc = null, audioDone = t0, sampleIdx = 0;
   if (ac) {
     aenc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: (e) => { encErr = e; } });
@@ -345,6 +360,7 @@ export async function exportVideo(project, opts) {
         const n = Math.min(N, len - i);
         const data = new Float32Array(n * 2);
         data.set(L.subarray(i, i + n), 0); data.set(R.subarray(i, i + n), n);
+        if (masterGain !== 1) for (let j = 0; j < data.length; j++) data[j] = Math.max(-1, Math.min(1, data[j] * masterGain));
         const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(((sampleIdx + i) / SR) * 1e6), data });
         aenc.encode(ad); ad.close();
       }
@@ -410,7 +426,7 @@ export async function exportVideo(project, opts) {
   }
   const mime = format === 'mp4' ? 'video/mp4' : 'video/webm';
   const blob = sink ? null : new Blob([target.buffer], { type: mime });
-  return { blob, sink, mime, codec: vc.cfg.codec, audioCodec: ac?.cfg.codec, gpu: vc.gpu, codecName: vc.name, decode: prov.stats, prof, seconds: (performance.now() - tStart) / 1000 };
+  return { blob, sink, mime, codec: vc.cfg.codec, audioCodec: ac?.cfg.codec, gpu: vc.gpu, codecName: vc.name, decode: prov.stats, prof, loudness: loudnessInfo, seconds: (performance.now() - tStart) / 1000 };
 }
 
 /** Dự phòng khi không có WebCodecs: ghi thời gian thực bằng MediaRecorder */

@@ -2,8 +2,7 @@
 import { state, commit, select, toast, bus } from './store.js';
 import {
   createClip, createTrack, findClip, clipEnd, isFree, sortTrack, mainTrack, visualTracks, audioTracks,
-  cloneClip, trackAcceptsClip, projectDuration, propValue,
-} from './model.js';
+  cloneClip, trackAcceptsClip, projectDuration, propValue, sourceTime, subCurve } from './model.js';
 import { uid, deepClone } from './util.js';
 import { addMedia } from '../media/library.js';
 
@@ -127,7 +126,12 @@ export function splitAt(clip, track, t) {
   const right = cloneClip(clip);
   const d = t - clip.start;
   right.start = t;
-  right.in = clip.in + d * (clip.speed || 1);
+  right.in = sourceTime(clip, t);
+  if (clip.speedCurve) { // chia đường cong tốc độ cho hai nửa
+    const u = d / clip.duration;
+    right.speedCurve = subCurve(clip.speedCurve, u, 1);
+    clip.speedCurve = subCurve(clip.speedCurve, 0, u);
+  }
   right.duration = clip.duration - d;
   clip.duration = d;
   if (right.keyframes) for (const k of Object.keys(right.keyframes)) {
@@ -235,7 +239,7 @@ export function detachAudio() {
   for (const { clip } of items) {
     if (P().media[clip.mediaId]?.hasAudio === false) { toast('Video này không có âm thanh', 'warn'); continue; }
     const a = createClip('audio', { mediaId: clip.mediaId, name: '🔊 ' + (clip.name || 'Âm thanh tách') });
-    Object.assign(a, { start: clip.start, duration: clip.duration, in: clip.in, speed: clip.speed, volume: clip.volume, fadeIn: clip.fadeIn, fadeOut: clip.fadeOut, role: 'original' });
+    Object.assign(a, { start: clip.start, duration: clip.duration, in: clip.in, speed: clip.speed, speedCurve: clip.speedCurve ? clip.speedCurve.map((p) => [...p]) : undefined, volume: clip.volume, fadeIn: clip.fadeIn, fadeOut: clip.fadeOut, role: 'original' });
     clip.muted = true;
     placeClip(a, null);
     ids.push(a.id);

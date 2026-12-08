@@ -504,6 +504,7 @@ vec4 effect(vec2 uv){
   vec2 u = (uv - 0.5) / (1.0 + k * 0.08) + 0.5; vec2 d = vec2(0.02 * k, 0.0);
   vec4 c = tex(u); return vec4(tex(u + d).r, c.g, tex(u - d).b, c.a);
 }` },
+  lut: { name: 'LUT màu (.cube)', cat: 'Pro', icon: '🎨', special: 'lut', params: [] },
   custom: { name: 'GLSL tuỳ chỉnh', cat: 'Pro', icon: '🧪', custom: true, params: [P('p0', 'Tham số A', 0, 100, 50), P('p1', 'Tham số B', 0, 100, 50), C('color', 'Màu', '#ffffff')] },
 };
 
@@ -592,3 +593,39 @@ vec4 transition(vec2 uv){ vec2 a = vec2(u_res.x / u_res.y, 1.0); vec2 p = (uv - 
   blinds: { name: 'Rèm cửa', icon: '🪟', glsl: `vec4 transition(vec2 uv){ return fract(uv.x * 10.0) < progress ? getToColor(uv) : getFromColor(uv); }` },
   squares: { name: 'Ô vuông', icon: '🔲', glsl: `vec4 transition(vec2 uv){ vec2 g = floor(uv * vec2(16.0, 9.0)); float r = rand(g); return mix(getFromColor(uv), getToColor(uv), step(r, progress)); }` },
 };
+
+// LUT 3D (.cube): tra màu bằng texture 3D, nội suy ba chiều trên GPU
+export const LUT_FS = HEAD + `
+precision highp sampler3D;
+uniform sampler2D u_tex;
+uniform sampler3D u_lut;
+uniform float u_intensity, u_size;
+uniform vec3 u_dmin, u_dmax;
+void main(){
+  vec4 c = unpremul(texture(u_tex, v_uv));
+  vec3 x = clamp((c.rgb - u_dmin) / max(u_dmax - u_dmin, vec3(1e-5)), 0.0, 1.0);
+  vec3 g = texture(u_lut, x * ((u_size - 1.0) / u_size) + 0.5 / u_size).rgb;
+  outColor = premul(vec4(mix(c.rgb, g, clamp(u_intensity, 0.0, 1.0)), c.a));
+}`;
+
+/** Đọc file .cube (Adobe/Resolve) → { size, data: Float32Array RGB, dmin, dmax, title } */
+export function parseCube(text) {
+  let size = 0, title = '', dmin = [0, 0, 0], dmax = [1, 1, 1];
+  const vals = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line[0] === '#') continue;
+    const up = line.toUpperCase();
+    if (up.startsWith('TITLE')) { title = line.replace(/^TITLE\s*/i, '').replace(/^"|"$/g, ''); continue; }
+    if (up.startsWith('LUT_1D_SIZE')) throw new Error('LUT 1D chưa hỗ trợ – hãy dùng LUT 3D');
+    if (up.startsWith('LUT_3D_SIZE')) { size = parseInt(line.split(/\s+/)[1], 10); continue; }
+    if (up.startsWith('DOMAIN_MIN')) { dmin = line.split(/\s+/).slice(1, 4).map(Number); continue; }
+    if (up.startsWith('DOMAIN_MAX')) { dmax = line.split(/\s+/).slice(1, 4).map(Number); continue; }
+    if (/^[A-Z_]/.test(up)) continue; // từ khoá khác (LUT_3D_INPUT_RANGE…)
+    const p = line.split(/\s+/);
+    if (p.length >= 3) vals.push(+p[0], +p[1], +p[2]);
+  }
+  if (!size || size < 2 || size > 128) throw new Error('Không thấy LUT_3D_SIZE hợp lệ');
+  if (vals.length < size * size * size * 3) throw new Error(`Thiếu dữ liệu: cần ${size ** 3} dòng màu`);
+  return { size, data: new Float32Array(vals.slice(0, size ** 3 * 3)), dmin, dmax, title };
+}

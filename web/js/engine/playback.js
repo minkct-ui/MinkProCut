@@ -1,6 +1,6 @@
 // Phát lại xem trước: đồng bộ video/audio với đồng hồ timeline, định tuyến âm thanh qua WebAudio
 import { state, bus, setTime } from '../core/store.js';
-import { projectDuration, sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd } from '../core/model.js';
+import { projectDuration, sourceTime, rateAt, clipGainAt, duckFactor, voiceIntervals, clipEnd } from '../core/model.js';
 import { runtime } from '../media/library.js';
 import { clipWindow } from '../render/compositor.js';
 import { clamp } from '../core/util.js';
@@ -15,24 +15,28 @@ export class MediaPool {
     this.audio = opts.audio || null; // { ctx, master }
     this.muted = !!opts.muted;
     this.onSeeked = opts.onSeeked;
+    this.original = !!opts.original; // true: luôn dùng file gốc (khi xuất)
   }
+  /** URL nguồn: bản nháp proxy khi xem trước (nếu có và đang bật), file gốc khi xuất */
+  urlFor(rt) { return (!this.original && perf.useProxy !== false && rt.proxyUrl) || rt.url; }
   get(clip) {
     let it = this.items.get(clip.id);
-    if (it && it.mediaId === clip.mediaId) return it;
-    if (it) this.drop(clip.id);
     const rt = runtime.get(clip.mediaId);
+    if (it && it.mediaId === clip.mediaId && rt && it.url === this.urlFor(rt)) return it;
+    if (it) this.drop(clip.id);
     const meta = state.project.media[clip.mediaId];
     if (!rt || !meta) return null;
     const el = document.createElement(meta.type === 'video' ? 'video' : 'audio');
     el.preload = 'auto';
     el.playsInline = true;
     el.crossOrigin = 'anonymous';
-    el.src = rt.url;
+    const url = this.urlFor(rt);
+    el.src = url;
     el.muted = this.muted;
     if ('preservesPitch' in el) el.preservesPitch = true;
     if (this.onSeeked) el.addEventListener('seeked', this.onSeeked);
     if (meta.type === 'video') el.addEventListener('loadeddata', () => this.onSeeked?.());
-    it = { el, mediaId: clip.mediaId, used: performance.now() };
+    it = { el, mediaId: clip.mediaId, url, used: performance.now() };
     this.items.set(clip.id, it);
     this.connect(it);
     this.evict(clip.id);
@@ -78,6 +82,8 @@ class Player {
     this.pending = false;
     this.lastScopes = 0;
     bus.on('project', () => { this.pool.prune(state.project); this.requestRender(); });
+    bus.on('proxy', () => this.requestRender()); // get() tự đổi sang proxy/gốc khi URL thay đổi
+    bus.on('perf', () => this.requestRender());
     bus.on('time', () => { if (!state.playing) this.requestRender(); });
     this.requestRender();
   }
@@ -185,8 +191,8 @@ class Player {
         }
         const needAudio = track.kind === 'audio' || clip.type === 'video';
         if (!visual && track.kind === 'visual' && !needAudio) return;
-        const rate = clamp(clip.speed || 1, 0.0625, 16);
-        if (el.playbackRate !== rate) el.playbackRate = rate;
+        const rate = clamp(rateAt(clip, t), 0.0625, 16); // đường cong tốc độ: đổi tốc độ phát theo từng khung
+        if (Math.abs(el.playbackRate - rate) > rate * 0.02) el.playbackRate = rate;
         if (playing) {
           if (el.paused) { el.currentTime = desired; el.play().catch(() => {}); }
           else if (Math.abs(el.currentTime - desired) > 0.3 * rate) el.currentTime = desired;

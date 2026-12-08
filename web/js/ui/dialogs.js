@@ -4,6 +4,7 @@ import { h, fmtTime } from '../core/util.js';
 import { pickSaveTarget, saveBlob, revealFile, isDesktop } from '../core/native.js';
 import { projectDuration, ASPECTS } from '../core/model.js';
 import { exportVideo, mixAudio, codecSupport } from '../engine/exporter.js';
+import { LOUDNESS_TARGETS, measureProject, gainForTarget } from '../tools/loudness.js';
 import { audioBufferToWav } from '../media/library.js';
 import { changeAspect } from '../core/actions.js';
 import { player } from '../engine/playback.js';
@@ -30,10 +31,10 @@ const CODEC_RATE = { h264: 1, hevc: 0.6, av1: 0.55, vp9: 0.7 }; // cùng chất 
 // Thiết lập sẵn theo nền tảng (tham khảo khuyến nghị tải lên của từng nền tảng)
 const PRESETS = {
   custom: { name: 'Tuỳ chỉnh' },
-  tiktok: { name: 'TikTok · Reels · Shorts', res: '1080', fps: 30, quality: 'high', format: 'mp4', codec: 'h264', aspect: 'dọc 9:16' },
-  yt1080: { name: 'YouTube 1080p', res: '1080', fps: 'project', quality: 'high', format: 'mp4', codec: 'h264' },
-  yt4k: { name: 'YouTube 4K (HEVC/AV1 nếu có)', res: '2160', fps: 'project', quality: 'high', format: 'mp4', codec: ['hevc', 'av1', 'h264'] },
-  facebook: { name: 'Facebook', res: '1080', fps: 30, quality: 'medium', format: 'mp4', codec: 'h264' },
+  tiktok: { name: 'TikTok · Reels · Shorts', res: '1080', fps: 30, quality: 'high', format: 'mp4', codec: 'h264', aspect: 'dọc 9:16', loud: -14 },
+  yt1080: { name: 'YouTube 1080p', res: '1080', fps: 'project', quality: 'high', format: 'mp4', codec: 'h264', loud: -14 },
+  yt4k: { name: 'YouTube 4K (HEVC/AV1 nếu có)', res: '2160', fps: 'project', quality: 'high', format: 'mp4', codec: ['hevc', 'av1', 'h264'], loud: -14 },
+  facebook: { name: 'Facebook', res: '1080', fps: 30, quality: 'medium', format: 'mp4', codec: 'h264', loud: -14 },
   zalo: { name: 'Zalo / Messenger (nhẹ, gửi nhanh)', res: '720', fps: 30, quality: 'medium', format: 'mp4', codec: 'h264' },
   archive: { name: 'Lưu trữ chất lượng cao', res: 'project', fps: 'project', quality: 'max', format: 'mp4', codec: ['hevc', 'av1', 'h264'] },
   web: { name: 'Web (WebM nhẹ)', res: '1080', fps: 30, quality: 'medium', format: 'webm', codec: ['av1', 'vp9'] },
@@ -46,7 +47,8 @@ export function exportDialog() {
   const short = Math.min(p.width, p.height);
   const res = [['project', `Gốc dự án (${p.width}×${p.height})`], ['480', '480p'], ['720', '720p HD'], ['1080', '1080p Full HD'], ['1440', '2K'], ['2160', '4K UHD']];
   const saved = (() => { try { return JSON.parse(localStorage.getItem('mink-export')) || {}; } catch { return {}; } })();
-  const o = Object.assign({ preset: 'custom', res: short >= 1080 ? '1080' : 'project', fps: p.fps, quality: 'high', format: 'mp4', codec: 'h264', gpu: true, range: 'all' }, saved, { range: 'all' });
+  const loudOpts = LOUDNESS_TARGETS.map(([v, l]) => [v == null ? 'off' : v, l]);
+  const o = Object.assign({ loud: p.master?.loudness == null ? 'off' : p.master.loudness, preset: 'custom', res: short >= 1080 ? '1080' : 'project', fps: p.fps, quality: 'high', format: 'mp4', codec: 'h264', gpu: true, range: 'all' }, saved, { range: 'all' });
   let support = null; // { h264: 'gpu'|'cpu'|null, ... }
   const sels = {};
   const mk = (label, opts, key) => {
@@ -94,6 +96,7 @@ export function exportDialog() {
     o.preset = k;
     if (k === 'custom') return info();
     o.res = pr.res; o.fps = pr.fps === 'project' ? Math.min(60, p.fps) : pr.fps; o.quality = pr.quality; o.format = pr.format;
+    if (pr.loud) { o.loud = pr.loud; sels.loud.value = String(pr.loud); }
     const want = [].concat(pr.codec);
     o.codec = want.find((c) => !support || support[o.format]?.[c]) || want[want.length - 1];
     for (const key of ['res', 'fps', 'quality', 'format']) sels[key].value = String(o[key]);
@@ -114,6 +117,7 @@ export function exportDialog() {
     mk('Khung hình/giây', [[24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']], 'fps'),
     mk('Chất lượng', [['low', 'Thấp (nhẹ)'], ['medium', 'Trung bình'], ['high', 'Cao (khuyên dùng)'], ['max', 'Rất cao']], 'quality'),
     mk('Phạm vi', [['all', 'Toàn bộ'], ['io', 'Vùng In/Out']], 'range'),
+    mk('Độ to âm thanh', loudOpts, 'loud'),
     h('div', { class: 'row' }, h('label', {}, 'Tăng tốc'), h('div', { class: 'ctl' }, h('label', { class: 'check' }, gpu, ' Dùng GPU (mã hoá phần cứng) khi máy hỗ trợ – nhanh hơn, CPU mát hơn'))),
     warnEl, infoEl, work, prog, status);
   fillCodecs();
@@ -133,6 +137,11 @@ export function exportDialog() {
       status.textContent = 'Đang trộn âm thanh…';
       const [a, b] = range();
       const buf = await mixAudio(p, a, b);
+      if (o.loud !== 'off') { // chuẩn hoá độ to cho cả bản WAV
+        status.textContent = 'Đang đo độ to (LUFS)…';
+        const g = gainForTarget(await measureProject(p, { t0: a, t1: b }), +o.loud);
+        for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, d[i] * g)); }
+      }
       const r = await saveBlob(audioBufferToWav(buf), p.name, 'wav');
       status.textContent = r ? `✅ Đã xuất ${r.name}` : 'Đã huỷ.';
     } }, '🎵 Chỉ WAV'),
@@ -143,6 +152,7 @@ export function exportDialog() {
   ];
   go.addEventListener('click', async () => {
     go.disabled = true; player.pause();
+    p.master = { ...(p.master || {}), loudness: o.loud === 'off' ? null : +o.loud };
     try { localStorage.setItem('mink-export', JSON.stringify({ preset: o.preset, res: o.res, fps: o.fps, quality: o.quality, format: o.format, codec: o.codec, gpu: o.gpu })); } catch {}
     // chọn nơi lưu trước: video được ghi thẳng xuống ổ đĩa trong lúc xuất (không giữ trong RAM)
     let sink;
@@ -157,6 +167,7 @@ export function exportDialog() {
     try {
       const out = await exportVideo(JSON.parse(JSON.stringify(p)), {
         width: w, height: hh, fps: +o.fps, bitrate: bitrate(), format: o.format, codec: o.codec, hardware: o.gpu !== false,
+        loudness: o.loud === 'off' ? null : +o.loud,
         t0: a, t1: b, signal: ctrl.signal, sink,
         onProgress: (k, msg) => { prog.firstChild.style.width = k * 100 + '%'; status.textContent = msg; },
       });
@@ -166,7 +177,8 @@ export function exportDialog() {
       const openBtn = sink?.path && isDesktop() ? h('button', { class: 'btn small', onclick: () => revealFile(sink.path) }, '📂 Mở thư mục') : '';
       work.replaceChildren(mascot('mung', 100), h('div', {}, h('b', {}, 'Xuất xong! 🎉'), h('div', { class: 'dim small' }, name || ''), openBtn));
       const secs = (performance.now() - t0) / 1000;
-      status.textContent = `✅ Hoàn tất trong ${secs.toFixed(1)}s (${((b - a) / secs).toFixed(1)}× thời gian thực) · ${out.codecName.toUpperCase()} ${out.gpu ? 'GPU' : 'CPU'}${out.audioCodec ? ' + ' + out.audioCodec : ''}${sink ? ' · ghi trực tiếp xuống ổ đĩa' : ''}`;
+      const ld = out.loudness ? ` · âm thanh ${out.loudness.measured.toFixed(1)} → ${out.loudness.target} LUFS` : '';
+      status.textContent = `✅ Hoàn tất trong ${secs.toFixed(1)}s (${((b - a) / secs).toFixed(1)}× thời gian thực) · ${out.codecName.toUpperCase()} ${out.gpu ? 'GPU' : 'CPU'}${out.audioCodec ? ' + ' + out.audioCodec : ''}${ld}${sink ? ' · ghi trực tiếp xuống ổ đĩa' : ''}`;
       toast('Đã xuất video!', 'ok');
     } catch (e) {
       console.error(e);
@@ -227,6 +239,12 @@ export function appearanceDialog() {
     const eco = h('input', { type: 'checkbox', checked: perf.eco });
     eco.addEventListener('change', () => setPerf({ eco: eco.checked }));
     body.append(h('label', { class: 'row', style: { cursor: 'pointer' } }, eco, h('span', {}, '🍃 Chế độ tiết kiệm tài nguyên ', h('span', { class: 'dim small' }, '(xem trước 30fps & độ phân giải thấp, tắt nền mờ/hiệu ứng giao diện, giảm bộ đệm – hợp máy yếu, laptop chạy pin)'))));
+    const useProxy = h('input', { type: 'checkbox', checked: perf.useProxy !== false });
+    useProxy.addEventListener('change', () => setPerf({ useProxy: useProxy.checked }));
+    body.append(h('label', { class: 'row', style: { cursor: 'pointer' } }, useProxy, h('span', {}, '⚡ Xem trước bằng Proxy ', h('span', { class: 'dim small' }, '(bản nháp 540p cho video nặng: tua & phát mượt, xuất vẫn dùng file gốc)'))));
+    const autoProxy = h('input', { type: 'checkbox', checked: !!perf.autoProxy });
+    autoProxy.addEventListener('change', () => { setPerf({ autoProxy: autoProxy.checked }); if (autoProxy.checked) bus.emit('media'); });
+    body.append(h('label', { class: 'row', style: { cursor: 'pointer' } }, autoProxy, h('span', {}, 'Tự tạo Proxy cho video ≥ 1080p khi nhập ', h('span', { class: 'dim small' }, '(chạy nền lần lượt từng file; hoặc bấm ⚡ trên từng video trong thư viện)'))));
     const fpsSel = h('div', { class: 'seg' }, [[30, '30'], [60, '60'], [120, '120']].map(([k, l]) => h('button', { class: (perf.maxPreviewFps || 60) === k ? 'active' : '', onclick: () => { setPerf({ maxPreviewFps: k }); render(); } }, l)));
     body.append(h('div', { class: 'row' }, h('label', {}, 'FPS xem trước tối đa'), h('div', { class: 'ctl' }, fpsSel)));
   };
@@ -245,7 +263,7 @@ export function helpDialog() {
   const pro = ['Giọng đọc tiếng Việt AI miễn phí, chạy offline, không giới hạn ký tự', 'Phụ đề tự động khớp từng câu + karaoke sáng theo lời',
     'Kịch bản → video tự động (giọng + hình nền + phụ đề + chuyển cảnh)', 'Tự giảm nhạc nền khi có giọng nói (ducking)', 'Xoá khoảng lặng tự động (jump cut)',
     'Dò nhịp & cắt clip theo nhịp nhạc', 'Tự viết hiệu ứng bằng GLSL', 'Lớp điều chỉnh, 12 chế độ hoà trộn, mặt nạ, chroma key', 'Biểu đồ màu RGB, vùng an toàn TikTok',
-    'Đổi giọng (14 kiểu), chuẩn hoá âm lượng', 'Xuất MP4/WebM tới 4K 60fps không watermark, xuất SRT/VTT/chương YouTube', 'Lưu dự án + media thành 1 file .mink'];
+    'Đổi giọng (14 kiểu), đo & chuẩn hoá độ to LUFS (BS.1770)', 'Xuất MP4/WebM tới 4K 60fps không watermark, xuất SRT/VTT/chương YouTube', 'Lưu dự án + media thành 1 file .mink'];
   openDialog('Trợ giúp & phím tắt', h('div', {},
     h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '12px' } }, mascot('dau', 80),
       h('div', {}, h('b', {}, 'MinkProCut – biên tập video miễn phí, riêng tư'), h('div', { class: 'hint' }, 'Mọi xử lý diễn ra trong trình duyệt của bạn. Không tải video lên máy chủ, không tài khoản, không watermark.'))),
