@@ -484,3 +484,111 @@ async function exportRealtime(project, opts) {
   prov.dispose();
   return { blob: new Blob(chunks, { type: mime || 'video/webm' }), codec: mime || 'webm' };
 }
+
+// ---------- Xuất ảnh động GIF / chuỗi ảnh PNG (.zip) ----------
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+
+/** Ghi ZIP kiểu "store" (không nén – PNG vốn đã nén): trả về Blob */
+export function zipStore(entries) {
+  const parts = [], central = [];
+  let offset = 0;
+  const enc = new TextEncoder();
+  const dt = new Date();
+  const dosTime = (dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1);
+  const dosDate = ((dt.getFullYear() - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate();
+  for (const { name, data } of entries) {
+    const nm = enc.encode(name);
+    const crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nm, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nm.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nm);
+    offset += 30 + nm.length + data.length;
+  }
+  const csize = central.reduce((n, p) => n + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, csize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+
+/**
+ * Xuất GIF hoặc chuỗi PNG: opts = { kind: 'gif' | 'png', width, height, fps, t0, t1, quality, signal, onProgress }
+ * GIF: dựng ~12 khung mẫu để lập bảng màu chung, rồi dựng toàn bộ khung và mã hoá từng khung (bộ nhớ thấp).
+ */
+export async function exportImages(project, opts) {
+  const { kind, fps } = opts;
+  if (project.tracks.some((t) => t.clips.some((c) => c.bgremove?.enabled))) {
+    opts.onProgress?.(0, 'Đang nạp mô hình tách nền…');
+    const { loadSegmenter } = await import('../render/segment.js');
+    await loadSegmenter().catch((e) => { throw new Error('Không nạp được mô hình tách nền AI: ' + (e.message || e)); });
+  }
+  const w = Math.max(2, Math.round(opts.width)), h = Math.max(2, Math.round(opts.height));
+  const t0 = opts.t0 ?? 0, t1 = opts.t1 ?? projectDuration(project);
+  if (t1 - t0 <= 0) throw new Error('Dự án trống – chưa có gì để xuất');
+  const total = Math.max(1, Math.round((t1 - t0) * fps));
+  if (kind === 'gif' && total > 1500) throw new Error(`GIF quá dài (${total} khung). Hãy rút ngắn, giảm khung hình/giây hoặc dùng vùng In/Out`);
+  const canvas = document.createElement('canvas');
+  const comp = new Compositor(canvas);
+  comp.resize(w, h);
+  const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });
+  await document.fonts?.ready;
+  await prov.preload(t0);
+  const rd = new OffscreenCanvas(w, h);
+  const g = rd.getContext('2d', { willReadFrequently: true });
+  const grab = async (i, read = true) => {
+    if (opts.signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
+    const t = t0 + i / fps;
+    await prov.prepare(t);
+    comp.render(project, t, prov);
+    g.drawImage(canvas, 0, 0);
+    return read ? g.getImageData(0, 0, w, h).data : null;
+  };
+  const tStart = performance.now();
+  try {
+    if (kind === 'gif') {
+      const { GifEncoder, buildPalette } = await import('../tools/gif.js');
+      const nS = Math.min(total, 12);
+      const sample = [];
+      for (let s = 0; s < nS; s++) {
+        const d = await grab(Math.floor((s * total) / nS));
+        const step = Math.max(1, Math.floor((w * h) / 12000)); // ~12 nghìn điểm mỗi khung mẫu
+        for (let p = 0; p < w * h; p += step) sample.push(d[p * 4], d[p * 4 + 1], d[p * 4 + 2], 255);
+        opts.onProgress?.(0.05 * ((s + 1) / nS), `Lập bảng màu… ${s + 1}/${nS}`);
+      }
+      const q = opts.quality || 'high';
+      const pal = buildPalette(Uint8ClampedArray.from(sample), q === 'low' ? 64 : q === 'medium' ? 128 : 255);
+      const enc = new GifEncoder(w, h, pal, { loop: 0, dither: q === 'low' ? 0 : q === 'medium' ? 0.4 : 0.7 });
+      for (let i = 0; i < total; i++) {
+        enc.addFrame(await grab(i), 100 / fps);
+        if (i % 3 === 0) {
+          const el = (performance.now() - tStart) / 1000;
+          opts.onProgress?.(0.05 + 0.95 * ((i + 1) / total), `Khung ${i + 1}/${total} · còn ~${Math.ceil((el / (i + 1)) * (total - i - 1))} giây`);
+        }
+      }
+      return { blob: enc.finish(), mime: 'image/gif', ext: 'gif', frames: total, seconds: (performance.now() - tStart) / 1000 };
+    }
+    // PNG
+    const entries = [];
+    const pad = String(total).length < 4 ? 4 : String(total).length;
+    for (let i = 0; i < total; i++) {
+      await grab(i, false);
+      const blob = await rd.convertToBlob({ type: 'image/png' });
+      entries.push({ name: `frame_${String(i + 1).padStart(pad, '0')}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
+      if (i % 3 === 0) opts.onProgress?.((i + 1) / total, `Khung ${i + 1}/${total}`);
+    }
+    return { blob: zipStore(entries), mime: 'application/zip', ext: 'zip', frames: total, seconds: (performance.now() - tStart) / 1000 };
+  } finally {
+    prov.dispose();
+    releaseAudio();
+    comp.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+}

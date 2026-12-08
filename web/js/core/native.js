@@ -9,6 +9,8 @@ export const FILE_TYPES = {
   webm: { desc: 'Video WebM', mime: 'video/webm', ext: 'webm' },
   wav: { desc: 'Âm thanh WAV', mime: 'audio/wav', ext: 'wav' },
   png: { desc: 'Ảnh PNG', mime: 'image/png', ext: 'png' },
+  gif: { desc: 'Ảnh động GIF', mime: 'image/gif', ext: 'gif' },
+  zip: { desc: 'Chuỗi ảnh PNG (zip)', mime: 'application/zip', ext: 'zip' },
   mink: { desc: 'Dự án MinkProCut', mime: 'application/octet-stream', ext: 'mink' },
   srt: { desc: 'Phụ đề SRT', mime: 'text/plain', ext: 'srt' },
   vtt: { desc: 'Phụ đề WebVTT', mime: 'text/vtt', ext: 'vtt' },
