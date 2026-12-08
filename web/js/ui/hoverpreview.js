@@ -135,7 +135,7 @@ export function showPreview(kind, id, def, anchor, name) {
     label.textContent = name || '';
     box.style.display = 'block';
     const r = anchor.getBoundingClientRect();
-    const left = Math.min(window.innerWidth - RW - 16, r.right + 12);
+    const left = r.right + RW + 36 > window.innerWidth ? Math.max(8, r.left - RW - 24) : r.right + 12; // ô nằm sát mép phải → hiện bên trái
     const top = Math.max(8, Math.min(window.innerHeight - RH - 40, r.top + r.height / 2 - RH / 2));
     box.style.left = left + 'px'; box.style.top = top + 'px';
     cancelAnimationFrame(raf);

@@ -98,7 +98,8 @@ Bản Windows có thêm:
 - **Tuỳ chọn cho chuyển cảnh nhóm Ánh sáng & màu** (13 kiểu + “Qua màu tuỳ chọn”): đổi màu dải màu quét (3 màu + độ rộng), vòng neon (màu / cầu vồng / độ dày), rò sáng, cực quang, chói ống kính, cháy phim, lấp lánh, nháy sáng, sét… Chỉnh ở tab “Chuyển cảnh” bên phải khi chọn clip; “Áp dụng cho tất cả điểm nối” sao chép luôn tuỳ chọn.
 - Chỉnh màu chuyên sâu: phơi sáng, tương phản, nhiệt độ, tint, vùng sáng / tối, bão hoà, xoay màu (hue), bạc màu, tối góc, hạt nhiễu, độ nét
 - **12 chế độ hoà trộn** (multiply, screen, overlay, soft light…), mặt nạ (chữ nhật bo góc / elip / tuyến tính / dải, có làm mềm, xoay, đảo ngược), **chroma key** (phông xanh)
-- Hoạt ảnh vào / ra / lặp: bật nảy, trượt, xoay, rơi, nhoè, máy đánh chữ, nhịp đập, bồng bềnh, đung đưa, tim đập…
+- **Hoạt ảnh vào / ra / lặp cho video, ảnh, chữ: 39 kiểu vào, 39 kiểu ra, 26 kiểu lặp** (6 nhóm: Cơ bản, Trượt, Xoay & lật, Nảy & đàn hồi, Hiệu ứng hình như glitch / tách RGB / xoáy nước / loé sáng, Ken Burns). Rê chuột lên ô để **xem chạy thử ngay**
+- **Xem trước động**: rê chuột lên ô hiệu ứng, chuyển cảnh, bộ lọc, mẫu chữ hay hoạt ảnh là thấy chạy thử trên cảnh mẫu
 
 ### Chữ và phụ đề
 - **58 mẫu chữ** chia 9 nhóm (Cơ bản, Phụ đề, Neon & sáng, Hoạt hình, Retro & glitch, Sang trọng, Chữ cong, Mạng xã hội, Việt Nam & lễ hội) có ô tìm kiếm; **27 phông chữ đóng gói sẵn** hỗ trợ đầy đủ tiếng Việt, chạy được khi không có mạng

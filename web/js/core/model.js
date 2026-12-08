@@ -1,5 +1,6 @@
 // Mô hình dữ liệu dự án: dự án → track → clip
 import { uid, clamp, lerp, EASINGS, deepClone } from './util.js';
+import { ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, applyInOut, applyLoop } from './clipanim.js';
 
 export const ASPECTS = {
   '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080],
@@ -252,66 +253,22 @@ export function removeKeyframe(clip, prop, localT) {
 export const hasKeyAt = (clip, prop, localT) => !!clip.keyframes?.[prop]?.some((k) => Math.abs(k.t - localT) < 0.02);
 
 // ---------- Hoạt ảnh vào/ra/lặp ----------
-export const ANIMS_IN = {
-  none: 'Không', fade: 'Mờ dần vào', zoomIn: 'Phóng to vào', zoomOut: 'Thu nhỏ vào', slideLeft: 'Trượt từ phải',
-  slideRight: 'Trượt từ trái', slideUp: 'Trượt từ dưới', slideDown: 'Trượt từ trên', spin: 'Xoay vào', pop: 'Bật nảy',
-  blur: 'Nhoè vào', typewriter: 'Máy đánh chữ (chữ)', drop: 'Rơi xuống',
-};
-export const ANIMS_OUT = {
-  none: 'Không', fade: 'Mờ dần ra', zoomIn: 'Phóng to ra', zoomOut: 'Thu nhỏ ra', slideLeft: 'Trượt sang trái',
-  slideRight: 'Trượt sang phải', slideUp: 'Trượt lên', slideDown: 'Trượt xuống', spin: 'Xoay ra', blur: 'Nhoè ra',
-};
-export const ANIMS_LOOP = {
-  none: 'Không', pulse: 'Nhịp đập', shake: 'Rung', float: 'Bồng bềnh', swing: 'Đung đưa', spin: 'Xoay tròn',
-  kenburns: 'Ken Burns (zoom chậm)', heartbeat: 'Tim đập', flicker: 'Nhấp nháy',
-};
+// Bảng hoạt ảnh nằm trong clipanim.js (40 kiểu vào, 39 kiểu ra, 26 kiểu lặp)
+export { ANIMS_IN, ANIMS_OUT, ANIMS_LOOP };
 
 /** Trả về hệ số biến đổi do hoạt ảnh tại thời điểm local */
 export function animModifiers(clip, localT, W, H) {
-  const m = { dx: 0, dy: 0, scale: 1, rot: 0, opacity: 1, blur: 0, reveal: 1 };
+  const m = { dx: 0, dy: 0, scale: 1, sx: 1, sy: 1, rot: 0, opacity: 1, blur: 0, reveal: 1, fx: null };
   const d = clip.duration;
   const ai = clip.animIn, ao = clip.animOut, al = clip.animLoop;
   if (ai && ai.type !== 'none' && localT < ai.duration) {
-    const k = clamp(localT / Math.max(0.01, ai.duration), 0, 1);
-    applyAnim(m, ai.type, k, true, W, H);
+    applyInOut(m, ai.type, clamp(localT / Math.max(0.01, ai.duration), 0, 1), true, W, H);
   }
   if (ao && ao.type !== 'none' && localT > d - ao.duration) {
-    const k = clamp((d - localT) / Math.max(0.01, ao.duration), 0, 1);
-    applyAnim(m, ao.type, k, false, W, H);
+    applyInOut(m, ao.type, clamp((d - localT) / Math.max(0.01, ao.duration), 0, 1), false, W, H);
   }
-  if (al && al.type !== 'none') {
-    const s = al.speed || 1, t = localT * s;
-    switch (al.type) {
-      case 'pulse': m.scale *= 1 + 0.06 * Math.sin(t * Math.PI * 2); break;
-      case 'shake': m.dx += Math.sin(t * 53) * 8; m.dy += Math.cos(t * 47) * 8; m.rot += Math.sin(t * 31) * 1.5; break;
-      case 'float': m.dy += Math.sin(t * 2) * 18; break;
-      case 'swing': m.rot += Math.sin(t * 3) * 8; break;
-      case 'spin': m.rot += t * 90; break;
-      case 'kenburns': m.scale *= 1 + 0.15 * (localT / Math.max(0.01, d)); break;
-      case 'heartbeat': { const p = t % 1; m.scale *= 1 + 0.12 * Math.max(0, Math.sin(p * Math.PI * 4)) * (p < 0.5 ? 1 : 0); break; }
-      case 'flicker': m.opacity *= 0.75 + 0.25 * (Math.sin(t * 40) > -0.3 ? 1 : 0); break;
-    }
-  }
+  if (al && al.type !== 'none') applyLoop(m, al.type, al.speed || 1, localT, d, W, H);
   return m;
-}
-
-function applyAnim(m, type, k, isIn, W, H) {
-  const e = EASINGS.out(k);
-  const inv = 1 - e;
-  switch (type) {
-    case 'fade': m.opacity *= e; break;
-    case 'zoomIn': m.scale *= isIn ? 0.3 + 0.7 * e : 1 + inv * 0.8; m.opacity *= e; break;
-    case 'zoomOut': m.scale *= isIn ? 1 + inv * 0.8 : 0.3 + 0.7 * e; m.opacity *= e; break;
-    case 'slideLeft': m.dx += (isIn ? 1 : -1) * inv * W * 0.6; m.opacity *= e; break;
-    case 'slideRight': m.dx -= (isIn ? 1 : -1) * inv * W * 0.6; m.opacity *= e; break;
-    case 'slideUp': m.dy += (isIn ? 1 : -1) * inv * H * 0.5; m.opacity *= e; break;
-    case 'slideDown': m.dy -= (isIn ? 1 : -1) * inv * H * 0.5; m.opacity *= e; break;
-    case 'spin': m.rot += inv * (isIn ? -180 : 180); m.scale *= 0.4 + 0.6 * e; m.opacity *= e; break;
-    case 'pop': m.scale *= EASINGS.back(k); m.opacity *= Math.min(1, k * 3); break;
-    case 'blur': m.blur = Math.max(m.blur, inv * 30); m.opacity *= e; break;
-    case 'drop': m.dy -= (1 - EASINGS.bounce(k)) * H * 0.4; break;
-    case 'typewriter': m.reveal = k; break;
-  }
 }
 
 /** Mức âm lượng của clip tại thời điểm timeline t (fade + keyframe), chưa có ducking */

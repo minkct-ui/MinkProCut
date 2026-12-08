@@ -3,6 +3,8 @@ import { state, bus, commit, touch, select, toast } from '../core/store.js';
 import {
   findClip, propValue, setKeyframe, srcSpan, srcRange, srcAvail, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST,
 } from '../core/model.js';
+import { clipAnimGroups } from '../core/clipanim.js';
+import { attachHover } from './hoverpreview.js';
 import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS, CUSTOM_GLSL_TEMPLATE } from '../render/shaders.js';
 import { FONTS } from '../render/text.js';
 import { h, clamp, debounce, EASING_LABELS } from '../core/util.js';
@@ -346,8 +348,32 @@ export class Inspector {
     if (!fx.code) fx.code = ta.value;
   }
 
+  /** Hoạt ảnh video/ảnh: lưới ô theo nhóm, rê chuột để xem chạy thử */
+  animTiles(b, clip) {
+    const slot = this.vSlot || 'animIn';
+    const cur = clip[slot];
+    b.append(h('div', { class: 'seg wide' }, [['animIn', 'Vào'], ['animOut', 'Ra'], ['animLoop', 'Lặp']].map(([k, l]) =>
+      h('button', { class: k === slot ? 'active' : '', onclick: () => { this.vSlot = k; this.render(); } }, `${l}${clip[k]?.type && clip[k].type !== 'none' ? ' •' : ''}`))));
+    const apply = (id) => {
+      if (id === 'none') clip[slot] = slot === 'animLoop' ? { type: 'none', speed: 1 } : { type: 'none', duration: clip[slot]?.duration || 0.5 };
+      else if (slot === 'animLoop') clip[slot] = { type: id, speed: clip[slot]?.speed || 1 };
+      else clip[slot] = { type: id, duration: clip[slot]?.duration > 0.1 ? clip[slot].duration : Math.min(0.8, Math.max(0.3, clip.duration / 3)) };
+      commit('Hoạt ảnh');
+    };
+    const grid = h('div', {});
+    const tile = (id, name) => { const t = h('div', { class: 'tile' + (cur?.type === id ? ' active' : ''), onclick: () => apply(id), title: name }, name); if (id !== 'none') t._pv = ['vanim', id, { slot }, name]; return t; };
+    grid.append(h('div', { class: 'grid' }, tile('none', 'Không')));
+    for (const [g, list] of clipAnimGroups(slot, { text: false })) grid.append(h('h4', {}, g), h('div', { class: 'grid' }, list.map(([id, name]) => tile(id, name))));
+    attachHover(grid);
+    if (slot === 'animLoop') b.append(slider({ label: 'Tốc độ', min: 0.1, max: 5, step: 0.1, value: cur?.speed || 1, set: (v) => { if (clip.animLoop) clip.animLoop.speed = v; } }));
+    else b.append(slider({ label: 'Thời lượng (s)', min: 0.1, max: Math.max(0.2, Math.min(5, clip.duration)), step: 0.05, value: cur?.duration || 0.5, set: (v) => { if (clip[slot]) clip[slot].duration = v; } }));
+    b.append(grid);
+    b.append(h('div', { class: 'hint' }, 'Rê chuột lên một ô để xem chạy thử; nhấp để áp. Hoạt ảnh “Ra” là bản chạy ngược của “Vào”.'));
+  }
+
   tab_anim(b, clip) {
     const isText = clip.type === 'text';
+    if (!isText) return this.animTiles(b, clip);
     // Chữ: thêm nhóm hoạt ảnh theo từng ký tự; các hoạt ảnh chung vẫn dùng được (áp cả khối chữ)
     const groupsFor = (general, T) => {
       const base = Object.entries(general).filter(([k]) => isText || k !== 'typewriter');

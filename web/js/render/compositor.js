@@ -201,7 +201,7 @@ export class Compositor {
     return {
       cx: W / 2 + propValue(clip, 'x', local) + anim.dx,
       cy: H / 2 + propValue(clip, 'y', local) + anim.dy,
-      w: cw * sx * sc, h: ch * sy * sc,
+      w: cw * sx * sc * (anim.sx ?? 1), h: ch * sy * sc * (anim.sy ?? 1),
       rot: propValue(clip, 'rotation', local) + anim.rot,
       opacity: clamp(propValue(clip, 'opacity', local) * anim.opacity, 0, 1),
       crop: [cr.left, cr.bottom, 1 - cr.right, 1 - cr.top],
@@ -335,6 +335,7 @@ export class Compositor {
     const f = this.acquire(); f.bind(true);
     this.drawLayer(clip, t, provider, W, H, anim, false);
     let fx = clip.effects || [];
+    if (anim.fx) fx = [...fx, ...anim.fx];
     if (anim.blur > 0.1) fx = [...fx, { type: 'blur', params: { radius: anim.blur } }];
     return this.applyEffects(f, fx, local);
   }
@@ -380,6 +381,7 @@ export class Compositor {
       cur = out;
     }
     let fx = clip.effects || [];
+    if (anim.fx) fx = [...fx, ...anim.fx];
     if (anim.blur > 0.1) fx = [...fx, { type: 'blur', params: { radius: anim.blur } }];
     cur = this.applyEffects(cur, fx, local);
     // trộn theo độ mờ đục của lớp điều chỉnh
@@ -435,7 +437,7 @@ export class Compositor {
       if (clip.type === 'adjust') { this.adjustLayer(clip, t); continue; }
       const local = clamp(t - clip.start, 0, clip.duration);
       const anim = animModifiers(clip, local, this.W, this.H);
-      const hasFx = (clip.effects || []).some((e) => e.enabled !== false) || anim.blur > 0.1;
+      const hasFx = (clip.effects || []).some((e) => e.enabled !== false) || anim.blur > 0.1 || !!anim.fx;
       if (!hasFx && (clip.blend || 'normal') === 'normal') {
         this.accum.bind(false);
         this.drawLayer(clip, t, provider, this.W, this.H, anim, true);
