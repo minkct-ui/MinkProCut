@@ -44,7 +44,7 @@ fs.rmSync(TMP, { recursive: true, force: true });
     const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
     const media = {};
     for (const [name, data] of Object.entries(files)) media[name] = await L.addMedia(new File([b64(data)], name + '.webm', { type: 'video/webm' }), { type: 'video', name });
-    for (let i = 0; i < 40 && !(media.pq.hdr && media.hlg.hdr && media.pqc.hdr); i++) await wait(100);
+    for (let i = 0; i < 300 && !(media.pq.hdr && media.hlg.hdr && media.pqc.hdr); i++) await wait(100); // runner CI chậm: đợi tới 30 s
     o.detect = { pq: media.pq.hdr, hlg: media.hlg.hdr, pqc: media.pqc.hdr, sdr: media.sdr.hdr ?? null };
     // ---------- bộ chuyển GPU vs tham chiếu ----------
     const vid = async (name) => { const v = document.createElement('video'); v.muted = true; v.src = L.runtime.get(media[name].id).url; await new Promise((r) => { v.onloadeddata = r; v.load(); }); v.currentTime = 0.4; await new Promise((r) => (v.onseeked = r)); return v; };
@@ -104,7 +104,8 @@ fs.rmSync(TMP, { recursive: true, force: true });
     const rowIn = (label) => [...sect().querySelectorAll('.row')].find((r) => r.querySelector('label')?.textContent.trim() === label);
     const cur = () => S.state.project.tracks[0].clips[0];
     S.select([cur().id]); insp.render();
-    o.ui = { shown: !!sect(), title: sect()?.querySelector('h4')?.textContent, rows: [...sect().querySelectorAll('.row label')].map((l) => l.textContent.trim()) };
+    if (!sect()) return { ...o, uiMissing: { hdr: media.pq.hdr, clipMedia: cur().mediaId === media.pq.id } };
+    o.ui = { shown: true, title: sect().querySelector('h4')?.textContent, rows: [...sect().querySelectorAll('.row label')].map((l) => l.textContent.trim()) };
     const cb = rowIn('Chuyển HDR → SDR').querySelector('input[type=checkbox]'); cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true })); insp.render();
     o.ui.off = { flag: cur().hdr?.off === true, rowsLeft: [...sect().querySelectorAll('.row label')].map((l) => l.textContent.trim()) };
     const cb2 = rowIn('Chuyển HDR → SDR').querySelector('input[type=checkbox]'); cb2.checked = true; cb2.dispatchEvent(new Event('change', { bubbles: true })); insp.render();
@@ -136,6 +137,7 @@ fs.rmSync(TMP, { recursive: true, force: true });
   chk('xem trước dùng bộ chuyển: khớp tham chiếu ± 6', R.preview.on.every((q, i) => Math.abs(q[0] - R.preview.ref[i]) <= 6) && R.preview.rerender > 0, R.preview);
   chk('tắt HDR → SDR của clip trả về chuyển đổi của Chromium (khác hẳn ở vùng tối-giữa)', R.preview.off.some((v, i) => Math.abs(v - R.preview.on[i][0]) > 15), [R.preview.on, R.preview.off]);
   chk('xuất file: giải mã lại khớp khung xem trước ± 10', R.export.got.every((v, i) => Math.abs(v - R.preview.on[i][0]) <= 10), R.export);
+  if (R.uiMissing) { chk('Inspector: mục HDR có hiện', false, R.uiMissing); console.log('FAIL hdr: mục HDR không hiện ' + JSON.stringify(R.uiMissing)); process.exit(1); }
   chk('Inspector: mục “HDR → SDR (PQ / HDR10)” hiện với clip HDR, có các điều khiển', R.ui.shown && /PQ/.test(R.ui.title) && ['Chuyển HDR → SDR', 'Cách nén sáng', 'Trắng chuẩn (nit)', 'Đỉnh sáng (nit)', 'Độ bão hoà (%)'].every((l) => R.ui.rows.includes(l)), R.ui);
   chk('Inspector: tắt → clip.hdr.off, ẩn thanh trượt; bật lại → dọn sạch clip.hdr', R.ui.off.flag && R.ui.off.rowsLeft.length === 2 && R.ui.backOn.cleared && R.ui.backOn.rows === 6, R.ui);
   chk('Inspector: đổi trắng chuẩn / cách nén ghi vào clip.hdr, hoàn tác được', R.ui.white === 300 && R.ui.method === 'clip' && R.ui.undone, R.ui);
