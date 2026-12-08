@@ -323,20 +323,29 @@ export class Timeline {
     const f = findClip(state.project, clip.id);
     if (!f) return;
     const isTrim = e.target.classList.contains('trim') ? (e.target.classList.contains('l') ? 'l' : 'r') : null;
-    const additive = e.shiftKey || e.ctrlKey || e.metaKey;
-    // Shift + kéo mép = cắt ripple; Alt + kéo mép = roll; Alt + kéo thân = slip
+    const additive = (e.shiftKey || e.ctrlKey || e.metaKey) && !(e.altKey && e.shiftKey); // Alt+Shift = slide, không phải chọn thêm
+    // Shift + kéo mép = cắt ripple; Alt + kéo mép = roll; Alt + kéo thân = slip; Alt+Shift + kéo thân = slide
     if (additive && !isTrim) { select(clip.id, true); return; }
     if (!state.selection.includes(clip.id)) select(clip.id);
     if (f.track.locked) return;
     const hasSrc = clip.type === 'video' || clip.type === 'audio';
-    const mode = isTrim ? (e.altKey ? 'roll' : e.shiftKey ? 'ripple' : 'trim') : (e.altKey && hasSrc ? 'slip' : 'move');
+    const mode = isTrim ? (e.altKey ? 'roll' : e.shiftKey ? 'ripple' : 'trim') : (e.altKey && e.shiftKey ? 'slide' : e.altKey && hasSrc ? 'slip' : 'move');
     const x0 = e.clientX;
     const p = state.project;
     const clipEls = new Map();
-    const moving = isTrim || mode === 'slip' ? [f] : state.selection.map((id) => findClip(p, id)).filter((x) => x && !x.track.locked);
+    const moving = isTrim || mode === 'slip' || mode === 'slide' ? [f] : state.selection.map((id) => findClip(p, id)).filter((x) => x && !x.track.locked);
     for (const m of moving) clipEls.set(m.clip.id, this.el.querySelector(`.clip[data-id="${m.clip.id}"]`));
     const orig = new Map(moving.map((m) => [m.clip.id, { start: m.clip.start, duration: m.clip.duration, in: m.clip.in }]));
     if (isTrim) for (const c of f.track.clips) if (!orig.has(c.id)) { orig.set(c.id, { start: c.start, duration: c.duration, in: c.in }); clipEls.set(c.id, this.el.querySelector(`.clip[data-id="${c.id}"]`)); }
+    // slide: clip giữ nguyên nội dung, đổi vị trí; clip liền trước kéo dài / co lại, clip liền sau co lại / kéo dài theo
+    let slPrev = null, slNext = null;
+    if (mode === 'slide') {
+      const near = (a, b) => Math.abs(a - b) < 2e-3;
+      slPrev = f.track.clips.find((c) => c !== clip && near(c.start + c.duration, clip.start)) || null;
+      slNext = f.track.clips.find((c) => c !== clip && near(c.start, clip.start + clip.duration)) || null;
+      if (!slPrev && !slNext) return toast('Slide cần clip nằm sát cạnh một clip khác trên cùng track', 'warn');
+      for (const c of [slPrev, slNext]) if (c) { orig.set(c.id, { start: c.start, duration: c.duration, in: c.in }); clipEls.set(c.id, this.el.querySelector(`.clip[data-id="${c.id}"]`)); }
+    }
     const cands = this.snapCandidates(new Set(moving.map((m) => m.clip.id)));
     let started = false, targetRow = null, newTrackTop = false;
     const meta = p.media[clip.mediaId];
@@ -347,6 +356,33 @@ export class Timeline {
       if (!started && Math.abs(dxp) < 3 && Math.abs(ev.clientY - e.clientY) < 3) return;
       started = true;
       let d = dxp / state.zoom;
+      if (mode === 'slide') {
+        const o = orig.get(clip.id), minD = 2 / fps;
+        const isMedia = (c) => c.type === 'video' || c.type === 'audio';
+        let lo = -Infinity, hi = Infinity;
+        if (slPrev) {
+          const op = orig.get(slPrev.id), m2 = p.media[slPrev.mediaId];
+          lo = Math.max(lo, minD - op.duration);
+          if (isMedia(slPrev)) hi = Math.min(hi, srcAvail({ in: op.in, reverse: slPrev.reverse }, m2?.duration) / effSpeed(slPrev) - op.duration);
+        } else lo = Math.max(lo, -o.start);
+        if (slNext) {
+          const on = orig.get(slNext.id), m2 = p.media[slNext.mediaId];
+          hi = Math.min(hi, on.duration - minD);
+          if (isMedia(slNext)) lo = Math.max(lo, -(slNext.reverse ? Math.max(0, (m2?.duration || 0) - on.in) : on.in) / effSpeed(slNext));
+        }
+        d = clamp(d, Math.min(lo, 0), Math.max(hi, 0));
+        clip.start = o.start + d;
+        if (slPrev) { const op = orig.get(slPrev.id); slPrev.duration = op.duration + d; }
+        if (slNext) {
+          const on = orig.get(slNext.id);
+          slNext.start = on.start + d; slNext.duration = on.duration - d;
+          if (isMedia(slNext)) slNext.in = on.in + srcDir(slNext) * d * effSpeed(slNext);
+        }
+        for (const c of [clip, slPrev, slNext]) { const el = c && clipEls.get(c.id); if (el) { el.style.left = c.start * state.zoom + 'px'; el.style.width = c.duration * state.zoom + 'px'; } }
+        this.showSnap(null);
+        touch();
+        return;
+      }
       if (mode === 'slip') { // trượt nội dung: đổi điểm vào của nguồn, giữ nguyên vị trí và độ dài clip
         const o = orig.get(clip.id);
         const sp = effSpeed(clip), dur = meta?.duration || 0;
@@ -471,6 +507,7 @@ export class Timeline {
       if (!started) return;
       if (isTrim) { commit({ roll: 'Roll (dời điểm nối)', ripple: 'Cắt tỉa & dồn' }[mode] || 'Cắt tỉa'); return; }
       if (mode === 'slip') { commit('Slip (trượt nội dung)'); return; }
+      if (mode === 'slide') { commit('Slide (dời clip, giữ tổng độ dài)'); return; }
       if (moving.length === 1) {
         const target = newTrackTop ? p.tracks[0] : targetRow ? p.tracks.find((t) => t.id === targetRow.dataset.track) : f.track;
         moveClip(clip.id, target.id, clip.start, { newTrack: newTrackTop });

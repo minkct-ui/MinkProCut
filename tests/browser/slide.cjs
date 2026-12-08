@@ -1,0 +1,22 @@
+const { chromium } = require('playwright'); const fs=require('fs'), path=require('path');
+const WEB=process.env.WEB||path.resolve(__dirname,'../../web');
+const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
+(async()=>{
+ const b=await chromium.launch({args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}); const ctx=await b.newContext({viewport:{width:1500,height:900}}); const pg=await ctx.newPage();
+ const errs=[]; pg.on('pageerror',e=>errs.push(String(e).slice(0,200)));
+ await ctx.route('http://localhost:8123/**', r=>{ const u=new URL(r.request().url()); let p=u.pathname==='/'?'/index.html':u.pathname; const f=path.join(WEB,decodeURIComponent(p));
+   fs.existsSync(f)&&fs.statSync(f).isFile()? r.fulfill({body:fs.readFileSync(f),contentType:MIME[path.extname(f)]||'application/octet-stream'}) : r.fulfill({status:404}); });
+ await pg.goto('http://localhost:8123/'); await pg.waitForTimeout(2000);
+ const ids=await pg.evaluate(async()=>{ const M=await import('/js/core/model.js'), S=await import('/js/core/store.js');
+   const p=M.createProject(); S.loadProject(p); const ids=[];
+   [[0,2,'A'],[2,2,'B'],[4,2,'C']].forEach(([s,d,t])=>{ const c=M.createClip('text',{text:t,duration:d}); c.start=s; p.tracks[0].clips.push(c); ids.push(c.id); });
+   S.commit('s'); return ids; });
+ await pg.waitForTimeout(500);
+ const box=await pg.locator(`.clip[data-id="${ids[1]}"]`).boundingBox();
+ const zoom=await pg.evaluate(async()=> (await import('/js/core/store.js')).state.zoom);
+ await pg.keyboard.down('Alt'); await pg.keyboard.down('Shift');
+ await pg.mouse.move(box.x+box.width/2, box.y+box.height/2); await pg.mouse.down(); await pg.mouse.move(box.x+box.width/2+0.5*zoom, box.y+box.height/2, {steps:6}); await pg.mouse.up();
+ await pg.keyboard.up('Shift'); await pg.keyboard.up('Alt');
+ const out=await pg.evaluate(async()=>{ const S=await import('/js/core/store.js'); return S.state.project.tracks[0].clips.map(c=>[c.text,+c.start.toFixed(2),+c.duration.toFixed(2)]); });
+ console.log(JSON.stringify({zoom,out,errs})); await b.close();
+})().catch(e=>{console.log('FAIL',e.message.slice(0,500)); process.exit(1)});
