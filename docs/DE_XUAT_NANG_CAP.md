@@ -37,11 +37,11 @@ Ký hiệu: ✅ có · 🟡 có một phần / tuỳ gói · ❌ không có · �
 | Phụ đề tự động (nhận dạng giọng nói) | ✅ *(Whisper offline, cập nhật 1.15.0)* | ✅ | ✅ (Studio) | 🟡 (Kdenlive có Whisper) | ✅ | ✅ |
 | Tách nền / xoá phông bằng AI | 🟡 *(MediaPipe Selfie Segmenter tách người; cập nhật 1.15.0)* | ✅ | ✅ (Magic Mask, Studio) | ❌ | 🟡 | ✅ |
 | Theo dõi chuyển động (tracking) | ✅ *(bám điểm + xoay / phóng to, cập nhật 1.15.0)* | ✅ | ✅ | 🟡 | ❌ | ✅ |
-| Chỉnh màu chuyên sâu (curves, scopes, node) | 🟡 (thông số + LUT + RGB histogram) | 🟡 | ✅ (chuẩn ngành) | 🟡 | ❌ | 🟡 |
+| Chỉnh màu chuyên sâu (curves, scopes, node) | ✅ *(cập nhật 1.16.0: đường cong, 3 vùng, HSL, scopes RGB parade, chỉnh màu theo node)* | 🟡 | ✅ (chuẩn ngành) | 🟡 | ❌ | 🟡 |
 | Đường cong tốc độ / speed ramp | ✅ | ✅ | ✅ | 🟡 | ❌ | ✅ |
 | Khử ồn AI & đo LUFS | ✅ | 🟡 | ✅ (Studio / Fairlight) | 🟡 | 🟡 | 🟡 |
 | Xuất 4K 60 fps, HEVC, AV1 | ✅ (tuỳ GPU / hệ điều hành) | ✅ (tuỳ gói) | ✅ | ✅ (qua FFmpeg, rất nhiều codec) | 🟡 | ✅ |
-| Codec chuyên nghiệp (ProRes, DNxHD, 10-bit, HDR) | ❌ | 🟡 | ✅ | ✅ | ❌ | 🟡 |
+| Codec chuyên nghiệp (ProRes, DNxHD, 10-bit, HDR) | 🟡 *(cập nhật 1.16.0: ProRes / DNxHD / 10-bit qua FFmpeg tải riêng; HDR chỉ tone-map về SDR, không xuất HDR)* | 🟡 | ✅ | ✅ | ❌ | 🟡 |
 | Dự án nhiều giờ, nhiều lớp 4K | 🟡 (web engine, đã có proxy) | ✅ | ✅ (tối ưu rất sâu) | ✅ | ❌ | ✅ |
 | Mẫu dựng sẵn (template) / kho nhạc, ảnh | 🟡 *(có mẫu dự án dựng sẵn và Kho hiệu ứng; không có kho nhạc / ảnh, cập nhật 1.15.0)* | ✅ | ❌ | ❌ | ✅ | ✅ |
 

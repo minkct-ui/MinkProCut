@@ -1,4 +1,4 @@
-# MinkProCut so với các phần mềm dựng video khác (bản 1.14.0)
+# MinkProCut so với các phần mềm dựng video khác (bản 1.16.0)
 
 > Bài so sánh đọc nhanh. Bảng chi tiết từng tính năng (118 dòng) nằm ở [`BANG_DOI_CHIEU.md`](BANG_DOI_CHIEU.md).
 > Ngày viết: 08/12/2026.
@@ -11,8 +11,8 @@
 
 ## Tóm tắt 30 giây
 
-- **MinkProCut mạnh ở:** miễn phí hoàn toàn, nhẹ (bộ cài khoảng 4 MB), chạy offline và riêng tư (không đăng nhập, không gửi video lên máy chủ), chữ / phụ đề / giọng đọc tiếng Việt chạy trên máy, kho hiệu ứng rất lớn (hơn 2200 hiệu ứng, ~600 chuyển cảnh), viết được hiệu ứng bằng GLSL, đường cong tốc độ, chuẩn hoá độ to theo LUFS.
-- **MinkProCut yếu ở:** chưa kiểm trên phần cứng và dự án thật, không có thư viện nhạc / mẫu bản quyền, thiếu dựng đa camera, nội suy khung cho slow-motion, HDR / 10-bit / ProRes, và các tính năng AI nặng chạy trên đám mây (xoá vật thể, tăng độ phân giải). Cộng đồng, mẫu và nội dung có sẵn kém xa CapCut / Filmora.
+- **MinkProCut mạnh ở:** miễn phí hoàn toàn, nhẹ (bộ cài 9,6 MB ở 1.15.0; 1.16.0 thêm ~51 MB tài nguyên AI chưa nén, chưa đo lại bộ cài), chạy offline và riêng tư (không đăng nhập, không gửi video lên máy chủ), chữ / phụ đề / giọng đọc tiếng Việt chạy trên máy, kho hiệu ứng rất lớn (hơn 2200 hiệu ứng, ~600 chuyển cảnh), viết được hiệu ứng bằng GLSL, đường cong tốc độ, chuẩn hoá độ to theo LUFS.
+- **MinkProCut yếu ở:** chưa kiểm trên phần cứng và dự án thật, không có thư viện nhạc / mẫu bản quyền, HDR chỉ mới tone-map về SDR (không dựng / xuất HDR), hai tính năng AI mới của 1.16.0 (xoá vật thể, tăng độ phân giải) chạy bằng CPU nên chậm và kém mô hình đám mây, ProRes / DNxHD cần FFmpeg tải riêng. Cộng đồng, mẫu và nội dung có sẵn kém xa CapCut / Filmora.
 - **Nên chọn MinkProCut khi:** cần một công cụ dựng gọn, miễn phí, không ràng buộc tài khoản, làm video ngắn kiểu CapCut (đặc biệt tiếng Việt), cài được trên máy yếu.
 - **Nên chọn phần mềm khác khi:** cần chỉnh màu chuyên nghiệp (Resolve), làm việc nhóm hoặc quy trình phát sóng (Premiere, Resolve), cần thư viện nhạc / mẫu / hiệu ứng AI đám mây có sẵn (CapCut, Filmora), hoặc cần chạy trên macOS / Linux / điện thoại một cách chính thức (CapCut, Kdenlive, Filmora).
 
@@ -23,7 +23,7 @@
 | Giá (tham khảo, nguồn mâu thuẫn) | **Miễn phí** | Bản miễn phí có giới hạn; Pro khoảng 10–20 USD/tháng tuỳ nguồn và nền tảng | Miễn phí; Studio khoảng 295 USD mua một lần | Khoảng 21–23 USD/tháng | Có bản miễn phí (có hình mờ); trả phí khoảng 5–20 USD/tháng tuỳ gói và nguồn | Miễn phí, mã nguồn mở | Miễn phí; trả phí khoảng 10 USD/tháng |
 | Nền tảng | Windows (cài đặt) + trình duyệt | Windows, macOS, web, điện thoại | Windows, macOS, Linux | Windows, macOS | Windows, macOS, điện thoại | Windows, macOS, Linux | Windows, web |
 | Cần tài khoản / mạng | Không (tải mô hình AI một lần khi dùng) | Có tài khoản cho nhiều tính năng | Không (miễn phí) | Có (Adobe ID) | Có tài khoản cho gói trả phí | Không | Có tài khoản Microsoft |
-| Dung lượng cài | ~4 MB | Lớn (hàng trăm MB) | Rất lớn (vài GB) | Rất lớn | Lớn | Trung bình | Chạy trên web |
+| Dung lượng cài | 9,6 MB ở 1.15.0 (1.16.0 thêm ~51 MB AI, chưa đo lại) | Lớn (hàng trăm MB) | Rất lớn (vài GB) | Rất lớn | Lớn | Trung bình | Chạy trên web |
 | Mã nguồn | Công khai trên GitHub nhưng **chưa có file giấy phép** (chưa phải mã nguồn mở theo nghĩa pháp lý) | Không | Không | Không | Không | Có | Không |
 | Mạnh nhất | Gọn, riêng tư, tiếng Việt, kho hiệu ứng, GLSL | Video ngắn, mẫu, AI, nội dung có sẵn | Chỉnh màu, âm thanh Fairlight, VFX Fusion | Quy trình chuyên nghiệp, hợp tác, hệ sinh thái Adobe | Dễ dùng, nhiều mẫu và hiệu ứng AI | Linh hoạt, miễn phí, mã nguồn mở | Đơn giản, tích hợp Microsoft |
 
@@ -35,21 +35,21 @@ Số ô có chức năng trên tổng số dòng so sánh được trong từng 
 
 | Nhóm | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| A. Dựng và timeline | 19/22 | 17/22 | 19/22 | 20/22 | 19/22 | 14/22 |
-| B. Hình ảnh và chuyển động | 25/31 | 29/31 | 25/31 | 23/31 | 29/31 | 18/31 |
-| C. Hiệu ứng, chuyển cảnh, màu | 11/14 | 10/14 | 11/14 | 10/14 | 10/14 | 6/14 |
+| A. Dựng và timeline | 20/22 | 17/22 | 19/22 | 20/22 | 19/22 | 14/22 |
+| B. Hình ảnh và chuyển động | 26/31 | 29/31 | 25/31 | 23/31 | 29/31 | 18/31 |
+| C. Hiệu ứng, chuyển cảnh, màu | 12/14 | 10/14 | 11/14 | 10/14 | 10/14 | 6/14 |
 | D. Chữ, phụ đề, đồ hoạ | 16/16 | 16/16 | 9/16 | 8/16 | 15/16 | 4/16 |
-| E. Âm thanh | 10/13 | 9/13 | 8/13 | 9/13 | 10/13 | 3/13 |
-| F. Xuất và phân phối | 12/14 | 10/14 | 13/14 | 13/14 | 11/14 | 12/14 |
-| **Tổng (A–F)** | **93/110 ≈ 85%** | 91/109 ≈ 83% | 85/109 ≈ 78% | 83/109 ≈ 76% | 94/109 ≈ 86% | 57/109 ≈ 52% |
+| E. Âm thanh | 11/13 | 9/13 | 8/13 | 9/13 | 10/13 | 3/13 |
+| F. Xuất và phân phối | 13/14 | 10/14 | 13/14 | 13/14 | 11/14 | 12/14 |
+| **Tổng (A–F)** | **98/110 ≈ 89%** | 91/109 ≈ 83% | 85/109 ≈ 78% | 83/109 ≈ 76% | 94/109 ≈ 86% | 57/109 ≈ 52% |
 
 Cách đọc: MinkProCut đã phủ gần hết danh sách chức năng của nhóm phần mềm “dễ dùng” (CapCut, Filmora) và ngang các phần mềm chuyên nghiệp về **độ rộng** của chức năng. Con số này không nói được MinkProCut **dùng tốt bằng** chúng: độ mượt trên video dài, độ chín của từng tính năng, độ ổn định khi dự án lớn là những thứ chưa đo.
 
 ### Điểm nổi bật theo từng nhóm
 
-- **Dựng và timeline:** nhiều track, nhóm, clip lồng, ripple / roll / slip, đường cong tốc độ, phím tắt kiểu CapCut có thể đổi. Từ 1.13.0 có menu **Cắt/nối** (nối clip liền kề, dồn khoảng trống, cắt bỏ đoạn In–Out ripple). Thiếu: dựng đa camera.
-- **Hình ảnh và chuyển động:** keyframe có đường cong Bezier, mặt nạ, tách nền AI (chỉ người), bám vật thể, ổn định hình, tự đổi khung theo chủ thể, ghi màn hình / webcam, khuôn mặt AI (làm đẹp, khử mắt đỏ, căn chỉnh, mắt to, thon mặt). Thiếu: nội suy khung cho slow-motion, xoá vật thể, tăng độ phân giải bằng AI.
-- **Hiệu ứng, chuyển cảnh, màu:** kho hơn 2200 hiệu ứng / ~600 chuyển cảnh (họ shader thật sự khác nhau chỉ khoảng 170 hiệu ứng và ~175 chuyển cảnh, còn lại là biến thể), viết GLSL tự do, LUT, đường cong màu, cân bằng 3 vùng, HSL, khớp màu hai clip. Thiếu: HDR / 10-bit, chỉnh màu theo node.
+- **Dựng và timeline:** nhiều track, nhóm, clip lồng, ripple / roll / slip, đường cong tốc độ, phím tắt kiểu CapCut có thể đổi. Từ 1.13.0 có menu **Cắt/nối** (nối clip liền kề, dồn khoảng trống, cắt bỏ đoạn In–Out ripple). Từ 1.16.0: **dựng đa camera** (phím 1–9, bake thành đoạn cắt, sửa lại được), **tự đồng bộ clip theo âm thanh**, sửa trực tiếp bên trong clip lồng.
+- **Hình ảnh và chuyển động:** keyframe có đường cong Bezier, mặt nạ, tách nền AI (chỉ người), bám vật thể, ổn định hình, tự đổi khung theo chủ thể, ghi màn hình / webcam, khuôn mặt AI (làm đẹp, khử mắt đỏ, căn chỉnh, mắt to, thon mặt). Đã có nội suy khung cho slow-motion, bám mặt nạ / phối cảnh, bù rung thạch (jello), và (1.16.0) **AI xoá vật thể** + **AI tăng độ phân giải ×2** chạy trên máy bằng CPU (đếm là 🟡 vì chậm / hạn chế, không tính vào số ✅ ở trên).
+- **Hiệu ứng, chuyển cảnh, màu:** kho hơn 2200 hiệu ứng / ~600 chuyển cảnh (họ shader thật sự khác nhau chỉ khoảng 170 hiệu ứng và ~175 chuyển cảnh, còn lại là biến thể), viết GLSL tự do, LUT, đường cong màu, cân bằng 3 vùng, HSL, khớp màu hai clip. Từ 1.16.0: **chỉnh màu theo node**, tone-map **HDR → SDR** (PQ / HLG; chưa dựng / xuất HDR đầu cuối), xuất 10-bit / ProRes / DNxHD qua FFmpeg tải riêng (không nằm trong bộ cài).
 - **Chữ, phụ đề, đồ hoạ:** phụ đề tự động (Whisper chạy trên máy), dịch phụ đề offline, chỉnh theo từng từ, sửa video bằng cách tích dòng chữ, karaoke, 27 phông có sẵn, giọng đọc tiếng Việt offline. Đây là nhóm MinkProCut ngang CapCut và vượt hẳn các phần mềm chuyên nghiệp.
 - **Âm thanh:** EQ, nén, chặn đỉnh, vang, chuẩn hoá LUFS, tách giọng / nhạc nền bằng AI (tải mô hình ~180 MB khi dùng), xoá khoảng lặng, dò nhịp, khử ồn. Từ 1.14.0: **gộp nhiều file âm thanh thành một, chia một file thành nhiều file, xuất MP3**. Thiếu: thư viện nhạc bản quyền, âm thanh vòm, tự đồng bộ âm thanh giữa nguồn.
 - **Xuất:** MP4 / WebM (H.264, H.265, AV1, VP9 tuỳ máy), GIF, chuỗi PNG, âm thanh WAV / MP3 / M4A, hàng đợi xuất. ProRes / DNxHD / DNxHR / H.264-HEVC 10-bit qua FFmpeg tải riêng (bản Windows; chưa có alpha). Thiếu: đăng thẳng lên mạng xã hội.
@@ -57,9 +57,9 @@ Cách đọc: MinkProCut đã phủ gần hết danh sách chức năng của nh
 ## Thành thật về điểm yếu
 
 1. **Chưa có số đo trên phần cứng thật.** Chưa biết MinkProCut chịu được dự án 4K nhiều lớp dài bao lâu trước khi giật hay hết bộ nhớ. Resolve, Premiere đã được tối ưu nhiều năm cho việc này.
-2. **Kiến trúc trình duyệt / WebView2** nghĩa là bị giới hạn bởi codec của hệ điều hành và WebCodecs; xuất 10-bit, ProRes, HDR chưa làm được.
+2. **Kiến trúc trình duyệt / WebView2** nghĩa là bị giới hạn bởi codec của hệ điều hành và WebCodecs; xuất 10-bit / ProRes / DNxHD phải nhờ FFmpeg tải riêng (1.16.0), còn HDR mới tone-map về SDR, chưa xuất được HDR.
 3. **Không có nội dung bản quyền đi kèm** (nhạc, mẫu, hiệu ứng âm thanh, video phủ). CapCut và Filmora có kho khổng lồ — với nhiều người dùng đây mới là lý do chọn phần mềm.
-4. **AI chạy trên máy** thì riêng tư và miễn phí nhưng chậm hơn và kém chính xác hơn mô hình đám mây (tách nền, dịch, tăng độ phân giải).
+4. **AI chạy trên máy** thì riêng tư và miễn phí nhưng chậm hơn và kém chính xác hơn mô hình đám mây (tách nền, dịch, tăng độ phân giải, xoá vật thể — hai việc cuối đo thật ≈ 4–5 nghìn điểm ảnh/giây và 2–4 giây mỗi khung).
 5. **Ít người dùng, ít hướng dẫn, chưa có cộng đồng.** Khi gặp lỗi lạ, không có diễn đàn hay video hướng dẫn như phần mềm lớn.
 6. **Chỉ bản Windows chính thức.** macOS / Linux / điện thoại mới chạy qua trình duyệt; giao diện điện thoại mới kiểm bằng giả lập.
 
@@ -67,20 +67,20 @@ Cách đọc: MinkProCut đã phủ gần hết danh sách chức năng của nh
 
 **Nên làm trước (hợp hướng “gọn, riêng tư”, làm được bằng mã)**
 1. **Đo thật trên Windows có GPU:** dựng bộ dự án mẫu (4K, 10–30 phút, nhiều lớp) và đo thời gian xem trước / xuất / RAM. Việc này quyết định mọi ưu tiên khác, nên làm đầu tiên (cần máy của bạn).
-2. **Tự đồng bộ âm thanh giữa các nguồn** (tương quan chéo): khớp tiếng của camera và micro rời, tiện cho quay hai máy; là nền cho dựng đa camera.
-3. **Dựng đa camera:** xây trên (2): chọn góc máy bằng cách bấm, tự cắt đúng nhịp.
-4. **Slow-motion mượt:** bắt đầu từ trộn khung (frame blending), sau đó thử nội suy theo chuyển động.
+2. ✅ **Tự đồng bộ âm thanh giữa các nguồn** (tương quan chéo) — xong 1.16.0: khớp tiếng của camera và micro rời, tiện cho quay hai máy.
+3. ✅ **Dựng đa camera** — xong 1.16.0 (chọn góc bằng phím 1–9). Chưa thử với nhiều clip dài / 4K.
+4. ✅ **Slow-motion mượt** — nội suy khung theo chuyển động đã xong (1.15.0, nâng cấp 1.16.0); chưa thử trên video máy thật.
 5. **Thêm file `LICENSE` và `THIRD_PARTY_NOTICES`:** kho đang công khai nhưng không có giấy phép, và bản đóng gói có thành phần của bên thứ ba (lamejs LGPL-3.0, MediaPipe, ONNX, Piper, phông chữ…). Cần chọn giấy phép và ghi nhận đủ trước khi phát hành rộng.
 6. **Cập nhật tự động trong ứng dụng** (bản Windows) và **nút “Kiểm tra bản mới”** để người dùng không phải tải lại zip.
 7. **Dựng thêm CI cho macOS / Linux** (Tauri hỗ trợ sẵn): mở rộng thêm người dùng mà ít tốn công; chưa ký số nên hệ điều hành sẽ cảnh báo.
 
 **Làm sau (tốn công hơn hoặc cần quyết định)**
-8. **Xuất ProRes / DNxHD / 10-bit** qua FFmpeg tải riêng khi cần (giữ bộ cài nhẹ).
+8. ✅ **Xuất ProRes / DNxHD / 10-bit** qua FFmpeg tải riêng — xong 1.16.0 (chưa có alpha; phần tải FFmpeg trên Windows thật chưa thử).
 9. **Kho nhạc và hiệu ứng âm thanh miễn phí bản quyền** (nguồn CC0 / giấy phép tự do): cần rà soát từng nguồn, không thể làm chỉ bằng mã.
-10. **Tăng độ phân giải / xoá vật thể bằng AI** (mô hình ONNX nhỏ chạy trên máy): làm được nhưng chậm, nên coi là tính năng phụ.
+10. ✅ **Tăng độ phân giải / xoá vật thể bằng AI** (mô hình ONNX nhỏ chạy trên máy) — xong 1.16.0 như một tính năng phụ: chậm (CPU một luồng), video có thể nhấp nháy. Việc tiếp theo nếu muốn nhanh hơn: WebGPU / đa luồng (cần COOP/COEP trong Tauri).
 11. **Tối ưu cảm ứng cho điện thoại** và thử trên máy thật.
 
-**Không nên đặt làm mục tiêu:** chỉnh màu theo node (trái hướng sản phẩm), làm việc nhóm qua đám mây (trái hướng riêng tư / offline), hệ sinh thái plugin phức tạp.
+**Không nên đặt làm mục tiêu:** làm việc nhóm qua đám mây (trái hướng riêng tư / offline), hệ sinh thái plugin phức tạp.
 
 ## Gợi ý chọn phần mềm
 

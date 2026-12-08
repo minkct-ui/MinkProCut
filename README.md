@@ -5,6 +5,8 @@
 > 1. **espeak-ng (GPL-3.0) nằm trong `web/vendor/piper/piper_phonemize.js`.** Gói npm ghi MIT nhưng bản dựng nhúng espeak-ng. GPL có thể buộc cả chương trình phân phối kèm nó phải theo GPL (mở mã nguồn), mâu thuẫn với `LICENSE` “All rights reserved”. Cách xử lý: thay bộ phiên âm không GPL, hoặc chuyển giấy phép app sang GPL-3.0, hoặc xin ý kiến người am hiểu giấy phép; chưa xác nhận đây có phải vi phạm thật hay không.
 > 2. **Giấy phép từng giọng Piper tiếng Việt** (`vais1000`, `25hours`, `vivos`): mỗi giọng từ một bộ dữ liệu có điều kiện riêng (có loại chỉ phi thương mại hoặc yêu cầu ghi công / chia sẻ tương tự). Đối chiếu model card trên Hugging Face trước khi dùng giọng cho video thương mại.
 >
+> Từ 1.16.0 có thêm một điểm cần xác minh nếu thương mại hoá tính năng *AI xoá vật thể*: bản ONNX của mô hình MI-GAN đóng gói sẵn không khai báo giấy phép (mục 4.8).
+>
 > Chi tiết và các điểm cần xác minh khác: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) mục 4. Đây là ghi chú kỹ thuật, không phải tư vấn pháp lý.
 
 ![MinkProCut](docs/screenshots/01_tong_quan.jpg)
@@ -21,7 +23,7 @@ Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào 
 
 | | |
 |---|---|
-| **Bộ cài** | `MinkProCut_1.15.0_x64-setup.exe` và `MinkProCut_1.15.0_x64_en-US.msi` — **9,6 MB** (`.exe`) và **10,0 MB** (`.msi`) *(số đo thật từ bản build CI; bản 1.14.0 là 3,5 / 4,0 MB, phần tăng là MediaPipe + mô hình mặt)* |
+| **Bộ cài** | `MinkProCut_1.16.0_x64-setup.exe` và `MinkProCut_1.16.0_x64_en-US.msi` — bản 1.15.0 là **9,6 MB** (`.exe`) và **10,0 MB** (`.msi`) *(số đo thật từ bản build CI; 1.14.0 là 3,5 / 4,0 MB)*. **1.16.0 thêm ~51 MB tài nguyên AI chưa nén** (onnxruntime-web 15 MB + 2 mô hình ONNX 36 MB) nên bộ cài sẽ lớn hơn đáng kể — **chưa đo lại bộ cài 1.16.0** |
 | **Yêu cầu** | Windows 10 / 11 64-bit. Dùng **WebView2** có sẵn trong Windows (máy thiếu sẽ được tự cài) |
 | **Quyền** | Cài cho người dùng hiện tại, **không cần quyền Admin** |
 | **Tải về** | Tab **Actions → Build Windows app → Artifacts** (mỗi lần đẩy code), hoặc **Releases** khi gắn tag `v*` |
@@ -39,7 +41,7 @@ Bản Windows có thêm:
 
 | Tối ưu | Cách làm |
 |---|---|
-| 📦 **Bộ cài 9,6 MB** (đã gồm 2 mô hình khử ồn AI, mô hình nhận diện mặt + tách nền và 27 phông chữ) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
+| 📦 **Bộ cài 9,6 MB ở 1.15.0** (1.16.0 thêm ~51 MB tài nguyên AI chưa nén, chưa đo lại; đã gồm 2 mô hình khử ồn AI, mô hình nhận diện mặt + tách nền và 27 phông chữ) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
 | 🚀 **Giải mã tuần tự WebCodecs khi xuất** | Không "tua" từng khung như thẻ `<video>`: bộ giải mã đọc MP4/MOV/WebM theo từng cửa sổ nhỏ (256 KB–4 MB) và giải mã liên tục, nhanh hơn tua 14–70×. Khung hình được chép sang bộ đệm RGBA dùng lại, không để Chromium giữ bản sao ~500 MB trong GPU. **Xuất nhanh ≈ 2×, RAM khi xuất ~1,1 GB → ~600 MB và không tăng theo độ dài video** |
 | 🎮 **Mã hoá phần cứng (GPU)** | Thử encoder GPU trước (NVENC / Quick Sync / AMF qua Media Foundation của Windows), kiểm tra bằng một khung thật, không được thì chuyển sang CPU. Hỗ trợ H.264, **HEVC (H.265)**, **AV1**, VP9 |
 | 🪶 **Proxy Mode** | Video ≥ 720p tự (hoặc theo yêu cầu) tạo bản nháp 540p, keyframe dày, để xem trước và tua **nhanh 3,5–6×**. Khi xuất luôn dùng file gốc. Tạo lần lượt từng file nên máy không bị đơ |
@@ -130,6 +132,12 @@ Bản Windows có thêm:
 | Tính năng | Mô tả |
 |---|---|
 | 📝 **Kịch bản → Video** | Dán kịch bản (mỗi đoạn là 1 cảnh): Mink tự đọc bằng giọng AI, ghép ảnh / video làm nền (có Ken Burns), chèn phụ đề và chuyển cảnh |
+| 🎥 **Dựng đa camera** | Chọn các clip video đặt chồng nhau (mỗi clip một góc máy) → menu Cắt/nối → *Dựng đa camera*: xem các góc cùng lúc, bấm phím **1–9** để cắt sang góc khác khi phát, chọn nguồn tiếng, nút *Đồng bộ theo âm thanh*. Áp dụng = cắt thành đoạn trên timeline, có *Sửa lại*. **Ctrl+Alt+M** |
+| 🔊 **Tự đồng bộ theo âm thanh** | Chọn ≥ 2 clip có tiếng → *Đồng bộ clip đã chọn theo âm thanh* (**Ctrl+Alt+Y**): tương quan chéo GCC-PHAT, bỏ qua kết quả kém tin cậy |
+| 🎛 **Chỉnh màu theo node** | Tab Màu → *Chỉnh màu theo node*: đồ thị node màu nối tiếp / song song, node trộn, qualifier HSL (tối đa 24 node), sơ đồ ngay trong Inspector |
+| 🌈 **HDR → SDR** | Video HDR (PQ / HLG, BT.2020 10-bit) tự được nhận diện và tone-map về SDR trên GPU từ dữ liệu YUV thô — không cắt trắng vùng sáng như trình duyệt (Tab Màu → *HDR → SDR*). **Chỉ là tone-mapping:** dự án và file xuất vẫn SDR 8-bit, không xuất được HDR |
+| 🔍 **AI tăng độ phân giải ×2** | Tab Cơ bản → *AI tăng độ phân giải ×2* cho ảnh / video (Swin2SR, chạy trên máy bằng CPU, không cần mạng, giữ tiếng). **Chậm:** ≈ 4–5 nghìn điểm ảnh gốc/giây (ảnh 640×360 ≈ 1 phút; video rất chậm) — có ước tính, thanh tiến độ và nút Huỷ |
+| 🧽 **AI xoá vật thể** | Vẽ mặt nạ (chữ nhật / elip / vẽ tay, kể cả *Bám mặt nạ theo vật*) → tab Mặt nạ → *AI xoá vật thể* (MI-GAN, chạy trên máy). Ảnh và video. **Giới hạn:** điền từng khung nên video có thể nhấp nháy, vật lớn trên nền phức tạp lộ vết; giấy phép ONNX của MI-GAN chưa đối chiếu (xem `THIRD_PARTY_NOTICES.md` 4.8) |
 | 🔉 **Auto-ducking** | Tự hạ nhạc nền khi có giọng nói, chỉnh được mức giảm (dB) và độ mượt |
 | ◆ **Keyframe cho hiệu ứng** | Mọi tham số số của hiệu ứng (và cường độ) có nút ◆: đặt giá trị tại các mốc, Mink nội suy mượt (8 kiểu easing). Tách clip vẫn giữ nguyên chuyển động |
 | 🎤 **Phụ đề tự động (Whisper)** | Tab Văn bản → Phụ đề → chọn mô hình (Tiny / Base / Small) và ngôn ngữ. **Tiếng Việt nên dùng Small** (đo trên 40 câu FLEURS: sai ~23 % số từ; Base ~43 %; Tiny không dùng được). Nhận dạng giọng nói **ngay trên máy**, ra từng dòng phụ đề đúng mốc từng từ; đúng cả khi clip đổi tốc độ hoặc phát ngược. Lần đầu tải mô hình (40–250 MB) từ Internet, sau đó dùng offline |
@@ -242,6 +250,8 @@ Bản web có thể đưa lên GitHub Pages bằng workflow `pages.yml`.
 | `A` / `B` | Công cụ chọn / **dao cắt** (bấm lên clip để cắt) |
 | `P` | Nam châm track chính (khoảng trống tự dồn khít) |
 | `~` (hoặc `` ` ``) | Liên kết / bỏ liên kết hình ↔ tiếng |
+| `Ctrl+Alt+M` | Dựng đa camera (các clip video đã chọn) |
+| `Ctrl+Alt+Y` | Đồng bộ các clip đã chọn theo âm thanh |
 | `Ctrl+Alt+Enter` (hoặc nhấp đúp) | Vào / thoát sửa **bên trong clip lồng** |
 | `Enter` / `Ctrl+Enter` (ô chữ phụ đề) | Tách dòng tại con trỏ / gộp với dòng sau |
 | `?` hoặc `F1` | Trợ giúp |
@@ -260,7 +270,8 @@ web/                      ứng dụng (HTML/CSS/JS thuần, không cần build)
   js/engine/                phát xem trước, xuất video (WebCodecs + ghi luồng)
   js/tts/                   Piper TTS, chuẩn hoá tiếng Việt, giọng + phụ đề, kịch bản → video
   js/tools/                 nhịp, khoảng lặng, đổi giọng, phụ đề, công cụ pro,
-                            loudness.js (LUFS), scenes.js (tách cảnh), denoise.js (khử ồn AI)
+                            loudness.js (LUFS), scenes.js (tách cảnh), denoise.js (khử ồn AI),
+                            onnx.js + upscale.js + inpaint.js (AI tăng độ phân giải / xoá vật thể)
   js/media/                 thư viện media, decoder.js (WebCodecs + MP4/WebM), proxy.js
   js/ui/                    timeline, preview, inspector, bảng, hộp thoại, icon, chủ đề
   assets/                   logo, icon, linh vật Mink
@@ -275,7 +286,8 @@ docs/screenshots/         hình minh hoạ
 - [mp4box.js](https://github.com/gpac/mp4box.js): BSD-3-Clause, © GPAC
 - [web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor): MIT; mô hình [RNNoise](https://github.com/xiph/rnnoise) (BSD-3-Clause) và [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT; bản WASM kèm pffft theo giấy phép FFTPACK)
 - [Tauri](https://tauri.app): MIT / Apache-2.0
-- [ONNX Runtime Web](https://github.com/microsoft/onnxruntime): MIT, tải từ CDN
+- [ONNX Runtime Web](https://github.com/microsoft/onnxruntime): MIT — 1.31.1 đóng gói trong `web/vendor/onnx/` (AI tăng độ phân giải / xoá vật thể); bản 1.18.0 tải từ CDN cho Demucs / Piper
+- Mô hình [Swin2SR](https://github.com/mv-lab/swin2sr) lightweight ×2 (Apache-2.0) và [MI-GAN](https://github.com/Picsart-AI-Research/MI-GAN) (MIT; bản ONNX của bên thứ ba chưa rõ giấy phép) đóng gói trong `web/vendor/models/`
 - [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) và mô hình Selfie Segmenter: Apache-2.0 (tải từ Internet khi dùng *Tách nền AI*)
 - [Demucs](https://github.com/facebookresearch/demucs) (MIT, Meta): mô hình HTDemucs bản ONNX từ [timcsy/demucs-web-onnx](https://huggingface.co/timcsy/demucs-web-onnx) (tải khi dùng *Tách giọng AI*)
 - [transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0) và mô hình [Whisper](https://github.com/openai/whisper) (MIT) của OpenAI (tải khi dùng *Phụ đề tự động*)

@@ -90,7 +90,7 @@ const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'te
     undo: out.undoRestores,
     smooth: out.smoothed === 3 && out.fades.every((f) => f[2] === 0.04) && out.fades.filter((f) => f[1] === 0.04).length === 1,
     append: out.appended === 1 && out.appendAtEnd && out.appendTwice === 0,
-    menu: out.menuItems.length === 12 && out.menuItems.includes('audioTool') && out.menuClosed && out.menuKeys.includes('Ctrl+J'),
+    menu: out.menuItems.length === 14 && ['audioTool', 'syncAudio', 'multicam'].every((a) => out.menuItems.includes(a)) && out.menuClosed && out.menuKeys.includes('Ctrl+J'),
     keys: J(out.keysDefs) === J(['Ctrl+J', 'Ctrl+Shift+J', 'Ctrl+Shift+X']),
     noErr: out.errs.length === 0,
   };

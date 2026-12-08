@@ -27,6 +27,17 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `nest_test.cjs`, `nest_ops.cjs`, `nest_export.cjs` | Clip lồng nhau: dựng khớp từng điểm ảnh, tạo / mở / hoàn tác, xuất WebM (đường WebCodecs) |
 | `audio_export.cjs` | Xuất âm thanh riêng (Opus / AAC nếu có) |
 | `textedit.cjs` | Chỉnh video bằng văn bản: cắt đoạn theo dòng phụ đề, dồn lại, marker, hoàn tác |
+| `nodegrade.cjs`, `nodegrade_ui.cjs` | Chỉnh màu theo node: shader (nối tiếp / song song / node trộn / qualifier) khớp từng điểm ảnh, FBO cấp phát = trả lại, và giao diện sơ đồ node trong Inspector |
+| `audiosync.cjs` | Tự đồng bộ theo âm thanh (GCC-PHAT): độ lệch đo được khớp độ lệch đã gài, bỏ qua kết quả kém tin cậy, hoàn tác / làm lại |
+| `multicam.cjs` | Dựng đa camera với 3 video WebM thật (do ffmpeg tạo, có tiếng): cắt theo phím số, nguồn tiếng, áp dụng / sửa lại / huỷ |
+| `hdr.cjs` | HDR → SDR: video VP9 10-bit PQ / HLG thật (ffmpeg): mốc chuẩn PQ / HLG, bộ chuyển GPU khớp công thức tham chiếu ≤ 3/255, nhận diện khi nhập, xem trước, xuất file, mục Inspector |
+| `upscale_ai.cjs` | AI tăng độ phân giải ×2 chạy mô hình THẬT (Swin2SR + onnxruntime-web): PSNR tốt hơn hai tuyến, đường nối giữa ô, alpha, clip ảnh / video (giữ tiếng), huỷ. ~1 phút |
+| `inpaint_ai.cjs` | AI xoá vật thể chạy MI-GAN THẬT: vùng mặt nạ đúng hình học (xoay, elip, vẽ tay, crop, bám vật), vật biến mất ở mọi khung video, ngoài vùng không đổi, huỷ. ~1 phút |
+| `ai_ui.cjs` | Mục “AI tăng độ phân giải” / “AI xoá vật thể” trong Inspector: điều kiện hiện, ước tính, tiến độ, huỷ, hoàn tác |
+| `jello.cjs`, `tracker_adv.cjs` | Bù rung thạch theo hàng; bám mặt nạ và bám phối cảnh |
+| `nest_edit.cjs` | Sửa trực tiếp bên trong clip lồng: timeline bên trong, hoàn tác riêng, thoát = một bước hoàn tác |
+| `maskbezier.cjs` | Mặt nạ vẽ tay: tay cầm Bezier riêng từng điểm + keyframe điểm |
+| `capcut_keys2.cjs` | Phím tắt / thao tác CapCut bổ sung (A / B, P, ~, …) |
 | `ffmpeg_pro.cjs` | Xuất ProRes / DNxHD / DNxHR / 10-bit: vỏ Tauri giả lập trong trang, lệnh `ffmpeg_*` chạy FFmpeg + ffprobe THẬT (cần cài trong PATH, không có thì SKIP); đủ 12 định dạng, DNxHD 1080, huỷ không để file tạm, hộp thoại Xuất, chưa có FFmpeg, bản web |
 | `translate_ui.cjs` | Dịch phụ đề Việt → Anh bằng OPUS-MT thật (cần Internet lần đầu để tải mô hình) |
 | `gif_anim.cjs` | GIF động: đúng khung theo thời gian, lặp lại |
