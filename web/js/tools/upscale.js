@@ -60,6 +60,7 @@ export async function upscaleCanvas(src, { onProgress, signal } = {}) {
     done++; onProgress?.(done / total);
     await new Promise((r) => setTimeout(r, 0)); // nhường luồng giao diện
   }
+  if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
   // kênh alpha (nếu có điểm trong suốt): nội suy hai tuyến — mạng không xử lý alpha
   let hasAlpha = false; for (let i = 3; i < img.length; i += 4) if (img[i] < 255) { hasAlpha = true; break; }
   if (hasAlpha) {
@@ -121,6 +122,7 @@ export async function upscaleClip(clipId, opts = {}) {
   let res, fmt = canMp4 ? 'mp4' : 'webm';
   try { res = await run(fmt, fmt === 'mp4' ? 'h264' : 'vp9'); }
   catch (e) { if (e?.name === 'AbortError' || fmt === 'webm') throw e; frames = 0; fmt = 'webm'; res = await run('webm', 'vp9'); }
+  if (opts.signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
   const m = await addMedia(new File([res.blob], `🔍 ×2 – ${name}.${fmt}`, { type: res.mime }), { type: 'video', name: `🔍 ×2 – ${name}.${fmt}`, generated: 'upscale' });
   const rev = clip.reverse ? b - a : 0;
   clip.mediaId = m.id; clip.in = rev; clip.name = '🔍 ×2 – ' + name;

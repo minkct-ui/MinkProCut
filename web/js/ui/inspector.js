@@ -26,6 +26,8 @@ import { matchClipColor, autoEnhanceClip } from '../tools/colormatch.js';
 import { mascot, icon } from './icons.js';
 import { multicamDialog } from './multicam.js';
 import { hdrParams, HDR_DEFAULTS } from '../render/hdr.js';
+import { upscaleClip, estimateUpscale } from '../tools/upscale.js';
+import { removeObjectClip, hasRemoveRegion } from '../tools/inpaint.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget, trackMask, removeMaskTrack } from '../tools/tracker.js';
 import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS } from '../tools/reframe.js';
@@ -232,6 +234,57 @@ export class Inspector {
       if (clip.type === 'video') { const m = state.project.media[clip.mediaId]; d = Math.min(d, srcAvail(clip, m.duration) / effSpeed(clip)); }
       clip.duration = d;
     } })));
+    this.aiUpscaleSection(b, clip);
+  }
+
+  /** Việc AI chạy lâu: nút + nút huỷ + thanh tiến độ + dòng trạng thái. run({signal, onProgress}) */
+  aiJob(label, run) {
+    const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
+    const status = h('div', { class: 'hint' });
+    const stop = h('button', { class: 'btn block', style: { display: 'none' } }, '✖ Huỷ');
+    const btn = h('button', { class: 'btn block primary' }, label);
+    let ac = null;
+    stop.onclick = () => ac?.abort();
+    btn.onclick = async () => {
+      ac = new AbortController(); btn.disabled = true; btn.textContent = '⏳ Đang chạy…'; bar.style.display = ''; stop.style.display = '';
+      const reset = () => { btn.disabled = false; btn.textContent = label; bar.style.display = 'none'; stop.style.display = 'none'; };
+      try {
+        await run({ signal: ac.signal, onProgress: (p, txt) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ ${Math.round(p * 100)}%`; status.textContent = txt || ''; } });
+        reset();
+      } catch (e) {
+        reset(); status.textContent = '';
+        if (e?.name === 'AbortError') toast('Đã huỷ — project không thay đổi', 'warn');
+        else { console.error(e); toast('Thất bại: ' + (e.message || e), 'error'); }
+      }
+    };
+    return [btn, stop, bar, status];
+  }
+
+  /** AI tăng độ phân giải ×2 cho clip ảnh / video (Swin2SR, chạy trên máy) */
+  aiUpscaleSection(b, clip) {
+    if (clip.type !== 'image' && clip.type !== 'video') return;
+    const meta = state.project.media[clip.mediaId]; if (!meta?.width || !meta?.height) return;
+    const fps = state.project.fps || 30, frames = clip.type === 'video' ? Math.max(1, Math.round(srcSpan(clip) * fps)) : 1;
+    const est = estimateUpscale(Math.round(meta.width / 2) * 2, Math.round(meta.height / 2) * 2, frames);
+    const fmt = (sec) => (sec < 90 ? `~${Math.ceil(sec)} giây` : sec < 5400 ? `~${Math.ceil(sec / 60)} phút` : `~${(sec / 3600).toFixed(1)} giờ`);
+    b.append(section('AI tăng độ phân giải ×2',
+      h('div', { class: 'hint' }, `${meta.width}×${meta.height} → ${meta.width * 2}×${meta.height * 2}${clip.type === 'video' ? ` · ${frames} khung` : ''}. Ước tính ${fmt(est)} trên máy này.${est > 600 ? ' ⚠ Rất lâu — nên cắt ngắn clip hoặc dùng ảnh nhỏ hơn.' : ''}`),
+      ...this.aiJob('🔍 Tăng độ phân giải ×2', ({ signal, onProgress }) => upscaleClip(clip.id, { signal, onProgress })),
+      h('div', { class: 'hint' }, 'Mạng Swin2SR lightweight chạy ngay trên máy bằng CPU một luồng (không cần mạng, không gửi dữ liệu đi). Tạo media mới (bản gốc vẫn còn, Ctrl+Z hoàn tác), giữ tiếng của video. Cải thiện độ nét thật nhưng không "bịa" chi tiết đã mất; video dài rất chậm.')));
+  }
+
+  /** AI xoá vật thể theo vùng mặt nạ (MI-GAN, chạy trên máy) */
+  removeObjectSection(b, clip) {
+    if (clip.type !== 'image' && clip.type !== 'video') return;
+    const ok = hasRemoveRegion(clip), opt = { stable: false };
+    const frames = clip.type === 'video' ? Math.max(1, Math.round(srcSpan(clip) * (state.project.fps || 30))) : 1;
+    b.append(section('AI xoá vật thể',
+      h('div', { class: 'hint' }, ok
+        ? `Xoá mọi thứ trong vùng mặt nạ đã vẽ${clip.maskKeys ? ' (mặt nạ đang bám vật nên xoá theo vật di chuyển)' : ''}${clip.type === 'video' ? ` · ${frames} khung, mỗi khung ~2–4 giây` : ''}.`
+        : 'Chọn hình mặt nạ chữ nhật / elip / vẽ tay (✎) phủ vật cần xoá — với video có thể dùng “Bám mặt nạ theo vật” để mặt nạ đi theo vật. Hình tuyến tính / dải không dùng được.'),
+      clip.type === 'video' ? check({ label: 'Cảnh tĩnh', value: opt.stable, text: 'Làm mượt theo thời gian (giảm nhấp nháy; chỉ khi máy quay đứng yên)', set: (v) => { opt.stable = v; } }) : null,
+      ...(ok ? this.aiJob('🧽 Xoá vật thể trong vùng mặt nạ', ({ signal, onProgress }) => removeObjectClip(clip.id, { signal, onProgress, stable: opt.stable })) : []),
+      h('div', { class: 'hint' }, 'Mô hình MI-GAN chạy ngay trên máy (CPU, không cần mạng). Tạo media mới, bỏ mặt nạ khỏi clip, bản gốc vẫn còn (Ctrl+Z hoàn tác). Giới hạn thật: điền từng khung nên video có thể nhấp nháy; vật lớn trên nền phức tạp sẽ lộ vết; không dựng lại được thứ bị che hoàn toàn.')));
   }
 
   /** Khuôn mặt AI: làm đẹp tự động, khử mắt đỏ, căn chỉnh khuôn mặt, xoá phông (MediaPipe, chạy trên máy) */
@@ -1085,6 +1138,7 @@ export class Inspector {
         check({ label: 'Đảo ngược', value: m.invert, set: (v) => { m.invert = v; } }),
       ])));
     if (clip.type === 'video' && m.type !== 'none') this.maskTrackSection(b, clip);
+    this.removeObjectSection(b, clip);
     if (clip.type === 'video' || clip.type === 'image') this.bgRemoveSection(b, clip);
     const c = clip.chroma;
     b.append(section('Tách nền xanh (Chroma key)',
