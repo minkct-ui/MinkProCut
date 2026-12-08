@@ -25,11 +25,11 @@ import { matchClipColor, autoEnhanceClip } from '../tools/colormatch.js';
 import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget } from '../tools/tracker.js';
-import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS } from '../tools/reframe.js';
+import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS, hasFaceDetector } from '../tools/reframe.js';
 import { runtime } from '../media/library.js';
 import { defaultAudioFx, defaultReverb, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
 const trackPrefs = { size: 0.14 };
-const motionPrefs = { level: 'medium', follow: 0.6 };
+const motionPrefs = { level: 'medium', follow: 0.6, rotate: true, faces: true };
 
 const TABS = {
   video: [['basic', 'Cơ bản'], ['audio', 'Âm thanh'], ['color', 'Màu'], ['fx', 'Hiệu ứng'], ['anim', 'Hoạt ảnh'], ['trans', 'Chuyển cảnh'], ['mask', 'Mặt nạ & Tách nền']],
@@ -210,6 +210,8 @@ export class Inspector {
   /** Ổn định hình + Tự động đổi khung (phân tích chuyển động ảnh, không dùng AI) */
   motionSection(b, clip) {
     const st = motionPrefs;
+    // ô tích chỉ đổi tuỳ chọn (không tạo bước hoàn tác)
+    const prefCheck = (label, text, value, set) => { const c = h('input', { type: 'checkbox', checked: !!value }); c.addEventListener('change', () => set(c.checked)); return row(label, h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center', cursor: 'pointer' } }, c, text)); };
     const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
     const run = (btn, label, fn) => async () => {
       const all = b.querySelectorAll('.motion-btn'); all.forEach((x) => { x.disabled = true; }); bar.style.display = '';
@@ -218,15 +220,19 @@ export class Inspector {
       all.forEach((x) => { x.disabled = false; }); btn.textContent = label; bar.style.display = 'none';
     };
     const b1 = h('button', { class: 'btn block motion-btn' }, '🎥 Ổn định hình');
-    b1.onclick = run(b1, '🎥 Ổn định hình', (onProgress) => stabilizeClip(clip.id, { level: st.level, onProgress }));
+    b1.onclick = run(b1, '🎥 Ổn định hình', (onProgress) => stabilizeClip(clip.id, { level: st.level, rotate: st.rotate, onProgress }));
     const b2 = h('button', { class: 'btn block motion-btn' }, '📐 Tự động đổi khung theo chủ thể');
-    b2.onclick = run(b2, '📐 Tự động đổi khung theo chủ thể', (onProgress) => autoReframeClip(clip.id, { follow: st.follow, onProgress }));
+    b2.onclick = run(b2, '📐 Tự động đổi khung theo chủ thể', (onProgress) => autoReframeClip(clip.id, { follow: st.follow, faces: st.faces, onProgress }));
     b.append(section('Ổn định & đổi khung',
       seg({ label: 'Mức ổn định', options: Object.fromEntries(Object.entries(STAB_LEVELS).map(([k, v]) => [k, v.label.split(' (')[0]])), value: st.level, set: (v) => { st.level = v; } }),
+      prefCheck('Bù xoay', 'Bù cả nghiêng ngang (xoay) — phóng thêm vài % để che góc', st.rotate, (v) => { st.rotate = v; }),
       b1, clip.stabZoom ? h('button', { class: 'btn small', onclick: () => removeStabilize(clip.id) }, '↺ Gỡ ổn định') : null,
       slider({ label: 'Độ bám chủ thể (%)', min: 10, max: 100, scale: 100, value: st.follow, set: (v) => { st.follow = v; } }),
+      hasFaceDetector()
+        ? prefCheck('Khuôn mặt', 'Ưu tiên bám khuôn mặt (bộ nhận diện của trình duyệt)', st.faces, (v) => { st.faces = v; })
+        : h('div', { class: 'hint' }, 'Trình duyệt / WebView này chưa có bộ nhận diện khuôn mặt (FaceDetector) nên đổi khung bám theo chuyển động / vùng nổi bật.'),
       b2, bar,
-      h('div', { class: 'hint' }, 'Ổn định: bù rung tay bằng cách dịch + phóng nhẹ clip (mất ~2–8% rìa khung); chỉ bù dịch chuyển, không bù xoay. Đổi khung: đổi tỉ lệ dự án trước (vd 9:16), rồi để khung đi theo chủ thể (chuyển động / vùng nổi bật, không nhận diện mặt). Cả hai ghi keyframe X/Y nên chỉnh tay tiếp được và hoàn tác bằng Ctrl+Z.')));
+      h('div', { class: 'hint' }, 'Ổn định: bù rung tay bằng cách dịch + phóng nhẹ clip (mất ~2–8% rìa khung); bù dịch chuyển và (nếu bật “Bù xoay”) nghiêng ngang, không bù méo rolling-shutter. Đổi khung: đổi tỉ lệ dự án trước (vd 9:16), rồi để khung đi theo chủ thể (khuôn mặt nếu trình duyệt có bộ nhận diện, ngược lại chuyển động / vùng nổi bật). Cả hai ghi keyframe X/Y nên chỉnh tay tiếp được và hoàn tác bằng Ctrl+Z.')));
   }
 
   /** Bám vật thể: clip phủ đi theo điểm của video bên dưới */
