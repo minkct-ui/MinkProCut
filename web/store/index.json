@@ -1,0 +1,30 @@
+[
+ {
+  "id": "glitchretro",
+  "file": "glitchretro.json"
+ },
+ {
+  "id": "lightart",
+  "file": "lightart.json"
+ },
+ {
+  "id": "warpmotion",
+  "file": "warpmotion.json"
+ },
+ {
+  "id": "particles",
+  "file": "particles.json"
+ },
+ {
+  "id": "framescolor",
+  "file": "framescolor.json"
+ },
+ {
+  "id": "transpack",
+  "file": "transpack.json"
+ },
+ {
+  "id": "filterpack",
+  "file": "filterpack.json"
+ }
+]

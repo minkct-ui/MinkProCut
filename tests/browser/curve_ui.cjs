@@ -6,7 +6,7 @@ const WEB=process.env.WEB||path.resolve(__dirname,'../../web');
  await ctx.route('http://localhost:8123/**', r=>{ const u=new URL(r.request().url()); const f=path.join(WEB,decodeURIComponent(u.pathname));
    if(u.pathname==='/') return r.fulfill({contentType:'text/html',body:'<html><body style="margin:0"><div id=root></div></body></html>'});
    fs.existsSync(f)&&fs.statSync(f).isFile()? r.fulfill({body:fs.readFileSync(f),contentType:(f.endsWith('.js')||f.endsWith('.mjs'))?'text/javascript':'application/octet-stream'}) : r.fulfill({status:404}); });
- await pg.goto('http://localhost:8123/');
+ await pg.goto('http://localhost:8123/?nohome=1');
  await pg.evaluate(async()=>{ const C=await import('/js/ui/controls.js'), K=await import('/js/core/curves.js'); window.cur=K.defaultCurves(); window.log=[];
    document.getElementById('root').append(C.curveEditor({get:()=>window.cur,onChange:()=>{},onCommit:()=>window.log.push(JSON.stringify(window.cur.m))})); });
  const box=await pg.locator('canvas').boundingBox(); const S=220-16, X=(x)=>box.x+8+x*S, Y=(y)=>box.y+8+(1-y)*S;

@@ -1,0 +1,169 @@
+{
+ "id": "transpack",
+ "prefix": "tp",
+ "name": "Chuyển cảnh mới",
+ "icon": "🔀",
+ "desc": "Đổi bài, tách đôi trượt, chất lỏng, lật ô lưới, tan sáng viền lửa, tia quét, màn trập…",
+ "transitions": {
+  "slidezoom": {
+   "name": "Trượt + thu phóng",
+   "cat": "Trượt & đẩy",
+   "icon": "↔️",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); vec2 a = (uv - 0.5) / (1.0 - 0.25 * p) + 0.5 - vec2(p, 0.0); vec2 b = uv - vec2(p - 1.0, 0.0);\n  if (uv.x - 0.0 < p) return getToColor(vec2(uv.x + 1.0 - p, uv.y)); return getFromColor(0.5 + (uv - 0.5 + vec2(p * 0.0, 0.0)) / (1.0 - 0.25 * p)); }"
+  },
+  "swapcard": {
+   "name": "Đổi bài",
+   "cat": "Trượt & đẩy",
+   "icon": "🃏",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float s = 1.0 - 0.18 * sin(p * 3.14159); vec2 q1 = vec2((uv.x - 0.5 + p * 0.9) / s + 0.5, (uv.y - 0.5) / s + 0.5); vec2 q2 = vec2((uv.x - 0.5 - (1.0 - p) * 0.9) / s + 0.5, (uv.y - 0.5) / s + 0.5);\n  bool in1 = q1.x >= 0.0 && q1.x <= 1.0 && q1.y >= 0.0 && q1.y <= 1.0; bool in2 = q2.x >= 0.0 && q2.x <= 1.0 && q2.y >= 0.0 && q2.y <= 1.0;\n  if (p < 0.5) { if (in1) return getFromColor(q1); if (in2) return getToColor(q2); } else { if (in2) return getToColor(q2); if (in1) return getFromColor(q1); } return vec4(0.0, 0.0, 0.0, 1.0); }"
+  },
+  "splitslide": {
+   "name": "Tách đôi trượt",
+   "cat": "Trượt & đẩy",
+   "icon": "✂️",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float dir = uv.y > 0.5 ? 1.0 : -1.0; float x = uv.x + dir * p; if (x < 0.0 || x > 1.0) return getToColor(uv); return getFromColor(vec2(x, uv.y)); }"
+  },
+  "rotateslide": {
+   "name": "Xoay trượt vào",
+   "cat": "Trượt & đẩy",
+   "icon": "🔄",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 d = (uv - vec2(1.0, 1.0)) * asp; float a = (1.0 - p) * 1.2; mat2 m = rot2(-a); vec2 q = m * d / asp + vec2(1.0, 1.0);\n  if (q.x >= 0.0 && q.x <= 1.0 && q.y >= 0.0 && q.y <= 1.0 && p > 0.0) return getToColor(q); return getFromColor(uv); }"
+  },
+  "rippleglass": {
+   "name": "Gợn kính",
+   "cat": "Biến dạng",
+   "icon": "💧",
+   "glsl": "vec4 transition(vec2 uv){ vec2 d = uv - 0.5; float r = length(d); float p = progress; float w = sin(r * 40.0 - p * 18.0) * sin(p * 3.14159) * 0.03; vec2 q = uv + normalize(d + 1e-5) * w; return mix(getFromColor(q), getToColor(q), smoothstep(0.35, 0.65, p)); }"
+  },
+  "liquidwipe": {
+   "name": "Quét chất lỏng",
+   "cat": "Quét & hình khối",
+   "icon": "🫗",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float n = fbm(vec2(uv.x * 4.0, uv.y * 2.0 + p * 2.0)); float edge = uv.x + (n - 0.5) * 0.5; float m = smoothstep(0.0, 0.08, p * 1.5 - edge); vec2 q = uv + vec2(0.0, (n - 0.5) * 0.06 * (1.0 - abs(m * 2.0 - 1.0))); return mix(getFromColor(q), getToColor(q), m); }"
+  },
+  "pixelzoom": {
+   "name": "Phóng pixel",
+   "cat": "Glitch & TV",
+   "icon": "🟦",
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float k = sin(p * 3.14159); float cell = mix(1.0, 48.0, k); vec2 g = u_res / cell; vec2 q = k < 0.02 ? uv : (floor(uv * g) + 0.5) / g; return mix(getFromColor(q), getToColor(q), smoothstep(0.4, 0.6, p)); }"
+  },
+  "bowtie": {
+   "name": "Nơ bướm",
+   "cat": "Quét & hình khối",
+   "icon": "🎀",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); vec2 d = abs(uv - 0.5); float m = step(d.x * 1.7 - d.y * 0.9, p * 1.2 - 0.25); return mixFT(uv, sm(-(p * 1.4 - 0.3 - (d.x * 1.8 + d.y * 0.8)), 0.01)); }"
+  },
+  "irisclose": {
+   "name": "Màn trập đen",
+   "cat": "Cơ bản",
+   "icon": "⚫",
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; vec2 d = (uv - 0.5) * vec2(u_res.x / u_res.y, 1.0); float r = length(d); float k = p < 0.5 ? mix(1.2, 0.0, p * 2.0) : mix(0.0, 1.2, p * 2.0 - 1.0); vec4 c = p < 0.5 ? getFromColor(uv) : getToColor(uv); return mix(vec4(0.0, 0.0, 0.0, 1.0), c, smoothstep(k, k - 0.02, r)); }"
+  },
+  "cinebars": {
+   "name": "Thanh điện ảnh",
+   "cat": "Cơ bản",
+   "icon": "🎬",
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float k = p < 0.5 ? p * 2.0 : 2.0 - p * 2.0; float h = 0.5 * smoothstep(0.0, 1.0, k); vec4 c = p < 0.5 ? getFromColor(uv) : getToColor(uv); float bar = step(uv.y, h) + step(1.0 - h, uv.y); return mix(c, vec4(0.0, 0.0, 0.0, 1.0), clamp(bar, 0.0, 1.0)); }"
+  },
+  "slicezoom": {
+   "name": "Rèm cột trượt dọc",
+   "cat": "Trượt & đẩy",
+   "icon": "🍞",
+   "glsl": "vec4 transition(vec2 uv){ float n = 10.0; float id = floor(uv.x * n); float st = id / n * 0.5; float p = clamp((progress - st) / 0.5, 0.0, 1.0); p = p * p * (3.0 - 2.0 * p); float dir = mod(id, 2.0) * 2.0 - 1.0;\n  vec2 a = uv - vec2(0.0, p * dir); if (a.y >= 0.0 && a.y <= 1.0) return getFromColor(a); return getToColor(uv); }"
+  },
+  "dropfall": {
+   "name": "Rơi từng cột",
+   "cat": "Trượt & đẩy",
+   "icon": "⬇️",
+   "glsl": "vec4 transition(vec2 uv){ float n = 16.0; float id = floor(uv.x * n); float d = rand(vec2(id, 1.0)) * 0.45; float p = clamp((progress - d) / 0.55, 0.0, 1.0); p = p * p; float y = uv.y - p * 1.2; if (y < 0.0) return getToColor(uv); return getFromColor(vec2(uv.x, y)); }"
+  },
+  "sinewave": {
+   "name": "Sóng ngang",
+   "cat": "Quét & hình khối",
+   "icon": "🌊",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float edge = uv.x + sin(uv.y * 12.0) * 0.06; return mixFT(uv, smoothstep(0.0, 0.05, p * 1.3 - 0.15 - edge)); }"
+  },
+  "diagbars": {
+   "name": "Sọc chéo đan xen",
+   "cat": "Quét & hình khối",
+   "icon": "📶",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float s = (uv.x + uv.y) * 0.5; float id = floor((uv.x - uv.y + 1.0) * 6.0); float dir = mod(id, 2.0) * 2.0 - 1.0; float t = p * 1.6 - 0.3; float e = dir > 0.0 ? s : 1.0 - s; return mixFT(uv, smoothstep(0.0, 0.05, t - e)); }"
+  },
+  "rainbowdip": {
+   "name": "Qua màu cầu vồng",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌈",
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float k = sin(p * 3.14159); vec3 h = hsv2rgb(vec3(fract(uv.x * 0.7 + p * 1.5), 0.85, 1.0)); vec4 c = p < 0.5 ? getFromColor(uv) : getToColor(uv); return vec4(mix(c.rgb, h, smoothstep(0.0, 1.0, k) * 0.95), 1.0); }"
+  },
+  "zoomspinin": {
+   "name": "Xoay zoom vào",
+   "cat": "Biến dạng",
+   "icon": "🌀",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); vec2 d = uv - 0.5; float a = p * 1.5; float c = cos(a), s = sin(a); vec2 q = mat2(c, -s, s, c) * d / (1.0 + p * 2.0) + 0.5; vec2 q2 = mat2(c, s, -s, c) * d / (3.0 - p * 2.0) + 0.5; return mix(getFromColor(q), getToColor(q2), smoothstep(0.35, 0.65, p)); }"
+  },
+  "mirrorflip": {
+   "name": "Lật gương ngang",
+   "cat": "3D & lật",
+   "icon": "🪞",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float s = abs(cos(p * 3.14159)); float x = (uv.x - 0.5) / max(s, 0.001) + 0.5; if (x < 0.0 || x > 1.0) return vec4(0.0, 0.0, 0.0, 1.0); return p < 0.5 ? getFromColor(vec2(x, uv.y)) : getToColor(vec2(x, uv.y)); }"
+  },
+  "glowdissolve": {
+   "name": "Tan sáng viền lửa",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "glsl": "vec4 transition(vec2 uv){ float n = fbm(uv * 6.0); float p = progress * 1.2 - 0.1; float m = smoothstep(p - 0.04, p, n); float e = smoothstep(p - 0.12, p, n) - m; vec4 c = mix(getToColor(uv), getFromColor(uv), m); return vec4(c.rgb + vec3(1.0, 0.55, 0.15) * e * 2.0, 1.0); }"
+  },
+  "gridflip": {
+   "name": "Lật ô lưới",
+   "cat": "3D & lật",
+   "icon": "♟️",
+   "glsl": "vec4 transition(vec2 uv){ vec2 g = vec2(8.0 * u_res.x / u_res.y, 8.0); vec2 id = floor(uv * g); vec2 f = fract(uv * g); float st = rand(id) * 0.5; float p = clamp((progress - st) / 0.5, 0.0, 1.0); float s = abs(cos(p * 3.14159)); float x = (f.x - 0.5) / max(s, 0.001) + 0.5;\n  if (x < 0.0 || x > 1.0) return vec4(0.04, 0.04, 0.06, 1.0); vec2 q = (id + vec2(x, f.y)) / g; return p < 0.5 ? getFromColor(q) : getToColor(q); }"
+  },
+  "scannerline": {
+   "name": "Tia quét sáng",
+   "cat": "Ánh sáng & màu",
+   "icon": "📡",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float x = p * 1.1 - 0.05; vec4 c = uv.x < x ? getToColor(uv) : getFromColor(uv); float g = exp(-abs(uv.x - x) * 40.0); return vec4(c.rgb + vec3(0.5, 0.9, 1.0) * g * 1.2, 1.0); }"
+  },
+  "circlescatter": {
+   "name": "Tản vòng tròn",
+   "cat": "Quét & hình khối",
+   "icon": "⚪",
+   "glsl": "vec4 transition(vec2 uv){ vec2 g = vec2(10.0 * u_res.x / u_res.y, 10.0); vec2 id = floor(uv * g); vec2 f = fract(uv * g) - 0.5; float st = rand(id) * 0.6; float r = clamp((progress - st) / 0.4, 0.0, 1.0) * 0.75; return mixFT(uv, smoothstep(r, r - 0.05, length(f))); }"
+  },
+  "stretchpush": {
+   "name": "Ép đẩy",
+   "cat": "Trượt & đẩy",
+   "icon": "↔️",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); if (uv.x < p) return getToColor(vec2(uv.x / max(p, 0.001), uv.y)); return getFromColor(vec2((uv.x - p) / max(1.0 - p, 0.001), uv.y)); }"
+  },
+  "crossblur": {
+   "name": "Nhòe chéo",
+   "cat": "Cơ bản",
+   "icon": "🌫️",
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float k = sin(p * 3.14159); vec4 a = vec4(0.0), b = vec4(0.0); for (int i = 0; i < 8; i++) { float ang = float(i) * 0.785; vec2 o = vec2(cos(ang), sin(ang)) * k * 0.03; a += getFromColor(uv + o); b += getToColor(uv - o); } return mix(a / 8.0, b / 8.0, smoothstep(0.3, 0.7, p)); }"
+  },
+  "flashpop": {
+   "name": "Chớp sáng nảy",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float k = exp(-abs(p - 0.5) * 14.0); vec2 q = 0.5 + (uv - 0.5) * (1.0 - k * 0.1); vec4 c = p < 0.5 ? getFromColor(q) : getToColor(q); return vec4(c.rgb + k * 1.2, 1.0); }"
+  },
+  "inkwipe": {
+   "name": "Mực loang",
+   "cat": "Thiên nhiên & vui",
+   "icon": "🖋️",
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float n = fbm(uv * 5.0 + 3.0); float d = length((uv - 0.5) * vec2(u_res.x / u_res.y, 1.0)) * 0.7 + (n - 0.5) * 0.6; float m = smoothstep(0.0, 0.04, p * 1.5 - d); vec4 c = mix(getFromColor(uv), getToColor(uv), m); float edge = smoothstep(0.0, 0.04, p * 1.5 - d) * (1.0 - smoothstep(0.04, 0.12, p * 1.5 - d)); return vec4(c.rgb * (1.0 - edge * 0.5), 1.0); }"
+  },
+  "venetian": {
+   "name": "Rèm ngang xoay",
+   "cat": "3D & lật",
+   "icon": "🪟",
+   "glsl": "vec4 transition(vec2 uv){ float n = 8.0; float id = floor(uv.y * n); float f = fract(uv.y * n); float st = id / n * 0.4; float p = clamp((progress - st) / 0.6, 0.0, 1.0); float s = abs(cos(p * 3.14159)); float y = (f - 0.5) / max(s, 0.001) + 0.5; if (y < 0.0 || y > 1.0) return vec4(0.0, 0.0, 0.0, 1.0); vec2 q = vec2(uv.x, (id + y) / n); return p < 0.5 ? getFromColor(q) : getToColor(q); }"
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "effects": {},
+ "filters": {}
+}

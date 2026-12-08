@@ -289,6 +289,7 @@ export function unloadMedia(id, hard = false) {
   URL.revokeObjectURL(rt.url);
   rt.thumbs = null; rt.img = null; rt.peaks = null;
   runtime.delete(id);
+  if (hard === 'keep') return; // chỉ giải phóng bộ nhớ, giữ dữ liệu trong IndexedDB (dự án gần đây còn dùng)
   dbDel('blobs', id);
   dbDel('kv', 'peaks:' + id);
 }

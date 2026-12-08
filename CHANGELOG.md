@@ -1,5 +1,13 @@
 # Nhật ký thay đổi
 
+## 1.4.0 — Kho hiệu ứng, trang chủ, cột Chi tiết
+- **Kho hiệu ứng** (`web/store/`, hộp thoại 🛒): 7 gói đi kèm với **69 hiệu ứng, 26 chuyển cảnh, 42 bộ lọc màu mới** (tổng nay ~148 hiệu ứng, 161 chuyển cảnh, 72 bộ lọc), tự viết bằng GLSL; bật / tắt gói, **nhập gói .json của riêng bạn**. Định dạng ở `docs/KHO_HIEU_UNG.md`, nguồn sinh gói ở `tools/store/`.
+- **Ảnh minh họa là ảnh động** (dải 8 khung chạy vòng trên từng ô), dùng chung một cảnh mẫu có nhân vật; nút 🖼 đổi sang **ảnh của bạn**.
+- **Trang chủ** kiểu CapCut khi mở ứng dụng: “Tạo dự án”, lối tắt (phụ đề tự động, giọng AI, kho hiệu ứng, ghi màn hình), **dự án gần đây** có ảnh nhỏ (tối đa 8, lưu trong trình duyệt); bấm logo để quay lại trang chủ.
+- **Cột Chi tiết** (khi chưa chọn clip): tên, tỉ lệ, độ phân giải, fps, thời lượng, số clip + nút Sửa đổi.
+- Tạo dự án mới không còn xoá media của dự án cũ khỏi bộ nhớ trình duyệt (để mở lại từ “gần đây”).
+- Kiểm thử: `store_compile.cjs`.
+
 ## 1.3.1 — bố cục 3 cột như CapCut
 - Tab công cụ chuyển thành **hàng ngang phía trên bảng trái** (có nút `›` cuộn), bỏ cột biểu tượng dọc; mỗi tab danh mục có **cột danh mục dọc + ô tìm kiếm + lưới** như CapCut.
 - Thêm tiêu đề **Trình phát**; thanh phát gọn lại, tự ẩn ô chọn chất lượng / lưới khi cột hẹp (sửa lỗi bị cắt “Không lưới”, mã thời gian xuống dòng ở cửa sổ nhỏ).

@@ -22,6 +22,7 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `gif_anim.cjs` | GIF động: đúng khung theo thời gian, lặp lại |
 | `shapes.cjs` | 15 hình vector dựng đúng |
 | `tpl.cjs` | Mẫu dự án: lưu → tạo → xoá |
+| `store_compile.cjs` | Nạp mọi gói trong Kho, biên dịch từng shader hiệu ứng / chuyển cảnh, báo lỗi / ảnh không đổi / ảnh đen (`SELFCHECK=1`: tự thử bằng shader hỏng) |
 | `dragfx.cjs` | Ảnh thu nhỏ thật + kéo thả hiệu ứng / chuyển cảnh / bộ lọc / chữ lên clip, chỗ trống timeline, khung xem trước |
 | `slide.cjs` | Slide (Alt+Shift+kéo thân) bằng chuột thật |
 | `maskcurve.cjs` | Mặt nạ vẽ tay: cạnh cong so với cạnh thẳng |
@@ -31,3 +32,6 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 1. Tải `htdemucs_embedded.onnx` từ HF `timcsy/demucs-web-onnx` vào `$DEMUCS_DIR/models/`.
 2. Dùng `demucs_proto.py` (cần `onnxruntime`, `numpy`, `ffmpeg`) để sinh `ref_in.f32` / `ref_vocals.f32` từ một đoạn nhạc ngắn (đủ 343 980 mẫu stereo) rồi chạy `DEMUCS_DIR=... node tests/demucs/core_test.mjs` (cần `onnxruntime-node`).
 Kết quả đã đo: sai khác JS vs Python −27,5 dB, tái tạo (giọng + còn lại so với bản trộn) −33 dB, 4 nguồn cộng lại −33 dB.
+
+
+Ghi chú: các kịch bản mở `?nohome=1` để bỏ qua Trang chủ lúc khởi động.

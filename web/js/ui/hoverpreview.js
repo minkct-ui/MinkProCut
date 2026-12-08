@@ -10,29 +10,49 @@ import { h } from '../core/util.js';
 const W = 1280, H = 720, RW = 256, RH = 144;
 let comp = null, box = null, canvas = null, label = null, raf = 0, timer = 0, cur = null, failed = false;
 
-function scene(kind) {
+// Mọi ảnh thu nhỏ dùng CHUNG một cảnh mẫu có nhân vật (linh vật Mink) như CapCut dùng ảnh người mẫu,
+// để người mới nhìn là biết hiệu ứng làm gì: cảnh A (nền tím-hồng, Mink chào) và cảnh B (nền xanh ngọc, Mink mừng) cho chuyển cảnh.
+const MASCOT_SRC = { a: 'assets/mascot/mink_chao.webp', b: 'assets/mascot/mink_mung.webp' };
+const mascotImg = {};
+let userImg = null; // ảnh mẫu do người dùng chọn (thay cho linh vật), lưu trong IndexedDB kv 'sampleImage'
+const sampleReady = import('../core/db.js').then(({ dbGet }) => dbGet('kv', 'sampleImage')).then(async (blob) => {
+  if (blob) { try { userImg = await createImageBitmap(blob); } catch { /* bỏ qua */ } }
+}).catch(() => {});
+const mascotReady = Promise.all(Object.entries(MASCOT_SRC).map(([k, src]) => new Promise((res) => {
+  const im = new Image(); im.onload = () => { mascotImg[k] = im; res(); }; im.onerror = () => res(); im.src = src;
+})));
+
+function userScene(kind) {
   const c = document.createElement('canvas'); c.width = 640; c.height = 360;
   const g = c.getContext('2d');
-  if (kind === 'a') { // hoàng hôn trên núi
-    const sky = g.createLinearGradient(0, 0, 0, 360); sky.addColorStop(0, '#312e81'); sky.addColorStop(0.55, '#db2777'); sky.addColorStop(1, '#fbbf24');
-    g.fillStyle = sky; g.fillRect(0, 0, 640, 360);
-    g.fillStyle = '#fde68a'; g.beginPath(); g.arc(430, 200, 52, 0, 7); g.fill();
-    for (const [col, y, a] of [['#7c3aed', 250, 70], ['#4c1d95', 285, 55], ['#1e1b4b', 320, 40]]) {
-      g.fillStyle = col; g.beginPath(); g.moveTo(0, 360);
-      for (let x = 0; x <= 640; x += 40) g.lineTo(x, y - Math.abs(Math.sin(x * 0.021 + y)) * a);
-      g.lineTo(640, 360); g.fill();
-    }
-    g.fillStyle = '#fff'; for (let i = 0; i < 26; i++) g.fillRect((i * 97) % 640, (i * 53) % 150, 2, 2);
-  } else { // thành phố ban đêm xanh ngọc
-    const sky = g.createLinearGradient(0, 0, 0, 360); sky.addColorStop(0, '#022c22'); sky.addColorStop(1, '#0e7490');
-    g.fillStyle = sky; g.fillRect(0, 0, 640, 360);
-    for (let i = 0; i < 12; i++) {
-      const bw = 40 + (i * 37) % 30, bh = 90 + (i * 71) % 160, x = i * 54;
-      g.fillStyle = i % 2 ? '#134e4a' : '#164e63'; g.fillRect(x, 360 - bh, bw, bh);
-      g.fillStyle = '#fef08a'; for (let y = 360 - bh + 8; y < 350; y += 16) for (let xx = x + 6; xx < x + bw - 6; xx += 12) if ((xx * y) % 5 < 2) g.fillRect(xx, y, 5, 8);
-    }
-    g.fillStyle = '#a7f3d0'; g.beginPath(); g.arc(120, 70, 30, 0, 7); g.fill();
-  }
+  const r = Math.max(640 / userImg.width, 360 / userImg.height), w = userImg.width * r, hh = userImg.height * r;
+  if (kind === 'b') { g.filter = 'hue-rotate(150deg) saturate(1.15)'; g.translate(640, 0); g.scale(-1, 1); } // cảnh B: cùng ảnh, đổi màu + lật gương để thấy rõ chuyển cảnh
+  g.drawImage(userImg, (640 - w) / 2, (360 - hh) / 2, w, hh);
+  return c;
+}
+
+function scene(kind) {
+  if (userImg) return userScene(kind);
+  const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+  const g = c.getContext('2d');
+  const A = kind === 'a';
+  const sky = g.createLinearGradient(0, 0, 640, 360);
+  if (A) { sky.addColorStop(0, '#4c1d95'); sky.addColorStop(0.5, '#c026d3'); sky.addColorStop(1, '#fb7185'); }
+  else { sky.addColorStop(0, '#064e3b'); sky.addColorStop(0.5, '#0891b2'); sky.addColorStop(1, '#38bdf8'); }
+  g.fillStyle = sky; g.fillRect(0, 0, 640, 360);
+  // chi tiết nền để hiệu ứng (méo, mờ, glitch…) dễ nhìn thấy: dải sáng chéo, chấm sáng, sàn kẻ ô
+  g.save(); g.globalAlpha = 0.14; g.fillStyle = '#fff';
+  for (let i = -2; i < 9; i++) { g.beginPath(); g.moveTo(i * 90, 0); g.lineTo(i * 90 + 38, 0); g.lineTo(i * 90 - 150, 360); g.lineTo(i * 90 - 188, 360); g.fill(); }
+  g.restore();
+  for (let i = 0; i < 34; i++) { const x = (i * 97 + (A ? 20 : 60)) % 640, y = (i * 53) % 220, r = 2 + (i % 4); g.fillStyle = `rgba(255,255,255,${0.35 + (i % 3) * 0.2})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  g.fillStyle = A ? '#2e1065' : '#042f2e'; g.fillRect(0, 290, 640, 70);
+  g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2;
+  for (let x = -200; x <= 840; x += 70) { g.beginPath(); g.moveTo(320 + (x - 320) * 0.3, 290); g.lineTo(x, 360); g.stroke(); }
+  for (let y = 300; y < 360; y += 18) { g.beginPath(); g.moveTo(0, y); g.lineTo(640, y); g.stroke(); }
+  // chữ “MINK” lớn phía sau nhân vật (để thấy hiệu ứng lên chữ / cạnh sắc)
+  g.font = '900 120px sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.2)'; g.fillText('MINK', A ? 190 : 450, 190);
+  const im = mascotImg[kind];
+  if (im) { const h = 330, w = im.width * h / im.height; g.drawImage(im, (A ? 380 : 260) - w / 2, 360 - h + 8, w, h); }
   return c;
 }
 
@@ -42,8 +62,6 @@ function ensure() {
     canvas = document.createElement('canvas');
     comp = new Compositor(canvas);
     comp.resize(RW, RH);
-    runtime.set('__pv_a', { img: scene('a') });
-    runtime.set('__pv_b', { img: scene('b') });
     label = h('div', { class: 'pv-label' });
     box = h('div', { class: 'hover-preview' }, canvas, label);
     document.body.append(box);
@@ -156,9 +174,11 @@ export function attachHover(root) {
   root.addEventListener('click', () => stop(), true);
 }
 
-// ---------- Ảnh thu nhỏ thật cho ô hiệu ứng / chuyển cảnh / bộ lọc / chữ (giống CapCut) ----------
-// Dựng đúng hiệu ứng lên cảnh mẫu bằng cùng bộ dựng WebGL, chụp một khung đại diện; làm lười (chỉ khi ô lọt vào màn hình), mỗi lần một ô để không giật.
-const THUMB_E = { fx: 1.0, filter: 1.2, tr: 0.88, text: 1.6, textanim: 1.4, vanim: 1.4 }; // thời điểm (giây trong mô phỏng) chụp khung đại diện
+// ---------- Ảnh thu nhỏ ĐỘNG cho ô hiệu ứng / chuyển cảnh / bộ lọc / mẫu chữ (giống CapCut) ----------
+// Dựng đúng hiệu ứng lên cảnh mẫu chung bằng cùng bộ dựng WebGL, chụp N khung rải đều một vòng lặp rồi ghép thành dải ảnh (sprite);
+// ô hiển thị dải ảnh đó bằng CSS steps() nên chạy liên tục mà gần như không tốn GPU. Làm lười (chỉ khi ô hiện ra), mỗi lần một ô.
+const THUMB_N = 8, TW = 192, TH = 120;
+const LOOP = { fx: 3, filter: 2.4, tr: 2.2, text: 3.2, textanim: 3.2, vanim: 3 }; // độ dài vòng lặp mô phỏng (giây)
 const thumbCache = new Map();
 const thumbQueue = [];
 let thumbBusy = false;
@@ -170,27 +190,43 @@ function pumpThumbs() {
   const job = thumbQueue.shift();
   if (!job) return;
   thumbBusy = true;
-  setTimeout(() => {
-    let url = null;
+  setTimeout(async () => {
+    await Promise.all([mascotReady, sampleReady]);
+    let res = null;
     try {
       if (ensure()) {
         if (!runtime.get('__pv_a')) { runtime.set('__pv_a', { img: scene('a') }); runtime.set('__pv_b', { img: scene('b') }); }
         const b = build(job.kind, job.id, job.def);
-        const t = b.mapT(THUMB_E[job.kind] ?? 1);
-        comp.render(b.p, t, { project: b.p, videoFor: () => null });
-        url = canvas.toDataURL('image/jpeg', 0.82);
+        const sheet = document.createElement('canvas'); sheet.width = TW * THUMB_N; sheet.height = TH;
+        const g = sheet.getContext('2d');
+        const len = LOOP[job.kind] ?? 3;
+        const sw = RH * (TW / TH); // cắt hai bên để vừa tỉ lệ 16:10 của ô
+        for (let i = 0; i < THUMB_N; i++) {
+          const t = b.mapT(len * i / (THUMB_N - 1) * 0.97);
+          comp.render(b.p, t, { project: b.p, videoFor: () => null });
+          g.drawImage(canvas, (RW - sw) / 2, 0, sw, RH, i * TW, 0, TW, TH);
+        }
+        res = { url: sheet.toDataURL('image/jpeg', 0.78), n: THUMB_N, dur: Math.max(1.2, len * 0.6) };
       }
     } catch (e) { console.warn('ảnh thu nhỏ:', e.message); }
-    thumbCache.set(job.key, url);
-    job.resolve(url);
+    thumbCache.set(job.key, res);
+    job.resolve(res);
     thumbBusy = false;
     pumpThumbs();
   }, 0);
 }
 
-/** Trả về Promise<dataURL | null> của ảnh thu nhỏ; kết quả được nhớ lại */
+/** Trả về Promise<{url, n, dur} | null>: dải n khung (ngang) của ảnh thu nhỏ động; kết quả được nhớ lại */
 export function thumbURL(kind, id, def) {
   const key = thumbKey(kind, id, def);
   if (thumbCache.has(key)) return Promise.resolve(thumbCache.get(key));
   return new Promise((resolve) => { thumbQueue.push({ kind, id, def, key, resolve }); pumpThumbs(); });
+}
+
+/** Đổi ảnh mẫu dùng cho mọi ảnh minh họa (null = trở về linh vật mặc định) */
+export async function setSampleImage(file) {
+  const { dbPut, dbDel } = await import('../core/db.js');
+  if (file) { userImg = await createImageBitmap(file); await dbPut('kv', 'sampleImage', file); } else { userImg = null; await dbDel('kv', 'sampleImage'); }
+  thumbCache.clear(); thumbQueue.length = 0;
+  runtime.delete('__pv_a'); runtime.delete('__pv_b');
 }

@@ -9,9 +9,13 @@ function observer() {
       if (!en.isIntersecting) continue;
       const tile = en.target; io.unobserve(tile);
       const t = tile._thumb; if (!t) continue;
-      thumbURL(t.kind, t.id, t.def).then((url) => {
-        if (!url) return;
-        t.th.style.backgroundImage = `url(${url})`;
+      thumbURL(t.kind, t.id, t.def).then((r) => {
+        if (!r) return;
+        // dải r.n khung chạy vòng bằng CSS steps(); ô đứng yên ở khung giữa nếu bật chế độ tiết kiệm
+        t.th.style.backgroundImage = `url(${r.url})`;
+        t.th.style.setProperty('--n', r.n);
+        t.th.style.animationDuration = r.dur + 's';
+        t.th.style.animationTimingFunction = `steps(${r.n - 1}, jump-none)`;
         t.th.classList.add('ready');
       });
     }

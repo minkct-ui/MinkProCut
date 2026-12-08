@@ -7,7 +7,7 @@ const WEB=process.env.WEB||path.resolve(__dirname,'../../web'); const GIF=Buffer
    if(u.pathname==='/') return r.fulfill({contentType:'text/html',body:'<html><body></body></html>'});
    if(u.pathname==='/anim.gif') return r.fulfill({body:GIF,contentType:'image/gif'});
    fs.existsSync(f)&&fs.statSync(f).isFile()? r.fulfill({body:fs.readFileSync(f),contentType:(f.endsWith('.js')||f.endsWith('.mjs'))?'text/javascript':'application/octet-stream'}) : r.fulfill({status:404}); });
- await pg.goto('http://localhost:8123/');
+ await pg.goto('http://localhost:8123/?nohome=1');
  const res=await pg.evaluate(async()=>{
   const M=await import('/js/core/model.js'), C=await import('/js/render/compositor.js'), S=await import('/js/core/store.js'), L=await import('/js/media/library.js');
   const blob=await (await fetch('/anim.gif')).blob();

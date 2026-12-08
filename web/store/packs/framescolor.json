@@ -1,0 +1,271 @@
+{
+ "id": "framescolor",
+ "prefix": "fc",
+ "name": "Khung, Màu động & Điện ảnh",
+ "icon": "🎞️",
+ "desc": "Dải phim, Polaroid, khung neon, camcorder, cầu vồng quét, Teal & Orange, mờ nền điện ảnh…",
+ "effects": {
+  "filmstrip": {
+   "name": "Dải phim",
+   "cat": "Khung & viền",
+   "icon": "🎞️",
+   "params": [
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "bar",
+     "label": "Độ dày",
+     "min": 5,
+     "max": 20,
+     "def": 12,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float b = bar * 0.01; vec4 c = tex(vec2(uv.x, (uv.y - b) / (1.0 - 2.0 * b))); float inBar = step(uv.y, b) + step(1.0 - b, uv.y);\n  if (inBar > 0.5) { float x = fract(uv.x * 14.0 - u_time * speed * 0.1); float hole = step(0.18, x) * step(x, 0.62); float yy = abs((uv.y < 0.5 ? uv.y : 1.0 - uv.y) - b * 0.5); float hh = step(yy, b * 0.22); return vec4(vec3(0.04) + vec3(0.9) * hole * hh, 1.0); } return c; }"
+  },
+  "polaroid": {
+   "name": "Khung Polaroid",
+   "cat": "Khung & viền",
+   "icon": "📸",
+   "params": [
+    {
+     "name": "tilt",
+     "label": "Nghiêng",
+     "min": -10,
+     "max": 10,
+     "def": 3,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float a = tilt * 0.0175; vec2 d = uv - 0.5; float c = cos(a), s = sin(a); vec2 q = mat2(c, -s, s, c) * d * vec2(u_res.x / u_res.y, 1.0) / 0.92; q.x /= u_res.x / u_res.y; vec2 p = q + 0.5;\n  vec2 f = vec2(0.08, 0.06); vec2 lo = vec2(f.x, 0.2), hi = vec2(1.0 - f.x, 1.0 - f.y);\n  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return vec4(0.12, 0.12, 0.14, 1.0);\n  if (p.x > lo.x && p.x < hi.x && p.y > lo.y && p.y < hi.y) return tex((p - lo) / (hi - lo)); return vec4(0.97, 0.96, 0.93, 1.0); }"
+  },
+  "neonframe": {
+   "name": "Khung neon",
+   "cat": "Khung & viền",
+   "icon": "🟩",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "col",
+     "label": "Màu",
+     "type": "color",
+     "def": "#22d3ee"
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 d = min(uv, 1.0 - uv); float e = min(d.x, d.y); float glow = exp(-e * 60.0) * (0.7 + 0.3 * sin(u_time * speed)); float line = smoothstep(0.006, 0.0, abs(e - 0.03));\n  return vec4(c.rgb + col * (glow * 0.5 + line) * amount * 0.012, c.a); }"
+  },
+  "camcorder": {
+   "name": "Máy quay REC",
+   "cat": "Khung & viền",
+   "icon": "🔴",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 d = abs(uv - 0.5); vec2 e = 0.5 - d; float br = step(max(e.x, e.y), 0.08) * step(0.05, max(e.x, e.y)) * step(min(e.x, e.y), 0.01) ; \n  float corner = (step(e.x, 0.03) * step(e.y, 0.1) + step(e.y, 0.03) * step(e.x, 0.1)) ; vec3 col = c.rgb + corner * 0.9;\n  vec2 rp = (uv - vec2(0.09, 0.1)) * vec2(u_res.x / u_res.y, 1.0); float dot_ = smoothstep(0.022, 0.018, length(rp)) * step(0.5, fract(u_time * 0.8)); col = mix(col, vec3(1.0, 0.1, 0.1), dot_);\n  col *= 1.0 - dot(uv - 0.5, uv - 0.5) * 1.0; col += (rand(uv * u_res + u_time) - 0.5) * 0.05 * amount * 0.02; return vec4(col, c.a); }"
+  },
+  "viewfinder": {
+   "name": "Ống ngắm máy ảnh",
+   "cat": "Khung & viền",
+   "icon": "🎯",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 80,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 e = min(uv, 1.0 - uv); float corner = step(min(e.x, e.y), 0.004) * step(max(e.x, e.y), 0.0) ; vec2 f = vec2(min(abs(uv.x - 0.5), 1.0), min(abs(uv.y - 0.5), 1.0));\n  float br = (step(e.x, 0.06) * step(abs(e.y - 0.06), 0.0035)) + (step(e.y, 0.06) * step(abs(e.x - 0.06), 0.0035)); float cr = step(f.x, 0.0025) * step(f.y, 0.03) + step(f.y, 0.0025) * step(f.x, 0.03);\n  float box = step(abs(max(f.x, f.y) - 0.1), 0.0025) * step(max(f.x, f.y), 0.1025) ; return vec4(c.rgb + (br + cr + box * 0.6) * amount * 0.012, c.a); }"
+  },
+  "rainbowsweep": {
+   "name": "Cầu vồng quét",
+   "cat": "Màu động",
+   "icon": "🌈",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 h = rgb2hsv(c.rgb); h.x = fract(h.x + (uv.x * 0.5 + u_time * speed * 0.05) * amount * 0.01); return vec4(hsv2rgb(h), c.a); }"
+  },
+  "duoflicker": {
+   "name": "Hai tông nhấp nháy",
+   "cat": "Màu động",
+   "icon": "🎭",
+   "params": [
+    {
+     "name": "colA",
+     "label": "Tối",
+     "type": "color",
+     "def": "#1e1b4b"
+    },
+    {
+     "name": "colB",
+     "label": "Sáng",
+     "type": "color",
+     "def": "#f472b6"
+    },
+    {
+     "name": "speed",
+     "label": "Nhịp",
+     "min": 1,
+     "max": 20,
+     "def": 6,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float l = luma(tex(uv).rgb); float s = step(0.5, fract(u_time * speed * 0.25)); vec3 a = mix(colA, colB, l); vec3 b = mix(colB, colA, l); return vec4(mix(a, b, s * 0.0 + s), 1.0); }"
+  },
+  "colorsplit": {
+   "name": "Chia đôi màu",
+   "cat": "Màu động",
+   "icon": "🎨",
+   "params": [
+    {
+     "name": "hue",
+     "label": "Lệch sắc",
+     "min": 0,
+     "max": 360,
+     "def": 160,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Vị trí",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); if (uv.x < amount * 0.01) return c; vec3 h = rgb2hsv(c.rgb); h.x = fract(h.x + hue / 360.0); return vec4(hsv2rgb(h), c.a); }"
+  },
+  "pulsesat": {
+   "name": "Rực màu theo nhịp",
+   "cat": "Màu động",
+   "icon": "💓",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Nhịp",
+     "min": 1,
+     "max": 20,
+     "def": 6,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float k = 0.5 + 0.5 * sin(u_time * speed); float l = luma(c.rgb); return vec4(mix(vec3(l), c.rgb, 1.0 + k * amount * 0.025), c.a); }"
+  },
+  "tealorange": {
+   "name": "Teal & Orange",
+   "cat": "Điện ảnh",
+   "icon": "🎥",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float l = luma(c.rgb); vec3 sh = vec3(0.0, 0.55, 0.65), hi = vec3(1.0, 0.62, 0.3); vec3 g = mix(sh, hi, smoothstep(0.1, 0.9, l)); return vec4(mix(c.rgb, c.rgb * 0.5 + g * 0.7, amount * 0.007), c.a); }"
+  },
+  "cineblur": {
+   "name": "Mờ nền điện ảnh",
+   "cat": "Điện ảnh",
+   "icon": "📷",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "focus",
+     "label": "Vùng nét",
+     "min": 10,
+     "max": 80,
+     "def": 40,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec2 d = (uv - 0.5) * vec2(u_res.x / u_res.y, 1.0); float k = smoothstep(focus * 0.01, focus * 0.01 + 0.35, length(d)); vec3 b = vec3(0.0); float r = k * amount * 0.0007 * 10.0;\n  for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; b += tex(uv + vec2(cos(a), sin(a)) * r * (1.0 + float(i % 3))).rgb; } b /= 12.0; return vec4(mix(tex(uv).rgb, b, k), 1.0); }"
+  },
+  "letterglow": {
+   "name": "Phim nhựa mộng mị",
+   "cat": "Điện ảnh",
+   "icon": "🎞️",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 b = vec3(0.0); for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += tex(uv + vec2(cos(a), sin(a)) * 0.01).rgb; } b /= 8.0;\n  vec3 col = c.rgb + max(b - 0.5, 0.0) * 0.8 * amount * 0.02 * 2.0; col = mix(col, col * vec3(1.05, 0.98, 0.9) + 0.02, 0.6); col += (rand(uv * u_res + floor(u_time * 24.0)) - 0.5) * 0.05; vec2 d = uv - 0.5; col *= 1.0 - dot(d, d) * 0.8; return vec4(col, c.a); }"
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

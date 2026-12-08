@@ -8,7 +8,7 @@ const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html'
  const errs=[]; pg.on('pageerror',e=>errs.push(String(e).slice(0,200))); pg.on('console',m=>{ if(m.type()==='error') errs.push(m.text().slice(0,160)); });
  await ctx.route('http://localhost:8123/**', r=>{ const u=new URL(r.request().url()); let p=u.pathname==='/'?'/index.html':u.pathname; const f=path.join(WEB,decodeURIComponent(p));
    fs.existsSync(f)&&fs.statSync(f).isFile()? r.fulfill({body:fs.readFileSync(f),contentType:MIME[path.extname(f)]||'application/octet-stream'}) : r.fulfill({status:404}); });
- await pg.goto('http://localhost:8123/'); await pg.waitForTimeout(1500);
+ await pg.goto('http://localhost:8123/?nohome=1'); await pg.waitForTimeout(1500);
  const clipId=await pg.evaluate(async()=>{ (await import('/js/core/perf.js')).perf.eco=false;
    const S=await import('/js/core/store.js'), L=await import('/js/media/library.js'), A=await import('/js/core/actions.js');
    const c=document.createElement('canvas'); c.width=1280;c.height=720; const g=c.getContext('2d'); const gr=g.createLinearGradient(0,0,1280,720); gr.addColorStop(0,'#ff7a59'); gr.addColorStop(1,'#3a7bd5'); g.fillStyle=gr; g.fillRect(0,0,1280,720);

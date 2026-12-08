@@ -5,7 +5,7 @@
 const A = 'vec2(u_res.x / u_res.y, 1.0)';
 
 // Hàm dùng chung (chỉ khai báo, không tốn nếu không gọi)
-const LIB = `
+export const TRANS_LIB = `
 float sm(float d, float w){ return 1.0 - smoothstep(-w, w, d); }
 float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
 float poly(vec2 p, float n){ float a = atan(p.y, p.x) + 3.14159265; float r = 6.2831853 / n; return cos(floor(0.5 + a / r) * r - a) * length(p); }
@@ -13,7 +13,7 @@ mat2 rot2(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 vec4 mixFT(vec2 u, float m){ return mix(getFromColor(u), getToColor(u), m); }
 vec2 mir(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }
 `;
-const T = (name, icon, body, params) => ({ name, icon, glsl: LIB + body, ...(params ? { params } : {}) });
+const T = (name, icon, body, params) => ({ name, icon, glsl: TRANS_LIB + body, ...(params ? { params } : {}) });
 // Tuỳ chọn hiển thị ở tab “Chuyển cảnh”: số → thanh trượt, màu → ô chọn màu. Giá trị mặc định = giao diện gốc.
 const P = (name, label, min, max, def, step = 1) => ({ name, label, min, max, def, step });
 const C = (name, label, def) => ({ name, label, type: 'color', def });

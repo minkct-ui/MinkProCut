@@ -586,9 +586,9 @@ export class Panels {
       'Đen trắng & mờ': ['bw', 'noir', 'sepia', 'bleach', 'matte', 'moon'],
       'Người & món ăn': ['portrait', 'korea', 'food', 'landscape'],
     };
-    const catOf = (k) => Object.entries(FCAT).find(([, l]) => l.includes(k))?.[0] || 'Khác';
+    const catOf = (k) => Object.entries(FCAT).find(([, l]) => l.includes(k))?.[0] || FILTERS[k]?.cat || 'Khác';
     catalog(el, {
-      id: 'filters', entries: Object.entries(FILTERS).filter(([k]) => k !== 'none'), cats: [...Object.keys(FCAT), 'Khác'], catOf, placeholder: 'Tìm bộ lọc…', preview: (k, f) => ['filter', k, f, f.name],
+      id: 'filters', entries: Object.entries(FILTERS).filter(([k]) => k !== 'none'), cats: [...new Set([...Object.keys(FCAT), ...Object.values(FILTERS).map((f) => f.cat).filter(Boolean), 'Khác'])], catOf, placeholder: 'Tìm bộ lọc…', preview: (k, f) => ['filter', k, f, f.name],
       tile: (k, f) => thumbTile({ kind: 'filter', id: k, def: f, name: f.name, icon: '🎨', onclick: () => {
         const vis = selectedClips((c) => c.type !== 'audio' && c.type !== 'text');
         if (vis.length) { for (const { clip } of vis) clip.filter = { id: k, intensity: 1 }; commit('Bộ lọc'); toast(`Đã áp “${f.name}”`, 'ok'); }

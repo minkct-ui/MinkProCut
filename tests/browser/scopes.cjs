@@ -7,7 +7,7 @@ const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html'
  const errs=[]; pg.on('pageerror',e=>errs.push(String(e).slice(0,200)));
  await ctx.route('http://localhost:8123/**', r=>{ const u=new URL(r.request().url()); let p=u.pathname==='/'?'/index.html':u.pathname; const f=path.join(WEB,decodeURIComponent(p));
    fs.existsSync(f)&&fs.statSync(f).isFile()? r.fulfill({body:fs.readFileSync(f),contentType:MIME[path.extname(f)]||'application/octet-stream'}) : r.fulfill({status:404}); });
- await pg.goto('http://localhost:8123/'); await pg.waitForTimeout(2000);
+ await pg.goto('http://localhost:8123/?nohome=1'); await pg.waitForTimeout(2000);
  await pg.evaluate(async()=>{ const M=await import('/js/core/model.js'), S=await import('/js/core/store.js'), L=await import('/js/media/library.js');
    const meta=await L.createColorMedia(['#ff0000'],'r',320,180); const p=S.state.project; const c=M.createClip('image',{mediaId:meta.id,duration:3}); c.start=0; c.fit='stretch'; p.tracks[0].clips.push(c); S.commit('s'); });
  await pg.evaluate(async()=>{ (await import('/js/core/perf.js')).perf.eco=false; });

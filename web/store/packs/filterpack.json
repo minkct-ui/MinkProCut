@@ -1,0 +1,647 @@
+{
+ "id": "filterpack",
+ "prefix": "fp",
+ "name": "Bộ lọc màu 40+",
+ "icon": "🎨",
+ "desc": "Teal & Cam, Kodachrome, Portra, Super 8, Vaporwave, Sài Gòn xưa, Hà Nội se lạnh, Miền Tây nắng vàng…",
+ "filters": {
+  "tealorange": {
+   "name": "Teal & Cam",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "contrast": 18,
+    "saturation": 8
+   },
+   "st": [
+    "#0e7490",
+    40
+   ],
+   "ht": [
+    "#fb923c",
+    45
+   ]
+  },
+  "blockbuster": {
+   "name": "Bom tấn",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "contrast": 25,
+    "saturation": -8,
+    "vignette": 25
+   },
+   "st": [
+    "#0f4c5c",
+    40
+   ],
+   "ht": [
+    "#f59e0b",
+    30
+   ]
+  },
+  "noirblue": {
+   "name": "Noir xanh",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "saturation": -70,
+    "contrast": 35,
+    "vignette": 35
+   },
+   "st": [
+    "#1e3a8a",
+    40
+   ]
+  },
+  "moody": {
+   "name": "U buồn",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "contrast": 22,
+    "saturation": -20,
+    "exposure": -12,
+    "fade": 8
+   },
+   "st": [
+    "#1e293b",
+    40
+   ],
+   "ht": [
+    "#94a3b8",
+    15
+   ]
+  },
+  "period": {
+   "name": "Phim cổ trang",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "saturation": -25,
+    "temperature": 22,
+    "fade": 18,
+    "grain": 18,
+    "vignette": 28
+   },
+   "st": [
+    "#3f2a14",
+    25
+   ],
+   "ht": [
+    "#e8c98a",
+    30
+   ]
+  },
+  "scifi": {
+   "name": "Khoa học viễn tưởng",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "contrast": 20,
+    "saturation": -15,
+    "temperature": -25
+   },
+   "st": [
+    "#0e7490",
+    35
+   ],
+   "ht": [
+    "#a5f3fc",
+    25
+   ]
+  },
+  "thriller": {
+   "name": "Kinh dị / giật gân",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "saturation": -35,
+    "contrast": 30,
+    "tint": -8,
+    "vignette": 40,
+    "exposure": -10
+   },
+   "st": [
+    "#064e3b",
+    35
+   ]
+  },
+  "silverscreen": {
+   "name": "Màn bạc",
+   "cat": "Đen trắng & mờ",
+   "p": {
+    "saturation": -100,
+    "contrast": 22,
+    "fade": 10,
+    "grain": 14,
+    "vignette": 20
+   }
+  },
+  "triX": {
+   "name": "Tri-X thô",
+   "cat": "Đen trắng & mờ",
+   "p": {
+    "saturation": -100,
+    "contrast": 40,
+    "grain": 40
+   }
+  },
+  "inkblack": {
+   "name": "Đen mực",
+   "cat": "Đen trắng & mờ",
+   "p": {
+    "saturation": -100,
+    "contrast": 55,
+    "exposure": -8
+   }
+  },
+  "highkey": {
+   "name": "Sáng bạc",
+   "cat": "Đen trắng & mờ",
+   "p": {
+    "saturation": -100,
+    "contrast": -10,
+    "exposure": 20,
+    "fade": 12
+   }
+  },
+  "fogmorning": {
+   "name": "Sương sớm",
+   "cat": "Đen trắng & mờ",
+   "p": {
+    "fade": 35,
+    "contrast": -18,
+    "saturation": -22,
+    "temperature": -8,
+    "exposure": 8
+   }
+  },
+  "kodachrome": {
+   "name": "Kodachrome",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "contrast": 18,
+    "saturation": 22,
+    "temperature": 12,
+    "grain": 12
+   },
+   "ht": [
+    "#ffd9a0",
+    15
+   ]
+  },
+  "ektar": {
+   "name": "Ektar rực",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "saturation": 32,
+    "contrast": 14,
+    "vibrance": 20,
+    "grain": 6
+   }
+  },
+  "portra": {
+   "name": "Portra da đẹp",
+   "cat": "Người & món ăn",
+   "p": {
+    "saturation": -8,
+    "temperature": 10,
+    "fade": 10,
+    "contrast": -4,
+    "exposure": 6
+   },
+   "ht": [
+    "#ffe2c4",
+    20
+   ]
+  },
+  "super8": {
+   "name": "Super 8",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "saturation": 15,
+    "temperature": 22,
+    "fade": 22,
+    "grain": 30,
+    "vignette": 32
+   },
+   "ht": [
+    "#ffd08a",
+    25
+   ]
+  },
+  "instant70": {
+   "name": "Ảnh lấy liền 70s",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "temperature": 20,
+    "tint": 6,
+    "fade": 24,
+    "contrast": -6,
+    "saturation": -8
+   },
+   "st": [
+    "#2f5d62",
+    18
+   ],
+   "ht": [
+    "#ffe9b8",
+    25
+   ]
+  },
+  "cinestill": {
+   "name": "CineStill đêm",
+   "cat": "Phim & điện ảnh",
+   "p": {
+    "contrast": 16,
+    "temperature": -10,
+    "saturation": 10,
+    "vibrance": 18
+   },
+   "st": [
+    "#0f766e",
+    22
+   ],
+   "ht": [
+    "#f43f5e",
+    28
+   ]
+  },
+  "sakura": {
+   "name": "Hoa anh đào",
+   "cat": "Màu sắc",
+   "p": {
+    "temperature": 8,
+    "tint": 12,
+    "saturation": 6,
+    "exposure": 10,
+    "fade": 12
+   },
+   "ht": [
+    "#fbcfe8",
+    40
+   ]
+  },
+  "autumn": {
+   "name": "Mùa thu",
+   "cat": "Màu sắc",
+   "p": {
+    "temperature": 34,
+    "saturation": 18,
+    "contrast": 10,
+    "vibrance": 20
+   },
+   "ht": [
+    "#f59e0b",
+    30
+   ]
+  },
+  "winterfrost": {
+   "name": "Băng giá",
+   "cat": "Màu sắc",
+   "p": {
+    "temperature": -38,
+    "saturation": -12,
+    "exposure": 8,
+    "contrast": 8
+   },
+   "st": [
+    "#1e40af",
+    25
+   ],
+   "ht": [
+    "#e0f2fe",
+    25
+   ]
+  },
+  "desert": {
+   "name": "Sa mạc",
+   "cat": "Màu sắc",
+   "p": {
+    "temperature": 38,
+    "saturation": 10,
+    "contrast": 14,
+    "fade": 8
+   },
+   "st": [
+    "#7c2d12",
+    20
+   ],
+   "ht": [
+    "#fde68a",
+    35
+   ]
+  },
+  "tropical": {
+   "name": "Nhiệt đới",
+   "cat": "Màu sắc",
+   "p": {
+    "saturation": 34,
+    "vibrance": 30,
+    "temperature": 8,
+    "contrast": 10
+   }
+  },
+  "oceandeep": {
+   "name": "Biển sâu",
+   "cat": "Màu sắc",
+   "p": {
+    "temperature": -30,
+    "saturation": 14,
+    "contrast": 16,
+    "exposure": -6
+   },
+   "st": [
+    "#083344",
+    40
+   ],
+   "ht": [
+    "#67e8f9",
+    20
+   ]
+  },
+  "vaporwave": {
+   "name": "Vaporwave",
+   "cat": "Màu sắc",
+   "p": {
+    "saturation": 22,
+    "contrast": 10,
+    "tint": 14,
+    "fade": 8
+   },
+   "st": [
+    "#6d28d9",
+    40
+   ],
+   "ht": [
+    "#f9a8d4",
+    45
+   ]
+  },
+  "cyberpunk2": {
+   "name": "Cyberpunk",
+   "cat": "Màu sắc",
+   "p": {
+    "contrast": 28,
+    "saturation": 30,
+    "vibrance": 24
+   },
+   "st": [
+    "#4c1d95",
+    45
+   ],
+   "ht": [
+    "#22d3ee",
+    42
+   ]
+  },
+  "neontokyo": {
+   "name": "Neon Tokyo",
+   "cat": "Màu sắc",
+   "p": {
+    "contrast": 24,
+    "saturation": 26,
+    "exposure": -6,
+    "vignette": 22
+   },
+   "st": [
+    "#1e1b4b",
+    42
+   ],
+   "ht": [
+    "#f472b6",
+    38
+   ]
+  },
+  "sunkissed": {
+   "name": "Nắng hôn da",
+   "cat": "Màu sắc",
+   "p": {
+    "temperature": 26,
+    "saturation": 12,
+    "exposure": 8,
+    "fade": 8
+   },
+   "ht": [
+    "#fdba74",
+    35
+   ]
+  },
+  "rosegold": {
+   "name": "Vàng hồng",
+   "cat": "Màu sắc",
+   "p": {
+    "temperature": 12,
+    "tint": 12,
+    "saturation": -4,
+    "fade": 10
+   },
+   "st": [
+    "#7f1d1d",
+    12
+   ],
+   "ht": [
+    "#fecdd3",
+    35
+   ]
+  },
+  "matcha": {
+   "name": "Trà xanh",
+   "cat": "Màu sắc",
+   "p": {
+    "tint": -16,
+    "saturation": 6,
+    "temperature": 4,
+    "fade": 12,
+    "exposure": 4
+   },
+   "st": [
+    "#14532d",
+    22
+   ],
+   "ht": [
+    "#ecfccb",
+    25
+   ]
+  },
+  "midnight": {
+   "name": "Nửa đêm",
+   "cat": "Màu sắc",
+   "p": {
+    "exposure": -22,
+    "temperature": -28,
+    "saturation": -10,
+    "contrast": 18
+   },
+   "st": [
+    "#172554",
+    42
+   ]
+  },
+  "daydream": {
+   "name": "Mộng mơ",
+   "cat": "Màu sắc",
+   "p": {
+    "fade": 22,
+    "exposure": 14,
+    "saturation": 6,
+    "contrast": -12,
+    "tint": 8
+   },
+   "ht": [
+    "#fae8ff",
+    35
+   ]
+  },
+  "rainyday": {
+   "name": "Ngày mưa",
+   "cat": "Màu sắc",
+   "p": {
+    "temperature": -22,
+    "saturation": -28,
+    "contrast": 6,
+    "fade": 14
+   },
+   "st": [
+    "#334155",
+    30
+   ]
+  },
+  "nightcity": {
+   "name": "Phố đêm",
+   "cat": "Màu sắc",
+   "p": {
+    "exposure": -14,
+    "contrast": 26,
+    "saturation": 12,
+    "vibrance": 20
+   },
+   "st": [
+    "#0f172a",
+    38
+   ],
+   "ht": [
+    "#fbbf24",
+    28
+   ]
+  },
+  "cleanbright": {
+   "name": "Trong veo sáng",
+   "cat": "Người & món ăn",
+   "p": {
+    "exposure": 14,
+    "contrast": -6,
+    "saturation": 4,
+    "temperature": 4,
+    "fade": 6
+   }
+  },
+  "creamskin": {
+   "name": "Da kem mịn",
+   "cat": "Người & món ăn",
+   "p": {
+    "exposure": 10,
+    "saturation": -6,
+    "temperature": 12,
+    "fade": 8,
+    "contrast": -8
+   },
+   "ht": [
+    "#fff1e6",
+    25
+   ]
+  },
+  "koreaclear": {
+   "name": "Hàn Quốc trong trẻo",
+   "cat": "Người & món ăn",
+   "p": {
+    "exposure": 12,
+    "saturation": -4,
+    "tint": -4,
+    "temperature": -4,
+    "fade": 8,
+    "contrast": -6
+   }
+  },
+  "warmcafe": {
+   "name": "Quán cà phê ấm",
+   "cat": "Người & món ăn",
+   "p": {
+    "temperature": 26,
+    "saturation": 8,
+    "contrast": 8,
+    "vignette": 18,
+    "fade": 8
+   },
+   "st": [
+    "#451a03",
+    18
+   ],
+   "ht": [
+    "#fcd34d",
+    25
+   ]
+  },
+  "foodfresh": {
+   "name": "Món ăn tươi",
+   "cat": "Người & món ăn",
+   "p": {
+    "saturation": 26,
+    "vibrance": 28,
+    "contrast": 12,
+    "temperature": 8,
+    "sharpen": 20
+   }
+  },
+  "vietold": {
+   "name": "Sài Gòn xưa",
+   "cat": "Màu sắc",
+   "p": {
+    "saturation": -18,
+    "temperature": 24,
+    "fade": 26,
+    "grain": 22,
+    "vignette": 30
+   },
+   "st": [
+    "#3b2a1a",
+    24
+   ],
+   "ht": [
+    "#f5d9a6",
+    30
+   ]
+  },
+  "hanoicool": {
+   "name": "Hà Nội se lạnh",
+   "cat": "Màu sắc",
+   "p": {
+    "temperature": -14,
+    "saturation": -14,
+    "fade": 16,
+    "contrast": 6
+   },
+   "st": [
+    "#475569",
+    22
+   ],
+   "ht": [
+    "#e2e8f0",
+    20
+   ]
+  },
+  "mekong": {
+   "name": "Miền Tây nắng vàng",
+   "cat": "Màu sắc",
+   "p": {
+    "temperature": 30,
+    "saturation": 20,
+    "contrast": 10,
+    "exposure": 4,
+    "vibrance": 18
+   },
+   "ht": [
+    "#fde047",
+    28
+   ]
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "effects": {},
+ "transitions": {}
+}

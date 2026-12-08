@@ -1,0 +1,36 @@
+# Kho hiệu ứng (gói JSON)
+
+Mọi hiệu ứng mới được đóng thành **gói** để nạp lúc chạy, bật / tắt trong hộp thoại **🛒 Kho hiệu ứng** (nút 🛒 cạnh ô tìm kiếm của tab Hiệu ứng / Chuyển cảnh / Bộ lọc, hoặc “Kho hiệu ứng” ở Trang chủ).
+
+- Gói đi kèm: `web/store/packs/*.json`, danh sách trong `web/store/index.json`. **Không sửa tay** các file này — chúng được sinh từ `tools/store/*.py`:
+  `python3 tools/store/build_packs.py` (sửa `fx_a.py`, `fx_b.py`, `tr_filters.py` rồi chạy lại).
+- Gói người dùng: nút “📥 Nhập gói .json”, lưu trong IndexedDB (`kv` → `pack:<id>`, `store:user`); trạng thái bật / tắt ở `store:enabled`.
+- Mã: `web/js/store/store.js` (nạp, đăng ký vào `EFFECTS` / `TRANSITIONS` / `FILTERS`), `web/js/ui/storeui.js` (hộp thoại).
+- Kiểm tra: `tests/browser/store_compile.cjs` biên dịch **từng** shader của mọi gói và báo lỗi, ảnh không đổi, ảnh đen (`SELFCHECK=1` tự thử bằng một shader hỏng).
+
+## Định dạng gói
+```json
+{
+  "id": "mygack", "prefix": "mg", "name": "Tên gói", "icon": "📦", "desc": "Mô tả ngắn",
+  "author": "Bạn", "license": "MIT",
+  "effects":     { "sparkle2": { "name": "Lấp lánh", "cat": "Ánh sáng", "icon": "✨",
+                     "params": [ { "name": "amount", "label": "Mức", "min": 0, "max": 100, "def": 50, "step": 1 },
+                                 { "name": "col", "label": "Màu", "type": "color", "def": "#22d3ee" } ],
+                     "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); return vec4(c.rgb + col * amount * 0.01, c.a); }" } },
+  "transitions": { "wipe2": { "name": "Quét", "cat": "Trượt & đẩy", "icon": "➡️",
+                     "glsl": "vec4 transition(vec2 uv){ return mixFT(uv, step(uv.x, ease(progress))); }" } },
+  "filters":     { "warm2": { "name": "Ấm 2", "cat": "Màu sắc", "p": { "temperature": 30, "saturation": 10 }, "st": ["#1e3a8a", 20], "ht": ["#fb923c", 30] } }
+}
+```
+- `id` / `prefix` / khoá mục: chữ thường, số, gạch dưới. Mục được đăng ký với id `prefix_khoá`.
+- Hiệu ứng: định nghĩa `vec4 effect(vec2 uv)`; có sẵn `tex(uv)`, `u_res`, `u_time`, `rand`, `noise`, `luma`, `rgb2hsv`, `hsv2rgb`. Tham số số dùng **tên** trong GLSL (được `#define` thành `p0…`), tham số màu cũng vậy (`c0…`): **đừng đặt tên tham số trùng tên biến cục bộ** và đừng đặt tên dạng `c1`, `p2`.
+- Chuyển cảnh: `vec4 transition(vec2 uv)` với `getFromColor`, `getToColor`, `progress`, `ease(x)` và thư viện `sm`, `fbm`, `poly`, `rot2`, `mixFT`, `mir`. Quy ước: `progress = 0` → đúng cảnh trước, `1` → đúng cảnh sau.
+- Bộ lọc: `p` = các tham số chỉnh màu (`exposure`, `contrast`, `saturation`, `vibrance`, `temperature`, `tint`, `fade`, `vignette`, `grain`, `sharpen`…), `st` / `ht` = tông bóng / sáng `[màu, mức]`.
+- GLSL tối đa 24 000 ký tự mỗi mục. Gói lạ có thể làm treo GPU — chỉ nhập gói bạn tin tưởng.
+
+## Nguồn & giấy phép (dùng cá nhân, không thương mại)
+Các gói đi kèm đều **tự viết** (không sao chép từ CapCut hay bất kỳ ứng dụng nào). Nếu bạn thêm nội dung bên ngoài, ghi rõ giấy phép trong `author` / `license` của gói:
+gl-transitions (MIT), Shadertoy (từng shader có giấy phép riêng — phần lớn CC BY-NC-SA, hợp với dùng cá nhân nhưng cần ghi công), LottieFiles / Pixabay / Pexels / Mixkit (kiểm tra điều khoản từng tệp), OpenMoji (CC BY-SA 4.0), Twemoji (CC BY 4.0).
+
+## Ảnh minh họa
+Mỗi ô hiện **ảnh động** của hiệu ứng áp lên cùng một cảnh mẫu (mặc định: linh vật Mink). Nút 🖼 cạnh ô tìm kiếm cho phép đổi sang ảnh của bạn (ảnh người, cảnh…); ↺ để trở về mặc định. Ảnh động là dải 8 khung dựng bằng WebGL (`hoverpreview.js → thumbURL`) chạy bằng CSS `steps()`; bật chế độ tiết kiệm sẽ đứng yên.

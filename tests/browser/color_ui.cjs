@@ -6,7 +6,7 @@ const WEB=process.env.WEB||path.resolve(__dirname,'../../web');
  await ctx.route('http://localhost:8123/**', r=>{ const u=new URL(r.request().url()); const f=path.join(WEB,decodeURIComponent(u.pathname));
    if(u.pathname==='/') return r.fulfill({contentType:'text/html',body:'<html><body><div id=inspector></div></body></html>'});
    fs.existsSync(f)&&fs.statSync(f).isFile()? r.fulfill({body:fs.readFileSync(f),contentType:(f.endsWith('.js')||f.endsWith('.mjs'))?'text/javascript':'application/octet-stream'}) : r.fulfill({status:404}); });
- await pg.goto('http://localhost:8123/');
+ await pg.goto('http://localhost:8123/?nohome=1');
  const res=await pg.evaluate(async()=>{
   const M=await import('/js/core/model.js'), S=await import('/js/core/store.js'), I=await import('/js/ui/inspector.js');
   const p=M.createProject(); S.loadProject(p);

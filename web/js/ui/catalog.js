@@ -1,7 +1,8 @@
 // Bộ chọn danh mục dùng chung cho các tab hiệu ứng / chuyển cảnh / bộ lọc / mẫu chữ:
 // ô tìm kiếm + thanh nhóm (chip) + lưới. Nhớ nhóm và từ khoá đã chọn cho mỗi tab.
 import { h } from '../core/util.js';
-import { attachHover } from './hoverpreview.js';
+import { attachHover, setSampleImage } from './hoverpreview.js';
+import { storeDialog } from './storeui.js';
 
 const memory = new Map(); // tabId -> { cat, q }
 
@@ -18,6 +19,17 @@ const norm = (s) => String(s).toLocaleLowerCase('vi').normalize('NFD').replace(/
  *   tile      (id, def) => HTMLElement
  *   count     hiện số lượng ở chip
  */
+/** Nút đổi / đặt lại ảnh mẫu dùng cho mọi ảnh minh họa */
+function sampleBtns() {
+  const pick = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  const refresh = () => document.querySelector('#sidetabs button.active')?.click();
+  pick.addEventListener('change', async () => { const f = pick.files[0]; if (f) { await setSampleImage(f); refresh(); } pick.value = ''; });
+  return h('div', { class: 'cat-sample' }, pick,
+    h('button', { class: 'ibtn', title: 'Kho hiệu ứng: bật / tắt gói, nhập gói của bạn', onclick: () => storeDialog() }, '🛒'),
+    h('button', { class: 'ibtn', title: 'Đổi ảnh mẫu minh họa (dùng ảnh người / cảnh của bạn để xem hiệu ứng rõ hơn)', onclick: () => pick.click() }, '🖼'),
+    h('button', { class: 'ibtn', title: 'Dùng lại ảnh mẫu mặc định (linh vật Mink)', onclick: async () => { await setSampleImage(null); refresh(); } }, '↺'));
+}
+
 export function catalog(el, o) {
   const mem = memory.get(o.id) || { cat: o.defaultCat || 'Tất cả', q: '' };
   memory.set(o.id, mem);
@@ -54,6 +66,6 @@ export function catalog(el, o) {
   if (o.preview) attachHover(res);
   // Bố cục kiểu CapCut: cột danh mục dọc bên trái, ô tìm kiếm + lưới bên phải
   el.classList.add('has-cat');
-  el.append(h('div', { class: 'cat-wrap' }, chips, h('div', { class: 'cat-main' }, h('div', { class: 'cat-head' }, input), res)));
+  el.append(h('div', { class: 'cat-wrap' }, chips, h('div', { class: 'cat-main' }, h('div', { class: 'cat-head' }, input, o.sample === false ? null : sampleBtns()), res)));
   drawChips(); drawResults();
 }

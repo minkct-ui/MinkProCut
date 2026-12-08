@@ -6,7 +6,7 @@ const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html'
  const errs=[]; pg.on('pageerror',e=>errs.push(String(e).slice(0,200)));
  await ctx.route('http://localhost:8123/**', r=>{ const u=new URL(r.request().url()); let p=u.pathname==='/'?'/index.html':u.pathname; const f=path.join(WEB,decodeURIComponent(p));
    fs.existsSync(f)&&fs.statSync(f).isFile()? r.fulfill({body:fs.readFileSync(f),contentType:MIME[path.extname(f)]||'application/octet-stream'}) : r.fulfill({status:404}); });
- await pg.goto('http://localhost:8123/'); await pg.waitForTimeout(2000);
+ await pg.goto('http://localhost:8123/?nohome=1'); await pg.waitForTimeout(2000);
  const ids=await pg.evaluate(async()=>{ const M=await import('/js/core/model.js'), S=await import('/js/core/store.js');
    const p=M.createProject(); S.loadProject(p); const ids=[];
    [[0,2,'A'],[2,2,'B'],[4,2,'C']].forEach(([s,d,t])=>{ const c=M.createClip('text',{text:t,duration:d}); c.start=s; p.tracks[0].clips.push(c); ids.push(c.id); });

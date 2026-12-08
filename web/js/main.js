@@ -20,6 +20,9 @@ import { Inspector } from './ui/inspector.js';
 import { Panels, importSRTFile } from './ui/panels.js';
 import { exportDialog, settingsDialog, helpDialog, appearanceDialog, templatesDialog } from './ui/dialogs.js';
 import { applyTheme } from './ui/theme.js';
+import { initStore } from './store/store.js';
+import { initHome, openHome, closeHome, saveRecent } from './ui/home.js';
+import { storeDialog } from './ui/storeui.js';
 import { hydrateIcons, icon, mascot } from './ui/icons.js';
 import { perf, setPerf, applyPerf, stats, memoryMB } from './core/perf.js';
 
@@ -91,7 +94,7 @@ $('#btnHelp').onclick = () => helpDialog();
 $('#btnTheme').onclick = () => appearanceDialog();
 /** Thay dự án đang mở bằng dự án p: dọn media / âm thanh / proxy của dự án cũ */
 async function replaceProject(p) {
-  for (const id of [...runtime.keys()]) { removeProxy(id); unloadMedia(id, true); }
+  for (const id of [...runtime.keys()]) { removeProxy(id); unloadMedia(id, 'keep'); }
   releaseAudio();
   preview.comp.trim();
   await restoreMedia(p);
@@ -105,6 +108,15 @@ $('#btnNew').onclick = async () => {
   await replaceProject(createProject({ aspect: aspectSel.value in ASPECTS ? aspectSel.value : '16:9' }));
 };
 $('#btnTemplates').onclick = () => templatesDialog(replaceProject);
+initHome({
+  replaceProject: async (p) => { migrateProject(p); await replaceProject(p); },
+  newProject: () => replaceProject(createProject({ aspect: aspectSel.value in ASPECTS ? aspectSel.value : '16:9' })),
+  current: () => state.project,
+  openFile: () => $('#projInput').click(),
+  templates: () => templatesDialog(replaceProject),
+  store: () => storeDialog(),
+  goTab: (id) => panels.show(id),
+});
 $('#btnOpen').onclick = () => $('#projInput').click();
 $('#btnSave').onclick = async () => {
   toast('Đang đóng gói dự án…');
@@ -249,7 +261,7 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------- Tự động lưu ----------
-const autosave = debounce(() => dbPut('projects', 'current', state.project), 800);
+const autosave = debounce(() => { dbPut('projects', 'current', state.project); saveRecent(state.project); }, 800);
 bus.on('project', (e) => { if (!e?.live) autosave(); });
 bus.on('media', autosave);
 // Proxy tự động: video ≥ 1080p được tạo bản nháp 540p chạy nền (bật sẵn trên máy yếu)
@@ -260,6 +272,7 @@ bus.on('media', () => {
 
 (async function boot() {
   await restoreFonts();
+  await initStore().catch((e) => console.warn('Kho hiệu ứng:', e));
   const saved = await dbGet('projects', 'current');
   if (saved?.tracks) {
     migrateProject(saved);
@@ -272,10 +285,13 @@ bus.on('media', () => {
     loadProject(state.project);
   }
   syncTop();
+  let openedFile = false;
   if (isDesktop()) {
     const path = await window.__TAURI__.core.invoke('take_open_file').catch(() => null);
-    if (path) await openProjectPath(path);
+    if (path) { await openProjectPath(path); openedFile = true; }
   }
+  if (saved?.tracks) saveRecent(saved);
+  if (!openedFile && !new URLSearchParams(location.search).has('nohome')) openHome(); // trang chủ khi khởi động, như CapCut
   document.fonts?.ready.then(() => player.requestRender());
   document.fonts?.addEventListener?.('loadingdone', () => player.requestRender());
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});

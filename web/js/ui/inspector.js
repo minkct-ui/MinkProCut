@@ -1,7 +1,7 @@
 // Bảng thuộc tính bên phải: chỉnh clip đang chọn (biến đổi, keyframe, màu, hiệu ứng, chữ, âm thanh…)
 import { state, bus, commit, touch, select, toast } from '../core/store.js';
 import {
-  findClip, propValue, setKeyframe, srcSpan, srcRange, srcAvail, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, fxValue, fxHasKeys, hasFxKeyAt, setFxKey, removeFxKey, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST,
+  findClip, propValue, setKeyframe, srcSpan, srcRange, srcAvail, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, fxValue, fxHasKeys, hasFxKeyAt, setFxKey, removeFxKey, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST, ASPECTS, projectDuration,
 } from '../core/model.js';
 import { clipAnimGroups } from '../core/clipanim.js';
 import { attachHover } from './hoverpreview.js';
@@ -9,7 +9,7 @@ import { segState, onSegState, loadSegmenter } from '../render/segment.js';
 import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS, CUSTOM_GLSL_TEMPLATE } from '../render/shaders.js';
 import { FONTS } from '../render/text.js';
 import { importFont } from '../media/fonts.js';
-import { h, clamp, debounce, EASING_LABELS, easeFn } from '../core/util.js';
+import { h, clamp, debounce, EASING_LABELS, easeFn, fmtTime } from '../core/util.js';
 import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row, curveEditor } from './controls.js';
 import { traceMask } from '../core/maskpath.js';
 import { defaultCurves, defaultHsl, defaultWheels, HSL_BANDS, WHEEL_ZONES } from '../core/curves.js';
@@ -79,7 +79,20 @@ export class Inspector {
   renderProject() {
     const p = state.project;
     const body = h('div', { class: 'insp-body' });
-    body.append(h('div', { class: 'mascot-card' }, mascot('nghi', 110), h('b', {}, 'Chưa chọn clip nào'), 'Nhấp vào một clip trên timeline hoặc trên khung hình để chỉnh sửa.'));
+    // Cột “Chi tiết” kiểu CapCut: thông tin dự án + nút Sửa đổi (khi chưa chọn clip nào)
+    const aspect = Object.entries(ASPECTS).find(([, [w, hh]]) => w === p.width && hh === p.height)?.[0] || `${p.width}:${p.height}`;
+    const nClips = p.tracks.reduce((n, t) => n + t.clips.length, 0);
+    const detail = (k, v) => h('div', { class: 'dt-row' }, h('span', { class: 'dt-k' }, k), h('span', { class: 'dt-v' }, v));
+    body.append(h('div', { class: 'details' },
+      detail('Tên', p.name || 'Dự án mới'),
+      detail('Lưu tại', 'Tự động trong trình duyệt / ứng dụng · “Lưu file” để xuất .mink'),
+      detail('Tỉ lệ khung', aspect),
+      detail('Độ phân giải', `${p.width}×${p.height}`),
+      detail('Tốc độ khung', `${p.fps || 30}fps`),
+      detail('Thời lượng', fmtTime(projectDuration(p), p.fps || 30, false)),
+      detail('Số clip / media', `${nClips} / ${Object.keys(p.media).length}`),
+      h('button', { class: 'btn small dt-edit', onclick: () => document.getElementById('btnSettings')?.click() }, 'Sửa đổi')));
+    body.append(h('div', { class: 'hint' }, 'Nhấp vào một clip trên timeline hoặc trên khung hình để chỉnh sửa clip đó.'));
     body.append(section('Nền dự án',
       seg({ label: 'Kiểu nền', options: { color: 'Màu trơn', blur: 'Làm mờ video' }, value: p.background.type, set: (v) => { p.background.type = v; } }),
       color({ label: 'Màu nền', value: p.background.color, set: (v) => { p.background.color = v; } }),
@@ -90,7 +103,7 @@ export class Inspector {
       slider({ label: 'Mức giảm (dB)', min: 3, max: 30, value: p.ducking.amount, set: (v) => { p.ducking.amount = v; } }),
       slider({ label: 'Độ mượt (giây)', min: 0.05, max: 1.5, step: 0.05, value: p.ducking.attack, set: (v) => { p.ducking.attack = v; } }),
       h('div', { class: 'hint' }, 'Clip có vai trò “Giọng nói” (giọng AI, ghi âm) sẽ tự làm nhỏ các clip “Nhạc nền”.')));
-    this.el.append(h('div', { class: 'insp-head' }, h('div', { class: 'insp-title' }, h('span', { class: 'pro-tag' }, 'Dự án'), p.name)), body);
+    this.el.append(h('div', { class: 'insp-head' }, h('div', { class: 'insp-title' }, h('span', { class: 'pro-tag' }, 'Chi tiết'))), body);
   }
 
   renderMulti(items) {
