@@ -144,6 +144,12 @@ export function splitAt(clip, track, t, gmap = null) {
   if (right.animIn) right.animIn = { type: 'none', duration: 0.5 };
   if (clip.animOut) clip.animOut = { type: 'none', duration: 0.5 };
   if ('fadeOut' in clip) { right.fadeIn = 0; clip.fadeOut = 0; }
+  if (clip.words?.length) { // phụ đề có mốc từng từ: mỗi nửa giữ đúng phần chữ của mình
+    const off = clip.start - (clip.wordsBase ?? clip.start);
+    right.wordsBase = right.start - off;
+    const side = (left) => clip.words.filter((w) => { const m = (w.start + w.end) / 2 + off; return left ? m < t : m >= t; });
+    for (const [c, ws] of [[clip, side(true)], [right, side(false)]]) if (ws.length) c.text = ws.map((w) => w.text).join(' ').replace(/\s+([,.!?;:…])/g, '$1');
+  }
   track.clips.push(right);
   sortTrack(track);
   return right;

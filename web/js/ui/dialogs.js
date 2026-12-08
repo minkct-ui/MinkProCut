@@ -10,7 +10,7 @@ import { LOUDNESS_TARGETS, measureProject, gainForTarget } from '../tools/loudne
 import { audioBufferToWav } from '../media/library.js';
 import { changeAspect } from '../core/actions.js';
 import { player } from '../engine/playback.js';
-import { captionLines, deleteCaptionLines, suggestRemovable } from '../tools/textedit.js';
+import { captionLines, cutCaptions, suggestRemovable, suggestFillerWords } from '../tools/textedit.js';
 import { templateGrid } from './tplcards.js';
 import { listTemplates, saveTemplate, deleteTemplate, instantiateTemplate } from '../tools/templates.js';
 import { THEMES, ACCENTS, appearance, setAppearance } from './theme.js';
@@ -445,38 +445,68 @@ export function shortcutDialog() {
 /** Danh sách dòng phụ đề: tích chọn dòng muốn bỏ → cắt đúng đoạn hình + tiếng đó khỏi dự án và dồn lại */
 export function textEditDialog() {
   const lines = captionLines();
-  if (!lines.length) { toast('Chưa có phụ đề. Tạo phụ đề tự động (tab Chữ) hoặc nhập SRT trước, rồi bỏ những dòng không muốn giữ.', 'warn'); return; }
-  const chosen = new Set();
+  if (!lines.length) { toast('Chưa có phụ đề. Tạo phụ đề tự động (tab Chữ) hoặc nhập SRT trước, rồi bỏ những dòng / từ không muốn giữ.', 'warn'); return; }
+  const chosen = new Set();            // dòng bỏ cả dòng (dòng không có mốc từng từ)
+  const chosenW = new Map();           // idDòng -> Set<i> từ bỏ
   const info = h('div', { class: 'dim small' });
   const list = h('div', { style: { maxHeight: '52vh', overflow: 'auto', display: 'grid', gap: '2px' } });
-  const btn = h('button', { class: 'btn primary', disabled: true }, '✂ Cắt các dòng đã chọn');
+  const btn = h('button', { class: 'btn primary', disabled: true }, '✂ Cắt phần đã chọn');
+  const rows = new Map();              // idDòng -> { cb, paint }
+  const wordSet = (id) => chosenW.get(id) || chosenW.set(id, new Set()).get(id);
   const refresh = () => {
-    const sec = lines.filter((l) => chosen.has(l.id)).reduce((n, l) => n + (l.end - l.start), 0);
-    info.textContent = chosen.size ? `Đã chọn ${chosen.size} dòng · khoảng ${sec.toFixed(1)} giây sẽ bị cắt` : `${lines.length} dòng · tích vào dòng muốn bỏ`;
-    btn.disabled = !chosen.size;
+    let sec = lines.filter((l) => chosen.has(l.id)).reduce((n, l) => n + (l.end - l.start), 0), nw = 0;
+    for (const l of lines) { const set = chosenW.get(l.id); if (!set?.size) continue; for (const w of l.words) if (set.has(w.i)) { nw++; sec += w.end - w.start; } }
+    const total = chosen.size + nw;
+    info.textContent = total ? `Đã chọn ${chosen.size} dòng${nw ? ` + ${nw} từ` : ''} · khoảng ${sec.toFixed(1)} giây sẽ bị cắt` : `${lines.length} dòng · tích dòng, hoặc bấm từng từ để bỏ`;
+    btn.disabled = !total;
   };
-  const boxes = new Map();
-  const setChecked = (ids, on) => { for (const id of ids) { const m = boxes.get(id); if (m && m.cb.checked !== on) { m.cb.checked = on; m.cb.dispatchEvent(new Event('change')); } } };
   const tools = h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '6px 0' } },
-    h('button', { class: 'btn small', title: 'Dòng chỉ gồm từ đệm (ừm, à, ờ, uh…) và dòng lặp y hệt dòng trước', onclick: () => { const ids = suggestRemovable(lines); setChecked(ids, true); toast(ids.length ? `Đã chọn ${ids.length} dòng thừa — xem lại rồi bấm Cắt` : 'Không thấy dòng từ đệm / lặp nào', ids.length ? 'ok' : 'info'); } }, '✨ Chọn dòng thừa (ừm, à, lặp)'),
-    h('button', { class: 'btn small', onclick: () => setChecked(lines.map((l) => l.id), false) }, 'Bỏ chọn hết'));
+    h('button', { class: 'btn small', title: 'Dòng chỉ gồm từ đệm (ừm, à, ờ, uh…) và dòng lặp y hệt dòng trước', onclick: () => {
+      const ids = suggestRemovable(lines); for (const id of ids) rows.get(id)?.set(true);
+      toast(ids.length ? `Đã chọn ${ids.length} dòng thừa — xem lại rồi bấm Cắt` : 'Không thấy dòng từ đệm / lặp nào', ids.length ? 'ok' : 'info');
+    } }, '✨ Chọn dòng thừa (ừm, à, lặp)'),
+    lines.some((l) => l.words) ? h('button', { class: 'btn small', title: 'Từng từ đệm (ừm, à, ờ, uh…) nằm giữa câu', onclick: () => {
+      const m = suggestFillerWords(lines); let n = 0;
+      for (const [id, set] of m) for (const i of set) { rows.get(id)?.setWord(i, true); n++; }
+      toast(n ? `Đã chọn ${n} từ đệm — xem lại rồi bấm Cắt` : 'Không thấy từ đệm nào', n ? 'ok' : 'info');
+    } }, '✨ Chọn từ đệm (ừm, à…)') : null,
+    h('button', { class: 'btn small', onclick: () => { for (const r of rows.values()) r.set(false); } }, 'Bỏ chọn hết'));
   for (const l of lines) {
     const cb = h('input', { type: 'checkbox' });
-    const txt = h('span', { style: { flex: 1, cursor: 'pointer' }, title: 'Nhấp để nghe / xem đoạn này', onclick: () => player.seek(l.start) }, l.text.replace(/\n/g, ' '));
-    cb.addEventListener('change', () => {
-      cb.checked ? chosen.add(l.id) : chosen.delete(l.id);
-      txt.style.textDecoration = cb.checked ? 'line-through' : '';
-      txt.style.opacity = cb.checked ? '.45' : '';
+    const txt = h('span', { style: { flex: 1, cursor: 'pointer', lineHeight: '1.7' }, title: l.words ? 'Bấm từng từ để bỏ từ đó · bấm giờ bên trái để nhảy tới' : 'Nhấp để nghe / xem đoạn này', onclick: () => { if (!l.words) player.seek(l.start); } });
+    const spans = new Map();
+    if (l.words) {
+      for (const w of l.words) {
+        const sp = h('span', { class: 'wd', title: `${w.text} · ${w.start.toFixed(2)}s`, onclick: (e) => { e.preventDefault(); setWord(w.i, !wordSet(l.id).has(w.i)); } }, w.text);
+        spans.set(w.i, sp); txt.append(sp, ' ');
+      }
+    } else txt.textContent = l.text.replace(/\n/g, ' ');
+    const paintWord = (i) => { const sp = spans.get(i); const on = chosenW.get(l.id)?.has(i); sp.classList.toggle('cut', !!on); };
+    const setWord = (i, on) => {
+      const set = wordSet(l.id); on ? set.add(i) : set.delete(i);
+      paintWord(i);
+      const all = l.words.every((w) => set.has(w.i)); cb.checked = all; cb.indeterminate = !all && set.size > 0;
       refresh();
-    });
-    boxes.set(l.id, { cb });
+    };
+    const set = (on) => {
+      if (l.words) { for (const w of l.words) { const s = wordSet(l.id); on ? s.add(w.i) : s.delete(w.i); paintWord(w.i); } cb.checked = on; cb.indeterminate = false; refresh(); return; }
+      on ? chosen.add(l.id) : chosen.delete(l.id); cb.checked = on;
+      txt.style.textDecoration = on ? 'line-through' : ''; txt.style.opacity = on ? '.45' : '';
+      refresh();
+    };
+    cb.addEventListener('change', () => set(cb.checked));
+    rows.set(l.id, { cb, set, setWord });
     list.append(h('label', { style: { display: 'flex', gap: '8px', alignItems: 'center', padding: '3px 4px' } },
-      cb, h('span', { class: 'dim small', style: { width: '48px', fontVariantNumeric: 'tabular-nums' } }, fmtTime(l.start, 30, false)), txt));
+      cb, h('span', { class: 'dim small', style: { width: '48px', fontVariantNumeric: 'tabular-nums', cursor: 'pointer' }, title: 'Nhảy tới dòng này', onclick: (e) => { e.preventDefault(); player.seek(l.start); } }, fmtTime(l.start, 30, false)), txt));
   }
-  btn.addEventListener('click', () => { deleteCaptionLines([...chosen]); dlg().close(); });
+  btn.addEventListener('click', () => {
+    const { sec, nLines, nWords } = cutCaptions({ ids: [...chosen], words: chosenW });
+    toast(`Đã cắt ${nLines ? nLines + ' dòng' : ''}${nLines && nWords ? ' + ' : ''}${nWords ? nWords + ' từ' : ''} · ${sec.toFixed(1)} giây`, 'ok');
+    dlg().close();
+  });
   refresh();
   return openDialog('✂ Chỉnh video bằng văn bản',
-    h('div', {}, h('div', { class: 'hint' }, 'Mỗi dòng là một câu phụ đề. Tích vào dòng muốn bỏ rồi cắt: đoạn hình và tiếng ở đúng khoảng thời gian đó bị cắt khỏi mọi track và phần sau tự dồn lại (hoàn tác được bằng Ctrl+Z). Muốn sửa chữ thì chọn dòng phụ đề trên timeline.'), tools, info, list),
+    h('div', {}, h('div', { class: 'hint' }, 'Phụ đề tạo tự động có mốc từng từ: bấm vào từ muốn bỏ (gạch ngang), hoặc tích cả dòng. Phụ đề nhập từ SRT chỉ cắt được theo dòng. Đoạn hình và tiếng ở đúng khoảng thời gian bị bỏ sẽ cắt khỏi mọi track và phần sau tự dồn lại (hoàn tác bằng Ctrl+Z). Muốn sửa chữ thì chọn dòng phụ đề trên timeline.'), tools, info, list),
     [btn, h('button', { class: 'btn', onclick: () => dlg().close() }, 'Đóng')], { width: '560px' });
 }
 

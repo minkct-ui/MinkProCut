@@ -86,11 +86,11 @@ const END = /[.!?…。！？]$/;
 export function buildCaptions(words, { maxWords = 7, maxChars = 42, maxGap = 0.8, minDur = 0.5 } = {}) {
   const caps = [];
   let cur = null;
-  const flush = () => { if (cur?.parts.length) caps.push({ start: cur.start, end: cur.end, text: cur.parts.join(' ').replace(/\s+([,.!?;:…])/g, '$1') }); cur = null; };
+  const flush = () => { if (cur?.parts.length) caps.push({ start: cur.start, end: cur.end, text: cur.parts.join(' ').replace(/\s+([,.!?;:…])/g, '$1'), words: cur.words }); cur = null; };
   for (const w of words) {
     if (cur && (w.start - cur.end > maxGap || cur.parts.length >= maxWords || cur.parts.join(' ').length + w.text.length + 1 > maxChars)) flush();
-    if (!cur) cur = { start: w.start, end: w.end, parts: [] };
-    cur.parts.push(w.text); cur.end = Math.max(cur.end, w.end);
+    if (!cur) cur = { start: w.start, end: w.end, parts: [], words: [] };
+    cur.parts.push(w.text); cur.words.push({ text: w.text, start: w.start, end: w.end }); cur.end = Math.max(cur.end, w.end);
     if (END.test(w.text)) flush();
   }
   flush();
@@ -140,6 +140,7 @@ export async function autoSubtitles(clipIds, opts = {}) {
       const tc = addTextClip(preset, { text: c.text, start: s, duration: e - s, noCommit: true, track: tr.id });
       tc.name = 'Phụ đề';
       tc.source = 'whisper';
+      if (c.words?.length) { tc.words = c.words; tc.wordsBase = tc.start; } // mốc từng từ → chỉnh video theo từng từ
       n++;
     }
   }

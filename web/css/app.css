@@ -633,3 +633,6 @@ body.dragging-fx .clip { transition: box-shadow .12s, outline-color .12s; }
   .mnav button.on { color: var(--accent); }
   dialog { max-width: 96vw !important; }
 }
+.wd { cursor: pointer; padding: 1px 3px; border-radius: 4px; }
+.wd:hover { background: var(--panel2); outline: 1px solid var(--line2); }
+.wd.cut { text-decoration: line-through; opacity: .45; background: #ef444422; }

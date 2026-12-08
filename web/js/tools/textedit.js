@@ -1,6 +1,7 @@
 // Chỉnh video bằng văn bản: bỏ một dòng phụ đề = cắt đúng đoạn thời gian đó khỏi mọi track rồi dồn lại
 import { state, commit, toast, select } from '../core/store.js';
-import { clipEnd, sortTrack } from '../core/model.js';
+import { clipEnd, sortTrack, findClip } from '../core/model.js';
+import { cloneClip } from '../core/model.js';
 import { splitAt, removeEmptyTracks } from '../core/actions.js';
 
 const EPS = 1e-3;
@@ -65,7 +66,8 @@ export function captionLines() {
   for (const t of P.tracks) for (const c of t.clips) {
     if (c.type !== 'text' || t.kind === 'audio') continue;
     if (c.source !== 'whisper' && c.name !== 'Phụ đề' && t.name !== 'Phụ đề') continue;
-    out.push({ id: c.id, text: c.text || '', start: c.start, end: clipEnd(c) });
+    const words = captionWords(c);
+    out.push({ id: c.id, text: c.text || '', start: c.start, end: clipEnd(c), words: words.length ? words : null });
   }
   return out.sort((a, b) => a.start - b.start);
 }
@@ -99,4 +101,80 @@ export function suggestRemovable(lines) {
     prev = norm;
   }
   return ids;
+}
+
+const joinWords = (ws) => ws.map((w) => w.text).join(' ').replace(/\s+([,.!?;:…])/g, '$1');
+
+/** Từng từ (mốc tuyệt đối trên timeline) nằm trong khoảng của dòng phụ đề; i = vị trí trong clip.words */
+export function captionWords(clip) {
+  if (!clip.words?.length) return [];
+  const off = clip.start - (clip.wordsBase ?? clip.start);
+  const e = clipEnd(clip);
+  return clip.words.map((w, i) => ({ i, text: w.text, start: w.start + off, end: w.end + off }))
+    .filter((w) => { const m = (w.start + w.end) / 2; return m >= clip.start - EPS && m < e + EPS; });
+}
+
+const FILLER_WORD = /^[\s.,!?…-]*(?:ừm+|ừ+|ờ+|ớ+|ơ+|à+|hm+|hừm+|uh+|um+|er+|erm|ah+)[\s.,!?…-]*$/i;
+/** Gợi ý từ đệm ở mức từng từ: trả về Map<idDòng, Set<i>> */
+export function suggestFillerWords(lines) {
+  const m = new Map();
+  for (const l of lines) for (const w of l.words || []) if (FILLER_WORD.test(w.text)) (m.get(l.id) || m.set(l.id, new Set()).get(l.id)).add(w.i);
+  return m;
+}
+
+/**
+ * Cắt theo dòng và / hoặc theo từng từ trong một lần (một bước hoàn tác).
+ *  ids   : id dòng phụ đề bỏ cả dòng
+ *  words : Map<idDòng, Set<i>> các từ bỏ (i = vị trí trong clip.words)
+ * Dòng bị bỏ một phần được tách thành các mảnh chứa phần chữ còn lại; đoạn hình + tiếng của các từ bị bỏ bị cắt khỏi mọi track rồi dồn lại.
+ */
+export function cutCaptions({ ids = [], words = new Map() } = {}) {
+  const P = state.project;
+  const ranges = [];
+  let nLines = 0, nWords = 0;
+  for (const l of captionLines().filter((x) => ids.includes(x.id))) { ranges.push([l.start, l.end]); nLines++; }
+  for (const [id, set] of words) {
+    if (!set?.size || ids.includes(id)) continue;
+    const f = findClip(P, id); if (!f) continue;
+    const { clip, track } = f;
+    const ws = captionWords(clip);
+    // các đoạn từ bị bỏ liên tiếp → khoảng cắt (nối khoảng lặng ngắn phía sau)
+    const runs = [];
+    for (let k = 0; k < ws.length; k++) {
+      if (!set.has(ws[k].i)) continue;
+      nWords++;
+      let a = ws[k].start, b = ws[k].end;
+      while (k + 1 < ws.length && set.has(ws[k + 1].i)) { k++; nWords++; b = ws[k].end; }
+      const next = ws[k + 1];
+      if (next && next.start - b < 0.3) b = next.start;
+      runs.push([a, b]);
+    }
+    if (!runs.length) continue;
+    ranges.push(...runs);
+    // mảnh còn lại = khoảng của clip trừ các đoạn cắt
+    const pieces = [];
+    let cur = clip.start;
+    for (const [a, b] of runs) { if (a - cur > 0.02) pieces.push([cur, a]); cur = Math.max(cur, b); }
+    if (clipEnd(clip) - cur > 0.02) pieces.push([cur, clipEnd(clip)]);
+    const off = clip.start - (clip.wordsBase ?? clip.start);
+    const mk = (s, e) => {
+      const kept = ws.filter((w) => !set.has(w.i) && (w.start + w.end) / 2 >= s - EPS && (w.start + w.end) / 2 < e + EPS);
+      return kept.length ? { s, e, kept } : null;
+    };
+    const parts = pieces.map(([s, e]) => mk(s, e)).filter(Boolean);
+    const all = clip.words;
+    track.clips = track.clips.filter((c) => c !== clip);
+    for (const p of parts) {
+      const c = cloneClip(clip);
+      c.start = p.s; c.duration = p.e - p.s; c.text = joinWords(p.kept);
+      c.words = p.kept.map((w) => all[w.i]);
+      c.wordsBase = c.start - off; // mốc tuyệt đối = w.start + (start - wordsBase) → giữ nguyên độ lệch cũ
+      track.clips.push(c);
+    }
+    sortTrack(track);
+  }
+  const sec = rippleCutRanges(ranges, { noCommit: true });
+  select([]);
+  commit('Cắt theo văn bản');
+  return { sec, nLines, nWords };
 }
