@@ -238,6 +238,11 @@ Bản web có thể đưa lên GitHub Pages bằng workflow `pages.yml`.
 | `M`, `I`, `O` | Thêm mốc, điểm In, điểm Out |
 | `+ / -`, `Shift+Z` | Phóng to / thu nhỏ / vừa khung timeline |
 | `Ctrl+E`, `Ctrl+S` | Xuất video, lưu file dự án |
+| `A` / `B` | Công cụ chọn / **dao cắt** (bấm lên clip để cắt) |
+| `P` | Nam châm track chính (khoảng trống tự dồn khít) |
+| `~` (hoặc `` ` ``) | Liên kết / bỏ liên kết hình ↔ tiếng |
+| `Ctrl+Alt+Enter` (hoặc nhấp đúp) | Vào / thoát sửa **bên trong clip lồng** |
+| `Enter` / `Ctrl+Enter` (ô chữ phụ đề) | Tách dòng tại con trỏ / gộp với dòng sau |
 | `?` hoặc `F1` | Trợ giúp |
 
 ---

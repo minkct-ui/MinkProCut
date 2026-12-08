@@ -3,12 +3,13 @@ import { state, bus, commit, undo, redo, canUndo, canRedo, loadProject, select, 
 import { createProject, migrateProject, projectDuration, ASPECTS } from './core/model.js';
 import { dbGet, dbPut, dbDel } from './core/db.js';
 import { debounce, $, h, fmtTime } from './core/util.js';
+import { mergeCaptions } from './core/captions.js';
 import { saveBlob, isDesktop } from './core/native.js';
 import { importFiles, restoreMedia, runtime, unloadMedia, releaseAudio } from './media/library.js';
 import { requestProxy, restoreProxies, proxyWorthy, removeProxy } from './media/proxy.js';
 import {
   splitAtPlayhead, trimToPlayhead, pasteAttributes, deleteSelection, duplicateSelection, copySelection, paste, detachAudio, freezeFrame, addMarker,
-  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound, enterCompound, exitCompound, toggleCompoundEdit,
+  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound, setTool, toggleMainMagnet, toggleLink, enterCompound, exitCompound, toggleCompoundEdit,
   cutSelection, toggleClipOff, toggleLockTrack, splitAllTracks, nudgeVolume, jumpCut, jumpMarker, addColorMarker, rangeFromSelection,
 } from './core/actions.js';
 import { joinSelection, closeGaps, removeRange, smoothAudioJoins, appendUnusedMedia } from './core/joincut.js';
@@ -223,6 +224,15 @@ $('#tUngroup').onclick = ungroupSelection;
 $('#tCompound').onclick = makeCompound;
 $('#tUncompound').onclick = breakCompound;
 $('#tEditCompound').onclick = toggleCompoundEdit;
+$('#tToolSel').onclick = () => setTool('select');
+$('#tToolBlade').onclick = () => setTool('blade');
+$('#tMainMagnet').onclick = toggleMainMagnet;
+$('#tLink').onclick = toggleLink;
+const syncTools = () => {
+  $('#tToolSel').classList.toggle('on', state.tool !== 'blade'); $('#tToolBlade').classList.toggle('on', state.tool === 'blade');
+  $('#tMainMagnet').classList.toggle('on', !!state.mainMagnet); document.body.classList.toggle('tool-blade', state.tool === 'blade');
+};
+bus.on('tool', syncTools); syncTools();
 // thanh “đang sửa bên trong clip lồng”
 const scopeBar = $('#scopeBar');
 function syncScope() {
@@ -307,7 +317,7 @@ const RUN = {
   stop: () => player.stop(), home: () => { player.seek(0); tlHome(); }, end: () => player.seek(projectDuration(state.project)),
   split: splitAtPlayhead, delete: () => deleteSelection(false), rippleDelete: () => deleteSelection(true),
   duplicate: duplicateSelection, copy: copySelection, paste, pasteAttr: pasteAttributes, trimLeft: () => trimToPlayhead('left'), trimRight: () => trimToPlayhead('right'), selectAll, deselect: () => select([]),
-  group: groupSelection, ungroup: ungroupSelection, compound: makeCompound, uncompound: breakCompound, editCompound: toggleCompoundEdit, undo, redo,
+  group: groupSelection, ungroup: ungroupSelection, compound: makeCompound, uncompound: breakCompound, editCompound: toggleCompoundEdit, toolSelect: () => setTool('select'), toolBlade: () => setTool('blade'), mainMagnet: toggleMainMagnet, linkClips: toggleLink, mergeCaptions: () => mergeCaptions(), undo, redo,
   marker: () => addMarker(), markIn: () => setInOut('in'), markOut: () => setInOut('out'),
   snap: () => $('#tSnap').click(), skim: () => $('#tSkim').click(), zoomIn: () => timeline.setZoom(state.zoom * 1.3), zoomOut: () => timeline.setZoom(state.zoom / 1.3),
   fit: () => timeline.fit(), export: exportDialog, save: () => $('#btnSave').click(), help: helpDialog,

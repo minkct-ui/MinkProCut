@@ -20,6 +20,8 @@ export const state = {
   guides: 'none',
   scopes: false,
   activeTab: 'media',
+  tool: 'select',                 // 'select' (A) | 'blade' (B: bấm lên clip để cắt)
+  mainMagnet: !!prefs.mainMagnet, // P: nam châm track chính (tự dồn khít)
 };
 
 // ---------- Lịch sử (snapshot JSON) ----------

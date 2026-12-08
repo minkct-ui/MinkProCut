@@ -16,7 +16,7 @@ import { traceMask, handlesOf, maskPointsAt, upsertPointKey, removePointKey, ins
 import { defaultCurves, defaultHsl, defaultWheels, HSL_BANDS, WHEEL_ZONES } from '../core/curves.js';
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
 import { setProp } from './preview.js';
-import { selectedClips, deleteSelection, breakCompound } from '../core/actions.js';
+import { selectedClips, deleteSelection, breakCompound, enterCompound, replaceClipMedia } from '../core/actions.js';
 import { removeSilence, beatMarkers, normalizeClips, voiceChange, stemSplit, transitionAll } from '../tools/pro.js';
 import { VOICE_FX } from '../tools/audio-tools.js';
 import { denoiseClip, DENOISE_MODELS } from '../tools/denoise.js';
@@ -26,7 +26,8 @@ import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget, trackMask, removeMaskTrack } from '../tools/tracker.js';
 import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS } from '../tools/reframe.js';
-import { runtime } from '../media/library.js';
+import { runtime, importFiles } from '../media/library.js';
+import { isCaption, splitCaption, mergeCaptions } from '../core/captions.js';
 import { autoBeautify, removeRedEye, alignFace, removeFaceAlign, reshapeFace } from '../tools/facetools.js';
 import { faceState, onFaceState, loadFace } from '../tools/face.js';
 import { defaultAudioFx, defaultReverb, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
@@ -187,8 +188,9 @@ export class Inspector {
       const n = (clip.inner?.tracks || []).reduce((a, t) => a + t.clips.length, 0);
       b.append(section('Clip lồng',
         h('div', { class: 'hint' }, `Gồm ${n} clip trên ${(clip.inner?.tracks || []).length} track. Hiệu ứng, màu, hoà trộn, độ mờ đục và hoạt ảnh ở đây áp lên cả khối như một lớp.`),
+        h('button', { class: 'btn block primary', onclick: () => enterCompound(clip.id) }, '✏ Sửa bên trong (nhấp đúp / Ctrl+Alt+Enter)'),
         h('button', { class: 'btn block', onclick: () => breakCompound() }, '🧩 Mở clip lồng (trả các clip về timeline)'),
-        h('div', { class: 'hint' }, 'Muốn sửa nội dung bên trong: mở clip lồng, chỉnh, rồi gom lại (Alt+G).')));
+        h('div', { class: 'hint' }, '“Sửa bên trong” mở timeline của riêng clip lồng, có hoàn tác riêng; “Mở clip lồng” trả các clip về dự án (gom lại bằng Alt+G).')));
     }
     if (clip.type !== 'adjust') {
       b.append(section('Biến đổi',
@@ -201,6 +203,7 @@ export class Inspector {
           h('button', { class: 'btn small' + (clip.transform.flipY ? ' primary' : ''), onclick: () => { clip.transform.flipY = !clip.transform.flipY; commit('Lật'); } }, '⇵ Dọc'),
           h('button', { class: 'btn small', title: 'Đặt lại vị trí/tỉ lệ/xoay', onclick: () => { Object.assign(clip.transform, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }); clip.keyframes = {}; commit('Đặt lại'); } }, '↺ Đặt lại'))));
       this.kfEase(b, clip);
+      if (clip.type === 'video' || clip.type === 'image') this.replaceSection(b, clip);
       this.trackSection(b, clip);
       if (clip.type === 'video' || clip.type === 'image') this.faceSection(b, clip);
       if (clip.type === 'video') this.motionSection(b, clip);
@@ -287,6 +290,19 @@ export class Inspector {
       prefCheck('Khuôn mặt', 'Ưu tiên bám khuôn mặt (MediaPipe đóng gói sẵn, chạy trên máy, không cần mạng)', st.faces, (v) => { st.faces = v; }),
       b2, bar,
       h('div', { class: 'hint' }, 'Ổn định: bù rung tay bằng cách dịch + phóng nhẹ clip (mất ~2–8% rìa khung); bù dịch chuyển và (nếu bật “Bù xoay”) nghiêng ngang; bật “Bù méo thạch” để giảm xiên / lắc kiểu rolling-shutter (hệ số đọc ~30–80%: điện thoại thường 50–70%; tăng nếu còn xiên, giảm nếu bị xiên ngược). Đổi khung: đổi tỉ lệ dự án trước (vd 9:16), rồi để khung đi theo chủ thể (khuôn mặt nếu bật “Khuôn mặt”, ngược lại chuyển động / vùng nổi bật). Cả hai ghi keyframe X/Y nên chỉnh tay tiếp được và hoàn tác bằng Ctrl+Z.')));
+  }
+
+  /** Thay clip: đổi nguồn media nhưng giữ vị trí, hiệu ứng, màu, hoạt ảnh, mặt nạ… */
+  replaceSection(b, clip) {
+    const isAudio = clip.type === 'audio';
+    const list = Object.values(state.project.media).filter((m) => (m.type === 'audio') === isAudio && m.id !== clip.mediaId);
+    const selEl = h('select', { style: { flex: '1', minWidth: '0' } }, [h('option', { value: '' }, list.length ? '— chọn media trong thư viện —' : '(thư viện chưa có media khác)'), ...list.map((m) => h('option', { value: m.id }, `${m.name || m.id}${m.duration ? ' · ' + m.duration.toFixed(1) + 's' : ''}`))]);
+    const file = h('input', { type: 'file', accept: isAudio ? 'audio/*' : 'video/*,image/*', style: { display: 'none' } });
+    file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; const r = await importFiles([f]); if (r[0]) replaceClipMedia(clip.id, r[0].id); };
+    b.append(section('Thay clip',
+      row('', selEl, h('button', { class: 'btn small primary', onclick: () => { if (selEl.value) replaceClipMedia(clip.id, selEl.value); else toast('Chọn một media trong danh sách', 'warn'); } }, 'Thay')),
+      row('', h('button', { class: 'btn small block', onclick: () => file.click() }, '📂 Thay bằng file từ máy…'), file),
+      h('div', { class: 'hint' }, 'Giữ nguyên vị trí, độ dài (cắt bớt nếu media mới ngắn hơn), hiệu ứng, màu, hoạt ảnh, mặt nạ, keyframe. Ảnh ↔ video đều được.')));
   }
 
   /** Bám vật thể: clip phủ đi theo điểm của video bên dưới */
@@ -478,6 +494,7 @@ export class Inspector {
   }
 
   tab_audio(b, clip) {
+    if (clip.type === 'audio') this.replaceSection(b, clip);
     if (clip.type === 'compound') {
       b.append(section('Âm lượng clip lồng',
         slider({ label: 'Âm lượng (%)', min: 0, max: 300, scale: 100, value: clip.volume ?? 1, set: (v) => { clip.volume = v; } }),
@@ -991,8 +1008,15 @@ export class Inspector {
   tab_text(b, clip) {
     const s = clip.style;
     const ta = textInput({ value: clip.text, set: (v) => { clip.text = v; }, multiline: true, rows: 3 });
-    ta.addEventListener('keydown', (e) => e.stopPropagation());
+    const fc = findClip(state.project, clip.id), cap = fc && isCaption(clip, fc.track);
+    ta.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key !== 'Enter') return;
+      if (e.ctrlKey || e.metaKey) { e.preventDefault(); clip.text = ta.value; mergeCaptions(); } // Ctrl+Enter: gộp với dòng sau
+      else if (cap && !e.shiftKey && !e.altKey) { e.preventDefault(); clip.text = ta.value; splitCaption(clip.id, ta.selectionStart); } // Enter (phụ đề): tách dòng tại con trỏ
+    });
     b.append(ta);
+    if (cap) b.append(h('div', { class: 'hint' }, 'Phụ đề: Enter = tách dòng tại con trỏ (chia thời gian theo từ) · Shift+Enter = xuống dòng · Ctrl+Enter = gộp với dòng sau.'));
     const fonts = FONTS.map((f) => [f, f]);
     b.append(section('Phông chữ',
       sel({ label: 'Font', options: fonts, value: s.fontFamily, set: (v) => { s.fontFamily = v; document.fonts?.load(`700 40px "${v}"`).then(() => player.requestRender()); } }),
