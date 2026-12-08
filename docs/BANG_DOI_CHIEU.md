@@ -14,9 +14,9 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **69 có**, **4 một phần**, **37 chưa có** (còn 3 dòng là thông tin, không phải có/không).
-- Chỗ thiếu: **4 mục ưu tiên cao** (đã xong 6 mục ở Đợt 1 và phụ đề tự động), 22 trung bình, 15 thấp.
-- **Khoảng 63% số dòng so sánh được đã có** (69 / 110). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; nhóm thiếu nhiều nhất là **dựng nâng cao và chuyển động (nhóm A và B: 20 dòng chưa có)**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **69 có**, **6 một phần**, **35 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Chỗ thiếu: **3 mục ưu tiên cao** (đã xong 6 mục ở Đợt 1, phụ đề tự động, tách nền và bám vật thể), 23 trung bình, 15 thấp.
+- **Khoảng 63% số dòng so sánh được đã có** (69 / 110, chưa tính 6 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; nhóm thiếu nhiều nhất là **dựng nâng cao và chuyển động (nhóm A và B: 20 dòng chưa có)**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
@@ -64,7 +64,7 @@
 | Đóng băng khung hình | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Làm mượt slow-motion (nội suy khung / optical flow) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Chuyển động chậm bị giật nếu quay 30 fps |
 | Ổn định hình | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình |  |
-| Theo dõi chuyển động (tracking) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Cao | Cho chữ / nhãn dán / mặt nạ bám theo vật thể |
+| Theo dõi chuyển động (tracking) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Có bám điểm cho chữ / nhãn dán / ảnh phủ (vị trí X/Y → keyframe). Chưa bám xoay–phóng to, chưa bám mặt nạ / làm mờ khuôn mặt |
 | Mặt nạ hình học (chữ nhật, elip, đường, dải) + làm mềm | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 4 hình |
 | Mặt nạ vẽ tự do (pen / Bezier) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình |  |
 | Chroma key (phông xanh) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Có khử viền màu |
@@ -130,7 +130,7 @@
 | Đo và chuẩn hoá độ to (LUFS) | ✅ | 🟡 | ✅ | ✅ | 🟡 | 🟡 |  | EBU R128 + True Peak |
 | Dò nhịp nhạc, cắt theo nhịp | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ |  |  |
 | Xoá khoảng lặng tự động | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ |  |  |
-| Tách giọng / nhạc nền (voice isolation, stem) | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình |  |
+| Tách giọng / nhạc nền (voice isolation, stem) | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Mới có tách nhanh theo kênh giữa (bỏ giọng / giữ giọng), không phải AI nên không sạch; chưa có Demucs |
 | EQ, nén (compressor), limiter, vang | ❌ | 🟡 | ✅ | ✅ | ✅ | ✅ | Trung bình | Không có bộ chỉnh âm cho người dùng |
 | Thư viện nhạc / hiệu ứng âm thanh bản quyền | ❌ | ✅ | 🟡 | ✅ | ✅ | ❌ | Cao | Cần nguồn nội dung có giấy phép; không thể thêm chỉ bằng mã |
 | Âm thanh vòm, mixer nhiều kênh | ❌ | ❌ | ✅ | ✅ | 🟡 | 🟡 | Thấp |  |
@@ -171,11 +171,11 @@
 ## Danh sách chỗ thiếu theo ưu tiên
 
 ### Cao
-- Theo dõi chuyển động (tracking) — Cho chữ / nhãn dán / mặt nạ bám theo vật thể
 - Thư viện nhạc / hiệu ứng âm thanh bản quyền — Cần nguồn nội dung có giấy phép; không thể thêm chỉ bằng mã
 - Dự án nhiều giờ, nhiều lớp 4K — Chưa đo trên máy thật; là rủi ro lớn nhất của kiến trúc web
 
 ### Trung bình
+- Theo dõi chuyển động (tracking) — Đã có bám điểm; còn thiếu bám xoay / phóng to và bám mặt nạ
 - Cắt ripple / roll / slip / slide — Không thấy trong mã; người dựng chuyên nghiệp hay dùng
 - Liên kết / nhóm clip (link, group) — Hiện chỉ có “Tách âm thanh khỏi video”
 - Clip lồng nhau (nested / compound) — Cần cho dự án dài, gom nhiều lớp thành một
@@ -193,7 +193,7 @@
 - Chỉnh sửa video bằng văn bản (xoá chữ = xoá đoạn) — Đi kèm phụ đề tự động
 - Nhãn dán động / GIF động — Chưa thấy bộ giải mã ảnh động; ảnh GIF có thể chỉ hiện khung đầu (chưa thử)
 - Hình vẽ vector (khung, mũi tên, hình học)
-- Tách giọng / nhạc nền (voice isolation, stem)
+- Tách giọng / nhạc nền (voice isolation, stem) — Đã có tách nhanh theo kênh giữa; còn thiếu tách bằng AI (Demucs)
 - EQ, nén (compressor), limiter, vang — Không có bộ chỉnh âm cho người dùng
 - Xuất GIF / chuỗi ảnh
 - ProRes / DNxHD / alpha / 10-bit — Qua FFmpeg tải riêng, giữ bộ cài nhẹ
@@ -228,8 +228,8 @@
 
 **Đợt 2 — AI chạy trên máy (mô hình tải khi cần, giữ bộ cài nhẹ)**
 6. ✅ **Phụ đề tự động bằng Whisper offline** (đã xong), còn lại: mở rộng sang dịch phụ đề và chỉnh video bằng văn bản.
-7. **Tách nền AI**, rồi **tracking** dùng chung hạ tầng ONNX.
-8. Tách giọng / nhạc nền.
+7. ✅ **Tách nền AI** (MediaPipe, chỉ người) và ✅ **bám vật thể** (ghép mẫu, không cần AI).
+8. 🟡 Tách giọng / nhạc nền: đã có tách nhanh theo kênh giữa; **Demucs (AI) chưa làm** vì cần mô hình ~170 MB tải từ HuggingFace mà môi trường dựng không truy cập được để kiểm chứng.
 
 **Đợt 3 — dựng nâng cao**
 9. Nhóm / liên kết clip, clip lồng nhau, cắt ripple–roll–slip, phím tắt tuỳ chỉnh.

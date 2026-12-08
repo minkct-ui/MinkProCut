@@ -187,3 +187,46 @@ export async function applyVoiceFx(buf, fxId) {
   if (pk > 0.99) for (let i = 0; i < d.length; i++) d[i] *= 0.99 / pk;
   return audioBufferToWav(rendered);
 }
+
+/**
+ * Tách nhanh theo kênh giữa (không AI): giọng hát/nói thường được trộn chính giữa (L = R) còn nhạc cụ thì dàn trái–phải.
+ *  - 'removeVoice': trừ phần giữa (trên 150 Hz) khỏi hai kênh → bản phối bỏ giọng (karaoke), vẫn giữ trầm & độ rộng stereo.
+ *  - 'keepVoice'  : chỉ giữ phần giữa, lọc dải 150 Hz–7 kHz → thiên về giọng (nhạc cụ đặt giữa như bass/trống vẫn lọt vào).
+ * Chỉ hiệu quả với bản stereo thật; nguồn mono không tách được.
+ */
+export async function centerSplit(buf, mode) {
+  if (buf.numberOfChannels < 2) throw new Error('Nguồn là mono nên không tách được theo kênh giữa');
+  const sr = buf.sampleRate, n = buf.length;
+  const l = buf.getChannelData(0), r = buf.getChannelData(1);
+  const mid = new Float32Array(n);
+  for (let i = 0; i < n; i++) mid[i] = 0.5 * (l[i] + r[i]);
+  // lọc pha bằng 0 (chạy xuôi rồi chạy ngược) để phần giữa sau lọc trùng pha với tín hiệu gốc → trừ mới triệt tiêu sạch
+  const filt = async (x) => {
+    const ctx = new OfflineAudioContext(1, n, sr);
+    const mb = ctx.createBuffer(1, n, sr); mb.copyToChannel(x, 0);
+    const src = ctx.createBufferSource(); src.buffer = mb;
+    let node = src;
+    // Q của lowpass/highpass trong WebAudio tính bằng dB: -3 dB tương ứng Butterworth phẳng (0,707)
+    const chain = (type, f) => { const bq = ctx.createBiquadFilter(); bq.type = type; bq.frequency.value = f; bq.Q.value = -3.0103; node.connect(bq); node = bq; };
+    chain('highpass', 150); chain('highpass', 150);
+    if (mode === 'keepVoice') { chain('lowpass', 7000); chain('lowpass', 7000); }
+    node.connect(ctx.destination);
+    src.start();
+    return Float32Array.from((await ctx.startRendering()).getChannelData(0));
+  };
+  const fwd = await filt(mid);
+  fwd.reverse();
+  const m = await filt(fwd);
+  m.reverse();
+  const out = new OfflineAudioContext(mode === 'keepVoice' ? 1 : 2, n, sr).createBuffer(mode === 'keepVoice' ? 1 : 2, n, sr);
+  if (mode === 'keepVoice') out.copyToChannel(m, 0);
+  else {
+    const a = new Float32Array(n), b = new Float32Array(n);
+    for (let i = 0; i < n; i++) { a[i] = l[i] - m[i]; b[i] = r[i] - m[i]; }
+    out.copyToChannel(a, 0); out.copyToChannel(b, 1);
+  }
+  let pk = 0;
+  for (let c = 0; c < out.numberOfChannels; c++) { const d = out.getChannelData(c); for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i])); }
+  if (pk > 0.99 || (pk > 0 && pk < 0.2)) { const g = 0.9 / pk; for (let c = 0; c < out.numberOfChannels; c++) { const d = out.getChannelData(c); for (let i = 0; i < n; i++) d[i] *= g; } }
+  return audioBufferToWav(out);
+}

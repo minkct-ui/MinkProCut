@@ -126,6 +126,8 @@ Bản Windows có thêm:
 | ◆ **Keyframe cho hiệu ứng** | Mọi tham số số của hiệu ứng (và cường độ) có nút ◆: đặt giá trị tại các mốc, Mink nội suy mượt (8 kiểu easing). Tách clip vẫn giữ nguyên chuyển động |
 | 🎤 **Phụ đề tự động (Whisper)** | Tab Văn bản → Phụ đề → chọn mô hình (Tiny / Base / Small) và ngôn ngữ. Nhận dạng giọng nói **ngay trên máy**, ra từng dòng phụ đề đúng mốc từng từ; đúng cả khi clip đổi tốc độ hoặc phát ngược. Lần đầu tải mô hình (40–250 MB) từ Internet, sau đó dùng offline |
 | 🧑‍🎤 **Tách nền AI** | Clip ảnh / video → tab **Mặt nạ & Tách nền** → *Tách nền AI*: giữ lại người, xoá nền, **không cần phông xanh**. Mô hình MediaPipe chỉ ~0,3 MB, chạy trên máy (có ngưỡng, độ mềm viền, đảo ngược). Dùng được khi xuất video |
+| 🎯 **Bám vật thể** | Chữ / nhãn dán / ảnh đặt trên video → tab **Cơ bản** → *Bám vật thể*: đặt tâm clip lên vật cần bám, bấm một nút, clip đi theo vật (ghép mẫu NCC dưới điểm ảnh, không cần mô hình AI) và ghi thành keyframe X/Y sửa được. Hỗ trợ video đã phóng to/dịch/xoay/lật/cắt khung, phát ngược, đổi tốc độ. Chỉ bám vị trí |
+| 🎼 **Bỏ giọng / chỉ giữ giọng nhanh** | Clip âm thanh → tab **Công cụ Pro** → *Tách giọng / nhạc nhanh*: trừ hoặc giữ phần chính giữa của bản stereo (giữ nguyên bass). Không phải AI nên không sạch như Demucs/Spleeter; chỉ dùng cho bài stereo thật |
 | 🖥 **Ghi màn hình & webcam** | Tab Media → **Ghi màn hình** (chọn màn hình, cửa sổ hoặc thẻ; ghi được cả tiếng hệ thống) hoặc **Ghi webcam**, tuỳ chọn ghi kèm micro. Có thanh nổi hiện thời gian và nút dừng; xong tự đưa vào thư viện và timeline |
 | ✂️ **Xoá khoảng lặng (jump cut)** | Tự phát hiện và cắt các đoạn im lặng trong clip nói |
 | 🥁 **Dò nhịp & cắt theo nhạc** | Phát hiện BPM / nhịp, tự đặt mốc và khớp các clip theo nhịp |

@@ -13,11 +13,13 @@ import { slider, select as sel, selectGroups, color, check, textInput, seg, sect
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
 import { setProp } from './preview.js';
 import { selectedClips, deleteSelection } from '../core/actions.js';
-import { removeSilence, beatMarkers, normalizeClips, voiceChange, transitionAll } from '../tools/pro.js';
+import { removeSilence, beatMarkers, normalizeClips, voiceChange, stemSplit, transitionAll } from '../tools/pro.js';
 import { VOICE_FX } from '../tools/audio-tools.js';
 import { denoiseClip, DENOISE_MODELS } from '../tools/denoise.js';
 import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
+import { trackOverlay, findTarget } from '../tools/tracker.js';
+const trackPrefs = { size: 0.14 };
 
 const TABS = {
   video: [['basic', 'Cơ bản'], ['audio', 'Âm thanh'], ['color', 'Màu'], ['fx', 'Hiệu ứng'], ['anim', 'Hoạt ảnh'], ['trans', 'Chuyển cảnh'], ['mask', 'Mặt nạ & Tách nền']],
@@ -136,6 +138,7 @@ export class Inspector {
           h('button', { class: 'btn small' + (clip.transform.flipY ? ' primary' : ''), onclick: () => { clip.transform.flipY = !clip.transform.flipY; commit('Lật'); } }, '⇵ Dọc'),
           h('button', { class: 'btn small', title: 'Đặt lại vị trí/tỉ lệ/xoay', onclick: () => { Object.assign(clip.transform, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }); clip.keyframes = {}; commit('Đặt lại'); } }, '↺ Đặt lại'))));
       this.kfEase(b, clip);
+      this.trackSection(b, clip);
       if (clip.type !== 'text') {
         b.append(section('Khung & hoà trộn',
           seg({ label: 'Vừa khung', options: { contain: 'Vừa', cover: 'Lấp đầy', fill: 'Kéo giãn', none: 'Gốc' }, value: clip.fit, set: (v) => { clip.fit = v; } }),
@@ -155,11 +158,38 @@ export class Inspector {
     } })));
   }
 
+  /** Bám vật thể: clip phủ đi theo điểm của video bên dưới */
+  trackSection(b, clip) {
+    if (clip.type === 'audio' || clip.type === 'adjust') return;
+    const tgt = findTarget(state.project, clip);
+    const st = trackPrefs;
+    const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
+    const btn = h('button', { class: 'btn block', disabled: !tgt, onclick: async () => {
+      btn.disabled = true; bar.style.display = '';
+      try { await trackOverlay(clip.id, { size: st.size, onProgress: (p) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ Đang bám… ${Math.round(p * 100)}%`; } }); }
+      catch (e) { console.error(e); toast('Bám vật thể thất bại: ' + (e.message || e), 'error'); }
+      btn.disabled = false; btn.textContent = '🎯 Bám vật thể'; bar.style.display = 'none';
+    } }, '🎯 Bám vật thể');
+    b.append(section('Bám vật thể',
+      slider({ label: 'Vùng bám (% khung)', min: 4, max: 40, scale: 100, value: st.size, set: (v) => { st.size = v; } }),
+      btn, bar,
+      h('div', { class: 'hint' }, tgt
+        ? 'Đặt tâm clip này lên đúng điểm cần bám trên video (ở khung đầu của clip). “Vùng bám” nên nằm GỌN trong vật, không lấn ra nền (vật có hoa văn/tương phản rõ thì bám tốt nhất). Bấm → clip đi theo suốt đoạn chồng lên video, ghi thành keyframe X/Y (sửa được). Chỉ bám vị trí, không bám xoay/phóng to; vật bị che hoặc ra khỏi khung sẽ mất dấu.'
+        : 'Đặt clip này chồng lên một clip video ở track bên dưới để dùng chức năng này.')));
+  }
+
   kfEase(b, clip) {
     const kfs = Object.entries(clip.keyframes || {}).filter(([, v]) => v.length);
     if (!kfs.length) { b.append(h('div', { class: 'hint' }, '◆ Nhấn hình thoi cạnh thuộc tính để tạo keyframe tại đầu phát, di chuyển đầu phát rồi đổi giá trị để tạo chuyển động.')); return; }
     const box = h('div', { class: 'card' }, h('div', { style: { fontWeight: 600, marginBottom: '6px' } }, `◆ Keyframe (${kfs.reduce((n, [, v]) => n + v.length, 0)})`));
     for (const [prop, keys] of kfs) {
+      if (keys.length > 6) { // nhiều điểm (vd. do Bám vật thể): gộp thành một ô đặt kiểu nội suy chung
+        const s = h('select', { title: 'Đổi kiểu nội suy cho tất cả điểm', style: { fontSize: '11px', padding: '2px' } },
+          [h('option', { value: '' }, `${keys.length} điểm · đổi tất cả…`), ...Object.entries(EASING_LABELS).map(([e, l]) => h('option', { value: e }, l))]);
+        s.addEventListener('change', () => { if (s.value) { for (const k of keys) k.e = s.value; commit('Easing'); } });
+        box.append(row(prop, s));
+        continue;
+      }
       box.append(row(prop, h('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } }, keys.map((k) => {
         const s = h('select', { title: `Nội suy từ ${k.t.toFixed(2)}s`, style: { fontSize: '11px', padding: '2px' } },
           Object.entries(EASING_LABELS).map(([e, l]) => h('option', { value: e, selected: e === k.e }, `${k.t.toFixed(1)}s · ${l}`)));
@@ -292,6 +322,10 @@ export class Inspector {
     b.append(section('Nhịp nhạc · Pro',
       h('button', { class: 'btn block', onclick: () => beatMarkers(clip.id) }, '🥁 Dò nhịp → thêm mốc trên timeline'),
       h('div', { class: 'hint' }, 'Sau đó vào tab “Công cụ Pro” bên trái → “Khớp clip theo nhịp”.')));
+    b.append(section('Tách giọng / nhạc nhanh · không AI',
+      h('button', { class: 'btn block', onclick: async (e) => { const t = e.currentTarget; t.disabled = true; await stemSplit(clip.id, 'removeVoice'); t.disabled = false; } }, '🎼 Bỏ giọng (karaoke) – giữ phần nhạc'),
+      h('button', { class: 'btn block', onclick: async (e) => { const t = e.currentTarget; t.disabled = true; await stemSplit(clip.id, 'keepVoice'); t.disabled = false; } }, '🎤 Chỉ giữ phần giữa (giọng)'),
+      h('div', { class: 'hint' }, 'Dựa vào việc giọng thường nằm chính giữa bản stereo: trừ/giữ kênh giữa, giữ nguyên bass. Chỉ hiệu quả với bài stereo thật có giọng ở giữa; nhạc cụ đặt giữa (trống, bass) và vang của giọng vẫn lọt. Chưa phải tách AI (Demucs/Spleeter) nên không sạch bằng. Nguồn mono không tách được.')));
     b.append(section('Âm lượng thông minh',
       h('button', { class: 'btn block', onclick: () => normalizeClips([clip.id]) }, '📏 Chuẩn hoá độ to (-14 LUFS · chuẩn YouTube/TikTok)')));
   }
