@@ -208,7 +208,7 @@ dialog { background: var(--panel); color: var(--text); border: 1px solid var(--l
 dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 .dlg-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 15px; }
 .dlg-body { padding: 16px 18px; max-height: 70vh; overflow-y: auto; }
-.dlg-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+.dlg-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .kbd { display: inline-block; background: var(--bg2); border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font-size: 11px; font-family: ui-monospace, monospace; }
 .shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
 .shortcuts div { display: flex; justify-content: space-between; gap: 8px; }
@@ -661,3 +661,16 @@ body.dragging-fx .clip { transition: box-shadow .12s, outline-color .12s; }
 .cutmenu .cm-i { display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 7px 8px; border-radius: 8px; cursor: pointer; text-align: left; }
 .cutmenu .cm-i:hover { background: var(--panel2); }
 .cutmenu kbd { font: 11px ui-monospace, monospace; color: var(--dim, #9aa); white-space: nowrap; }
+
+/* Công cụ file âm thanh */
+.at-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+.at-add { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 8px; }
+.at-add select { max-width: 260px; }
+.at-list { max-height: 220px; overflow: auto; border: 1px solid #ffffff18; border-radius: 10px; margin: 6px 0 10px; }
+.at-item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-bottom: 1px solid #ffffff0d; font-size: 13px; }
+.at-item:last-child { border-bottom: 0; }
+.at-item .n { width: 20px; text-align: center; color: var(--dim, #9aa); }
+.at-item .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.at-empty { padding: 16px; text-align: center; }
+.at-act { display: flex; gap: 8px; margin: 12px 0 6px; flex-wrap: wrap; }
+.at-status { min-height: 18px; }

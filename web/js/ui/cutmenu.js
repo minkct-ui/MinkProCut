@@ -19,6 +19,7 @@ const ITEMS = [
   ['Âm thanh', [
     ['detachAudio', '♪ Tách âm thanh khỏi video', 'detachAudio'],
     ['smooth', '〰 Làm mượt chỗ nối âm thanh (fade 40 ms)', null],
+    ['audioTool', '🎵 Gộp / chia file âm thanh, lưu MP3…', null],
   ]],
 ];
 

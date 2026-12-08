@@ -8,6 +8,7 @@ export const FILE_TYPES = {
   mp4: { desc: 'Video MP4', mime: 'video/mp4', ext: 'mp4' },
   webm: { desc: 'Video WebM', mime: 'video/webm', ext: 'webm' },
   wav: { desc: 'Âm thanh WAV', mime: 'audio/wav', ext: 'wav' },
+  mp3: { desc: 'Âm thanh MP3', mime: 'audio/mpeg', ext: 'mp3' },
   m4a: { desc: 'Âm thanh AAC (.m4a)', mime: 'audio/mp4', ext: 'm4a' },
   weba: { desc: 'Âm thanh Opus (.weba)', mime: 'audio/webm', ext: 'weba' },
   png: { desc: 'Ảnh PNG', mime: 'image/png', ext: 'png' },

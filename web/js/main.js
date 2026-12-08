@@ -12,6 +12,7 @@ import {
   cutSelection, toggleClipOff, toggleLockTrack, splitAllTracks, nudgeVolume, jumpCut, jumpMarker, addColorMarker, rangeFromSelection,
 } from './core/actions.js';
 import { joinSelection, closeGaps, removeRange, smoothAudioJoins, appendUnusedMedia } from './core/joincut.js';
+import { audioToolDialog } from './ui/audiotool.js';
 import { openCutMenu } from './ui/cutmenu.js';
 import { packProject, unpackProject } from './core/projectfile.js';
 import { matchAction } from './ui/shortcuts.js';
@@ -212,7 +213,7 @@ $('#tDup').onclick = duplicateSelection;
 const cutRemove = () => { const t = removeRange(); if (t != null) player.seek(t); };
 $('#tCutMenu').onclick = (e) => openCutMenu(e.currentTarget, {
   split: splitAtPlayhead, splitAll: splitAllTracks, trimLeft: () => trimToPlayhead('left'), trimRight: () => trimToPlayhead('right'),
-  join: joinSelection, closeGaps, removeRange: cutRemove, rippleDelete: () => deleteSelection(true), detachAudio, smooth: () => smoothAudioJoins(), appendAll: appendUnusedMedia,
+  join: joinSelection, closeGaps, removeRange: cutRemove, rippleDelete: () => deleteSelection(true), detachAudio, smooth: () => smoothAudioJoins(), appendAll: appendUnusedMedia, audioTool: audioToolDialog,
 });
 $('#tFreeze').onclick = () => freezeFrame((c) => player.pool.get(c)?.el);
 $('#tDetach').onclick = detachAudio;

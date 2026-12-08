@@ -8,6 +8,7 @@ import { exportVideo, exportImages, mixAudio, codecSupport, encodeAudioFile } fr
 import { queue, addJob, removeJob, clearFinished, runQueue, stopQueue, isRunning } from '../engine/exportqueue.js';
 import { LOUDNESS_TARGETS, measureProject, gainForTarget } from '../tools/loudness.js';
 import { audioBufferToWav } from '../media/library.js';
+import { encodeMp3 } from '../tools/audiofile.js';
 import { changeAspect } from '../core/actions.js';
 import { player } from '../engine/playback.js';
 import { captionLines, cutCaptions, suggestRemovable, suggestFillerWords } from '../tools/textedit.js';
@@ -212,6 +213,13 @@ export function exportDialog() {
       const r = await saveBlob(audioBufferToWav(await mixForAudio()), p.name, 'wav');
       status.textContent = r ? `✅ Đã xuất ${r.name}` : 'Đã huỷ.';
     } }, '🎵 Chỉ WAV'),
+    h('button', { class: 'btn ghost', title: 'Chỉ xuất âm thanh MP3 (phát được trên mọi thiết bị)', onclick: async () => {
+      try {
+        const blob = await encodeMp3(await mixForAudio(), { kbps: +o.audioKbps || 192, onProgress: (f) => { status.textContent = `Đang mã hoá MP3… ${Math.round(f * 100)}%`; } });
+        const r = await saveBlob(blob, p.name, 'mp3');
+        status.textContent = r ? `✅ Đã xuất ${r.name}` : 'Đã huỷ.';
+      } catch (e) { status.textContent = '⚠ ' + (e.message || e); }
+    } }, '🎵 Chỉ MP3'),
     h('button', { class: 'btn ghost', title: 'Chỉ xuất âm thanh nén AAC (.m4a), nhẹ hơn WAV nhiều', onclick: async () => {
       try {
         const out = await encodeAudioFile(await mixForAudio(), { kbps: +o.audioKbps || 192 });
