@@ -121,6 +121,12 @@ export class Compositor {
       const src = rt?.img;
       if (!src || src.complete === false) return null;
       key = 'm:' + clip.mediaId; el = src; w = el.naturalWidth || el.width; h = el.naturalHeight || el.height; stamp = 1;
+      if (rt.frames) { // ảnh động: chọn khung theo thời gian của clip, lặp lại
+        const lt = (((t - clip.start) % rt.animDur) + rt.animDur) % rt.animDur;
+        let i = 0;
+        for (let lo = 0, hi = rt.frames.length - 1; lo <= hi;) { const mid = (lo + hi) >> 1; if (rt.frames[mid].t0 <= lt) { i = mid; lo = mid + 1; } else hi = mid - 1; }
+        el = rt.frames[i].bmp; w = el.width; h = el.height; stamp = 'a' + i;
+      }
     } else if (clip.type === 'video') {
       key = 'v:' + clip.id;
       const vf = provider.frameFor?.(clip); // VideoFrame từ bộ giải mã tuần tự (khi xuất file)

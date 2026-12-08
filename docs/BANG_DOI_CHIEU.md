@@ -14,9 +14,9 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **81 có**, **8 một phần**, **21 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **82 có**, **8 một phần**, **20 chưa có** (còn 3 dòng là thông tin, không phải có/không).
 - Chỗ thiếu: **3 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 14 trung bình, 18 thấp.
-- **Khoảng 74% số dòng so sánh được đã có** (81 / 110, chưa tính 8 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- **Khoảng 75% số dòng so sánh được đã có** (82 / 110, chưa tính 8 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
@@ -114,7 +114,7 @@
 | Dịch phụ đề sang ngôn ngữ khác | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Trung bình | Dịch máy OPUS-MT chạy ngay trên máy (Việt, Anh, Trung, Nhật, Pháp, Đức, Tây Ban Nha, Nga, Indonesia; Hàn / Thái chỉ làm nguồn). Có mô hình trực tiếp với tiếng Anh, cặp khác dịch qua tiếng Anh nên kém chính xác hơn. Đã thử Việt ↔ Anh trong trình duyệt: câu ngắn đúng nghĩa, nhưng là bản máy dịch, nên đọc lại trước khi xuất |
 | Chỉnh sửa video bằng văn bản (xoá chữ = xoá đoạn) | ✅ | ✅ | ✅ | ✅ | 🟡 | ❌ | Trung bình | Tích dòng phụ đề muốn bỏ → cắt đúng đoạn hình + tiếng đó khỏi mọi track rồi dồn lại, hoàn tác được. Làm theo từng dòng phụ đề, chưa xoá được từng từ |
 | Nhãn dán emoji và nhân vật Mink | ✅ | ✅ | ❌ | 🟡 | ✅ | ❌ |  |  |
-| Nhãn dán động / GIF động | ❌ | ✅ | 🟡 | 🟡 | ✅ | 🟡 | Trung bình | Chưa thấy bộ giải mã ảnh động; ảnh GIF có thể chỉ hiện khung đầu (chưa thử) |
+| Nhãn dán động / GIF động | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 | Trung bình | Nhập GIF / WebP / APNG động: giải mã sẵn các khung (ImageDecoder), phát lặp theo thời gian clip, dùng được khi xuất. Đã thử GIF 3 khung trong Chromium: đúng khung theo từng mốc thời gian và lặp lại. Ảnh quá nặng (hơn ~400 MB khung giải mã) chỉ hiện khung đầu. Chưa có kho nhãn dán động dựng sẵn |
 | Hình vẽ vector (khung, mũi tên, hình học) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình |  |
 | Lớp phủ dạng video (bụi, light leak, hạt…) | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Thấp | Một phần đã có qua hiệu ứng shader |
 
@@ -181,7 +181,6 @@
 - Làm mượt slow-motion (nội suy khung / optical flow) — Chuyển động chậm bị giật nếu quay 30 fps
 - Ổn định hình
 - Kho hiệu ứng tải thêm / plugin — Có GLSL tự viết nhưng chưa có cách chia sẻ
-- Nhãn dán động / GIF động — Chưa thấy bộ giải mã ảnh động; ảnh GIF có thể chỉ hiện khung đầu (chưa thử)
 - Hình vẽ vector (khung, mũi tên, hình học)
 - ProRes / DNxHD / alpha / 10-bit — Qua FFmpeg tải riêng, giữ bộ cài nhẹ
 - Windows / macOS / Linux — macOS / Linux chỉ chạy qua trình duyệt

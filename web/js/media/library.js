@@ -61,6 +61,7 @@ async function probe(meta, rt) {
     meta.width = rt.img.naturalWidth || rt.img.width || 1080;
     meta.height = rt.img.naturalHeight || rt.img.height || 1080;
     meta.duration = Infinity;
+    await probeAnimated(meta, rt);
   } else if (meta.type === 'video') {
     const v = document.createElement('video');
     v.preload = 'metadata'; v.muted = true; v.src = rt.url;
@@ -76,6 +77,35 @@ async function probe(meta, rt) {
     meta.duration = ok && isFinite(a.duration) ? a.duration : await fixDuration(a);
     meta.hasAudio = true;
   }
+}
+
+/** GIF / WebP / APNG động: giải mã sẵn các khung bằng ImageDecoder (WebView2 / Chromium); lặp vô hạn theo thời gian clip */
+const ANIM_MAX_BYTES = 400 * 1048576; // tổng RAM cho các khung đã giải mã
+async function probeAnimated(meta, rt) {
+  const type = rt.blob.type;
+  if (!/^image\/(gif|webp|png|apng|avif)$/.test(type) || typeof ImageDecoder === 'undefined') return;
+  let dec = null;
+  try {
+    if (!(await ImageDecoder.isTypeSupported(type))) return;
+    dec = new ImageDecoder({ data: await rt.blob.arrayBuffer(), type });
+    await dec.tracks.ready;
+    const track = dec.tracks.selectedTrack;
+    const n = track?.frameCount || 0;
+    if (n < 2 || !track.animated) return;
+    const w = meta.width, h = meta.height;
+    if (w * h * 4 * n > ANIM_MAX_BYTES) return; // quá nặng → chỉ hiện khung đầu
+    const frames = []; let t = 0;
+    for (let i = 0; i < n; i++) {
+      const { image } = await dec.decode({ frameIndex: i, completeFramesOnly: true });
+      const dur = Math.max(0.02, (image.duration || 100000) / 1e6); // GIF không ghi thời lượng → 0,1 giây
+      frames.push({ bmp: await createImageBitmap(image), t0: t });
+      t += dur;
+      image.close();
+    }
+    rt.frames = frames; rt.animDur = t;
+    meta.animated = true; meta.animFrames = n; meta.animDuration = +t.toFixed(3);
+  } catch (e) { console.warn('Ảnh động: chỉ hiện khung đầu', e); }
+  finally { try { dec?.close(); } catch { /* bỏ qua */ } }
 }
 
 // Một số file WebM (ghi âm) có duration = Infinity → tua tới cuối để lấy độ dài
