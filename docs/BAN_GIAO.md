@@ -32,7 +32,7 @@ Quy ước cần nhớ:
 - Mô hình AI tải từ CDN / Hugging Face lúc dùng (transformers.js 3.8.1 từ jsdelivr, onnxruntime-web 1.18.0), lưu cache trình duyệt; không đóng gói vào bộ cài.
 
 ## Kiểm thử
-Xem `tests/README.md`. Chạy tất cả: `NODE_PATH=$(npm root -g) node tests/run_all.cjs` (46 kịch bản; CI chạy lệnh này cho mọi PR). **Chỉ 8 trong 46 bài có assert tự kiểm**; 36 bài còn lại “đạt” nghĩa là không lỗi trang / không lỗi JSON, chứ chưa chứng minh kết quả đúng — vẫn phải so tay với kỳ vọng ghi trong file khi sửa phần liên quan. Nhớ `.mjs` phải trả MIME `text/javascript` khi tự phục vụ file, và phải dùng `http://localhost` (secure context) để WebCodecs hoạt động — nếu không, xuất sẽ lặng lẽ rơi về MediaRecorder và test cho kết quả sai.
+Xem `tests/README.md`. Chạy tất cả: `NODE_PATH=$(npm root -g) node tests/run_all.cjs` (60 kịch bản; CI chạy lệnh này cho mọi PR). **22 trong 60 bài có assert tự kiểm**; 35 bài còn lại “đạt” nghĩa là không lỗi trang / không lỗi JSON, chứ chưa chứng minh kết quả đúng — vẫn phải so tay với kỳ vọng ghi trong file khi sửa phần liên quan. Nhớ `.mjs` phải trả MIME `text/javascript` khi tự phục vụ file, và phải dùng `http://localhost` (secure context) để WebCodecs hoạt động — nếu không, xuất sẽ lặng lẽ rơi về MediaRecorder và test cho kết quả sai.
 
 ## Lượt kiểm cuối (bàn giao 08/12/2026, commit `ca059b1`)
 - CI trên `main`: `Build Windows app` và `deploy` (Pages) đều xanh.
