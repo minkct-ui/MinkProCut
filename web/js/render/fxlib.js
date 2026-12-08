@@ -418,7 +418,7 @@ vec4 transition(vec2 uv){ vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 c = hexC
   return mix(getFromColor(u), getToColor(u), smoothstep(0.42, 0.58, progress));
 }` },
   burn: { name: 'Cháy phim', icon: '🔥', glsl: `vec4 transition(vec2 uv){
-  float k = exp(-abs(progress - 0.5) * 8.0); vec4 c = mix(getFromColor(uv), getToColor(uv), smoothstep(0.4, 0.6, progress));
+  float k = exp(-pow((progress - 0.5) * 5.2, 2.0)); vec4 c = mix(getFromColor(uv), getToColor(uv), smoothstep(0.4, 0.6, progress));
   c.rgb += (vec3(1.0, 0.55, 0.15) * k * 1.2 + vec3(1.0, 0.9, 0.7) * pow(k, 4.0)) * (0.6 + 0.4 * noise(uv * 5.0 + progress * 3.0)); return c;
 }` },
   inkdrop: { name: 'Mực loang', icon: '🖋️', glsl: `vec4 transition(vec2 uv){
@@ -447,7 +447,7 @@ vec4 transition(vec2 uv){ vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 c = hexC
 }` },
   star: { name: 'Ngôi sao', icon: '⭐', glsl: `vec4 transition(vec2 uv){
   vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 p = (uv - 0.5) * asp; float a = atan(p.y, p.x); float R = ease(progress) * 1.6;
-  return mix(getFromColor(uv), getToColor(uv), smoothstep(0.01, -0.01, length(p) - R * (0.55 + 0.45 * cos(5.0 * a))));
+  return mix(getFromColor(uv), getToColor(uv), smoothstep(0.01, -0.01, length(p) - R * mix(0.55 + 0.45 * cos(5.0 * a), 1.0, smoothstep(0.6, 1.0, progress))));
 }` },
   mosaicflip: { name: 'Lật ô', icon: '🔳', glsl: `vec4 transition(vec2 uv){
   vec2 g = vec2(8.0, 5.0); vec2 id = floor(uv * g); vec2 f = fract(uv * g);
@@ -460,13 +460,4 @@ vec4 transition(vec2 uv){ vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 c = hexC
   float r = rand(vec2(floor(uv.y * 60.0), 1.0)); float thr = uv.x * 0.6 + r * 0.4;
   return mix(getFromColor(uv), getToColor(uv), smoothstep(0.03, 0.0, thr - (progress * 1.4 - 0.2)));
 }` },
-};
-
-// Nhóm chuyển cảnh (kiểu CapCut)
-export const TRANSITION_CATS = {
-  'Cơ bản': ['fade', 'fadeblack', 'fadewhite', 'dissolve', 'blur', 'dreamy', 'flash', 'lightsweep', 'burn'],
-  'Trượt & đẩy': ['slideleft', 'slideright', 'slideup', 'slidedown', 'pushleft', 'pushup', 'whip', 'whipvert', 'windowslice', 'wind'],
-  'Quét & hình khối': ['wipeleft', 'wiperight', 'wipeup', 'wipediag', 'splith', 'splitv', 'closeh', 'circleopen', 'circleclose', 'diamond', 'heart', 'star', 'clock', 'stripes', 'blinds', 'squares', 'hexagon', 'polka', 'lumawipe', 'inkdrop'],
-  'Hiệu ứng': ['glitch', 'rgbsplit', 'pixelize', 'ripple', 'crosswarp', 'swirl', 'shake', 'zoomin', 'zoomout', 'crosszoom', 'spin'],
-  '3D & lật': ['flip', 'cube', 'doors', 'mosaicflip', 'fall', 'doommelt'],
 };

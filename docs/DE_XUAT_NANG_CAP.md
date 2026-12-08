@@ -10,7 +10,7 @@
 |---|---|
 | **Biên tập** | Timeline nhiều lớp, kéo thả, hít dính, tách / tỉa / nhân bản / dồn khoảng trống, keyframe 6 thuộc tính + 8 kiểu easing, tốc độ 0.1–10× và **đường cong tốc độ**, đóng băng khung, mặt nạ, chroma key, 12 chế độ hoà trộn, lớp điều chỉnh, mốc / In–Out, hoàn tác 120 bước |
 | **Hiệu ứng video** | **79 hiệu ứng GPU** chia 11 nhóm (Phổ biến, Glitch, Retro, Ánh sáng, Nghệ thuật, Méo, Chuyển động, Thời tiết, Khung & viền, Màu động, Cơ bản), có tìm kiếm; + GLSL tự viết, LUT `.cube` |
-| **Chuyển cảnh** | **56 kiểu** chia 5 nhóm (Cơ bản, Trượt & đẩy, Quét & hình khối, Hiệu ứng, 3D & lật), có tìm kiếm |
+| **Chuyển cảnh** | **134 kiểu** chia 9 nhóm (Cơ bản, Trượt & đẩy, Quét & hình khối, 3D & lật, Glitch & TV, Biến dạng, Ánh sáng & màu, Thiên nhiên & vui, Phong cách) + nhóm “Phổ biến”, có tìm kiếm |
 | **Màu** | 30 bộ lọc chia 4 nhóm, chỉnh màu 14 thông số, biểu đồ RGB |
 | **Chữ** | **58 mẫu** chia 9 nhóm; **31 hoạt ảnh chữ** theo từng ký tự / từ / cả dòng (20 vào–ra + 11 lặp); hiệu ứng chữ: cong vòm / lõm, khối 3D, bóng dài, viền kép, bóng lặp, glitch RGB, chữ rỗng; karaoke; **27 phông đóng gói sẵn** (Latin + tiếng Việt) |
 | **Âm thanh** | Giọng đọc AI tiếng Việt (Piper, offline), khử ồn AI (RNNoise / GTCRN), đổi giọng 14 kiểu, auto-ducking, đo & chuẩn hoá LUFS, dò nhịp, xoá khoảng lặng |
@@ -30,7 +30,7 @@ Ký hiệu: ✅ có · 🟡 có một phần / tuỳ gói · ❌ không có · �
 | Dung lượng cài | **~4 MB** (Tauri + WebView2) | Hàng trăm MB | Rất lớn (vài GB) | Vài trăm MB | Chạy trên web | Vài trăm MB – GB |
 | Riêng tư (xử lý trên máy) | ✅ không upload | 🟡 nhiều tính năng AI dùng đám mây | ✅ | ✅ | 🟡 | 🟡 |
 | Giọng đọc tiếng Việt AI | ✅ offline | ✅ (đám mây) | ❌ | ❌ | 🟡 | 🟡 |
-| Hiệu ứng / chuyển cảnh dựng sẵn | 79 + 56, có nhóm & tìm kiếm | Hàng nghìn, cập nhật liên tục, có xem trước động | Nhiều, chất lượng điện ảnh (Fusion) | Vừa phải | Vừa phải | Rất nhiều (kho trả phí) |
+| Hiệu ứng / chuyển cảnh dựng sẵn | 79 + 134, có nhóm & tìm kiếm | Hàng nghìn, cập nhật liên tục, có xem trước động | Nhiều, chất lượng điện ảnh (Fusion) | Vừa phải | Vừa phải | Rất nhiều (kho trả phí) |
 | Hoạt ảnh chữ theo ký tự | ✅ 31 kiểu | ✅ rất nhiều | ✅ (Text+ / Fusion) | 🟡 | 🟡 | ✅ |
 | Phụ đề tự động (nhận dạng giọng nói) | ❌ *(chưa có)* | ✅ | ✅ (Studio) | 🟡 (Kdenlive có Whisper) | ✅ | ✅ |
 | Tách nền / xoá phông bằng AI | ❌ *(chỉ chroma key)* | ✅ | ✅ (Magic Mask, Studio) | ❌ | 🟡 | ✅ |
@@ -68,7 +68,7 @@ Ký hiệu: ✅ có · 🟡 có một phần / tuỳ gói · ❌ không có · �
 ## 4. Đã làm trong đợt này
 
 ### Hiệu ứng & chuyển cảnh (kiểu CapCut: nhiều phong cách, chia nhóm)
-- Thêm **41 hiệu ứng video** (từ 38 lên 79) trong `web/js/render/fxlib.js`, chia nhóm; thêm **25 chuyển cảnh** (từ 31 lên 56).
+- Thêm **41 hiệu ứng video** (từ 38 lên 79) trong `web/js/render/fxlib.js`, chia nhóm; thêm **103 chuyển cảnh** (từ 31 lên 134; đợt 2 nằm ở `web/js/render/fxtrans.js`, 78 kiểu mới: lửa, khói, vỡ kính, tắt TV, VHS, datamosh, chói ống kính, bokeh, cửa xoay 3D, cuộn trang…).
 - Bảng hiệu ứng / chuyển cảnh / bộ lọc / mẫu chữ có **ô tìm kiếm không dấu + thanh nhóm** (`ui/catalog.js`), nhóm “Phổ biến” mở đầu; nhớ nhóm đã chọn.
 
 ### Chữ
@@ -89,9 +89,9 @@ Ký hiệu: ✅ có · 🟡 có một phần / tuỳ gói · ❌ không có · �
 - Hoạt ảnh chữ chỉ dùng đường dựng từng ký tự khi thật sự cần; chữ tĩnh vẫn đi đường nhanh cũ và được lưu đệm.
 
 ### Đã kiểm tra thế nào
-- Cả **134 shader** (hiệu ứng + chuyển cảnh) biên dịch thành công trong Chromium (WebGL2); chạy thử từng hiệu ứng trên ảnh mẫu, không cái nào ra ảnh đen / trong suốt bất thường.
+- Cả **212 shader** (78 hiệu ứng có GLSL + 134 chuyển cảnh) biên dịch thành công trong Chromium (WebGL2); chạy thử từng hiệu ứng trên ảnh mẫu, không cái nào ra ảnh đen / trong suốt bất thường. Với chuyển cảnh: kiểm tra tự động **tiến độ 0 = đúng cảnh trước, tiến độ 1 = đúng cảnh sau** cho cả 134 kiểu (phát hiện và sửa 3 kiểu cũ không phủ kín ở cuối: trái tim, ngôi sao, cháy phim), và xem ảnh chụp 5 mốc tiến độ của hầu hết kiểu mới trên ảnh mẫu (sửa viền đen ở datamosh, mắt cá, vạn hoa, lóe cầu vồng…).
 - Chạy ứng dụng thật ở Chromium headless: thêm chữ / hiệu ứng / chuyển cảnh qua giao diện, hoạt ảnh chữ dựng đúng (chụp ảnh từng kiểu), **xuất thử WebM VP9** kèm hiệu ứng + chữ động thành công, không lỗi console.
-- **Chưa làm được:** build bản Windows (cần CI), đo kích thước bộ cài thật, thử trên GPU thật (môi trường chỉ có SwiftShader — phần mềm), xem trước từng chuyển cảnh bằng mắt, thử MP4 H.264 (Chromium dùng để test không có codec này).
+- **Chưa làm được:** build bản Windows (cần CI), đo kích thước bộ cài thật, thử trên GPU thật (môi trường chỉ có SwiftShader — phần mềm), xem từng chuyển cảnh trên video thật có chuyển động (mới xem trên ảnh mẫu tĩnh), thử MP4 H.264 (Chromium dùng để test không có codec này).
 
 ---
 

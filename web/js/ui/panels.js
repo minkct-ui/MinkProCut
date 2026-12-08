@@ -7,7 +7,7 @@ import { h, fmtTime } from '../core/util.js';
 import { saveBlob } from '../core/native.js';
 import { importFiles, runtime, createColorMedia, addMedia, unloadMedia } from '../media/library.js';
 import { addMediaClip, addTextClip, TEXT_PRESETS, addSticker, addAdjustLayer, newEffect, selectedClips, changeAspect } from '../core/actions.js';
-import { EFFECTS, TRANSITIONS, FILTERS } from '../render/shaders.js';
+import { EFFECTS, TRANSITIONS, FILTERS, TRANSITION_CATS, POPULAR_TRANSITIONS } from '../render/shaders.js';
 import { POPULAR_EFFECTS, EFFECT_CAT_ORDER } from '../render/fxlib.js';
 import { TEXT_CATS, TEXT_FX_PACKS } from '../core/textpresets.js';
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims } from '../core/textanim.js';
@@ -402,7 +402,7 @@ export class Panels {
     el.append(h('div', { class: 'hint' }, 'Chọn clip phía SAU điểm nối rồi nhấp chuyển cảnh. Hoặc áp cho tất cả điểm nối.'));
     this.lastTransition ||= 'fade';
     catalog(el, {
-      id: 'transitions', entries: Object.entries(TRANSITIONS), cats: ['Cơ bản', 'Trượt & đẩy', 'Quét & hình khối', 'Hiệu ứng', '3D & lật'], catOf: (k, t) => t.cat, placeholder: 'Tìm chuyển cảnh…',
+      id: 'transitions', entries: Object.entries(TRANSITIONS), cats: Object.keys(TRANSITION_CATS), virtual: { 'Phổ biến': POPULAR_TRANSITIONS }, defaultCat: 'Phổ biến', catOf: (k, t) => t.cat, placeholder: 'Tìm chuyển cảnh… (vd: glitch, lửa, tim)',
       tile: (k, t) => h('div', { class: 'tile', title: t.name, onclick: () => {
         this.lastTransition = k;
         const vis = selectedClips((c) => c.type !== 'audio' && c.transitionIn);

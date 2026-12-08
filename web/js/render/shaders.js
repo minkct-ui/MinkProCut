@@ -1,5 +1,7 @@
 // Thư viện shader: lớp (layer), chỉnh màu, bộ lọc, hiệu ứng, chuyển cảnh, hoà trộn
-import { EXTRA_EFFECTS, EXTRA_TRANSITIONS, EFFECT_CAT_OVERRIDE, TRANSITION_CATS } from './fxlib.js';
+import { EXTRA_EFFECTS, EXTRA_TRANSITIONS, EFFECT_CAT_OVERRIDE } from './fxlib.js';
+import { MORE_TRANSITIONS, TRANSITION_CATS, POPULAR_TRANSITIONS } from './fxtrans.js';
+export { TRANSITION_CATS, POPULAR_TRANSITIONS };
 export const HEAD = `#version 300 es
 precision highp float;
 in vec2 v_uv;
@@ -571,7 +573,7 @@ export const TRANSITIONS = {
   diamond: { name: 'Kim cương', icon: '🔷', glsl: `vec4 transition(vec2 uv){ float d = abs(uv.x - 0.5) + abs(uv.y - 0.5); return mix(getToColor(uv), getFromColor(uv), smoothstep(-0.02, 0.02, d - progress * 1.05)); }` },
   heart: { name: 'Trái tim', icon: '❤️', glsl: `
 float hs(vec2 p){ p = (p - vec2(0.5, 0.4)) * vec2(1.0, -1.0) * 1.6; p.y += 0.25; p.x = abs(p.x); float v = p.x * p.x + p.y * p.y - 0.3; return v * v * v - p.x * p.x * p.y * p.y * p.y; }
-vec4 transition(vec2 uv){ vec2 a = vec2(u_res.x / u_res.y, 1.0); vec2 p = (uv - 0.5) * a / max(ease(progress) * 2.2, 0.001) + 0.5; return hs(vec2(p.x, 1.0 - p.y)) < 0.0 ? getToColor(uv) : getFromColor(uv); }` },
+vec4 transition(vec2 uv){ vec2 a = vec2(u_res.x / u_res.y, 1.0); vec2 p = (uv - 0.5) * a / max(ease(progress) * 2.2, 0.001) + 0.5; float m = max(step(hs(vec2(p.x, 1.0 - p.y)), 0.0), smoothstep(0.85, 1.0, progress)); return mix(getFromColor(uv), getToColor(uv), m); }` },
   clock: { name: 'Kim đồng hồ', icon: '🕐', glsl: `vec4 transition(vec2 uv){ vec2 p = uv - 0.5; float a = atan(p.x, p.y) / 6.2831853 + 0.5; return mix(getFromColor(uv), getToColor(uv), smoothstep(-0.005, 0.005, progress - a)); }` },
   zoomin: { name: 'Phóng to', icon: '🔍', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); vec4 a = getFromColor((uv - 0.5) / (1.0 + p * 2.0) + 0.5); vec4 b = getToColor((uv - 0.5) * (1.0 + (1.0 - p) * 0.6) + 0.5); return mix(a, b, smoothstep(0.3, 0.8, p)); }` },
   zoomout: { name: 'Thu nhỏ', icon: '🔎', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); vec4 a = getFromColor((uv - 0.5) * (1.0 + p * 1.5) + 0.5); vec4 b = getToColor((uv - 0.5) / (1.0 + (1.0 - p) * 0.8) + 0.5); return mix(a, b, smoothstep(0.3, 0.8, p)); }` },
@@ -639,6 +641,6 @@ for (const [k, v] of Object.entries(EFFECT_CAT_OVERRIDE)) if (EFFECTS[k]) EFFECT
   delete EFFECTS.lut; delete EFFECTS.custom;
   Object.assign(EFFECTS, EXTRA_EFFECTS, pro);
 }
-Object.assign(TRANSITIONS, EXTRA_TRANSITIONS);
+Object.assign(TRANSITIONS, EXTRA_TRANSITIONS, MORE_TRANSITIONS);
 for (const [cat, ids] of Object.entries(TRANSITION_CATS)) for (const id of ids) if (TRANSITIONS[id]) TRANSITIONS[id].cat = cat;
 for (const t of Object.values(TRANSITIONS)) t.cat ||= 'Hiệu ứng';
