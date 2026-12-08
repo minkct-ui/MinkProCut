@@ -155,3 +155,42 @@ export function attachHover(root) {
   root.addEventListener('mouseout', (e) => { if (!e.relatedTarget?.closest?.('.tile')) { root._hov = null; stop(); } });
   root.addEventListener('click', () => stop(), true);
 }
+
+// ---------- Ảnh thu nhỏ thật cho ô hiệu ứng / chuyển cảnh / bộ lọc / chữ (giống CapCut) ----------
+// Dựng đúng hiệu ứng lên cảnh mẫu bằng cùng bộ dựng WebGL, chụp một khung đại diện; làm lười (chỉ khi ô lọt vào màn hình), mỗi lần một ô để không giật.
+const THUMB_E = { fx: 1.0, filter: 1.2, tr: 0.88, text: 1.6, textanim: 1.4, vanim: 1.4 }; // thời điểm (giây trong mô phỏng) chụp khung đại diện
+const thumbCache = new Map();
+const thumbQueue = [];
+let thumbBusy = false;
+
+function thumbKey(kind, id, def) { return `${kind}:${id}:${def?.slot || ''}`; }
+
+function pumpThumbs() {
+  if (thumbBusy) return;
+  const job = thumbQueue.shift();
+  if (!job) return;
+  thumbBusy = true;
+  setTimeout(() => {
+    let url = null;
+    try {
+      if (ensure()) {
+        if (!runtime.get('__pv_a')) { runtime.set('__pv_a', { img: scene('a') }); runtime.set('__pv_b', { img: scene('b') }); }
+        const b = build(job.kind, job.id, job.def);
+        const t = b.mapT(THUMB_E[job.kind] ?? 1);
+        comp.render(b.p, t, { project: b.p, videoFor: () => null });
+        url = canvas.toDataURL('image/jpeg', 0.82);
+      }
+    } catch (e) { console.warn('ảnh thu nhỏ:', e.message); }
+    thumbCache.set(job.key, url);
+    job.resolve(url);
+    thumbBusy = false;
+    pumpThumbs();
+  }, 0);
+}
+
+/** Trả về Promise<dataURL | null> của ảnh thu nhỏ; kết quả được nhớ lại */
+export function thumbURL(kind, id, def) {
+  const key = thumbKey(kind, id, def);
+  if (thumbCache.has(key)) return Promise.resolve(thumbCache.get(key));
+  return new Promise((resolve) => { thumbQueue.push({ kind, id, def, key, resolve }); pumpThumbs(); });
+}

@@ -22,6 +22,7 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `gif_anim.cjs` | GIF động: đúng khung theo thời gian, lặp lại |
 | `shapes.cjs` | 15 hình vector dựng đúng |
 | `tpl.cjs` | Mẫu dự án: lưu → tạo → xoá |
+| `dragfx.cjs` | Ảnh thu nhỏ thật + kéo thả hiệu ứng / chuyển cảnh / bộ lọc / chữ lên clip, chỗ trống timeline, khung xem trước |
 | `slide.cjs` | Slide (Alt+Shift+kéo thân) bằng chuột thật |
 | `maskcurve.cjs` | Mặt nạ vẽ tay: cạnh cong so với cạnh thẳng |
 

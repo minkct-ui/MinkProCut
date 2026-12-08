@@ -7,6 +7,8 @@ import { player } from '../engine/playback.js';
 import { h, clamp, fmtTime } from '../core/util.js';
 import { TRANSITIONS } from '../render/shaders.js';
 import { icon } from './icons.js';
+import { isFxDrag, applyDrop, FX_MIME } from './dropfx.js';
+import { dragState } from './thumbtile.js';
 import { SPEED_CURVES } from '../core/model.js';
 const SPEED_CURVE_NAME = (c) => Object.values(SPEED_CURVES).find((v) => JSON.stringify(v.pts) === JSON.stringify(c.speedCurve))?.name || 'Tuỳ chỉnh';
 
@@ -30,7 +32,41 @@ export class Timeline {
         el.scrollLeft = tAt * state.zoom - (e.clientX - el.getBoundingClientRect().left - HEAD);
       }
     }, { passive: false });
+    this.bindFxDrop();
     this.render();
+  }
+
+  /** Kéo hiệu ứng / bộ lọc / chuyển cảnh / chữ từ bảng trái thả lên timeline (lên clip: áp cho clip; lên chỗ trống: tạo lớp / thêm chữ tại điểm thả) */
+  bindFxDrop() {
+    const clear = () => this.el.querySelectorAll('.fx-drop, .fx-drop-lane, .fx-ghost').forEach((n) => (n.classList.contains('fx-ghost') ? n.remove() : n.classList.remove('fx-drop', 'fx-drop-lane')));
+    const pick = (e) => {
+      const els = document.elementsFromPoint(e.clientX, e.clientY);
+      return { clipEl: els.find((n) => n.classList?.contains('clip') && n.dataset.id), rowEl: els.find((n) => n.classList?.contains('tl-row')) };
+    };
+    this.el.addEventListener('dragover', (e) => {
+      if (!isFxDrag(e)) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+      const { clipEl, rowEl } = pick(e);
+      clear();
+      const pl = dragState.payload;
+      if (clipEl) clipEl.classList.add('fx-drop');
+      else if (rowEl && pl && pl.kind !== 'tr') {
+        rowEl.classList.add('fx-drop-lane');
+        const lane = rowEl.querySelector('.tl-lane');
+        if (lane) { const g = h('div', { class: 'fx-ghost', style: { left: this.x2t(e.clientX) * state.zoom + 'px', width: 3 * state.zoom + 'px' } }, pl.name || ''); lane.append(g); }
+      }
+    });
+    this.el.addEventListener('dragleave', (e) => { if (!this.el.contains(e.relatedTarget)) clear(); });
+    this.el.addEventListener('drop', (e) => {
+      if (!isFxDrag(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      let payload = dragState.payload;
+      try { payload = JSON.parse(e.dataTransfer.getData(FX_MIME)) || payload; } catch { /* dùng bản lưu */ }
+      const { clipEl } = pick(e);
+      clear();
+      applyDrop(payload, { clipId: clipEl?.dataset.id || null, time: this.x2t(e.clientX) });
+    });
+    addEventListener('dragend', clear);
   }
 
   setZoom(z) {
@@ -533,6 +569,7 @@ export class Timeline {
     });
     row.addEventListener('dragleave', () => row.classList.remove('drop-target'));
     row.addEventListener('drop', async (e) => {
+      if (isFxDrag(e)) return; // hiệu ứng / chữ kéo từ bảng trái: để bindFxDrop (ở phần tử timeline) xử lý
       e.preventDefault(); e.stopPropagation();
       row.classList.remove('drop-target');
       const t = this.x2t(e.clientX);

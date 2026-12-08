@@ -5,6 +5,8 @@ import { findClip, visualTracks, setKeyframe, propValue, clipEnd } from '../core
 import { Compositor } from '../render/compositor.js';
 import { player } from '../engine/playback.js';
 import { h, clamp } from '../core/util.js';
+import { isFxDrag, applyDrop, topVisualClipAt, dropHint, FX_MIME } from './dropfx.js';
+import { dragState } from './thumbtile.js';
 
 /** Đặt thuộc tính biến đổi, tôn trọng keyframe nếu thuộc tính đang có keyframe */
 export function setProp(clip, prop, v) {
@@ -17,6 +19,29 @@ export function setProp(clip, prop, v) {
 export class Preview {
   constructor() {
     this.stage = document.getElementById('stage');
+    // thả hiệu ứng / bộ lọc / chuyển cảnh / chữ lên khung hình: áp cho clip đang chọn (hoặc clip trên cùng tại đầu phát)
+    const target = () => {
+      const sel = state.selection.map((id) => findClip(state.project, id)).find((x) => x && x.clip.type !== 'audio');
+      return sel?.clip || topVisualClipAt(state.time);
+    };
+    this.stage.addEventListener('dragover', (e) => {
+      if (!isFxDrag(e)) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+      const pl = dragState.payload, c = pl && pl.kind !== 'text' && pl.kind !== 'sticker' ? target() : null;
+      this.stage.dataset.drop = dropHint(pl, !!c);
+      this.stage.classList.add('fx-drop');
+    });
+    const endDrop = () => this.stage.classList.remove('fx-drop');
+    this.stage.addEventListener('dragleave', (e) => { if (!this.stage.contains(e.relatedTarget)) endDrop(); });
+    addEventListener('dragend', endDrop);
+    this.stage.addEventListener('drop', (e) => {
+      if (!isFxDrag(e)) return;
+      e.preventDefault(); e.stopPropagation(); endDrop();
+      let pl = dragState.payload;
+      try { pl = JSON.parse(e.dataTransfer.getData(FX_MIME)) || pl; } catch { /* dùng bản lưu */ }
+      const c = pl && pl.kind !== 'text' && pl.kind !== 'sticker' ? target() : null;
+      applyDrop(pl, { clipId: c?.id || null, time: state.time });
+    });
     this.frameEl = document.getElementById('frame');
     this.canvas = document.getElementById('preview');
     this.guides = document.getElementById('guides');

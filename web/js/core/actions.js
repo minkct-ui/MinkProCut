@@ -78,11 +78,11 @@ export function addTextClip(presetId = 'subtitle', opts = {}) {
   return clip;
 }
 
-export function addSticker(emoji) {
+export function addSticker(emoji, opts = {}) {
   const p = P();
   const clip = createClip('text', { text: emoji, duration: 3, name: 'Nhãn dán ' + emoji, style: { fontSize: Math.round(Math.min(p.width, p.height) * 0.22), bold: false, strokeWidth: 0 } });
   clip.sticker = true;
-  clip.start = state.time;
+  clip.start = opts.start ?? state.time;
   clip.animIn = { type: 'pop', duration: 0.45 };
   clip.animLoop = { type: 'float', speed: 1 };
   placeClip(clip, null);

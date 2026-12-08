@@ -3,7 +3,7 @@
 Tài liệu này dành cho người (hoặc phiên Claude) tiếp tục dự án trên tài khoản khác, khi phiên cũ đã bị xoá. **Đọc file này trước, rồi `docs/BANG_DOI_CHIEU.md` (bảng so sánh tính năng và những gì còn thiếu).**
 
 ## Trạng thái
-- Phiên bản hiện tại: **1.2.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
+- Phiên bản hiện tại: **1.3.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
 - **Nhánh chính là `main`** (tạo từ nhánh mặc định cũ `ccr-f034d71e-c7kexc` tại commit `1d9586e` rồi làm tiếp trực tiếp trên `main`). Các nhánh `ccr-*` cũ đều đã nằm trọn trong `main` và chỉ còn tồn tại vì môi trường phiên không có quyền xoá nhánh / đổi nhánh mặc định. **Việc cần chủ repo làm một lần trên GitHub:** Settings → Branches → đổi *Default branch* sang `main`, rồi xoá các nhánh `ccr-*`. Làm vậy thì `pages.yml` (chỉ chạy khi đẩy lên `main`) cũng bắt đầu hoạt động.
 - Đợt 1, 2, 3 của lộ trình (`docs/BANG_DOI_CHIEU.md`, mục “Đề xuất lộ trình”) đã xong phần chính. Những gì chưa làm xem mục “Việc còn lại” dưới đây.
 
@@ -18,6 +18,7 @@ Tài liệu này dành cho người (hoặc phiên Claude) tiếp tục dự án
 | Phát, trộn âm thanh, xuất | `js/engine/playback.js`, `audiofx.js`, `exporter.js`, `exportqueue.js` |
 | Media, ảnh động, proxy | `js/media/library.js`, `proxy.js`, `decoder.js` |
 | Công cụ AI / pro | `js/tools/` — `transcribe.js` + `whisper-worker.js` (Whisper), `demucs*.js` (tách nguồn), `translate*.js` (dịch), `textedit.js`, `templates.js`, `pro.js`, `denoise.js`, `tracker.js` |
+| Ô hiệu ứng có ảnh thu nhỏ + kéo thả (MIME `application/x-mink-fx`, payload `{kind,id,name}`) | `js/ui/thumbtile.js` (ô + `makeDraggable` + `dragState`), `hoverpreview.js` (`thumbURL`, hàng đợi dựng ảnh), `dropfx.js` (`applyDrop`), vùng thả: `timeline.js` `bindFxDrop`, `preview.js` (khung xem trước). Lưu ý: handler thả media của từng hàng phải bỏ qua kéo hiệu ứng (`isFxDrag`) |
 | Giao diện | `js/ui/` — `inspector.js` (bảng phải, theo tab), `timeline.js`, `panels.js` (bảng trái), `dialogs.js`, `controls.js` |
 
 Quy ước cần nhớ:
@@ -38,6 +39,7 @@ Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa
 4. Phát lại **video** nằm trong clip lồng (ảnh dựng và xuất đã khớp; đường phát preview chưa thử với video thật).
 5. Nghe thử bằng tai: vang, nén, tách giọng.
 6. Cài bộ Windows từ CI và chạy thật.
+7. Giao diện 1.3.0 (ảnh thu nhỏ, kéo thả) mới thử bằng Chromium + chuột/DragEvent giả lập (`tests/browser/dragfx.cjs`); chưa thử kéo thật bằng tay trong WebView2. Lỗi “cắt nút Xuất video khi toàn màn hình” chưa tái hiện được chính xác — đã sửa theo phân tích tràn thanh tiêu đề ở độ rộng 860–1920.
 
 ## Việc còn lại (đã cân nhắc, chưa làm)
 Làm được bằng mã:

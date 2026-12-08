@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 1.3.0 — giao diện kiểu CapCut
+- **Ảnh thu nhỏ thật** cho Hiệu ứng, Chuyển cảnh, Bộ lọc (dựng bằng chính bộ dựng WebGL, chụp khung đại diện, nạp lười khi ô hiện ra) thay cho biểu tượng emoji; lưới 3 cột, tên ở dưới, nút “+” khi rê chuột, rê chuột vẫn xem chuyển động.
+- **Kéo thả** hiệu ứng / bộ lọc / chuyển cảnh / mẫu chữ / nhãn dán từ bảng trái: thả lên clip → áp cho clip; thả lên chỗ trống của timeline → tạo lớp điều chỉnh 3 giây (hiệu ứng, bộ lọc) hoặc thêm chữ / nhãn dán đúng điểm thả; thả lên khung xem trước → áp cho clip đang chọn hoặc clip trên cùng tại đầu phát. Có viền sáng và “bóng” báo vùng thả.
+- Sửa: thả hiệu ứng lên hàng timeline bị bộ xử lý “thả media” nuốt mất.
+- Sửa thanh tiêu đề bị cắt nút **Xuất video** khi cửa sổ hẹp / thu phóng / toàn màn hình.
+- Kiểm thử mới: `tests/browser/dragfx.cjs`.
+
 ## 1.2.0
 - **Slide** (Alt+Shift+kéo thân clip): đổi chỗ clip, clip kề hai bên co / dãn theo, tổng độ dài giữ nguyên.
 - **Mặt nạ vẽ tay có cạnh cong** (thanh “Độ cong cạnh”, spline Catmull-Rom → Bezier).

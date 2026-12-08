@@ -1,0 +1,69 @@
+// Thả hiệu ứng / bộ lọc / chuyển cảnh / mẫu chữ / nhãn dán (kéo từ bảng bên trái) lên clip, timeline hoặc khung xem trước — giống cách CapCut hoạt động.
+import { state, commit, toast, select } from '../core/store.js';
+import { findClip, clipEnd } from '../core/model.js';
+import { EFFECTS, FILTERS, TRANSITIONS } from '../render/shaders.js';
+import { newEffect, addAdjustLayer, addTextClip, addSticker } from '../core/actions.js';
+import { dragState } from './thumbtile.js';
+
+export const FX_MIME = 'application/x-mink-fx';
+export const isFxDrag = (e) => e.dataTransfer?.types?.includes(FX_MIME);
+const NEEDS_CLIP = new Set(['tr']);
+const KIND_LABEL = { fx: 'hiệu ứng', filter: 'bộ lọc', tr: 'chuyển cảnh', text: 'chữ', sticker: 'nhãn dán' };
+
+/** Gợi ý ngắn khi đang kéo qua vùng thả */
+export function dropHint(payload, overClip) {
+  if (!payload) return '';
+  if (payload.kind === 'tr') return overClip ? 'Thả để áp chuyển cảnh vào đầu clip' : 'Thả lên một clip';
+  if (payload.kind === 'text' || payload.kind === 'sticker') return `Thả để thêm ${KIND_LABEL[payload.kind]} tại đây`;
+  return overClip ? `Thả để áp ${KIND_LABEL[payload.kind]} cho clip` : `Thả để tạo lớp ${KIND_LABEL[payload.kind]} 3 giây`;
+}
+
+/**
+ * Thực hiện thả. target = { clipId?, time? }. Trả về true nếu đã áp dụng.
+ * Lên clip: áp trực tiếp cho clip đó. Lên chỗ trống: hiệu ứng / bộ lọc thành "lớp điều chỉnh" 3 giây tại điểm thả; chữ / nhãn dán thêm tại điểm thả.
+ */
+export function applyDrop(payload, target = {}) {
+  if (!payload) return false;
+  const time = Math.max(0, target.time ?? state.time);
+  const f = target.clipId ? findClip(state.project, target.clipId) : null;
+  const clip = f?.clip;
+  const visual = clip && clip.type !== 'audio';
+  if (f?.track.locked) { toast('Track đang khoá', 'warn'); return false; }
+  const { kind, id } = payload;
+  if (kind === 'fx') {
+    const def = EFFECTS[id]; if (!def) return false;
+    if (clip && !visual) { toast('Hiệu ứng hình chỉ áp được cho video, ảnh, chữ', 'warn'); return false; }
+    if (visual) { clip.effects.push(newEffect(id, def)); commit('Thêm hiệu ứng'); select(clip.id); toast(`Đã thêm “${def.name}”`, 'ok'); return true; }
+    addAdjustLayer({ effect: newEffect(id, def), name: def.icon + ' ' + def.name, start: time });
+    return true;
+  }
+  if (kind === 'filter') {
+    const def = FILTERS[id]; if (!def) return false;
+    if (clip && (!visual || clip.type === 'text')) { toast('Bộ lọc áp được cho video, ảnh hoặc lớp điều chỉnh', 'warn'); return false; }
+    if (clip) { clip.filter = { id, intensity: 1 }; commit('Bộ lọc'); select(clip.id); toast(`Đã áp “${def.name}”`, 'ok'); return true; }
+    addAdjustLayer({ filter: { id, intensity: 1 }, name: '🎨 ' + def.name, start: time });
+    return true;
+  }
+  if (kind === 'tr') {
+    const def = TRANSITIONS[id]; if (!def) return false;
+    if (!visual) { toast('Hãy thả chuyển cảnh lên một clip hình (áp vào đầu clip đó)', 'warn'); return false; }
+    clip.transitionIn = { type: id, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : 0.6, params: clip.transitionIn?.type === id ? clip.transitionIn.params || {} : {} };
+    commit('Chuyển cảnh'); select(clip.id);
+    toast(`Đã áp “${def.name}” vào đầu clip`, 'ok');
+    return true;
+  }
+  if (kind === 'text') { addTextClip(id, { start: time }); return true; }
+  if (kind === 'sticker') { addSticker(id, { start: time }); return true; }
+  return false;
+}
+
+/** Clip hình nằm trên cùng tại thời điểm t (để thả lên khung xem trước) */
+export function topVisualClipAt(t) {
+  for (const tr of state.project.tracks) {
+    if (tr.kind !== 'visual' || tr.hidden) continue;
+    for (const c of tr.clips) if (c.type !== 'audio' && t >= c.start && t < clipEnd(c)) return c;
+  }
+  return null;
+}
+
+export { dragState };

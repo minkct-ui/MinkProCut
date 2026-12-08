@@ -19,6 +19,7 @@ import { parseSRT, toSRT, toVTT, toChapters } from '../tools/subtitles.js';
 import { syncClipsToBeats, beatMarkers, autoKenBurns, transitionAll, normalizeClips } from '../tools/pro.js';
 import { player } from '../engine/playback.js';
 import { textEditDialog } from './dialogs.js';
+import { thumbTile, makeDraggable } from './thumbtile.js';
 import { SHAPES, shapeSVG } from '../core/shapes.js';
 import { TRANSLATE_LANGS, translateSubtitles, stopTranslate } from '../tools/translate.js';
 import { icon, mascot, MASCOT } from './icons.js';
@@ -156,7 +157,7 @@ export class Panels {
     el.append(seg);
     if (mode === 'fx') return this.textFxPanel(el);
     if (mode === 'anim') return this.textAnimPanel(el);
-    el.append(h('div', { class: 'hint' }, 'Nhấp một mẫu để thêm chữ tại đầu phát. Mẫu có sẵn hoạt ảnh sẽ tự chạy.'));
+    el.append(h('div', { class: 'hint' }, 'Nhấp một mẫu để thêm chữ tại đầu phát, hoặc kéo thả vào timeline. Mẫu có sẵn hoạt ảnh sẽ tự chạy.'));
     catalog(el, {
       id: 'text', entries: Object.entries(TEXT_PRESETS), cats: TEXT_CATS, catOf: (k, pr) => pr.cat, placeholder: 'Tìm mẫu chữ…', preview: (k, pr) => ['text', k, pr, pr.name],
       tile: (k, pr) => {
@@ -168,7 +169,7 @@ export class Panels {
           textShadow: s.shadowBlur ? `0 0 8px ${s.shadowColor}` : (s.extrude ? `2px 2px 0 ${s.extrudeColor}` : (s.split ? '-2px 0 #ff2d55, 2px 0 #00e5ff' : '')),
           backgroundImage: s.gradient ? `linear-gradient(${s.color}, ${s.gradientColor})` : undefined, WebkitBackgroundClip: s.gradient ? 'text' : undefined,
           WebkitTextFillColor: s.gradient || s.hollow ? 'transparent' : undefined } }, s.curve ? '⌒Aa' : 'Aa');
-        return h('div', { class: 'tile', title: pr.name, onclick: () => addTextClip(k) }, pv, pr.name);
+        return makeDraggable(h('div', { class: 'tile', title: pr.name + ' · kéo thả lên timeline', onclick: () => addTextClip(k) }, pv, pr.name), { kind: 'text', id: k, name: pr.name }, pv);
       },
     });
     el.append(h('h4', {}, 'Phụ đề'));
@@ -325,7 +326,7 @@ export class Panels {
     };
     for (const [g, list] of Object.entries(groups)) {
       el.append(h('h4', {}, g));
-      el.append(h('div', { class: 'grid sm' }, list.map((e) => h('div', { class: 'tile emoji', onclick: () => addSticker(e) }, e))));
+      el.append(h('div', { class: 'grid sm' }, list.map((e) => makeDraggable(h('div', { class: 'tile emoji', onclick: () => addSticker(e) }, e), { kind: 'sticker', id: e, name: e }))));
     }
   }
 
@@ -500,12 +501,14 @@ export class Panels {
   // ---------- Hiệu ứng ----------
   p_effects(el) {
     el.append(h('h3', {}, 'Hiệu ứng ', h('span', { class: 'dim small' }, `${Object.keys(EFFECTS).length - 2} hiệu ứng`)));
-    el.append(h('div', { class: 'hint' }, 'Nhấp để thêm vào clip đang chọn. Không chọn clip → tạo “lớp hiệu ứng” 3 giây tại đầu phát áp cho mọi thứ bên dưới.'));
+    el.append(h('div', { class: 'hint' }, 'Kéo hiệu ứng thả lên clip (hoặc lên timeline để tạo lớp hiệu ứng 3 giây), hoặc nhấp để thêm vào clip đang chọn. Rê chuột để xem chuyển động.'));
     el.append(h('button', { class: 'btn small block', onclick: () => addAdjustLayer() }, '＋ Lớp điều chỉnh trống'));
     catalog(el, {
       id: 'effects', entries: Object.entries(EFFECTS), cats: EFFECT_CAT_ORDER, virtual: { 'Phổ biến': POPULAR_EFFECTS }, defaultCat: 'Phổ biến',
       catOf: (k, d) => d.cat, placeholder: 'Tìm hiệu ứng… (vd: glitch, neon, mưa)', preview: (k, d) => (k === 'lut' ? null : ['fx', k, d, d.name]),
-      tile: (k, d) => h('div', { class: 'tile', title: k === 'lut' ? 'Nhập file .cube (LUT 3D từ DaVinci Resolve, Premiere, Photoshop…)' : d.name, onclick: () => (k === 'lut' ? this.importLut() : this.applyEffect(k, d)) }, h('span', { class: 'ic' }, d.icon), d.name),
+      tile: (k, d) => (k === 'lut'
+        ? h('div', { class: 'tile', title: 'Nhập file .cube (LUT 3D từ DaVinci Resolve, Premiere, Photoshop…)', onclick: () => this.importLut() }, h('span', { class: 'ic' }, d.icon), d.name)
+        : thumbTile({ kind: 'fx', id: k, def: d, name: d.name, icon: d.icon, onclick: () => this.applyEffect(k, d) })),
     });
     const luts = Object.values(state.project.media).filter((m) => m.type === 'lut');
     if (luts.length) {
@@ -550,18 +553,18 @@ export class Panels {
   // ---------- Chuyển cảnh ----------
   p_transitions(el) {
     el.append(h('h3', {}, 'Chuyển cảnh ', h('span', { class: 'dim small' }, `${Object.keys(TRANSITIONS).length} kiểu`)));
-    el.append(h('div', { class: 'hint' }, 'Chọn clip phía SAU điểm nối rồi nhấp chuyển cảnh. Hoặc áp cho tất cả điểm nối.'));
+    el.append(h('div', { class: 'hint' }, 'Kéo chuyển cảnh thả lên clip phía SAU điểm nối, hoặc chọn clip rồi nhấp. Hoặc áp cho tất cả điểm nối.'));
     this.lastTransition ||= 'fade';
     catalog(el, {
       id: 'transitions', entries: Object.entries(TRANSITIONS), cats: Object.keys(TRANSITION_CATS), virtual: { 'Phổ biến': POPULAR_TRANSITIONS }, defaultCat: 'Phổ biến', catOf: (k, t) => t.cat, placeholder: 'Tìm chuyển cảnh… (vd: glitch, lửa, tim)', preview: (k, t) => ['tr', k, t, t.name],
-      tile: (k, t) => h('div', { class: 'tile', title: t.name, onclick: () => {
+      tile: (k, t) => thumbTile({ kind: 'tr', id: k, def: t, name: t.name, icon: t.icon, badge: t.params?.length ? h('span', { class: 'tile-dot', title: 'Có tuỳ chọn màu / cường độ' }) : null, onclick: () => {
         this.lastTransition = k;
         const vis = selectedClips((c) => c.type !== 'audio' && c.transitionIn);
-        if (!vis.length) return toast('Hãy chọn một clip (clip phía sau điểm nối)', 'warn');
+        if (!vis.length) return toast('Hãy chọn một clip (clip phía sau điểm nối) hoặc kéo chuyển cảnh thả lên clip', 'warn');
         for (const { clip } of vis) clip.transitionIn = { type: k, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : 0.6, params: clip.transitionIn?.type === k ? clip.transitionIn.params || {} : {} };
         commit('Chuyển cảnh');
         toast(t.params?.length ? `Đã áp “${t.name}” — đổi màu / cường độ ở tab “Chuyển cảnh” bên phải` : `Đã áp “${t.name}”`, 'ok');
-      } }, h('span', { class: 'ic' }, t.icon), t.name, t.params?.length ? h('span', { class: 'tile-dot', title: 'Có tuỳ chọn màu / cường độ' }) : null),
+      } }),
     });
     el.append(h('button', { class: 'btn block', style: { marginTop: '12px' }, onclick: () => transitionAll(this.lastTransition) }, '⇋ Áp chuyển cảnh vừa chọn cho mọi điểm nối'));
   }
@@ -569,7 +572,7 @@ export class Panels {
   // ---------- Bộ lọc ----------
   p_filters(el) {
     el.append(h('h3', {}, 'Bộ lọc màu'));
-    el.append(h('div', { class: 'hint' }, 'Áp cho clip đang chọn, hoặc tạo lớp bộ lọc tại đầu phát. Chỉnh cường độ ở bảng bên phải.'));
+    el.append(h('div', { class: 'hint' }, 'Kéo bộ lọc thả lên clip (hoặc lên timeline để tạo lớp bộ lọc), hoặc nhấp để áp cho clip đang chọn. Chỉnh cường độ ở bảng bên phải.'));
     const FCAT = {
       'Phim & điện ảnh': ['cinematic', 'kodak', 'fuji', 'vintage', 'polaroid', 'retro80', 'drama', 'hdr', 'lomo'],
       'Màu sắc': ['vivid', 'warm', 'cool', 'sunset', 'golden', 'pastel', 'mint', 'forest', 'neon', 'cyber'],
@@ -579,16 +582,11 @@ export class Panels {
     const catOf = (k) => Object.entries(FCAT).find(([, l]) => l.includes(k))?.[0] || 'Khác';
     catalog(el, {
       id: 'filters', entries: Object.entries(FILTERS).filter(([k]) => k !== 'none'), cats: [...Object.keys(FCAT), 'Khác'], catOf, placeholder: 'Tìm bộ lọc…', preview: (k, f) => ['filter', k, f, f.name],
-      tile: (k, f) => {
-        const a = f.st?.[0] || '#334155', b = f.ht?.[0] || '#94a3b8';
-        const sat = (f.p.saturation ?? 0) <= -90;
-        const bg = sat ? 'linear-gradient(135deg,#111,#eee)' : `linear-gradient(135deg, ${a}, ${b})`;
-        return h('div', { class: 'tile', title: f.name, onclick: () => {
-          const vis = selectedClips((c) => c.type !== 'audio' && c.type !== 'text');
-          if (vis.length) { for (const { clip } of vis) clip.filter = { id: k, intensity: 1 }; commit('Bộ lọc'); toast(`Đã áp “${f.name}”`, 'ok'); }
-          else addAdjustLayer({ filter: { id: k, intensity: 1 }, name: '🎨 ' + f.name });
-        } }, h('div', { class: 'sw', style: { background: bg, filter: `saturate(${1 + (f.p.saturation || 0) / 100}) contrast(${1 + (f.p.contrast || 0) / 150})` } }), f.name);
-      },
+      tile: (k, f) => thumbTile({ kind: 'filter', id: k, def: f, name: f.name, icon: '🎨', onclick: () => {
+        const vis = selectedClips((c) => c.type !== 'audio' && c.type !== 'text');
+        if (vis.length) { for (const { clip } of vis) clip.filter = { id: k, intensity: 1 }; commit('Bộ lọc'); toast(`Đã áp “${f.name}”`, 'ok'); }
+        else addAdjustLayer({ filter: { id: k, intensity: 1 }, name: '🎨 ' + f.name });
+      } }),
     });
   }
 
