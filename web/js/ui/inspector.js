@@ -1,7 +1,7 @@
 // Bảng thuộc tính bên phải: chỉnh clip đang chọn (biến đổi, keyframe, màu, hiệu ứng, chữ, âm thanh…)
 import { state, bus, commit, touch, select, toast } from '../core/store.js';
 import {
-  findClip, propValue, setKeyframe, srcSpan, srcRange, srcAvail, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST,
+  findClip, propValue, setKeyframe, srcSpan, srcRange, srcAvail, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, fxValue, fxHasKeys, hasFxKeyAt, setFxKey, removeFxKey, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST,
 } from '../core/model.js';
 import { clipAnimGroups } from '../core/clipanim.js';
 import { attachHover } from './hoverpreview.js';
@@ -40,7 +40,7 @@ export class Inspector {
 
   hasKf() {
     const f = state.selection.length === 1 && findClip(state.project, state.selection[0]);
-    return f && Object.keys(f.clip.keyframes || {}).length > 0;
+    return f && (Object.keys(f.clip.keyframes || {}).length > 0 || (f.clip.effects || []).some(fxHasKeys));
   }
 
   render() {
@@ -318,14 +318,51 @@ export class Inspector {
       box.append(h('div', { class: 'fx-head' }, en, title, h('div', { class: 'grow' }),
         i > 0 ? h('button', { class: 'ibtn', title: 'Lên', onclick: () => { clip.effects.splice(i - 1, 0, clip.effects.splice(i, 1)[0]); commit('Sắp xếp'); } }, '↑') : null,
         h('button', { class: 'ibtn', title: 'Xoá', onclick: () => { clip.effects.splice(i, 1); commit('Xoá hiệu ứng'); }, html: icon('trash', 15) })));
-      if (!def.special || def.special === 'lut') box.append(slider({ label: 'Cường độ (%)', min: 0, max: 100, scale: 100, value: fx.intensity ?? 1, set: (v) => { fx.intensity = v; } }));
+      if (!def.special || def.special === 'lut') box.append(this.fxSlider(clip, fx, def, 'intensity', 'Cường độ (%)', 0, 100, 1, 100));
       for (const p of def.params) {
         if (p.type === 'color') box.append(color({ label: p.label, value: fx.params[p.name] ?? p.def, set: (v) => { fx.params[p.name] = v; } }));
-        else box.append(slider({ label: p.label, min: p.min, max: p.max, step: p.step || 1, value: fx.params[p.name] ?? p.def, set: (v) => { fx.params[p.name] = v; } }));
+        else box.append(this.fxSlider(clip, fx, def, p.name, p.label, p.min, p.max, p.step || 1, 1));
       }
+      if (fxHasKeys(fx)) box.append(this.fxKeyList(clip, fx));
       if (def.custom) this.glslEditor(box, fx);
       b.append(box);
     });
+  }
+
+  /** Thanh trượt tham số hiệu ứng có nút ◆ keyframe (nội suy theo thời gian trong clip) */
+  fxSlider(clip, fx, def, name, label, min, max, step, scale) {
+    const local = this.local(clip);
+    const has = !!fx.keyframes?.[name]?.length, on = hasFxKeyAt(fx, name, local);
+    const kf = {
+      state: on ? 'on' : has ? 'has' : '',
+      toggle: () => {
+        if (state.time < clip.start || state.time > clipEnd(clip)) player.seek(clip.start);
+        const l = this.local(clip);
+        if (hasFxKeyAt(fx, name, l)) removeFxKey(fx, name, l); else setFxKey(fx, name, l, fxValue(fx, def, name, l));
+        commit('Keyframe hiệu ứng');
+      },
+    };
+    return slider({ label, min, max, step, scale, value: fxValue(fx, def, name, local), kf, set: (v) => {
+      const l = this.local(clip);
+      if (fx.keyframes?.[name]?.length) setFxKey(fx, name, l, v);
+      else if (name === 'intensity') fx.intensity = v;
+      else fx.params[name] = v;
+    } });
+  }
+
+  /** Danh sách keyframe của một hiệu ứng: đổi kiểu nội suy / xoá */
+  fxKeyList(clip, fx) {
+    const box = h('div', { class: 'card' }, h('div', { style: { fontWeight: 600, marginBottom: '6px', fontSize: '12px' } }, '◆ Keyframe của hiệu ứng'));
+    for (const [name, keys] of Object.entries(fx.keyframes)) {
+      box.append(row(name === 'intensity' ? 'cường độ' : name, h('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } }, keys.map((k) => {
+        const s = h('select', { title: `Nội suy từ ${k.t.toFixed(2)}s`, style: { fontSize: '11px', padding: '2px' } },
+          Object.entries(EASING_LABELS).map(([e, l]) => h('option', { value: e, selected: e === k.e }, `${k.t.toFixed(1)}s · ${l}`)));
+        s.addEventListener('change', () => { k.e = s.value; commit('Easing'); });
+        return s;
+      }))));
+    }
+    box.append(h('button', { class: 'btn small danger', onclick: () => { delete fx.keyframes; commit('Xoá keyframe hiệu ứng'); } }, 'Xoá keyframe hiệu ứng'));
+    return box;
   }
 
   glslEditor(box, fx) {

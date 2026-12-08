@@ -14,9 +14,9 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **62 có**, **4 một phần**, **44 chưa có** (còn 3 dòng là thông tin, không phải có/không).
-- Chỗ thiếu: **11 mục ưu tiên cao**, 23 trung bình, 15 thấp.
-- **Khoảng 56% số dòng so sánh được đã có** (62 / 110). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; nhóm thiếu nhiều nhất là **dựng nâng cao và chuyển động (nhóm A và B: 20 dòng chưa có)**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **68 có**, **3 một phần**, **39 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Chỗ thiếu: **5 mục ưu tiên cao** (đã xong 6 mục ở Đợt 1), 22 trung bình, 15 thấp.
+- **Khoảng 62% số dòng so sánh được đã có** (68 / 110). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; nhóm thiếu nhiều nhất là **dựng nâng cao và chuyển động (nhóm A và B: 20 dòng chưa có)**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
@@ -44,8 +44,8 @@
 | Nhiều tỉ lệ khung (16:9, 9:16, 1:1, 4:5, 21:9…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 7 tỉ lệ + tuỳ chỉnh |
 | Tự đổi khung theo chủ thể (auto reframe) | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Mới có đổi khung + nền mờ, chưa bám chủ thể |
 | Ghi âm lồng tiếng bằng micro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
-| Ghi màn hình | ❌ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Video hướng dẫn / game; không thấy trong mã |
-| Ghi webcam | ❌ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Hợp với ghi màn hình |
+| Ghi màn hình | ✅ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Đã làm (Đợt 1): tab Media, chọn màn hình/cửa sổ/thẻ, kèm tiếng hệ thống và micro |
+| Ghi webcam | ✅ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Đã làm (Đợt 1): kèm micro, có thanh nổi hiện thời gian |
 
 ## B. Hình ảnh & chuyển động
 
@@ -57,10 +57,10 @@
 | Lớp điều chỉnh (adjustment layer) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Keyframe vị trí / tỉ lệ / xoay / mờ đục / âm lượng | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 6 thuộc tính + 8 kiểu easing |
 | Đường cong keyframe (Bezier) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Chỉ chọn kiểu easing, không kéo đường cong |
-| Keyframe cho tham số hiệu ứng / màu | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | Hiệu ứng chỉ đặt giá trị cố định cả clip |
+| Keyframe cho tham số hiệu ứng / màu | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | Đã làm (Đợt 1): nút ◆ trên cường độ và mọi tham số số của hiệu ứng; tách clip giữ liên tục. Chưa có cho tham số màu |
 | Tốc độ đều (0,1–10×) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Đường cong tốc độ (speed ramp) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  |  |
-| Phát ngược clip (reverse) | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | Nhỏ, hay dùng |
+| Phát ngược clip (reverse) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | Đã làm (Đợt 1): hình + tiếng, xem trước và xuất; xuất clip GOP dài chậm hơn xuất xuôi |
 | Đóng băng khung hình | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Làm mượt slow-motion (nội suy khung / optical flow) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Chuyển động chậm bị giật nếu quay 30 fps |
 | Ổn định hình | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình |  |
@@ -73,7 +73,7 @@
 | Hình trong hình (PiP), nhiều lớp phủ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Nền mờ / nền màu / nền gradient | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 |  |  |
 | Ken Burns tự động cho ảnh | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 |  |  |
-| Hoạt ảnh vào / ra / lặp cho video và ảnh | 🟡 | ✅ | 🟡 | 🟡 | ✅ | 🟡 | Cao | Chỉ có 11 vào / 9 ra / 8 lặp; CapCut có hàng trăm (vào, ra, kết hợp) |
+| Hoạt ảnh vào / ra / lặp cho video và ảnh | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 | Cao | Đã làm (Đợt 1): 39 vào / 39 ra / 26 lặp, chưa có hoạt ảnh "kết hợp" như CapCut |
 | Tách cảnh tự động trong video dài | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ |  |  |
 | Tăng độ phân giải / làm nét bằng AI | ❌ | ✅ | ✅ | 🟡 | ✅ | ❌ | Thấp |  |
 | Làm đẹp khuôn mặt (beauty) | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | Thấp | Hợp bản điện thoại hơn |
@@ -85,7 +85,7 @@
 | Hiệu ứng video dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 79 kiểu / 11 nhóm; CapCut, Filmora có kho lớn hơn nhiều |
 | Chuyển cảnh dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  | 135 kiểu / 9 nhóm |
 | Tuỳ chọn màu / cường độ cho hiệu ứng và chuyển cảnh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Chuyển cảnh: 14 kiểu có tuỳ chọn; hiệu ứng: đủ |
-| Xem trước động khi rê chuột lên ô hiệu ứng | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Cao | Ô hiện chỉ có icon; khó chọn trong 200+ mục |
+| Xem trước động khi rê chuột lên ô hiệu ứng | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Cao | Đã làm (Đợt 1): hiệu ứng, chuyển cảnh, bộ lọc, mẫu chữ, hoạt ảnh |
 | Kho hiệu ứng tải thêm / plugin | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | Có GLSL tự viết nhưng chưa có cách chia sẻ |
 | Viết hiệu ứng bằng mã (GLSL) | ✅ | ❌ | 🟡 | ❌ | ❌ | ❌ |  | Hiếm có trong phần mềm phổ thông |
 | Bộ lọc màu dựng sẵn | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 |  | 30 bộ lọc / 4 nhóm |
@@ -171,14 +171,8 @@
 ## Danh sách chỗ thiếu theo ưu tiên
 
 ### Cao
-- Ghi màn hình — Video hướng dẫn / game; không thấy trong mã
-- Ghi webcam — Hợp với ghi màn hình
-- Keyframe cho tham số hiệu ứng / màu — Hiệu ứng chỉ đặt giá trị cố định cả clip
-- Phát ngược clip (reverse) — Nhỏ, hay dùng
 - Theo dõi chuyển động (tracking) — Cho chữ / nhãn dán / mặt nạ bám theo vật thể
 - Tách nền bằng AI (không cần phông xanh) — Khoảng cách lớn nhất về hiệu ứng so với CapCut
-- Hoạt ảnh vào / ra / lặp cho video và ảnh — Chỉ có 11 vào / 9 ra / 8 lặp; CapCut có hàng trăm (vào, ra, kết hợp)
-- Xem trước động khi rê chuột lên ô hiệu ứng — Ô hiện chỉ có icon; khó chọn trong 200+ mục
 - Phụ đề tự động từ giọng nói — Tính năng CapCut được dùng nhiều nhất; đề xuất Whisper offline
 - Thư viện nhạc / hiệu ứng âm thanh bản quyền — Cần nguồn nội dung có giấy phép; không thể thêm chỉ bằng mã
 - Dự án nhiều giờ, nhiều lớp 4K — Chưa đo trên máy thật; là rủi ro lớn nhất của kiến trúc web
@@ -227,7 +221,7 @@
 
 ## Đề xuất lộ trình (từ bảng trên)
 
-**Đợt 1 — nhỏ, thấy hiệu quả ngay (vài ngày mỗi mục)**
+**Đợt 1 — nhỏ, thấy hiệu quả ngay — ✅ ĐÃ XONG**
 1. **Phát ngược clip.**
 2. **Ghi màn hình và webcam** (trình duyệt và WebView2 đều có sẵn API ghi hình, không cần thêm thư viện lớn).
 3. **Ảnh xem trước động** cho ô hiệu ứng, chuyển cảnh, chữ.

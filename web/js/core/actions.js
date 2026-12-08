@@ -2,7 +2,7 @@
 import { state, commit, select, toast, bus } from './store.js';
 import {
   createClip, createTrack, findClip, clipEnd, isFree, sortTrack, mainTrack, visualTracks, audioTracks,
-  cloneClip, trackAcceptsClip, projectDuration, propValue, sourceTime, subCurve } from './model.js';
+  cloneClip, trackAcceptsClip, projectDuration, propValue, sourceTime, subCurve, evalKeys } from './model.js';
 import { uid, deepClone } from './util.js';
 import { addMedia } from '../media/library.js';
 import { TEXT_PRESETS } from './textpresets.js';
@@ -130,6 +130,13 @@ export function splitAt(clip, track, t) {
     // giữ giá trị liên tục tại điểm cắt
     const v = propValue(clip, k, d);
     right.keyframes[k] = [{ t: 0, v, e: 'inOut' }, ...right.keyframes[k].filter((x) => x.t > d).map((x) => ({ ...x, t: x.t - d }))];
+  }
+  for (const fx of right.effects || []) { // keyframe tham số hiệu ứng: nửa phải bắt đầu đúng giá trị tại điểm cắt
+    if (!fx.keyframes) continue;
+    for (const k of Object.keys(fx.keyframes)) {
+      const keys = fx.keyframes[k];
+      fx.keyframes[k] = [{ t: 0, v: evalKeys(keys, d, keys[0].v), e: 'inOut' }, ...keys.filter((x) => x.t > d).map((x) => ({ ...x, t: x.t - d }))];
+    }
   }
   if (right.transitionIn) right.transitionIn = { type: 'none', duration: 0.6 };
   if (right.animIn) right.animIn = { type: 'none', duration: 0.5 };

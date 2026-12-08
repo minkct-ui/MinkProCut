@@ -214,9 +214,8 @@ export function setSpeedCurve(clip, pts) {
 // ---------- Keyframes ----------
 export const KF_PROPS = ['x', 'y', 'scale', 'rotation', 'opacity', 'volume'];
 
-export function propValue(clip, prop, localT) {
-  const keys = clip.keyframes?.[prop];
-  const base = prop === 'volume' ? (clip.volume ?? 1) : clip.transform?.[prop];
+/** Nội suy danh sách keyframe [{t, v, e}] tại localT; không có keyframe → base */
+export function evalKeys(keys, localT, base) {
   if (!keys || !keys.length) return base;
   if (localT <= keys[0].t) return keys[0].v;
   const last = keys[keys.length - 1];
@@ -230,6 +229,40 @@ export function propValue(clip, prop, localT) {
     }
   }
   return base;
+}
+
+export function propValue(clip, prop, localT) {
+  const base = prop === 'volume' ? (clip.volume ?? 1) : clip.transform?.[prop];
+  return evalKeys(clip.keyframes?.[prop], localT, base);
+}
+
+// ---- Keyframe cho tham số hiệu ứng: fx.keyframes = { intensity: [...], <tênThamSố>: [...] } (thời gian tính từ đầu clip) ----
+export const fxBase = (fx, def, name) => (name === 'intensity' ? (fx.intensity ?? 1) : (fx.params?.[name] ?? def?.params?.find((p) => p.name === name)?.def));
+export const fxValue = (fx, def, name, localT) => evalKeys(fx.keyframes?.[name], localT, fxBase(fx, def, name));
+export const fxHasKeys = (fx) => !!fx.keyframes && Object.values(fx.keyframes).some((k) => k.length);
+export const hasFxKeyAt = (fx, name, localT) => !!fx.keyframes?.[name]?.some((k) => Math.abs(k.t - localT) < 0.02);
+export function setFxKey(fx, name, localT, value, ease = 'inOut') {
+  fx.keyframes ||= {};
+  const keys = (fx.keyframes[name] ||= []);
+  const t = Math.round(localT * 1000) / 1000;
+  const ex = keys.find((k) => Math.abs(k.t - t) < 0.02);
+  if (ex) ex.v = value; else keys.push({ t, v: value, e: ease });
+  keys.sort((a, b) => a.t - b.t);
+}
+export function removeFxKey(fx, name, localT) {
+  const keys = fx.keyframes?.[name];
+  if (!keys) return;
+  const i = keys.findIndex((k) => Math.abs(k.t - localT) < 0.02);
+  if (i >= 0) keys.splice(i, 1);
+  if (!keys.length) delete fx.keyframes[name];
+  if (!Object.keys(fx.keyframes).length) delete fx.keyframes;
+}
+/** Giá trị đã nội suy của mọi tham số tại localT: { k: cường độ, params } */
+export function fxResolve(fx, def, localT) {
+  if (!fx.keyframes) return { k: fx.intensity ?? 1, params: fx.params };
+  const params = { ...fx.params };
+  for (const name of Object.keys(fx.keyframes)) if (name !== 'intensity') params[name] = fxValue(fx, def, name, localT);
+  return { k: fxValue(fx, def, 'intensity', localT), params };
 }
 
 export function setKeyframe(clip, prop, localT, value, ease = 'inOut') {

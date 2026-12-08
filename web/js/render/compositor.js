@@ -6,7 +6,7 @@ import {
 } from './shaders.js';
 import { rasterizeText } from './text.js';
 import { runtime } from '../media/library.js';
-import { propValue, animModifiers, clipEnd } from '../core/model.js';
+import { propValue, animModifiers, clipEnd, fxResolve } from '../core/model.js';
 import { hexToRgb, clamp } from '../core/util.js';
 
 /** Khoảng thời gian clip cần hiển thị (gồm phần chồng lấn chuyển cảnh) */
@@ -280,15 +280,15 @@ export class Compositor {
       if (fx.enabled === false) continue;
       const def = EFFECTS[fx.type];
       if (!def) continue;
-      const k = fx.intensity ?? 1;
+      const { k, params: prm } = fxResolve(fx, def, localT); // keyframe tham số hiệu ứng (nếu có)
       if (k <= 0.001) continue; // cường độ 0 → bỏ qua lượt dựng (tiết kiệm GPU)
-      if (def.special === 'blur') { cur = this.blur(cur, (fx.params?.radius ?? 14) * k); continue; }
+      if (def.special === 'blur') { cur = this.blur(cur, (prm?.radius ?? 14) * k); continue; }
       if (def.special === 'lut') { cur = this.applyLut(cur, fx, k); continue; }
       const key = def.custom ? 'fx:custom:' + hash(fx.code || '') : 'fx:' + fx.type;
       const p = this.prog(key, () => buildEffectSource(def, def.custom ? fx.code : undefined));
       if (!p) continue;
       const out = this.acquire(); out.bind(true);
-      this.fullPass(p, { u_tex: { i: 0 }, u_time: localT, u_intensity: k, ...effectUniforms(def, fx.params) }, [cur.tex], out);
+      this.fullPass(p, { u_tex: { i: 0 }, u_time: localT, u_intensity: k, ...effectUniforms(def, prm) }, [cur.tex], out);
       this.release(cur);
       cur = out;
     }
