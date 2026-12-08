@@ -15,7 +15,7 @@
 ## Tóm tắt nhanh
 
 - Tổng **113 dòng** chia 7 nhóm. MinkProCut: **83 có**, **9 một phần**, **18 chưa có** (còn 3 dòng là thông tin, không phải có/không).
-- Chỗ thiếu: **3 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 14 trung bình, 18 thấp.
+- Chỗ thiếu: **2 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 8 trung bình, 16 thấp.
 - **Khoảng 75% số dòng so sánh được đã có** (83 / 110, chưa tính 9 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
