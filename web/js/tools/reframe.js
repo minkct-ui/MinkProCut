@@ -3,15 +3,18 @@
 //    cộng dồn thành đường đi của máy quay, làm mượt, rồi bù phần chênh bằng keyframe x/y + phóng to vừa đủ để che viền.
 //  • Đổi khung: tìm "chủ thể" theo chuyển động + độ tương phản (ưu tiên gần giữa khung), cho khung cắt đi theo
 //    kiểu máy quay ảo (chỉ dịch khi chủ thể ra khỏi vùng chết, rồi làm mượt) và ghi thành keyframe x/y.
-// Ổn định bù dịch chuyển + xoay (nghiêng ngang) bằng khớp rigid (tịnh tiến + xoay) trên các khối; không bù méo rolling-shutter.
+// Ổn định bù dịch chuyển + xoay (nghiêng ngang) bằng khớp rigid (tịnh tiến + xoay) trên các khối.
+// Bù rolling-shutter (tuỳ chọn): từ vận tốc chuyển động từng khung suy ra độ xiên / co giãn do cảm biến đọc từng hàng, ghi thành keyframe của hiệu ứng `rsfix`.
 // Đổi khung: ưu tiên khuôn mặt (MediaPipe Face Landmarker đóng gói sẵn trong web/vendor/mediapipe/, chạy trên máy; nếu không nạp được thì thử
 // FaceDetector của trình duyệt), nếu không có gì thì dùng chuyển động / vùng nổi bật.
 import { state, commit, toast, select } from '../core/store.js';
 import { findClip, clipEnd, sourceTime, timelineTime, propValue } from '../core/model.js';
+import { newEffect } from '../core/actions.js';
+import { EFFECTS } from '../render/shaders.js';
 import { runtime } from '../media/library.js';
 import { frameToCanvas } from '../media/decoder.js';
 import { eachFrame } from './scenes.js';
-import { vgeo } from './tracker.js';
+import { vgeo, simplifySeries } from './tracker.js';
 import { loadFace, detectFaces } from './face.js';
 
 const GW = 320;
@@ -151,22 +154,45 @@ export function rdp(pts, tol) {
 export function stabilizePath(frames, sigmaSec, { onProgress, signal, rotate = false } = {}) {
   const n = frames.length;
   const cx = new Float64Array(n), cy = new Float64Array(n), cr = new Float64Array(n);
+  const vx = new Float64Array(n), vy = new Float64Array(n); // chuyển động nội dung giữa khung i−1 → i (pixel ảnh xám), dùng cho bù rolling-shutter
   let sx = 0, sy = 0, sr = 0, used = 0;
   for (let i = 1; i < n; i++) {
     if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
     const m = estimateShift(frames[i - 1].d, frames[i].d, frames[i].w, frames[i].h, 10);
     if (m.n) used++;
-    if (rotate && m.pts?.length >= 5) { const r = rigidFit(m.pts, frames[i].w, frames[i].h); sx += r.mx; sy += r.my; sr += r.rot; }
-    else { sx += m.mx; sy += m.my; }
+    if (rotate && m.pts?.length >= 5) { const r = rigidFit(m.pts, frames[i].w, frames[i].h); sx += r.mx; sy += r.my; sr += r.rot; vx[i] = r.mx; vy[i] = r.my; }
+    else { sx += m.mx; sy += m.my; vx[i] = m.mx; vy[i] = m.my; }
     cx[i] = sx; cy[i] = sy; cr[i] = sr;
     if (onProgress && i % 6 === 0) onProgress(i / n);
   }
   const dt = n > 1 ? (frames[n - 1].t - frames[0].t) / (n - 1) : 0.05;
   const sg = Math.max(0.3, sigmaSec / Math.max(1e-3, dt));
   const px = gaussSmooth(cx, sg), py = gaussSmooth(cy, sg), pr = rotate ? gaussSmooth(cr, sg) : null;
-  const out = frames.map((f, i) => ({ t: f.t, x: px[i] - cx[i], y: py[i] - cy[i], r: pr ? pr[i] - cr[i] : 0 }));
+  if (n > 1) { vx[0] = vx[1]; vy[0] = vy[1]; }
+  const out = frames.map((f, i) => ({ t: f.t, x: px[i] - cx[i], y: py[i] - cy[i], r: pr ? pr[i] - cr[i] : 0, vx: vx[i], vy: vy[i] }));
   out.used = used;
   return out;
+}
+
+/**
+ * Bù rolling-shutter: từ vận tốc nội dung từng khung (`comp[i].vx/vy` pixel ảnh xám giữa hai lần lấy mẫu, `frames[i].ts` giây nguồn)
+ * suy ra độ xiên ngang sx và co giãn dọc sy (đơn vị % như tham số hiệu ứng `rsfix`):
+ *   sx% = 100 · ρ · vx_mỗiKhungNguồn / bềRộng,  sy% = 100 · ρ · vy_mỗiKhungNguồn / chiềuCao
+ * (ρ = tỉ lệ thời gian đọc cảm biến so với chu kỳ khung, ~0,3–0,8 tuỳ máy). Làm mượt nhẹ rồi kẹp ±25 %.
+ * Trả về [{t, sx, sy}].
+ */
+export function rollingShutterKeys(comp, frames, { readout = 0.5, srcFps = 30, smooth = 1.2 } = {}) {
+  const n = frames.length;
+  const rawx = new Float64Array(n), rawy = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const j = i === 0 ? 1 : i; // khoảng giữa khung j−1 và j
+    const dts = Math.max(1e-3, Math.abs(frames[Math.min(n - 1, j)].ts - frames[Math.max(0, j - 1)].ts));
+    const f = 1 / srcFps / dts; // đổi "mỗi lần lấy mẫu" → "mỗi khung nguồn"
+    rawx[i] = comp[i].vx * f; rawy[i] = comp[i].vy * f;
+  }
+  const mx = gaussSmooth(rawx, smooth), my = gaussSmooth(rawy, smooth);
+  const clamp = (v) => Math.max(-25, Math.min(25, v));
+  return frames.map((fr, i) => ({ t: fr.t, sx: clamp((100 * readout * mx[i]) / fr.w), sy: clamp((100 * readout * my[i]) / fr.h) }));
 }
 
 /**
@@ -291,11 +317,11 @@ async function grabGrays(vc, { fps = 20, signal, onProgress, p0 = 0, p1 = 1, fac
     const px = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, GW, gh).data;
     const d = new Uint8Array(GW * gh);
     for (let i = 0, k = 0; k < d.length; i += 4, k++) d[k] = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
-    out.push({ w: GW, h: gh, d, t: timelineTime(vc, ts) - vc.start, face });
+    out.push({ w: GW, h: gh, d, t: timelineTime(vc, ts) - vc.start, ts, face });
     onProgress?.(p0 + (p1 - p0) * Math.min(1, (ts - from) / Math.max(0.1, to - from)));
   });
   out.sort((a, b) => a.t - b.t);
-  return { frames: out, mw, mh, nface, faceTried: !!fd, finder: fd?.name || null };
+  return { frames: out, mw, mh, nface, faceTried: !!fd, finder: fd?.name || null, srcFps: media.fps || 30 };
 }
 
 function checkClip(id) {
@@ -313,10 +339,10 @@ const writeKeys = (clip, prop, pts, key, round = 2) => {
 export const STAB_LEVELS = { light: { label: 'Cắt ít nhất', sigma: 0.35 }, medium: { label: 'Khuyên dùng', sigma: 0.9 }, strong: { label: 'Ổn định nhất', sigma: 1.8 }, tripod: { label: 'Cố định (như chân máy)', sigma: 8 } };
 
 /** Ổn định hình cho clip video: ghi keyframe x/y (bù rung) và phóng to vừa đủ che viền */
-export async function stabilizeClip(id, { level = 'medium', rotate = true, onProgress, signal } = {}) {
+export async function stabilizeClip(id, { level = 'medium', rotate = true, rollingShutter = false, readout = 0.5, onProgress, signal } = {}) {
   const clip = checkClip(id); if (!clip) return null;
   const P = state.project, W = P.width, H = P.height;
-  const { frames, mw, mh } = await grabGrays(clip, { signal, onProgress, p1: 0.5 });
+  const { frames, mw, mh, srcFps } = await grabGrays(clip, { signal, onProgress, p1: 0.5 });
   if (frames.length < 4) { toast('Clip quá ngắn hoặc không đọc đủ khung hình để ổn định', 'warn'); return null; }
   const comp = stabilizePath(frames, STAB_LEVELS[level]?.sigma ?? 0.9, { signal, rotate, onProgress: (p) => onProgress?.(0.5 + 0.5 * p) });
   // pixel ảnh xám → pixel dự án
@@ -345,12 +371,24 @@ export async function stabilizeClip(id, { level = 'medium', rotate = true, onPro
   const s0 = clip.stabZoom ? (clip.transform.scale ?? 1) / clip.stabZoom : (clip.transform.scale ?? 1); // chạy lại không nhân dồn
   clip.stabZoom = +zoom.toFixed(4);
   clip.transform.scale = +(s0 * zoom).toFixed(4);
+  // bù rolling-shutter: hiệu ứng rsfix đứng ĐẦU chuỗi hiệu ứng, sx / sy là keyframe theo thời gian
+  let rsKeys = 0;
+  if (rollingShutter) {
+    const rs = rollingShutterKeys(comp, frames, { readout, srcFps });
+    const ts = rs.map((q) => Math.max(0, +q.t.toFixed(3)));
+    clip.effects ||= [];
+    let fx = clip.effects.find((e) => e.type === 'rsfix');
+    if (!fx) { fx = newEffect('rsfix', EFFECTS.rsfix); clip.effects.unshift(fx); }
+    fx.enabled = true; fx.params.sx = 0; fx.params.sy = 0; fx.keyframes ||= {};
+    for (const [name, key] of [['sx', 'sx'], ['sy', 'sy']]) fx.keyframes[name] = simplifySeries(ts, rs.map((q) => q[key]), 0.03).map((k) => ({ t: k.t, v: +k.v.toFixed(3), e: 'linear' }));
+    rsKeys = fx.keyframes.sx.length + fx.keyframes.sy.length; clip.stabRS = true;
+  } else if (clip.stabRS) { clip.effects = (clip.effects || []).filter((e) => e.type !== 'rsfix'); delete clip.stabRS; }
   commit('Ổn định hình');
   select([clip.id]);
   const rms = Math.sqrt(raw.reduce((s, p) => s + p.x * p.x + p.y * p.y, 0) / raw.length);
-  toast(`Đã ổn định: bù trung bình ${rms.toFixed(1)} px${maxRot > 0.02 ? `, xoay tối đa ${maxRot.toFixed(2)}°` : ''}, phóng ${((zoom - 1) * 100).toFixed(1)}% để che viền, ${keys.length + rotKeys} keyframe`, 'ok');
+  toast(`Đã ổn định: bù trung bình ${rms.toFixed(1)} px${maxRot > 0.02 ? `, xoay tối đa ${maxRot.toFixed(2)}°` : ''}, phóng ${((zoom - 1) * 100).toFixed(1)}% để che viền, ${keys.length + rotKeys} keyframe${rsKeys ? `, bù rolling-shutter ${rsKeys} keyframe` : ''}`, 'ok');
   onProgress?.(1);
-  return { keys: keys.length, zoom, rms, maxRot, rotKeys };
+  return { keys: keys.length, zoom, rms, maxRot, rotKeys, rsKeys };
 }
 
 /** Gỡ ổn định: xoá keyframe x/y và trả tỉ lệ phóng về như cũ */
@@ -358,6 +396,7 @@ export function removeStabilize(id) {
   const clip = checkClip(id); if (!clip) return;
   if (clip.keyframes) { delete clip.keyframes.x; delete clip.keyframes.y; if (clip.stabRot) delete clip.keyframes.rotation; }
   delete clip.stabRot;
+  if (clip.stabRS) { clip.effects = (clip.effects || []).filter((e) => e.type !== 'rsfix'); delete clip.stabRS; }
   if (clip.stabZoom) { clip.transform.scale = +((clip.transform.scale ?? 1) / clip.stabZoom).toFixed(4); delete clip.stabZoom; }
   commit('Gỡ ổn định');
 }

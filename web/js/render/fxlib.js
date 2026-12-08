@@ -401,6 +401,10 @@ vec4 effect(vec2 uv){ if (cx < 0.0 || cy < 0.0) return tex(uv); float ey1 = 1.0 
   float wy = smoothstep(0.25, 0.75, t) * (1.0 - smoothstep(1.0, 1.35, t)); float dx = (uv.x - cx) * asp; float hw = L * 1.0;
   float wx = 1.0 - smoothstep(hw * 0.7, hw * 1.12, abs(dx)); float k = amount * 0.0036 * wy * wx;
   vec2 u = vec2(cx + (uv.x - cx) * (1.0 + k * (0.6 + abs(dx) / hw)), uv.y); return tex(u); }` },
+  rsfix: { name: 'Bù rolling-shutter (méo thạch)', cat: 'Méo', icon: '🍮', params: [P('sx', 'Xiên ngang (% bề rộng / cả chiều cao)', -30, 30, 0, 0.01), P('sy', 'Co giãn dọc (% chiều cao)', -30, 30, 0, 0.01)], glsl: `
+// Cảm biến đọc từng hàng nên khi máy quay / vật chuyển động, hàng dưới bị lệch so với hàng trên (khung bị xiên / co giãn).
+// Bù ngược: dịch mỗi hàng theo vị trí của nó so với hàng giữa. sx > 0: nội dung đang chuyển sang PHẢI nên hàng dưới bị đẩy sang phải.
+vec4 effect(vec2 uv){ float k = 0.5 - uv.y; return tex(vec2(uv.x + sx * 0.01 * k, uv.y - sy * 0.01 * k)); }` },
 };
 
 // Nhóm hiệu ứng cũ → nhóm mới (kiểu CapCut). Hiệu ứng không có trong bảng giữ nguyên nhóm.
