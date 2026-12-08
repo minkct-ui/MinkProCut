@@ -1,4 +1,5 @@
-// Ổn định bù xoay + đổi khung theo khuôn mặt (FaceDetector giả lập vì máy test không có mô hình thật)
+// Ổn định bù xoay + đổi khung theo khuôn mặt qua đường DỰ PHÒNG FaceDetector (giả lập). Bài này chặn mô hình MediaPipe đóng gói + CDN
+// để buộc rơi về FaceDetector; đường chính (Face Landmarker đóng gói sẵn) được kiểm ở face_local.cjs.
 const { chromium } = require('playwright'); const fs=require('fs'), path=require('path');
 const WEB=process.env.WEB||path.resolve(__dirname,'../../web');
 const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
@@ -9,6 +10,8 @@ const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html'
  await ctx.addInitScript(()=>{ window.FaceDetector=class{ constructor(o){ this.o=o; } async detect(c){ const g=c.getContext('2d'); const {width:w,height:h}=c; const d=g.getImageData(0,0,w,h).data; let x0=1e9,y0=1e9,x1=-1,y1=-1; for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){ const i=(y*w+x)*4; if(Math.abs(d[i]-255)<14&&Math.abs(d[i+1]-238)<14&&Math.abs(d[i+2]-85)<22){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } } return x1<0?[]:[{boundingBox:{x:x0,y:y0,width:x1-x0,height:y1-y0}}]; } }; });
  await ctx.route('http://localhost:8123/**', r=>{ const u=new URL(r.request().url()); let p=u.pathname==='/'?'/index.html':u.pathname; const f=path.join(WEB,decodeURIComponent(p));
    fs.existsSync(f)&&fs.statSync(f).isFile()? r.fulfill({body:fs.readFileSync(f),contentType:MIME[path.extname(f)]||'application/octet-stream'}) : r.fulfill({status:404}); });
+ // (Playwright: route đăng ký SAU được ưu tiên)
+ await ctx.route(/^https?:\/\/(?!localhost:8123)/, r=>r.abort()); await ctx.route('http://localhost:8123/vendor/mediapipe/**', r=>r.fulfill({status:404}));
  await pg.goto('http://localhost:8123/?nohome=1'); await pg.waitForTimeout(2000);
  const A=await pg.evaluate(async()=>{
   const R=await import('/js/tools/reframe.js'); const out={};
@@ -47,8 +50,12 @@ const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html'
   R.removeStabilize(cl.id); out.afterRemove=[(cl.keyframes?.rotation||[]).length,(cl.keyframes?.x||[]).length,cl.transform.scale];
   const r0=await R.stabilizeClip(cl.id,{level:'medium',rotate:false}); out.noRot=[r0.rotKeys,(cl.keyframes?.rotation||[]).length]; R.removeStabilize(cl.id);
   S.state.project.width=1080; S.state.project.height=1920; S.commit('9:16');
-  const rf=await R.autoReframeClip(cl.id,{faces:true}); out.faceReframe=rf&&{keys:rf.keys,faces:rf.faces};
+  const rf=await R.autoReframeClip(cl.id,{faces:true}); out.faceReframe=rf&&{keys:rf.keys,faces:rf.faces,finder:rf.finder};
   const xs=(cl.keyframes?.x||[]).map(k=>Math.round(k.v)); out.xs=xs.length>6?[xs[0],xs[Math.floor(xs.length/2)],xs[xs.length-1],xs.length]:xs;
   return out; });
- console.log(JSON.stringify({A,B,errs},null,1)); await b.close(); process.exit(0);
+ console.log(JSON.stringify({A,B,errs},null,1));
+ const bad=[]; const chk=(c,m)=>{ if(!c) bad.push(m); };
+ chk(Math.abs(A['rot0.5'][0]-0.5)<0.15,'rot 0.5°'); chk(Math.abs(A['rot1.5'][0]-1.5)<0.2,'rot 1.5°'); chk(Math.abs(A['rot-2'][0]+2)<0.25,'rot -2°');
+ chk(A.rotStd[1]<A.rotStd[0]*0.5,'rung xoay giảm ≥ một nửa'); chk(B.stab&&B.stab.rotKeys>0,'có keyframe xoay'); chk(B.faceReframe&&B.faceReframe.faces>3,'FaceDetector dự phòng thấy mặt'); chk(errs.length===0,'lỗi trang');
+ console.log(bad.length?'FAIL reframe_rot: '+bad.join('; '):'OK reframe_rot'); await b.close(); process.exit(bad.length?1:0);
 })().catch(e=>{console.log('FAIL',e.message.slice(0,800)); process.exit(1)});

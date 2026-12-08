@@ -25,7 +25,7 @@ import { matchClipColor, autoEnhanceClip } from '../tools/colormatch.js';
 import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget } from '../tools/tracker.js';
-import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS, hasFaceDetector } from '../tools/reframe.js';
+import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS } from '../tools/reframe.js';
 import { runtime } from '../media/library.js';
 import { autoBeautify, removeRedEye, alignFace, removeFaceAlign, reshapeFace } from '../tools/facetools.js';
 import { faceState, onFaceState, loadFace } from '../tools/face.js';
@@ -281,11 +281,9 @@ export class Inspector {
       prefCheck('Bù xoay', 'Bù cả nghiêng ngang (xoay) — phóng thêm vài % để che góc', st.rotate, (v) => { st.rotate = v; }),
       b1, clip.stabZoom ? h('button', { class: 'btn small', onclick: () => removeStabilize(clip.id) }, '↺ Gỡ ổn định') : null,
       slider({ label: 'Độ bám chủ thể (%)', min: 10, max: 100, scale: 100, value: st.follow, set: (v) => { st.follow = v; } }),
-      hasFaceDetector()
-        ? prefCheck('Khuôn mặt', 'Ưu tiên bám khuôn mặt (bộ nhận diện của trình duyệt)', st.faces, (v) => { st.faces = v; })
-        : h('div', { class: 'hint' }, 'Trình duyệt / WebView này chưa có bộ nhận diện khuôn mặt (FaceDetector) nên đổi khung bám theo chuyển động / vùng nổi bật.'),
+      prefCheck('Khuôn mặt', 'Ưu tiên bám khuôn mặt (MediaPipe đóng gói sẵn, chạy trên máy, không cần mạng)', st.faces, (v) => { st.faces = v; }),
       b2, bar,
-      h('div', { class: 'hint' }, 'Ổn định: bù rung tay bằng cách dịch + phóng nhẹ clip (mất ~2–8% rìa khung); bù dịch chuyển và (nếu bật “Bù xoay”) nghiêng ngang, không bù méo rolling-shutter. Đổi khung: đổi tỉ lệ dự án trước (vd 9:16), rồi để khung đi theo chủ thể (khuôn mặt nếu trình duyệt có bộ nhận diện, ngược lại chuyển động / vùng nổi bật). Cả hai ghi keyframe X/Y nên chỉnh tay tiếp được và hoàn tác bằng Ctrl+Z.')));
+      h('div', { class: 'hint' }, 'Ổn định: bù rung tay bằng cách dịch + phóng nhẹ clip (mất ~2–8% rìa khung); bù dịch chuyển và (nếu bật “Bù xoay”) nghiêng ngang, không bù méo rolling-shutter. Đổi khung: đổi tỉ lệ dự án trước (vd 9:16), rồi để khung đi theo chủ thể (khuôn mặt nếu bật “Khuôn mặt”, ngược lại chuyển động / vùng nổi bật). Cả hai ghi keyframe X/Y nên chỉnh tay tiếp được và hoàn tác bằng Ctrl+Z.')));
   }
 
   /** Bám vật thể: clip phủ đi theo điểm của video bên dưới */

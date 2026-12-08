@@ -4,13 +4,15 @@
 //  • Đổi khung: tìm "chủ thể" theo chuyển động + độ tương phản (ưu tiên gần giữa khung), cho khung cắt đi theo
 //    kiểu máy quay ảo (chỉ dịch khi chủ thể ra khỏi vùng chết, rồi làm mượt) và ghi thành keyframe x/y.
 // Ổn định bù dịch chuyển + xoay (nghiêng ngang) bằng khớp rigid (tịnh tiến + xoay) trên các khối; không bù méo rolling-shutter.
-// Đổi khung: ưu tiên khuôn mặt nếu trình duyệt có FaceDetector (Shape Detection API), nếu không dùng chuyển động / vùng nổi bật.
+// Đổi khung: ưu tiên khuôn mặt (MediaPipe Face Landmarker đóng gói sẵn trong web/vendor/mediapipe/, chạy trên máy; nếu không nạp được thì thử
+// FaceDetector của trình duyệt), nếu không có gì thì dùng chuyển động / vùng nổi bật.
 import { state, commit, toast, select } from '../core/store.js';
 import { findClip, clipEnd, sourceTime, timelineTime, propValue } from '../core/model.js';
 import { runtime } from '../media/library.js';
 import { frameToCanvas } from '../media/decoder.js';
 import { eachFrame } from './scenes.js';
 import { vgeo } from './tracker.js';
+import { loadFace, detectFaces } from './face.js';
 
 const GW = 320;
 
@@ -228,6 +230,36 @@ export function virtualCamera(vals, dz, sigma) {
 // ================= đọc khung từ clip =================
 export const hasFaceDetector = () => typeof window !== 'undefined' && 'FaceDetector' in window;
 
+/**
+ * Bộ dò mặt cho đổi khung: ưu tiên MediaPipe Face Landmarker (đóng gói sẵn, máy nào cũng chạy được), rồi FaceDetector của trình duyệt.
+ * Trả về { name, find(canvas) → {u,v,size}|null } hoặc null nếu không có bộ nào dùng được.
+ */
+export async function makeFaceFinder() {
+  try {
+    await loadFace();
+    return {
+      name: 'landmarker',
+      find: async (cv) => {
+        const f = detectFaces(cv)[0]; // to nhất trước
+        return f ? { u: f.cu, v: f.cv, size: f.width / cv.width } : null;
+      },
+    };
+  } catch { /* không nạp được mô hình → thử bộ của trình duyệt */ }
+  if (hasFaceDetector()) {
+    const fd = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 3 });
+    return {
+      name: 'facedetector',
+      find: async (cv) => {
+        const r = (await fd.detect(cv)).filter((x) => x.boundingBox).sort((a, b) => b.boundingBox.width * b.boundingBox.height - a.boundingBox.width * a.boundingBox.height)[0];
+        if (!r) return null;
+        const bb = r.boundingBox;
+        return { u: (bb.x + bb.width / 2) / cv.width, v: (bb.y + bb.height / 2) / cv.height, size: bb.width / cv.width };
+      },
+    };
+  }
+  return null;
+}
+
 async function grabGrays(vc, { fps = 20, signal, onProgress, p0 = 0, p1 = 1, faces = false }) {
   const P = state.project;
   const media = P.media[vc.mediaId];
@@ -238,7 +270,7 @@ async function grabGrays(vc, { fps = 20, signal, onProgress, p0 = 0, p1 = 1, fac
   const sa = sourceTime(vc, vc.start), sb = sourceTime(vc, clipEnd(vc));
   const from = Math.min(sa, sb), to = Math.max(sa, sb);
   const canvas = document.createElement('canvas');
-  const fd = faces && hasFaceDetector() ? new window.FaceDetector({ fastMode: true, maxDetectedFaces: 3 }) : null;
+  const fd = faces ? await makeFaceFinder() : null;
   const fcv = fd ? document.createElement('canvas') : null;
   const fh = Math.max(16, Math.round((640 * mh) / mw));
   const out = []; let last = -1, nface = 0;
@@ -251,8 +283,8 @@ async function grabGrays(vc, { fps = 20, signal, onProgress, p0 = 0, p1 = 1, fac
     if (fd && out.length % 2 === 0) {
       try {
         await frameToCanvas(fr, 640, fh, fcv);
-        const r = (await fd.detect(fcv)).filter((x) => x.boundingBox).sort((a, b) => b.boundingBox.width * b.boundingBox.height - a.boundingBox.width * a.boundingBox.height)[0];
-        if (r) { const bb = r.boundingBox; face = { u: (bb.x + bb.width / 2) / 640, v: (bb.y + bb.height / 2) / fh, size: bb.width / 640 }; nface++; }
+        face = await fd.find(fcv);
+        if (face) nface++;
       } catch { /* bộ nhận diện lỗi → bỏ qua khung này */ }
     }
     fr.close();
@@ -263,7 +295,7 @@ async function grabGrays(vc, { fps = 20, signal, onProgress, p0 = 0, p1 = 1, fac
     onProgress?.(p0 + (p1 - p0) * Math.min(1, (ts - from) / Math.max(0.1, to - from)));
   });
   out.sort((a, b) => a.t - b.t);
-  return { frames: out, mw, mh, nface, faceTried: !!fd };
+  return { frames: out, mw, mh, nface, faceTried: !!fd, finder: fd?.name || null };
 }
 
 function checkClip(id) {
@@ -334,8 +366,8 @@ export function removeStabilize(id) {
 export async function autoReframeClip(id, { follow = 0.6, faces = false, onProgress, signal } = {}) {
   const clip = checkClip(id); if (!clip) return null;
   const P = state.project, W = P.width, H = P.height;
-  if (faces && !hasFaceDetector()) toast('Trình duyệt này chưa có bộ nhận diện khuôn mặt (FaceDetector) — đang dùng chuyển động / vùng nổi bật', 'warn', 5000);
-  const { frames, mw, mh, nface, faceTried } = await grabGrays(clip, { fps: 12, signal, onProgress, p1: 0.6, faces });
+  const { frames, mw, mh, nface, faceTried, finder } = await grabGrays(clip, { fps: 12, signal, onProgress, p1: 0.6, faces });
+  if (faces && !faceTried) toast('Không nạp được bộ nhận diện khuôn mặt — đang dùng chuyển động / vùng nổi bật', 'warn', 5000);
   if (frames.length < 3) { toast('Clip quá ngắn hoặc không đọc đủ khung hình', 'warn'); return null; }
   const subj = subjectTrack(frames, { signal, onProgress: (p) => onProgress?.(0.6 + 0.4 * p) });
   if (clip.fit === 'contain' || clip.fit === 'none') clip.fit = 'cover';
@@ -358,5 +390,5 @@ export async function autoReframeClip(id, { follow = 0.6, faces = false, onProgr
     ? 'Khung video đã vừa với dự án nên không có chỗ để dịch – hãy đổi tỉ lệ khung (vd 9:16) hoặc phóng to clip rồi chạy lại'
     : `Đã đổi khung theo chủ thể: ${keys.length} keyframe, dịch tối đa ${Math.round(moved)} px`, rangeX < 2 && rangeY < 2 ? 'warn' : 'ok');
   onProgress?.(1);
-  return { keys: keys.length, rangeX, rangeY, faces: faceTried ? nface : null };
+  return { keys: keys.length, rangeX, rangeY, faces: faceTried ? nface : null, finder };
 }

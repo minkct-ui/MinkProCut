@@ -1,8 +1,6 @@
 // Tách nền AI: MediaPipe Selfie Segmenter (Google, Apache-2.0, mô hình ~250 KB) chạy trên máy bằng WASM.
 // Trả về ma trận "độ chắc là người" 256×256 (0..255) để bộ dựng dùng làm alpha. Không gửi hình lên mạng.
-const VER = '0.10.21';
-const TV_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`;
-const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`;
+import { loadVision, loadModelBytes } from '../tools/mediapipe.js'; // ưu tiên bản đóng gói sẵn trong web/vendor/mediapipe/
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
 const CACHE = 'minkprocut-seg-v1';
 export const SEG = 256;
@@ -12,27 +10,14 @@ let segP = null, seg = null, small = null, sctx = null, listeners = new Set();
 export const onSegState = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const set = (status, error = null) => { segState.status = status; segState.error = error; for (const f of listeners) f(segState); };
 
-async function modelBytes() {
-  let cache = null;
-  try { cache = await caches.open(CACHE); } catch {}
-  let res = cache && (await cache.match(MODEL_URL));
-  if (!res) {
-    res = await fetch(MODEL_URL);
-    if (!res.ok) throw new Error(`Tải mô hình thất bại (${res.status})`);
-    cache?.put(MODEL_URL, res.clone()).catch(() => {});
-  }
-  return new Uint8Array(await res.arrayBuffer());
-}
-
 /** Tải thư viện + mô hình (1 lần, rồi lưu cache). Gọi nhiều lần an toàn. */
 export function loadSegmenter() {
   if (seg) return Promise.resolve(seg);
   if (segP) return segP;
   set('loading');
   segP = (async () => {
-    const tv = await import(/* @vite-ignore */ TV_URL);
-    const files = await tv.FilesetResolver.forVisionTasks(WASM_URL);
-    const buf = await modelBytes();
+    const { tv, files } = await loadVision();
+    const buf = await loadModelBytes('selfie_segmenter.tflite', MODEL_URL, CACHE);
     seg = await tv.ImageSegmenter.createFromOptions(files, {
       baseOptions: { modelAssetBuffer: buf, delegate: 'CPU' },
       runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true,
