@@ -1,5 +1,6 @@
 // Mô hình dữ liệu dự án: dự án → track → clip
-import { uid, clamp, lerp, EASINGS, deepClone } from './util.js';
+import { uid, clamp, lerp, EASINGS, easeFn, deepClone } from './util.js';
+import { ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, applyInOut, applyLoop } from './clipanim.js';
 
 export const ASPECTS = {
   '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080],
@@ -45,6 +46,7 @@ export const DEFAULT_TEXT_STYLE = () => ({
   gradient: false, gradientColor: '#22d3ee',
   highlight: false, highlightColor: '#facc15', highlightMode: 'word',
   uppercase: false,
+  hollow: false, outline2Width: 0, outline2Color: '#ffffff', extrude: 0, extrudeColor: '#000000', echo: 0, split: 0, curve: 0,
 });
 
 export function createClip(type, opts = {}) {
@@ -60,13 +62,15 @@ export function createClip(type, opts = {}) {
       effects: [],
       chroma: { enabled: false, color: '#00ff00', similarity: 0.35, smoothness: 0.08, spill: 0.5 },
       mask: { type: 'none', x: 0.5, y: 0.5, w: 0.6, h: 0.6, rotation: 0, feather: 0.05, roundness: 0, invert: false },
+      bgremove: { enabled: false, threshold: 0.5, softness: 0.25, invert: false },
       animIn: { type: 'none', duration: 0.5 }, animOut: { type: 'none', duration: 0.5 }, animLoop: { type: 'none', speed: 1 },
       transitionIn: { type: 'none', duration: 0.6 },
     });
   }
-  if (type === 'video' || type === 'audio') {
+  if (type === 'video' || type === 'audio' || type === 'compound') {
     Object.assign(base, { volume: 1, fadeIn: 0, fadeOut: 0, muted: false, role: type === 'audio' ? 'music' : 'original' });
   }
+  if (type === 'compound') { base.fit = 'none'; base.inner = { tracks: [] }; }
   if (type === 'text') {
     base.text = opts.text ?? 'Nhập văn bản';
     base.style = Object.assign(DEFAULT_TEXT_STYLE(), opts.style || {});
@@ -85,7 +89,7 @@ export const clipEnd = (c) => c.start + c.duration;
 
 export function projectDuration(p) {
   let d = 0;
-  for (const t of p.tracks) for (const c of t.clips) d = Math.max(d, clipEnd(c));
+  for (const t of p.tracks) if (!t.engineOnly) for (const c of t.clips) d = Math.max(d, clipEnd(c));
   return d;
 }
 
@@ -162,18 +166,33 @@ export const srcSpan = (clip) => clip.duration * effSpeed(clip);
 /** Tốc độ tức thời tại thời điểm t của timeline */
 export const rateAt = (clip, t) => (clip.speed || 1) * (clip.speedCurve ? curveAt(clip.speedCurve, (t - clip.start) / Math.max(1e-6, clip.duration)) : 1);
 
+// Phát ngược: clip.reverse = true → clip.in là điểm nguồn TẠI ĐẦU clip (đầu cao của đoạn), nguồn chạy lùi theo thời gian.
+export const srcDir = (clip) => (clip.reverse ? -1 : 1);
+/** Đoạn nguồn clip dùng: [thấp, cao] */
+export function srcRange(clip) {
+  const span = srcSpan(clip);
+  return clip.reverse ? [clip.in - span, clip.in] : [clip.in, clip.in + span];
+}
+/** Độ dài nguồn còn lại (giây) tính từ điểm vào theo hướng phát – để giới hạn kéo dài clip */
+export const srcAvail = (clip, mediaDur) => (clip.reverse ? clip.in : Math.max(0, (mediaDur || 0) - clip.in));
+
 export function sourceTime(clip, t) {
-  if (!clip.speedCurve) return clip.in + (t - clip.start) * (clip.speed || 1);
+  const dir = srcDir(clip);
+  if (!clip.speedCurve) return clip.in + dir * (t - clip.start) * (clip.speed || 1);
   const D = Math.max(1e-6, clip.duration);
   const u = Math.max(0, Math.min(1, (t - clip.start) / D));
-  return clip.in + (clip.speed || 1) * D * curveIntegral(clip.speedCurve, u) + Math.max(0, t - clip.start - D) * rateAt(clip, clip.start + D);
+  return clip.in + dir * ((clip.speed || 1) * D * curveIntegral(clip.speedCurve, u) + Math.max(0, t - clip.start - D) * rateAt(clip, clip.start + D));
 }
 
-/** Ngược lại: thời điểm trên timeline ứng với vị trí nguồn ts (chia đôi – hàm đơn điệu tăng) */
+/** Ngược lại: thời điểm trên timeline ứng với vị trí nguồn ts (chia đôi – hàm đơn điệu) */
 export function timelineTime(clip, ts) {
-  if (!clip.speedCurve) return clip.start + (ts - clip.in) / (clip.speed || 1);
+  const dir = srcDir(clip);
+  if (!clip.speedCurve) return clip.start + dir * (ts - clip.in) / (clip.speed || 1);
   let lo = clip.start, hi = clip.start + clip.duration;
-  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (sourceTime(clip, m) < ts) lo = m; else hi = m; }
+  for (let i = 0; i < 40; i++) {
+    const m = (lo + hi) / 2;
+    if ((sourceTime(clip, m) - ts) * dir < 0) lo = m; else hi = m;
+  }
   return (lo + hi) / 2;
 }
 
@@ -197,9 +216,8 @@ export function setSpeedCurve(clip, pts) {
 // ---------- Keyframes ----------
 export const KF_PROPS = ['x', 'y', 'scale', 'rotation', 'opacity', 'volume'];
 
-export function propValue(clip, prop, localT) {
-  const keys = clip.keyframes?.[prop];
-  const base = prop === 'volume' ? (clip.volume ?? 1) : clip.transform?.[prop];
+/** Nội suy danh sách keyframe [{t, v, e}] tại localT; không có keyframe → base */
+export function evalKeys(keys, localT, base) {
   if (!keys || !keys.length) return base;
   if (localT <= keys[0].t) return keys[0].v;
   const last = keys[keys.length - 1];
@@ -208,11 +226,45 @@ export function propValue(clip, prop, localT) {
     const a = keys[i], b = keys[i + 1];
     if (localT >= a.t && localT <= b.t) {
       const k = (localT - a.t) / Math.max(1e-6, b.t - a.t);
-      const e = (EASINGS[a.e] || EASINGS.linear)(k);
+      const e = easeFn(a.e)(k);
       return lerp(a.v, b.v, e);
     }
   }
   return base;
+}
+
+export function propValue(clip, prop, localT) {
+  const base = prop === 'volume' ? (clip.volume ?? 1) : clip.transform?.[prop];
+  return evalKeys(clip.keyframes?.[prop], localT, base);
+}
+
+// ---- Keyframe cho tham số hiệu ứng: fx.keyframes = { intensity: [...], <tênThamSố>: [...] } (thời gian tính từ đầu clip) ----
+export const fxBase = (fx, def, name) => (name === 'intensity' ? (fx.intensity ?? 1) : (fx.params?.[name] ?? def?.params?.find((p) => p.name === name)?.def));
+export const fxValue = (fx, def, name, localT) => evalKeys(fx.keyframes?.[name], localT, fxBase(fx, def, name));
+export const fxHasKeys = (fx) => !!fx.keyframes && Object.values(fx.keyframes).some((k) => k.length);
+export const hasFxKeyAt = (fx, name, localT) => !!fx.keyframes?.[name]?.some((k) => Math.abs(k.t - localT) < 0.02);
+export function setFxKey(fx, name, localT, value, ease = 'inOut') {
+  fx.keyframes ||= {};
+  const keys = (fx.keyframes[name] ||= []);
+  const t = Math.round(localT * 1000) / 1000;
+  const ex = keys.find((k) => Math.abs(k.t - t) < 0.02);
+  if (ex) ex.v = value; else keys.push({ t, v: value, e: ease });
+  keys.sort((a, b) => a.t - b.t);
+}
+export function removeFxKey(fx, name, localT) {
+  const keys = fx.keyframes?.[name];
+  if (!keys) return;
+  const i = keys.findIndex((k) => Math.abs(k.t - localT) < 0.02);
+  if (i >= 0) keys.splice(i, 1);
+  if (!keys.length) delete fx.keyframes[name];
+  if (!Object.keys(fx.keyframes).length) delete fx.keyframes;
+}
+/** Giá trị đã nội suy của mọi tham số tại localT: { k: cường độ, params } */
+export function fxResolve(fx, def, localT) {
+  if (!fx.keyframes) return { k: fx.intensity ?? 1, params: fx.params };
+  const params = { ...fx.params };
+  for (const name of Object.keys(fx.keyframes)) if (name !== 'intensity') params[name] = fxValue(fx, def, name, localT);
+  return { k: fxValue(fx, def, 'intensity', localT), params };
 }
 
 export function setKeyframe(clip, prop, localT, value, ease = 'inOut') {
@@ -236,76 +288,38 @@ export function removeKeyframe(clip, prop, localT) {
 export const hasKeyAt = (clip, prop, localT) => !!clip.keyframes?.[prop]?.some((k) => Math.abs(k.t - localT) < 0.02);
 
 // ---------- Hoạt ảnh vào/ra/lặp ----------
-export const ANIMS_IN = {
-  none: 'Không', fade: 'Mờ dần vào', zoomIn: 'Phóng to vào', zoomOut: 'Thu nhỏ vào', slideLeft: 'Trượt từ phải',
-  slideRight: 'Trượt từ trái', slideUp: 'Trượt từ dưới', slideDown: 'Trượt từ trên', spin: 'Xoay vào', pop: 'Bật nảy',
-  blur: 'Nhoè vào', typewriter: 'Máy đánh chữ (chữ)', drop: 'Rơi xuống',
-};
-export const ANIMS_OUT = {
-  none: 'Không', fade: 'Mờ dần ra', zoomIn: 'Phóng to ra', zoomOut: 'Thu nhỏ ra', slideLeft: 'Trượt sang trái',
-  slideRight: 'Trượt sang phải', slideUp: 'Trượt lên', slideDown: 'Trượt xuống', spin: 'Xoay ra', blur: 'Nhoè ra',
-};
-export const ANIMS_LOOP = {
-  none: 'Không', pulse: 'Nhịp đập', shake: 'Rung', float: 'Bồng bềnh', swing: 'Đung đưa', spin: 'Xoay tròn',
-  kenburns: 'Ken Burns (zoom chậm)', heartbeat: 'Tim đập', flicker: 'Nhấp nháy',
-};
+// Bảng hoạt ảnh nằm trong clipanim.js (40 kiểu vào, 39 kiểu ra, 26 kiểu lặp)
+export { ANIMS_IN, ANIMS_OUT, ANIMS_LOOP };
 
 /** Trả về hệ số biến đổi do hoạt ảnh tại thời điểm local */
 export function animModifiers(clip, localT, W, H) {
-  const m = { dx: 0, dy: 0, scale: 1, rot: 0, opacity: 1, blur: 0, reveal: 1 };
+  const m = { dx: 0, dy: 0, scale: 1, sx: 1, sy: 1, rot: 0, opacity: 1, blur: 0, reveal: 1, fx: null };
   const d = clip.duration;
   const ai = clip.animIn, ao = clip.animOut, al = clip.animLoop;
   if (ai && ai.type !== 'none' && localT < ai.duration) {
-    const k = clamp(localT / Math.max(0.01, ai.duration), 0, 1);
-    applyAnim(m, ai.type, k, true, W, H);
+    applyInOut(m, ai.type, clamp(localT / Math.max(0.01, ai.duration), 0, 1), true, W, H);
   }
   if (ao && ao.type !== 'none' && localT > d - ao.duration) {
-    const k = clamp((d - localT) / Math.max(0.01, ao.duration), 0, 1);
-    applyAnim(m, ao.type, k, false, W, H);
+    applyInOut(m, ao.type, clamp((d - localT) / Math.max(0.01, ao.duration), 0, 1), false, W, H);
   }
-  if (al && al.type !== 'none') {
-    const s = al.speed || 1, t = localT * s;
-    switch (al.type) {
-      case 'pulse': m.scale *= 1 + 0.06 * Math.sin(t * Math.PI * 2); break;
-      case 'shake': m.dx += Math.sin(t * 53) * 8; m.dy += Math.cos(t * 47) * 8; m.rot += Math.sin(t * 31) * 1.5; break;
-      case 'float': m.dy += Math.sin(t * 2) * 18; break;
-      case 'swing': m.rot += Math.sin(t * 3) * 8; break;
-      case 'spin': m.rot += t * 90; break;
-      case 'kenburns': m.scale *= 1 + 0.15 * (localT / Math.max(0.01, d)); break;
-      case 'heartbeat': { const p = t % 1; m.scale *= 1 + 0.12 * Math.max(0, Math.sin(p * Math.PI * 4)) * (p < 0.5 ? 1 : 0); break; }
-      case 'flicker': m.opacity *= 0.75 + 0.25 * (Math.sin(t * 40) > -0.3 ? 1 : 0); break;
-    }
-  }
+  if (al && al.type !== 'none') applyLoop(m, al.type, al.speed || 1, localT, d, W, H);
   return m;
-}
-
-function applyAnim(m, type, k, isIn, W, H) {
-  const e = EASINGS.out(k);
-  const inv = 1 - e;
-  switch (type) {
-    case 'fade': m.opacity *= e; break;
-    case 'zoomIn': m.scale *= isIn ? 0.3 + 0.7 * e : 1 + inv * 0.8; m.opacity *= e; break;
-    case 'zoomOut': m.scale *= isIn ? 1 + inv * 0.8 : 0.3 + 0.7 * e; m.opacity *= e; break;
-    case 'slideLeft': m.dx += (isIn ? 1 : -1) * inv * W * 0.6; m.opacity *= e; break;
-    case 'slideRight': m.dx -= (isIn ? 1 : -1) * inv * W * 0.6; m.opacity *= e; break;
-    case 'slideUp': m.dy += (isIn ? 1 : -1) * inv * H * 0.5; m.opacity *= e; break;
-    case 'slideDown': m.dy -= (isIn ? 1 : -1) * inv * H * 0.5; m.opacity *= e; break;
-    case 'spin': m.rot += inv * (isIn ? -180 : 180); m.scale *= 0.4 + 0.6 * e; m.opacity *= e; break;
-    case 'pop': m.scale *= EASINGS.back(k); m.opacity *= Math.min(1, k * 3); break;
-    case 'blur': m.blur = Math.max(m.blur, inv * 30); m.opacity *= e; break;
-    case 'drop': m.dy -= (1 - EASINGS.bounce(k)) * H * 0.4; break;
-    case 'typewriter': m.reveal = k; break;
-  }
 }
 
 /** Mức âm lượng của clip tại thời điểm timeline t (fade + keyframe), chưa có ducking */
 export function clipGainAt(clip, t) {
   if (clip.muted) return 0;
+  if (clip.win && (t < clip.win[0] || t >= clip.win[1])) return 0; // clip con của clip lồng: chỉ có tiếng trong phạm vi clip lồng
   const local = t - clip.start;
   let g = propValue(clip, 'volume', local);
   if (clip.fadeIn > 0 && local < clip.fadeIn) g *= clamp(local / clip.fadeIn, 0, 1);
   if (clip.fadeOut > 0 && local > clip.duration - clip.fadeOut) g *= clamp((clip.duration - local) / clip.fadeOut, 0, 1);
-  return Math.max(0, g);
+  if (clip.cfade) for (const f of clip.cfade) { // mờ vào / ra của các clip lồng chứa clip này
+    const lt = t - f.s;
+    if (f.fi > 0 && lt < f.fi) g *= clamp(lt / f.fi, 0, 1);
+    if (f.fo > 0 && lt > f.d - f.fo) g *= clamp((f.d - lt) / f.fo, 0, 1);
+  }
+  return Math.max(0, g * (clip.gainMul ?? 1));
 }
 
 export const hasAudio = (p, clip) =>
@@ -349,7 +363,15 @@ export function voiceIntervals(p) {
   return merged;
 }
 
-export function cloneClip(c) { const n = deepClone(c); n.id = uid('clp'); return n; }
+export function cloneClip(c) { const n = deepClone(c); n.id = uid('clp'); delete n.group; return n; }
+
+/** Các clip cùng nhóm (kể cả chính nó); clip không thuộc nhóm → chỉ chính nó */
+export function groupMembers(p, clip) {
+  if (!clip?.group) return clip ? [clip] : [];
+  const out = [];
+  for (const t of p.tracks) for (const c of t.clips) if (c.group === clip.group) out.push(c);
+  return out;
+}
 
 /** Kiểm tra/sửa dự án cũ khi tải */
 export function migrateProject(p) {
@@ -363,4 +385,64 @@ export function migrateProject(p) {
     if (c.adjust) c.adjust = Object.assign(DEFAULT_ADJUST(), c.adjust);
   }
   return p;
+}
+
+
+// ---------- Clip lồng nhau (compound) ----------
+// clip.type === 'compound' chứa clip.inner = { tracks } theo thời gian nội bộ (bắt đầu từ 0). Bên trong clip lồng, thời gian nội bộ x ↔
+// thời gian timeline t = clip.start + (x − clip.in). Các engine (phát, xuất, trộn âm) không biết gì về clip lồng: chúng nhận một "dự án
+// mở rộng" trong đó mỗi clip con được sao chép sang track ảo (engineOnly) với mốc thời gian tuyệt đối. Compositor vẽ clip lồng bằng cách
+// dựng các track con vào một ảnh riêng rồi vẽ như một lớp bình thường. Dự án không có clip lồng → trả về chính nó, không tốn gì.
+let projRev = 0;
+export const bumpProjectRev = () => { projRev++; };
+const expandCache = new WeakMap();
+const MAX_NEST = 4;
+
+export const hasCompound = (p) => p.tracks.some((t) => t.clips.some((c) => c.type === 'compound'));
+
+/** Dự án mở rộng (idempotent; lưu đệm theo bản sửa dự án) */
+export function engineProject(p) {
+  if (!p || p._expanded) return p;
+  const hit = expandCache.get(p);
+  if (hit && hit.rev === projRev) return hit.value;
+  let value = p;
+  if (hasCompound(p)) {
+    const extra = [], compoundTracks = new Map();
+    const expandIn = (tracks, depth, ctx) => {
+      for (const tr of tracks) {
+        for (const c of tr.clips) {
+          if (c.type !== 'compound') continue;
+          // c (đã ở thời gian tuyệt đối) → track con ảo
+          const win = [Math.max(c.start, ctx.win[0]), Math.min(c.start + c.duration, ctx.win[1])];
+          const gainMul = (ctx.gainMul ?? 1) * (c.muted ? 0 : (c.volume ?? 1));
+          const cfade = [...(ctx.cfade || []), { s: c.start, d: c.duration, fi: c.fadeIn || 0, fo: c.fadeOut || 0 }];
+          const vtracks = [];
+          for (const it of c.inner?.tracks || []) {
+            const vt = { ...it, id: `${c.id}/${it.id}`, engineOnly: true, owner: c.id, muted: ctx.muted || c.muted || it.muted, clips: [] };
+            for (const ic of it.clips) {
+              const v = { ...ic, id: `${c.id}/${ic.id}`, start: c.start + ic.start - (c.in || 0), win, gainMul, cfade: [...cfade] };
+              if (ic.win) v.win = [Math.max(win[0], ic.win[0]), Math.min(win[1], ic.win[1])];
+              vt.clips.push(v);
+            }
+            vtracks.push(vt);
+          }
+          compoundTracks.set(c.id, vtracks);
+          extra.push(...vtracks);
+          if (depth < MAX_NEST) expandIn(vtracks, depth + 1, { win, gainMul, cfade, muted: ctx.muted || c.muted });
+        }
+      }
+    };
+    expandIn(p.tracks, 0, { win: [-Infinity, Infinity], gainMul: 1, muted: false });
+    value = { ...p, tracks: [...p.tracks, ...extra], compoundTracks, _expanded: true };
+  }
+  expandCache.set(p, { rev: projRev, value });
+  return value;
+}
+
+/** Mọi clip kể cả clip con bên trong clip lồng (để quét phông chữ, media đang dùng…) */
+export function* allClips(p) {
+  for (const t of p.tracks) for (const c of t.clips) {
+    yield c;
+    if (c.type === 'compound') yield* allClips(c.inner || { tracks: [] });
+  }
 }

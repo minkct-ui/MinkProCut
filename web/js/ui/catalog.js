@@ -1,0 +1,57 @@
+// Bộ chọn danh mục dùng chung cho các tab hiệu ứng / chuyển cảnh / bộ lọc / mẫu chữ:
+// ô tìm kiếm + thanh nhóm (chip) + lưới. Nhớ nhóm và từ khoá đã chọn cho mỗi tab.
+import { h } from '../core/util.js';
+import { attachHover } from './hoverpreview.js';
+
+const memory = new Map(); // tabId -> { cat, q }
+
+const norm = (s) => String(s).toLocaleLowerCase('vi').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+
+/**
+ * @param {HTMLElement} el   nơi gắn giao diện
+ * @param {object} o
+ *   id        định danh tab (để nhớ lựa chọn)
+ *   entries   [[id, def]]; def.name dùng để tìm
+ *   catOf     (id, def) => tên nhóm
+ *   cats      thứ tự các nhóm; có thể thêm nhóm ảo qua `virtual`
+ *   virtual   { 'Phổ biến': [id, …] }  nhóm ảo (một mục có thể thuộc nhiều nhóm)
+ *   tile      (id, def) => HTMLElement
+ *   count     hiện số lượng ở chip
+ */
+export function catalog(el, o) {
+  const mem = memory.get(o.id) || { cat: o.defaultCat || 'Tất cả', q: '' };
+  memory.set(o.id, mem);
+  const byId = new Map(o.entries);
+  const members = (cat) => {
+    if (cat === 'Tất cả') return o.entries;
+    if (o.virtual?.[cat]) return o.virtual[cat].filter((id) => byId.has(id)).map((id) => [id, byId.get(id)]);
+    return o.entries.filter(([id, d]) => o.catOf(id, d) === cat);
+  };
+  const allCats = ['Tất cả', ...Object.keys(o.virtual || {}), ...o.cats.filter((c) => !o.virtual?.[c])].filter((c, i, a) => a.indexOf(c) === i && (c === 'Tất cả' || members(c).length));
+
+  const input = h('input', { type: 'search', class: 'cat-search', placeholder: o.placeholder || 'Tìm…', value: mem.q, spellcheck: 'false' });
+  const chips = h('div', { class: 'cat-chips' });
+  const res = h('div', { class: 'cat-results' });
+
+  const drawChips = () => {
+    chips.replaceChildren(...allCats.map((c) => h('button', { class: 'chip' + (c === mem.cat ? ' on' : ''), onclick: () => { mem.cat = c; drawChips(); drawResults(); } }, c)));
+  };
+  const mk = (id, d) => { const t = o.tile(id, d); if (o.preview) t._pv = o.preview(id, d); return t; };
+  const drawResults = () => {
+    const q = norm(mem.q.trim());
+    res.replaceChildren();
+    const list = (mem.cat === 'Tất cả' ? o.entries : members(mem.cat)).filter(([id, d]) => !q || norm(d.name).includes(q) || norm(id).includes(q));
+    if (!list.length) { res.append(h('div', { class: 'hint' }, 'Không tìm thấy kết quả phù hợp.')); return; }
+    if (mem.cat === 'Tất cả' && !q) { // nhóm theo danh mục
+      for (const c of allCats.filter((x) => x !== 'Tất cả')) {
+        const ms = members(c); if (!ms.length) continue;
+        res.append(h('h4', {}, `${c} `, h('span', { class: 'dim' }, `(${ms.length})`)), h('div', { class: 'grid' }, ms.map(([id, d]) => mk(id, d))));
+      }
+    } else res.append(h('div', { class: 'grid' }, list.map(([id, d]) => mk(id, d))));
+  };
+  input.addEventListener('input', () => { mem.q = input.value; drawResults(); });
+  input.addEventListener('keydown', (e) => e.stopPropagation()); // không kích hoạt phím tắt của trình biên tập
+  if (o.preview) attachHover(res);
+  el.append(h('div', { class: 'cat-head' }, input, chips), res);
+  drawChips(); drawResults();
+}

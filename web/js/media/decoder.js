@@ -684,6 +684,50 @@ export class FrameReader {
   }
 }
 
+/**
+ * Đọc khung theo thời gian GIẢM dần (phát ngược). Giải mã xuôi một cửa sổ ~N khung kết thúc tại t rồi giữ lại,
+ * các yêu cầu lùi tiếp theo trúng bộ đệm → mỗi GOP chỉ giải mã ~GOP²/(2N) khung thay vì GOP²/2.
+ */
+export class ReverseFrameReader {
+  constructor(src, opts = {}) {
+    this.inner = new FrameReader(src, opts);
+    this.software = this.inner.software;
+    this.win = []; // [{ts, frame}] tăng dần theo ts
+    this.lo = 0; this.hi = 0; // khoảng giây mà cửa sổ phủ
+    this.N = opts.window || 24;
+    this.step = 1 / (opts.fps || 30);
+  }
+  get restarts() { return this.inner.restarts; }
+  get decoded() { return this.inner.decoded; }
+  clear() { for (const w of this.win) w.frame.close(); this.win = []; }
+  lookup(t) {
+    const us = Math.round(t * 1e6) + 500;
+    let r = null;
+    for (const w of this.win) { if (w.ts <= us) r = w; else break; }
+    return r;
+  }
+  async frameAt(t) {
+    if (this.win.length && t >= this.lo && t <= this.hi) { const w = this.lookup(t); if (w) return w.frame; }
+    // dựng lại cửa sổ [t - N·step, t]
+    this.clear();
+    const lo = Math.max(0, t - this.N * this.step);
+    let last = -1;
+    for (let x = lo; x < t + this.step * 0.5; x += this.step) {
+      const x2 = Math.min(x, t);
+      const f = await this.inner.frameAt(x2);
+      if (f.timestamp !== last) { this.win.push({ ts: f.timestamp, frame: new VideoFrame(f) }); last = f.timestamp; }
+      if (x2 >= t) break;
+    }
+    const f = await this.inner.frameAt(t);
+    if (f.timestamp !== last) this.win.push({ ts: f.timestamp, frame: new VideoFrame(f) });
+    this.lo = this.win.length ? Math.min(lo, this.win[0].ts / 1e6) : lo;
+    this.hi = t;
+    const w = this.lookup(t) || this.win[this.win.length - 1];
+    return w.frame;
+  }
+  close() { this.clear(); this.inner.close(); }
+}
+
 // =====================================================================================
 // Thu nhỏ VideoFrame → canvas nhỏ, tự chuyển YUV→RGB.
 // (drawImage/createImageBitmap(VideoFrame) của Chromium giữ lại một bản RGBA cỡ gốc tới khi GC chạy

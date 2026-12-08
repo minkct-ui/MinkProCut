@@ -3,7 +3,7 @@
 ![MinkProCut](docs/screenshots/01_tong_quan.jpg)
 
 MinkProCut là trình biên tập video kiểu CapCut: **miễn phí 100%**, **không watermark**, **không cần tài khoản**, có **giọng đọc AI tiếng Việt**.
-Ứng dụng chạy trên **Windows 10 / 11** (bộ cài chỉ **~2,5 MB**), và cũng chạy được ngay trên trình duyệt Chrome / Edge.
+Ứng dụng chạy trên **Windows 10 / 11** (bộ cài chỉ **3,5 MB**, đã gồm 27 phông chữ), và cũng chạy được ngay trên trình duyệt Chrome / Edge.
 Mọi xử lý (dựng hình, hiệu ứng, giọng đọc, xuất file) đều diễn ra **trên máy bạn**: video không bị tải lên máy chủ nào.
 
 Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào khi mở app, đọc tài liệu khi xuất video, ăn mừng khi xong, và báo lỗi khi có sự cố.
@@ -14,7 +14,7 @@ Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào 
 
 | | |
 |---|---|
-| **Bộ cài** | `MinkProCut_1.0.0_x64-setup.exe` **~2,5 MB**, hoặc `MinkProCut_1.0.0_x64_en-US.msi` ~3 MB |
+| **Bộ cài** | `MinkProCut_1.1.0_x64-setup.exe` **3,5 MB**, hoặc `MinkProCut_1.1.0_x64_en-US.msi` 4,0 MB *(số đo thật từ bản build CI, đã gồm 27 phông chữ)* |
 | **Yêu cầu** | Windows 10 / 11 64-bit. Dùng **WebView2** có sẵn trong Windows (máy thiếu sẽ được tự cài) |
 | **Quyền** | Cài cho người dùng hiện tại, **không cần quyền Admin** |
 | **Tải về** | Tab **Actions → Build Windows app → Artifacts** (mỗi lần đẩy code), hoặc **Releases** khi gắn tag `v*` |
@@ -32,7 +32,7 @@ Bản Windows có thêm:
 
 | Tối ưu | Cách làm |
 |---|---|
-| 📦 **Bộ cài ~2,5 MB, app ~5 MB** (đã gồm 2 mô hình khử ồn AI) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
+| 📦 **Bộ cài 3,5 MB** (đã gồm 2 mô hình khử ồn AI + 27 phông chữ) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
 | 🚀 **Giải mã tuần tự WebCodecs khi xuất** | Không "tua" từng khung như thẻ `<video>`: bộ giải mã đọc MP4/MOV/WebM theo từng cửa sổ nhỏ (256 KB–4 MB) và giải mã liên tục, nhanh hơn tua 14–70×. Khung hình được chép sang bộ đệm RGBA dùng lại, không để Chromium giữ bản sao ~500 MB trong GPU. **Xuất nhanh ≈ 2×, RAM khi xuất ~1,1 GB → ~600 MB và không tăng theo độ dài video** |
 | 🎮 **Mã hoá phần cứng (GPU)** | Thử encoder GPU trước (NVENC / Quick Sync / AMF qua Media Foundation của Windows), kiểm tra bằng một khung thật, không được thì chuyển sang CPU. Hỗ trợ H.264, **HEVC (H.265)**, **AV1**, VP9 |
 | 🪶 **Proxy Mode** | Video ≥ 720p tự (hoặc theo yêu cầu) tạo bản nháp 540p, keyframe dày, để xem trước và tua **nhanh 3,5–6×**. Khi xuất luôn dùng file gốc. Tạo lần lượt từng file nên máy không bị đơ |
@@ -64,12 +64,17 @@ Bản Windows có thêm:
 | | |
 |---|---|
 | ![Giọng đọc AI](docs/screenshots/02_giong_doc_ai.jpg) **Giọng đọc AI tiếng Việt** và phụ đề karaoke tự khớp từng câu | ![Hiệu ứng](docs/screenshots/03_hieu_ung.jpg) **38 hiệu ứng GPU**, chỉnh tham số trực tiếp |
-| ![Chuyển cảnh](docs/screenshots/04_chuyen_canh.jpg) **31 chuyển cảnh** (đang chạy: trái tim) | ![Màu](docs/screenshots/05_mau_bo_loc.jpg) **30 bộ lọc**, chỉnh màu chuyên sâu, **biểu đồ RGB** |
+| ![Chuyển cảnh](docs/screenshots/04_chuyen_canh.jpg) **135 chuyển cảnh** chia 9 nhóm, có ô tìm kiếm | ![Màu](docs/screenshots/05_mau_bo_loc.jpg) **30 bộ lọc**, chỉnh màu chuyên sâu, **biểu đồ RGB** |
 | ![Pro](docs/screenshots/06_cong_cu_pro.jpg) **Công cụ Pro**: kịch bản → video, dò nhịp nhạc (mốc hồng), auto-ducking | ![GLSL](docs/screenshots/07_glsl_tu_viet.jpg) **Tự viết hiệu ứng bằng GLSL** |
 | ![Xuất](docs/screenshots/08_xuat_video.jpg) **Xuất MP4 / WebM** tới 4K 60 fps, không watermark | ![Giao diện](docs/screenshots/09_giao_dien_hieu_nang.jpg) **Giao diện & hiệu năng**: 8 chủ đề, màu nhấn, chế độ tiết kiệm |
 | ![LUT](docs/screenshots/12_lut_cube.jpg) **LUT màu .cube** (chuẩn DaVinci/Premiere), chỉnh cường độ | ![Đường cong tốc độ](docs/screenshots/13_duong_cong_toc_do.jpg) **Đường cong tốc độ**: 8 mẫu + kéo điểm tự do, âm thanh đổi tốc độ theo |
 | ![Khử ồn AI](docs/screenshots/14_khu_on_ai.jpg) **Khử ồn AI** (RNNoise / GTCRN) ngay trên máy | ![Proxy](docs/screenshots/15_proxy.jpg) **Proxy** (huy hiệu **P**): video 1080p/4K tua mượt |
 | ![LUFS](docs/screenshots/16_lufs_tach_canh.jpg) **Đo độ to LUFS** chuẩn EBU R128 + **tách cảnh tự động** | ![Xuất GPU](docs/screenshots/17_xuat_gpu_lufs.jpg) **Xuất**: preset nền tảng, codec H.264/HEVC/AV1, GPU, chuẩn hoá -14 LUFS |
+
+| ![Hiệu ứng theo nhóm](docs/screenshots/19_hieu_ung_nhom.jpg) **Hiệu ứng chia nhóm** + tìm kiếm | ![Hoạt ảnh chữ](docs/screenshots/20_hoat_anh_chu.jpg) **Hoạt ảnh chữ** theo từng ký tự |
+|---|---|
+| ![Chuyển cảnh theo nhóm](docs/screenshots/21_chuyen_canh_nhom.jpg) **135 chuyển cảnh** chia 9 nhóm | ![Mẫu chữ](docs/screenshots/22_mau_chu.jpg) **58 mẫu chữ** theo nhóm |
+| ![Chuyển cảnh lửa](docs/screenshots/23_chuyen_canh_lua.jpg) Chuyển cảnh **Lửa** giữa hai cảnh | ![Tuỳ chọn chuyển cảnh](docs/screenshots/24_chuyen_canh_tuy_chon.jpg) **Đổi màu / cường độ** chuyển cảnh (ô có chấm màu ở góc) |
 
 ![Chủ đề 1](docs/screenshots/11_chu_de_1.jpg)
 ![Chủ đề 2](docs/screenshots/11_chu_de_2.jpg)
@@ -84,20 +89,24 @@ Bản Windows có thêm:
 - Hoàn tác / làm lại không giới hạn, sao chép / dán, mốc, điểm In / Out
 - Khung hình 16:9, 9:16 (TikTok / Reels / Shorts), 1:1, 4:5, 21:9…; nền màu trơn hoặc **nền làm mờ**
 - Biến đổi: vị trí, tỉ lệ, xoay, độ mờ, lật, cắt khung; **keyframe** cho mọi thuộc tính với 8 kiểu easing
-- Tốc độ 0.1× đến 10×, đóng băng khung hình, tách âm thanh khỏi video
+- Tốc độ 0.1× đến 10×, **phát ngược** (hình + tiếng, xuất đúng từng khung), đóng băng khung hình, tách âm thanh khỏi video
 
 ### Hiệu ứng (GPU, WebGL2)
-- **38 hiệu ứng** + hiệu ứng GLSL tự viết: glitch số, tách màu RGB, băng VHS, phim cũ, hạt phim, gương, kính vạn hoa, viền neon, truyện tranh, rung máy quay, gợn sóng, mắt cá, tuyết rơi, mưa, bokeh lấp lánh, tim bay, zoom mờ tốc độ, tilt-shift, pop art 4 ô…
+- **79 hiệu ứng** chia 11 nhóm kiểu CapCut (Phổ biến, Glitch, Retro, Ánh sáng, Nghệ thuật, Méo, Chuyển động, Thời tiết, Khung & viền, Màu động, Cơ bản) có **ô tìm kiếm** + hiệu ứng GLSL tự viết. Mới: khối glitch, vỡ khối nén, màn hình CRT, camera DV, cháy phim, chói ống kính, tia sáng, lấp lánh sao, màu nước, sơn dầu, giữ một màu, phồng/thắt, mờ xoay, vệt bóng ma, pháo giấy, hoa anh đào, đom đóm, bong bóng, sương mù, bo góc, viền sáng, khung ảnh… Trước đó: glitch số, tách màu RGB, băng VHS, phim cũ, hạt phim, gương, kính vạn hoa, viền neon, truyện tranh, rung máy quay, gợn sóng, mắt cá, tuyết rơi, mưa, bokeh lấp lánh, tim bay, zoom mờ tốc độ, tilt-shift, pop art 4 ô…
 - **30 bộ lọc màu**: điện ảnh, phim Kodak, phim Fuji, Hàn Quốc, cyberpunk, neon đêm, giờ vàng, retro 80s, polaroid, đen trắng, noir…
-- **31 chuyển cảnh**: hoà tan, trượt, đẩy, quét, mở / đóng tròn, kim cương, trái tim, kim đồng hồ, xoay vòng, glitch, vỡ điểm ảnh, gợn nước, rèm cửa…
+- **135 chuyển cảnh** (9 nhóm: Cơ bản, Trượt & đẩy, Quét & hình khối, 3D & lật, Glitch & TV, Biến dạng, Ánh sáng & màu, Thiên nhiên & vui, Phong cách + nhóm “Phổ biến”), mới có: lửa, khói, giấy cháy, vỡ kính, tắt TV (CRT), VHS tua băng, datamosh, glitch khối, chói ống kính, rò sáng, bokeh, cực quang, vòng neon, mưa tim, hoa nở, bong bóng, cửa xoay 3D, cuộn trang, cuộn phim, vạch tốc độ, chấm bán sắc, mắt cá, vạn hoa, lốc xoáy… Gồm cả: hoà tan, trượt, đẩy, quét, mở / đóng tròn, kim cương, trái tim, kim đồng hồ, xoay vòng, glitch, vỡ điểm ảnh, gợn nước, rèm cửa…
+- **Tuỳ chọn cho chuyển cảnh nhóm Ánh sáng & màu** (13 kiểu + “Qua màu tuỳ chọn”): đổi màu dải màu quét (3 màu + độ rộng), vòng neon (màu / cầu vồng / độ dày), rò sáng, cực quang, chói ống kính, cháy phim, lấp lánh, nháy sáng, sét… Chỉnh ở tab “Chuyển cảnh” bên phải khi chọn clip; “Áp dụng cho tất cả điểm nối” sao chép luôn tuỳ chọn.
 - Chỉnh màu chuyên sâu: phơi sáng, tương phản, nhiệt độ, tint, vùng sáng / tối, bão hoà, xoay màu (hue), bạc màu, tối góc, hạt nhiễu, độ nét
 - **12 chế độ hoà trộn** (multiply, screen, overlay, soft light…), mặt nạ (chữ nhật bo góc / elip / tuyến tính / dải, có làm mềm, xoay, đảo ngược), **chroma key** (phông xanh)
-- Hoạt ảnh vào / ra / lặp: bật nảy, trượt, xoay, rơi, nhoè, máy đánh chữ, nhịp đập, bồng bềnh, đung đưa, tim đập…
+- **Hoạt ảnh vào / ra / lặp cho video, ảnh, chữ: 39 kiểu vào, 39 kiểu ra, 26 kiểu lặp** (6 nhóm: Cơ bản, Trượt, Xoay & lật, Nảy & đàn hồi, Hiệu ứng hình như glitch / tách RGB / xoáy nước / loé sáng, Ken Burns). Rê chuột lên ô để **xem chạy thử ngay**
+- **Xem trước động**: rê chuột lên ô hiệu ứng, chuyển cảnh, bộ lọc, mẫu chữ hay hoạt ảnh là thấy chạy thử trên cảnh mẫu
 
 ### Chữ và phụ đề
-- 12 mẫu chữ (tiêu đề lớn, phụ đề TikTok karaoke, neon, chuyển màu, viết tay, bản tin, tên khách mời, dễ thương…), font hỗ trợ đầy đủ tiếng Việt
+- **58 mẫu chữ** chia 9 nhóm (Cơ bản, Phụ đề, Neon & sáng, Hoạt hình, Retro & glitch, Sang trọng, Chữ cong, Mạng xã hội, Việt Nam & lễ hội) có ô tìm kiếm; **27 phông chữ đóng gói sẵn** hỗ trợ đầy đủ tiếng Việt, chạy được khi không có mạng
+- **31 hoạt ảnh chữ theo từng ký tự / từ / cả dòng**: 20 kiểu vào–ra (bật nảy, đàn hồi, tản mát rồi tụ lại, glitch, xoay, lật, nhoè…) và 11 kiểu lặp (sóng, nhảy múa, cầu vồng, nhấp nháy neon, xoay 3D…)
+- **Hiệu ứng chữ**: chữ cong (vòm / lõm), khối 3D & bóng dài, viền kép, bóng lặp, tách màu glitch RGB, chữ rỗng
 - Viền, bóng, hộp nền, chữ gradient, **đánh máy (typewriter)**, **karaoke sáng theo lời**
-- Nhập / xuất phụ đề **SRT / VTT**, xuất **chương YouTube**
+- Nhập / xuất phụ đề **SRT / VTT** (có thể xuất kèm `.srt` ngay khi xuất video), xuất **chương YouTube**
 
 ### 🎙 Giọng đọc AI tiếng Việt (Text-to-Speech)
 - Dùng mô hình **Piper VITS** chạy ngay trong trình duyệt (ONNX Runtime Web), **không giới hạn ký tự**, dùng **offline** sau lần tải đầu
@@ -114,6 +123,18 @@ Bản Windows có thêm:
 |---|---|
 | 📝 **Kịch bản → Video** | Dán kịch bản (mỗi đoạn là 1 cảnh): Mink tự đọc bằng giọng AI, ghép ảnh / video làm nền (có Ken Burns), chèn phụ đề và chuyển cảnh |
 | 🔉 **Auto-ducking** | Tự hạ nhạc nền khi có giọng nói, chỉnh được mức giảm (dB) và độ mượt |
+| ◆ **Keyframe cho hiệu ứng** | Mọi tham số số của hiệu ứng (và cường độ) có nút ◆: đặt giá trị tại các mốc, Mink nội suy mượt (8 kiểu easing). Tách clip vẫn giữ nguyên chuyển động |
+| 🎤 **Phụ đề tự động (Whisper)** | Tab Văn bản → Phụ đề → chọn mô hình (Tiny / Base / Small) và ngôn ngữ. **Tiếng Việt nên dùng Small** (đo trên 40 câu FLEURS: sai ~23 % số từ; Base ~43 %; Tiny không dùng được). Nhận dạng giọng nói **ngay trên máy**, ra từng dòng phụ đề đúng mốc từng từ; đúng cả khi clip đổi tốc độ hoặc phát ngược. Lần đầu tải mô hình (40–250 MB) từ Internet, sau đó dùng offline |
+| 🧑‍🎤 **Tách nền AI** | Clip ảnh / video → tab **Mặt nạ & Tách nền** → *Tách nền AI*: giữ lại người, xoá nền, **không cần phông xanh**. Mô hình MediaPipe chỉ ~0,3 MB, chạy trên máy (có ngưỡng, độ mềm viền, đảo ngược). Dùng được khi xuất video |
+| 🎯 **Bám vật thể** | Chữ / nhãn dán / ảnh đặt trên video → tab **Cơ bản** → *Bám vật thể*: đặt tâm clip lên vật cần bám, bấm một nút, clip đi theo vật (ghép mẫu NCC dưới điểm ảnh, không cần mô hình AI) và ghi thành keyframe X/Y sửa được. Hỗ trợ video đã phóng to/dịch/xoay/lật/cắt khung, phát ngược, đổi tốc độ. Chỉ bám vị trí |
+| 🧠 **Tách giọng / nhạc bằng AI (Demucs)** | Clip âm thanh / video → tab **Công cụ Pro** → *Tách giọng / nhạc bằng AI*: mô hình **HTDemucs** (Meta) chạy ngay trên máy, ra 2 clip *Giọng* và *Nhạc nền*, dùng được cả nguồn mono, có nút huỷ. Tải mô hình ~180 MB lần đầu rồi dùng offline. Chạy bằng WASM một luồng nên chậm: ~2× thời lượng bài trên CPU 4 nhân (bài 3 phút ≈ 8 phút) |
+| 🎼 **Bỏ giọng / chỉ giữ giọng nhanh** | Clip âm thanh → tab **Công cụ Pro** → *Tách giọng / nhạc nhanh*: trừ hoặc giữ phần chính giữa của bản stereo (giữ nguyên bass). Không phải AI nên không sạch như tách bằng Demucs ở trên; chỉ dùng cho bài stereo thật |
+| 🧩 **Clip lồng nhau (nested)** | Chọn nhiều clip (cả chữ, ảnh, video, âm thanh, nhiều track) → **Ctrl+Alt+G** gom thành một clip lồng: di chuyển, cắt, nhân bản, đổi độ mờ đục / hoà trộn / hiệu ứng / màu / hoạt ảnh / chuyển cảnh như **một lớp duy nhất**, âm lượng chung. Lồng được nhiều tầng. **Ctrl+Alt+Shift+G** mở ra, trả đúng track và thứ tự lớp. Muốn sửa bên trong thì mở ra, chỉnh rồi gom lại |
+| 🧩 **Dựng nâng cao** | **Nhóm clip** (Ctrl+G) · **cắt ripple** (Shift+kéo mép), **roll** (Alt+kéo mép), **slip** (Alt+kéo thân) · **phím tắt đổi được** (Trợ giúp → Tuỳ chỉnh phím tắt) · **nhập phông riêng** .ttf/.otf (tự đóng gói theo file .mink) |
+| 📈 **Đường cong & mặt nạ** | Keyframe có **đường cong Bezier** kéo tay (có mẫu sẵn) · **mặt nạ vẽ tự do** (đa giác, làm mềm, đảo ngược) dùng được cả khi xuất |
+| 🎚 **Chỉnh âm EQ, vang & nén** | Tab *Âm thanh* của clip: EQ 3 dải, **vang (reverb)** chỉnh lượng / độ dài / độ tối / trễ trước, nén, chặn đỉnh, 7 mẫu nhanh (có *Hội trường*); nghe ngay và giữ nguyên khi xuất |
+| 🖼 **Xuất GIF / chuỗi ảnh · hàng đợi** | Hộp thoại xuất: **GIF động** (bảng màu chung, chỉ ghi vùng thay đổi nên nhẹ), **chuỗi PNG .zip**, và **hàng đợi** để xếp nhiều cấu hình xuất rồi chạy lần lượt |
+| 🖥 **Ghi màn hình & webcam** | Tab Media → **Ghi màn hình** (chọn màn hình, cửa sổ hoặc thẻ; ghi được cả tiếng hệ thống) hoặc **Ghi webcam**, tuỳ chọn ghi kèm micro. Có thanh nổi hiện thời gian và nút dừng; xong tự đưa vào thư viện và timeline |
 | ✂️ **Xoá khoảng lặng (jump cut)** | Tự phát hiện và cắt các đoạn im lặng trong clip nói |
 | 🥁 **Dò nhịp & cắt theo nhạc** | Phát hiện BPM / nhịp, tự đặt mốc và khớp các clip theo nhịp |
 | 🧪 **Hiệu ứng GLSL tự viết** | Viết shader riêng, xem trước trực tiếp, báo lỗi biên dịch ngay |
@@ -123,13 +144,20 @@ Bản Windows có thêm:
 | 📏 **Độ to chuẩn LUFS (EBU R128 / BS.1770-4)** | Đo Integrated, Short-term, True Peak, LRA (khớp ffmpeg). Khi xuất tự chuẩn hoá về -14 LUFS (YouTube/TikTok/Spotify), -16 (podcast) hoặc -23 (truyền hình), giới hạn đỉnh -1 dBTP. Cân bằng nhiều clip về cùng độ to |
 | 🎧 **Khử ồn AI ngay trên máy** | Hai mạng nơ-ron chạy bằng WASM, không cần mạng: **RNNoise** (nhanh ~47× thời gian thực) và **GTCRN** (2024, cho giọng nói rất ồn). Có mức khử để giữ lại không khí tự nhiên. Xử lý theo đoạn 20 giây nên RAM không tăng theo độ dài clip |
 | 〰 **Đường cong tốc độ (speed ramp)** | 8 mẫu (Anh hùng, Viên đạn, Lướt nhanh, Dựng nhịp…) hoặc tự kéo điểm. Hình và **âm thanh** đều theo đường cong, khớp đến ~1 ms; tách clip vẫn giữ đường cong |
+| 📈 **Đường cong màu (curves)** | Tab *Màu* → *Đường cong màu*: bốn đường Sáng / Đỏ / Lục / Lam, kéo điểm, nhấp để thêm, nhấp đúp để xoá; nội suy mượt không gợn sóng, chạy trên GPU, dùng được cho clip lẫn lớp điều chỉnh và khi xuất |
+| 🎚 **Cân bằng màu 3 vùng & HSL theo dải** | Tab *Màu*: pha màu riêng cho vùng tối / giữa / sáng (kiểu “teal & orange”) và chỉnh sắc / bão hoà / độ sáng cho từng nhóm màu (đỏ, cam, vàng, lục, lơ, lam, tím, hồng) — màu khác và vùng xám không đổi; chạy trên GPU và dùng được khi xuất |
+| 📑 **Mẫu dự án** | Nút *Mẫu* trên thanh trên: lưu khung (kích thước, fps, chữ, nhãn dán, hình vẽ, lớp điều chỉnh, hiệu ứng) và tạo dự án mới từ mẫu bất cứ lúc nào; video / âm thanh / ảnh nhập không nằm trong mẫu |
+| 🔷 **Hình vẽ vector** | Tab *Nhãn dán* → 15 hình (chữ nhật, tròn, sao, tim, mũi tên, khung thoại, khung viền…) với màu nền / viền / độ dày tuỳ chọn; là ảnh SVG nên kéo to vẫn nét |
+| 🖼 **GIF / WebP / APNG động** | Nhập ảnh động như một clip ảnh: các khung phát lặp theo thời gian clip, kéo dài tuỳ ý, áp được hiệu ứng / chuyển động / xuất file |
+| ✂ **Chỉnh video bằng văn bản** | Tab *Chữ* → danh sách dòng phụ đề: tích dòng muốn bỏ → cắt đúng đoạn hình + tiếng đó khỏi mọi track và dồn lại (Ctrl+Z hoàn tác được) |
+| 🌐 **Dịch phụ đề** | Dịch máy ngay trên máy (OPUS-MT, ~100 MB mỗi chiều, tải một lần): Việt ↔ Anh và Anh ↔ Trung / Nhật / Pháp / Đức / Tây Ban Nha / Nga / Indonesia; tạo track phụ đề mới hoặc thay chữ tại chỗ |
 | 🎨 **LUT màu .cube** | Nhập LUT 3D chuẩn ngành (DaVinci Resolve, Premiere, máy quay LOG), nội suy ba chiều trên GPU, chỉnh cường độ, dùng cho clip hoặc lớp điều chỉnh |
 | ✂️ **Tách cảnh tự động** | Phát hiện điểm chuyển cảnh trong video dài và tự cắt thành từng clip (bỏ qua chuyển động nhanh và chớp sáng) |
 | 📱 **Preset nền tảng khi xuất** | TikTok/Reels, YouTube 1080p/4K, Facebook, Zalo, lưu trữ, web; cảnh báo sai khung hình và đổi sang 9:16 một chạm |
 | 🎞 **Ken Burns tự động** | Tự thêm chuyển động zoom / pan cho mọi ảnh tĩnh |
 | 🔄 **Đổi khung một chạm** | Đổi 16:9 ↔ 9:16 và tự bật nền làm mờ để không bị viền đen |
 | 💾 **File dự án .mink** | Đóng gói dự án **cùng toàn bộ media** thành một file để chuyển máy |
-| 📤 **Xuất không watermark** | MP4 (H.264 / **HEVC** / **AV1**, AAC hoặc Opus) / WebM (VP9 / AV1), lên tới **4K 60fps**, mã hoá bằng GPU, xuất riêng WAV, chụp khung hình PNG |
+| 📤 **Xuất không watermark** | MP4 (H.264 / **HEVC** / **AV1**, AAC hoặc Opus) / WebM (VP9 / AV1), lên tới **4K 60fps**, mã hoá bằng GPU, xuất riêng **WAV hoặc AAC (.m4a)**, chụp khung hình PNG |
 | 🔒 **Riêng tư tuyệt đối** | Không upload, không tài khoản, dự án tự lưu ngay trên máy |
 | 💽 **Xuất ghi thẳng ổ đĩa** | Video dài bao nhiêu cũng không tràn RAM; huỷ giữa chừng tự dọn file dở |
 | 🍃 **Chế độ tiết kiệm + giám sát tài nguyên** | Xem FPS / thời gian dựng / bộ nhớ ngay trên timeline, một chạm để chạy mượt trên máy yếu |
@@ -234,4 +262,7 @@ docs/screenshots/         hình minh hoạ
 - [web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor): MIT; mô hình [RNNoise](https://github.com/xiph/rnnoise) (BSD-3-Clause) và [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT; bản WASM kèm pffft theo giấy phép FFTPACK)
 - [Tauri](https://tauri.app): MIT / Apache-2.0
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime): MIT, tải từ CDN
+- [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) và mô hình Selfie Segmenter: Apache-2.0 (tải từ Internet khi dùng *Tách nền AI*)
+- [Demucs](https://github.com/facebookresearch/demucs) (MIT, Meta): mô hình HTDemucs bản ONNX từ [timcsy/demucs-web-onnx](https://huggingface.co/timcsy/demucs-web-onnx) (tải khi dùng *Tách giọng AI*)
+- [transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0) và mô hình [Whisper](https://github.com/openai/whisper) (MIT) của OpenAI (tải khi dùng *Phụ đề tự động*)
 - Mô hình giọng tiếng Việt Piper (vais1000, 25hours_single, vivos): theo giấy phép của từng bộ dữ liệu trên [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)

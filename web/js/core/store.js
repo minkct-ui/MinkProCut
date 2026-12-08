@@ -1,5 +1,5 @@
 // Trạng thái ứng dụng + sự kiện + lịch sử hoàn tác
-import { createProject } from './model.js';
+import { createProject, bumpProjectRev } from './model.js';
 
 const listeners = new Map();
 export const bus = {
@@ -30,6 +30,7 @@ let histBytes = 0;
 
 /** Ghi lại thay đổi vào lịch sử rồi phát sự kiện cập nhật */
 export function commit(label = '') {
+  bumpProjectRev();
   const snap = JSON.stringify(state.project);
   if (snap === lastSnap) { bus.emit('project', { label }); return; }
   undoStack.push(lastSnap);
@@ -43,7 +44,7 @@ export function commit(label = '') {
 }
 
 /** Cập nhật tạm (khi đang kéo thanh trượt) – không ghi lịch sử */
-export function touch() { bus.emit('project', { live: true }); }
+export function touch() { bumpProjectRev(); bus.emit('project', { live: true }); }
 
 export function undo() {
   if (!undoStack.length) return false;
@@ -64,6 +65,7 @@ export function redo() {
 }
 
 function restore(snap) {
+  bumpProjectRev();
   state.project = JSON.parse(snap);
   state.selection = state.selection.filter((id) => state.project.tracks.some((t) => t.clips.some((c) => c.id === id)));
   bus.emit('project', { label: 'history' });
@@ -75,6 +77,7 @@ export const canUndo = () => undoStack.length > 0;
 export const canRedo = () => redoStack.length > 0;
 
 export function loadProject(p) {
+  bumpProjectRev();
   state.project = p;
   state.selection = [];
   undoStack.length = 0;
@@ -86,12 +89,26 @@ export function loadProject(p) {
   bus.emit('history');
 }
 
+/** Các id cùng nhóm với id đã cho (kể cả chính nó) */
+function withGroup(ids) {
+  const p = state.project;
+  const groups = new Set();
+  const byId = new Map();
+  for (const t of p.tracks) for (const c of t.clips) { byId.set(c.id, c); }
+  for (const id of ids) { const g = byId.get(id)?.group; if (g) groups.add(g); }
+  if (!groups.size) return ids;
+  const out = new Set(ids);
+  for (const c of byId.values()) if (c.group && groups.has(c.group)) out.add(c.id);
+  return [...out];
+}
+
 export function select(ids, additive = false) {
-  const arr = Array.isArray(ids) ? ids : ids ? [ids] : [];
+  const arr = withGroup(Array.isArray(ids) ? ids : ids ? [ids] : []);
   if (additive) {
+    const allIn = arr.length && arr.every((id) => state.selection.includes(id));
     for (const id of arr) {
       const i = state.selection.indexOf(id);
-      if (i >= 0) state.selection.splice(i, 1); else state.selection.push(id);
+      if (allIn) { if (i >= 0) state.selection.splice(i, 1); } else if (i < 0) state.selection.push(id);
     }
   } else state.selection = arr;
   bus.emit('selection');

@@ -8,15 +8,17 @@ import { importFiles, restoreMedia, runtime, unloadMedia, releaseAudio } from '.
 import { requestProxy, restoreProxies, proxyWorthy, removeProxy } from './media/proxy.js';
 import {
   splitAtPlayhead, deleteSelection, duplicateSelection, copySelection, paste, detachAudio, freezeFrame, addMarker,
-  setInOut, selectAll, changeAspect, addMediaClip,
+  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound,
 } from './core/actions.js';
 import { packProject, unpackProject } from './core/projectfile.js';
+import { matchAction } from './ui/shortcuts.js';
+import { adoptFont, restoreFonts } from './media/fonts.js';
 import { player } from './engine/playback.js';
 import { Preview } from './ui/preview.js';
 import { Timeline } from './ui/timeline.js';
 import { Inspector } from './ui/inspector.js';
 import { Panels, importSRTFile } from './ui/panels.js';
-import { exportDialog, settingsDialog, helpDialog, appearanceDialog } from './ui/dialogs.js';
+import { exportDialog, settingsDialog, helpDialog, appearanceDialog, templatesDialog } from './ui/dialogs.js';
 import { applyTheme } from './ui/theme.js';
 import { hydrateIcons, icon, mascot } from './ui/icons.js';
 import { perf, setPerf, applyPerf, stats, memoryMB } from './core/perf.js';
@@ -87,15 +89,22 @@ $('#btnExport').onclick = () => exportDialog();
 $('#btnSettings').onclick = () => settingsDialog();
 $('#btnHelp').onclick = () => helpDialog();
 $('#btnTheme').onclick = () => appearanceDialog();
-$('#btnNew').onclick = async () => {
-  if (!confirm('Tạo dự án mới? Dự án hiện tại sẽ bị thay thế (hãy “Lưu file” trước nếu cần).')) return;
+/** Thay dự án đang mở bằng dự án p: dọn media / âm thanh / proxy của dự án cũ */
+async function replaceProject(p) {
   for (const id of [...runtime.keys()]) { removeProxy(id); unloadMedia(id, true); }
   releaseAudio();
   preview.comp.trim();
-  loadProject(createProject({ aspect: aspectSel.value in ASPECTS ? aspectSel.value : '16:9' }));
+  await restoreMedia(p);
+  loadProject(p);
   player.seek(0);
+  timeline.fit?.();
   bus.emit('media');
+}
+$('#btnNew').onclick = async () => {
+  if (!confirm('Tạo dự án mới? Dự án hiện tại sẽ bị thay thế (hãy “Lưu file” trước nếu cần).')) return;
+  await replaceProject(createProject({ aspect: aspectSel.value in ASPECTS ? aspectSel.value : '16:9' }));
 };
+$('#btnTemplates').onclick = () => templatesDialog(replaceProject);
 $('#btnOpen').onclick = () => $('#projInput').click();
 $('#btnSave').onclick = async () => {
   toast('Đang đóng gói dự án…');
@@ -110,7 +119,8 @@ $('#projInput').addEventListener('change', async (e) => {
 });
 async function openProjectFile(f) {
   try {
-    const { project, blobs } = await unpackProject(f);
+    const { project, blobs, fonts = [] } = await unpackProject(f);
+    for (const ft of fonts) await adoptFont(ft.name, await ft.blob.arrayBuffer());
     for (const [id, b] of Object.entries(blobs)) { runtime.delete(id); await dbPut('blobs', id, b); }
     migrateProject(project);
     await restoreMedia(project);
@@ -169,6 +179,10 @@ $('#tRipple').onclick = () => deleteSelection(true);
 $('#tDup').onclick = duplicateSelection;
 $('#tFreeze').onclick = () => freezeFrame((c) => player.pool.get(c)?.el);
 $('#tDetach').onclick = detachAudio;
+$('#tGroup').onclick = groupSelection;
+$('#tUngroup').onclick = ungroupSelection;
+$('#tCompound').onclick = makeCompound;
+$('#tUncompound').onclick = breakCompound;
 $('#tMarker').onclick = () => addMarker();
 $('#tIn').onclick = () => setInOut('in');
 $('#tOut').onclick = () => setInOut('out');
@@ -210,43 +224,28 @@ addEventListener('drop', async (e) => {
   }
 });
 
-// ---------- Phím tắt ----------
+// ---------- Phím tắt (đổi được trong Trợ giúp → Phím tắt) ----------
+const RUN = {
+  play: () => player.toggle(), pause: () => player.pause(),
+  frameBack: () => player.seek(state.time - frameDur()), frameFwd: () => player.seek(state.time + frameDur()),
+  secBack: () => player.seek(state.time - 1), secFwd: () => player.seek(state.time + 1),
+  back5: () => player.seek(state.time - 5), fwd5: () => player.seek(state.time + 5),
+  home: () => player.seek(0), end: () => player.seek(projectDuration(state.project)),
+  split: splitAtPlayhead, delete: () => deleteSelection(false), rippleDelete: () => deleteSelection(true),
+  duplicate: duplicateSelection, copy: copySelection, paste, selectAll, deselect: () => select([]),
+  group: groupSelection, ungroup: ungroupSelection, compound: makeCompound, uncompound: breakCompound, undo, redo,
+  marker: () => addMarker(), markIn: () => setInOut('in'), markOut: () => setInOut('out'),
+  snap: () => $('#tSnap').click(), zoomIn: () => timeline.setZoom(state.zoom * 1.3), zoomOut: () => timeline.setZoom(state.zoom / 1.3),
+  fit: () => timeline.fit(), export: exportDialog, save: () => $('#btnSave').click(), help: helpDialog,
+};
 addEventListener('keydown', (e) => {
   const tag = e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
   if ($('#dlg').open) return;
-  const mod = e.ctrlKey || e.metaKey;
-  const k = e.key.toLowerCase();
-  const run = (fn) => { e.preventDefault(); fn(); };
-  if (k === ' ') return run(() => player.toggle());
-  if (mod && k === 'z') return run(() => (e.shiftKey ? redo() : undo()));
-  if (mod && k === 'y') return run(redo);
-  if (mod && k === 'd') return run(duplicateSelection);
-  if (mod && k === 'c') return run(copySelection);
-  if (mod && k === 'v') return run(paste);
-  if (mod && k === 'a') return run(selectAll);
-  if (mod && k === 'e') return run(exportDialog);
-  if (mod && k === 's') return run(() => $('#btnSave').click());
-  if (mod && k === 'b') return run(splitAtPlayhead);
-  if (mod) return;
-  if (k === 's') return run(splitAtPlayhead);
-  if (k === 'delete' || k === 'backspace') return run(() => deleteSelection(e.shiftKey));
-  if (k === 'arrowleft') return run(() => player.seek(state.time - (e.shiftKey ? 1 : frameDur())));
-  if (k === 'arrowright') return run(() => player.seek(state.time + (e.shiftKey ? 1 : frameDur())));
-  if (k === 'home') return run(() => player.seek(0));
-  if (k === 'end') return run(() => player.seek(projectDuration(state.project)));
-  if (k === 'm') return run(() => addMarker());
-  if (k === 'i') return run(() => setInOut('in'));
-  if (k === 'o') return run(() => setInOut('out'));
-  if (k === 'n') return run(() => $('#tSnap').click());
-  if (k === '+' || k === '=') return run(() => timeline.setZoom(state.zoom * 1.3));
-  if (k === '-') return run(() => timeline.setZoom(state.zoom / 1.3));
-  if (k === 'z' && e.shiftKey) return run(() => timeline.fit());
-  if (k === 'escape') return run(() => select([]));
-  if (k === 'j') return run(() => player.seek(state.time - 5));
-  if (k === 'l') return run(() => player.seek(state.time + 5));
-  if (k === 'k') return run(() => player.pause());
-  if (k === '?' || k === 'f1') return run(helpDialog);
+  const id = matchAction(e);
+  if (!id || !RUN[id]) return;
+  e.preventDefault();
+  RUN[id]();
 });
 
 // ---------- Tự động lưu ----------
@@ -260,6 +259,7 @@ bus.on('media', () => {
 });
 
 (async function boot() {
+  await restoreFonts();
   const saved = await dbGet('projects', 'current');
   if (saved?.tracks) {
     migrateProject(saved);
@@ -277,6 +277,7 @@ bus.on('media', () => {
     if (path) await openProjectPath(path);
   }
   document.fonts?.ready.then(() => player.requestRender());
+  document.fonts?.addEventListener?.('loadingdone', () => player.requestRender());
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 })();
 

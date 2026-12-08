@@ -2,7 +2,7 @@
 // Xử lý theo từng đoạn 20s trong OfflineAudioContext + AudioWorklet (WASM) → RAM cố định dù clip dài hàng giờ.
 // Mỗi đoạn chạy "mồi" 1s âm thanh phía trước để trạng thái mạng nơ-ron liền mạch, nối bằng crossfade 20ms.
 import { state, commit, toast } from '../core/store.js';
-import { findClip, srcSpan, createClip } from '../core/model.js';
+import { findClip, srcSpan, srcRange, createClip } from '../core/model.js';
 import { runtime, ensureAudio, addMedia } from '../media/library.js';
 import { openAudioSource, AudioReader, resample } from '../media/decoder.js';
 import { placeClip } from '../core/actions.js';
@@ -32,7 +32,7 @@ async function load(model) {
 export const LATENCY = { rnnoise: 990, gtcrn: 1530 };
 
 /** Bộ đọc PCM 48 kHz cho một media: luồng WebCodecs (video/MP4/WebM) hoặc AudioBuffer đã giải mã */
-async function pcmSource(mediaId) {
+export async function pcmSource(mediaId) {
   const rt = runtime.get(mediaId);
   const src = rt?.blob ? await openAudioSource(rt.blob).catch(() => null) : null;
   if (src) {
@@ -155,17 +155,17 @@ export async function denoiseClip(clipId, opts = {}) {
   const { clip } = f;
   const meta = state.project.media[clip.mediaId];
   if (clip.type === 'video' && meta?.noAudio) return toast('Video này không có âm thanh', 'warn');
-  const wav = await denoiseRange(clip.mediaId, clip.in, srcSpan(clip), opts);
+  const wav = await denoiseRange(clip.mediaId, srcRange(clip)[0], srcSpan(clip), opts);
   const m = await addMedia(wav, { type: 'audio', name: `🎧 Khử ồn – ${clip.name || meta?.name || 'âm thanh'}.wav`, generated: 'denoise', role: 'voice' });
   if (clip.type === 'video') {
     clip.muted = true;
     const ac = createClip('audio', { mediaId: m.id, name: '🎧 ' + (clip.name || meta?.name || 'Khử ồn') });
-    Object.assign(ac, { start: clip.start, duration: clip.duration, in: 0, speed: clip.speed || 1, volume: clip.volume ?? 1, fadeIn: clip.fadeIn || 0, fadeOut: clip.fadeOut || 0, role: 'voice' });
+    Object.assign(ac, { start: clip.start, duration: clip.duration, in: clip.reverse ? srcSpan(clip) : 0, reverse: clip.reverse || undefined, speed: clip.speed || 1, volume: clip.volume ?? 1, fadeIn: clip.fadeIn || 0, fadeOut: clip.fadeOut || 0, role: 'voice' });
     if (clip.speedCurve) ac.speedCurve = clip.speedCurve.map((p) => [...p]);
     if (clip.keyframes?.volume?.length) ac.keyframes = { volume: clip.keyframes.volume.map((k) => ({ ...k })) };
     placeClip(ac, null);
   } else {
-    clip.mediaId = m.id; clip.in = 0;
+    clip.mediaId = m.id; clip.in = clip.reverse ? srcSpan(clip) : 0;
     if (!/^🎧/.test(clip.name || '')) clip.name = '🎧 ' + (clip.name || meta?.name || '');
   }
   commit('Khử ồn AI');

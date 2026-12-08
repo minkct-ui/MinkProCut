@@ -2,9 +2,10 @@
 import { state, commit, select, toast, bus } from './store.js';
 import {
   createClip, createTrack, findClip, clipEnd, isFree, sortTrack, mainTrack, visualTracks, audioTracks,
-  cloneClip, trackAcceptsClip, projectDuration, propValue, sourceTime, subCurve } from './model.js';
+  cloneClip, trackAcceptsClip, projectDuration, propValue, sourceTime, subCurve, evalKeys } from './model.js';
 import { uid, deepClone } from './util.js';
 import { addMedia } from '../media/library.js';
+import { TEXT_PRESETS } from './textpresets.js';
 
 const P = () => state.project;
 
@@ -56,20 +57,7 @@ export function addMediaClip(mediaId, opts = {}) {
   return clip;
 }
 
-export const TEXT_PRESETS = {
-  title: { name: 'Tiêu đề lớn', text: 'TIÊU ĐỀ', style: { fontFamily: 'Anton', fontSize: 140, color: '#ffffff', strokeWidth: 6, strokeColor: '#000000', uppercase: true } },
-  subtitle: { name: 'Phụ đề', text: 'Phụ đề của bạn', style: { fontSize: 58, color: '#ffffff', strokeWidth: 5, strokeColor: '#000000', boxWidth: 85 }, y: 0.36 },
-  tiktok: { name: 'Phụ đề TikTok (karaoke)', text: 'Chữ sáng theo lời', style: { fontFamily: 'Montserrat', fontSize: 72, color: '#ffffff', strokeWidth: 7, strokeColor: '#000000', highlight: true, highlightColor: '#facc15', uppercase: true, boxWidth: 80 }, y: 0.22 },
-  box: { name: 'Hộp nền', text: 'Chữ trên nền', style: { fontSize: 60, color: '#111111', bgColor: '#ffffff', bgOpacity: 0.95, bgPadding: 24, bgRadius: 18, bold: true } },
-  neon: { name: 'Neon', text: 'NEON', style: { fontFamily: 'Saira Stencil One', fontSize: 130, color: '#e0fbff', shadowColor: '#22d3ee', shadowBlur: 30, shadowOpacity: 1 } },
-  gradient: { name: 'Chuyển màu', text: 'Gradient', style: { fontFamily: 'Montserrat', fontSize: 120, color: '#f472b6', gradient: true, gradientColor: '#22d3ee', bold: true } },
-  handwritten: { name: 'Viết tay', text: 'Xin chào', style: { fontFamily: 'Dancing Script', fontSize: 120, color: '#fff7ed', bold: true, shadowBlur: 8, shadowOpacity: 0.5 } },
-  comic: { name: 'Hoạt hình', text: 'WOW!', style: { fontFamily: 'Bangers', fontSize: 150, color: '#facc15', strokeWidth: 8, strokeColor: '#7c2d12', shadowX: 8, shadowY: 8, shadowOpacity: 1, shadowColor: '#000000' } },
-  news: { name: 'Bản tin', text: 'TIN NÓNG', style: { fontFamily: 'Oswald', fontSize: 64, color: '#ffffff', bgColor: '#dc2626', bgOpacity: 1, bgPadding: 18, bgRadius: 4, uppercase: true } },
-  elegant: { name: 'Thanh lịch', text: 'Khoảnh khắc', style: { fontFamily: 'Playfair Display', fontSize: 110, color: '#fde68a', italic: true, bold: false, letterSpacing: 4 } },
-  lowerthird: { name: 'Tên khách mời', text: 'Nguyễn Văn A\nChuyên gia', style: { fontSize: 52, color: '#ffffff', align: 'left', bgColor: '#0f172a', bgOpacity: 0.85, bgPadding: 22, bgRadius: 10 }, x: -0.25, y: 0.33 },
-  cute: { name: 'Dễ thương', text: 'Yêu quá 💕', style: { fontFamily: 'Baloo 2', fontSize: 100, color: '#ff6fa8', strokeWidth: 8, strokeColor: '#ffffff', bold: true } },
-};
+export { TEXT_PRESETS };
 
 export function addTextClip(presetId = 'subtitle', opts = {}) {
   const p = P();
@@ -78,7 +66,11 @@ export function addTextClip(presetId = 'subtitle', opts = {}) {
   clip.start = opts.start ?? state.time;
   clip.transform.y = (opts.y ?? pr.y ?? 0) * p.height;
   clip.transform.x = (pr.x ?? 0) * p.width;
-  if (opts.animIn) clip.animIn = opts.animIn;
+  const an = opts.animIn || pr.animIn;
+  if (an) clip.animIn = { by: 'char', ...an };
+  if (pr.animLoop) clip.animLoop = { ...pr.animLoop };
+  if (pr.duration && opts.duration == null) clip.duration = pr.duration;
+  document.fonts?.load(`700 40px "${clip.style.fontFamily}"`).then(() => bus.emit('font-ready'));
   const scale = Math.min(p.width, p.height) / 1080;
   clip.style.fontSize = Math.round(clip.style.fontSize * scale);
   placeClip(clip, opts.track ? p.tracks.find((t) => t.id === opts.track) : null, { trackName: opts.trackName });
@@ -121,9 +113,10 @@ export function newEffect(type, def) {
   return { id: uid('fx'), type, enabled: true, intensity: 1, params };
 }
 
-export function splitAt(clip, track, t) {
+export function splitAt(clip, track, t, gmap = null) {
   if (t <= clip.start + 0.02 || t >= clipEnd(clip) - 0.02) return null;
   const right = cloneClip(clip);
+  if (clip.group && gmap) { if (!gmap.has(clip.group)) gmap.set(clip.group, uid('grp')); right.group = gmap.get(clip.group); }
   const d = t - clip.start;
   right.start = t;
   right.in = sourceTime(clip, t);
@@ -138,6 +131,13 @@ export function splitAt(clip, track, t) {
     // giữ giá trị liên tục tại điểm cắt
     const v = propValue(clip, k, d);
     right.keyframes[k] = [{ t: 0, v, e: 'inOut' }, ...right.keyframes[k].filter((x) => x.t > d).map((x) => ({ ...x, t: x.t - d }))];
+  }
+  for (const fx of right.effects || []) { // keyframe tham số hiệu ứng: nửa phải bắt đầu đúng giá trị tại điểm cắt
+    if (!fx.keyframes) continue;
+    for (const k of Object.keys(fx.keyframes)) {
+      const keys = fx.keyframes[k];
+      fx.keyframes[k] = [{ t: 0, v: evalKeys(keys, d, keys[0].v), e: 'inOut' }, ...keys.filter((x) => x.t > d).map((x) => ({ ...x, t: x.t - d }))];
+    }
   }
   if (right.transitionIn) right.transitionIn = { type: 'none', duration: 0.6 };
   if (right.animIn) right.animIn = { type: 'none', duration: 0.5 };
@@ -156,8 +156,8 @@ export function splitAtPlayhead() {
     targets = [];
     for (const track of p.tracks) if (!track.locked) for (const clip of track.clips) if (t > clip.start && t < clipEnd(clip)) targets.push({ clip, track });
   }
-  let n = 0; const newSel = [];
-  for (const { clip, track } of targets) { const r = splitAt(clip, track, t); if (r) { n++; newSel.push(r.id); } }
+  let n = 0; const newSel = []; const gmap = new Map();
+  for (const { clip, track } of targets) { const r = splitAt(clip, track, t, gmap); if (r) { n++; newSel.push(r.id); } }
   if (n) { commit('Tách clip'); select(newSel); } else toast('Đặt đầu phát nằm giữa một clip để tách', 'warn');
 }
 
@@ -177,8 +177,10 @@ export function deleteSelection(ripple = false) {
 export function duplicateSelection() {
   const items = selectedClips();
   const ids = [];
+  const gmap = new Map();
   for (const { clip, track } of items) {
     const c = cloneClip(clip);
+    if (clip.group) { if (!gmap.has(clip.group)) gmap.set(clip.group, uid('grp')); c.group = gmap.get(clip.group); }
     c.start = clipEnd(clip);
     placeClip(c, track);
     ids.push(c.id);
@@ -197,8 +199,10 @@ export function copySelection() {
 export function paste() {
   if (!clipboard.length) return;
   const ids = [];
+  const gmap = new Map();
   for (const it of clipboard) {
     const c = cloneClip(it.clip);
+    if (it.clip.group) { if (!gmap.has(it.clip.group)) gmap.set(it.clip.group, uid('grp')); c.group = gmap.get(it.clip.group); }
     c.start = state.time + it.off;
     placeClip(c, P().tracks.find((t) => t.id === it.trackId));
     ids.push(c.id);
@@ -310,3 +314,99 @@ export function changeAspect(w, h) {
 }
 
 export function totalDuration() { return projectDuration(P()); }
+
+/** Nhóm các clip đang chọn: chọn / di chuyển / tách / xoá cùng nhau (Ctrl+G) */
+export function groupSelection() {
+  const items = selectedClips();
+  if (items.length < 2) return toast('Chọn ít nhất 2 clip để nhóm', 'warn');
+  const g = uid('grp');
+  for (const { clip } of items) clip.group = g;
+  commit('Nhóm clip');
+  toast(`Đã nhóm ${items.length} clip`, 'ok');
+}
+
+export function ungroupSelection() {
+  const items = selectedClips().filter((x) => x.clip.group);
+  if (!items.length) return toast('Các clip đang chọn chưa thuộc nhóm nào', 'warn');
+  for (const { clip } of items) delete clip.group;
+  commit('Bỏ nhóm');
+  toast('Đã bỏ nhóm', 'ok');
+}
+
+// ---------- Clip lồng nhau (compound) ----------
+/** Gom các clip đang chọn thành một clip lồng: di chuyển / cắt / hiệu ứng / hoà trộn như một lớp duy nhất (Ctrl+Alt+G) */
+export function makeCompound() {
+  const p = P();
+  const items = selectedClips().filter((x) => !x.track.locked);
+  if (!items.length) return toast('Chọn các clip cần gom thành clip lồng', 'warn');
+  if (!items.some((x) => x.clip.type !== 'audio')) return toast('Cần có ít nhất 1 clip hình / chữ để gom thành clip lồng', 'warn');
+  const t0 = Math.min(...items.map((x) => x.clip.start)), t1 = Math.max(...items.map((x) => clipEnd(x.clip)));
+  const ids = new Set(items.map((x) => x.clip.id));
+  // track chứa clip hình cao nhất sẽ chứa clip lồng
+  const vis = p.tracks.filter((t) => t.kind === 'visual' && t.clips.some((c) => ids.has(c.id)));
+  const host = vis[0];
+  const inner = [];
+  for (const tr of p.tracks) {
+    const sel = tr.clips.filter((c) => ids.has(c.id));
+    if (!sel.length) continue;
+    const it = createTrack(tr.kind, tr.name);
+    it.muted = tr.muted; it.hidden = tr.hidden; it.origTrack = tr.id; // nhớ track gốc để mở clip lồng trả về đúng chỗ
+    for (const c of sel) { const n = deepClone(c); n.start -= t0; it.clips.push(n); }
+    inner.push(it);
+    tr.clips = tr.clips.filter((c) => !ids.has(c.id));
+  }
+  const k = createClip('compound', { name: `Clip lồng (${items.length})` });
+  k.start = t0; k.duration = t1 - t0; k.inner.tracks = inner;
+  placeClip(k, host);
+  removeEmptyTracks();
+  select(k.id);
+  commit('Tạo clip lồng');
+  toast(`Đã gom ${items.length} clip thành một clip lồng (Ctrl+Alt+Shift+G để mở ra)`, 'ok');
+}
+
+/** Mở clip lồng: trả các clip bên trong về timeline, giữ nguyên vị trí và thứ tự lớp */
+export function breakCompound() {
+  const p = P();
+  const comps = selectedClips((c) => c.type === 'compound');
+  if (!comps.length) return toast('Chọn một clip lồng để mở ra', 'warn');
+  const placed = [];
+  for (const { clip: k, track: host } of comps) {
+    host.clips = host.clips.filter((c) => c !== k);
+    const w0 = k.in || 0, w1 = w0 + k.duration;
+    let anchor = null; // track hình vừa dùng: track hình tiếp theo (thấp hơn) chèn ngay dưới nó
+    for (const it of k.inner?.tracks || []) {
+      const orig = p.tracks.find((t) => t.id === it.origTrack && t.kind === it.kind && !t.locked);
+      let dest = orig || null;
+      if (dest && it.kind === 'visual') anchor = dest;
+      for (const ic of it.clips) {
+        const c = cloneClip(ic);
+        if (ic.group) c.group = ic.group;
+        let s = ic.start, e = ic.start + ic.duration;
+        if (e <= w0 + 1e-6 || s >= w1 - 1e-6) continue; // nằm ngoài phần đang hiển thị của clip lồng
+        if (s < w0) { // cắt đầu
+          const d = w0 - s;
+          if (!c.speedCurve && !c.reverse && 'in' in c) c.in += d * (c.speed || 1);
+          for (const arr of Object.values(c.keyframes || {})) for (const kf of arr) kf.t -= d;
+          c.duration -= d; s = w0;
+        }
+        if (e > w1) { c.duration -= e - w1; e = w1; }
+        c.start = k.start + (s - w0);
+        if (!dest || !isFree(dest, c.start, c.duration, c.id)) {
+          dest = createTrack(it.kind, it.name);
+          if (!orig && it.origTrack && !p.tracks.some((t) => t.id === it.origTrack)) dest.id = it.origTrack;
+          if (it.kind === 'visual') {
+            const i = p.tracks.indexOf(anchor || host);
+            p.tracks.splice(anchor ? i + 1 : Math.max(0, i), 0, dest);
+            anchor = dest;
+          } else p.tracks.push(dest);
+        }
+        dest.clips.push(c); sortTrack(dest);
+        placed.push(c.id);
+      }
+    }
+  }
+  removeEmptyTracks();
+  select(placed);
+  commit('Mở clip lồng');
+  toast(`Đã mở clip lồng: ${placed.length} clip trở về timeline`, 'ok');
+}

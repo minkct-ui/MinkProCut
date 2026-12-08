@@ -9,9 +9,7 @@
   <link rel="icon" type="image/png" href="assets/icon-64.png" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Roboto:wght@400;700&family=Montserrat:wght@400;700;900&family=Oswald:wght@400;700&family=Anton&family=Bangers&family=Lobster&family=Pacifico&family=Dancing+Script:wght@700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Baloo+2:wght@400;700&family=Nunito:wght@400;800&family=Patrick+Hand&family=Pattaya&family=Saira+Stencil+One&display=swap&subset=vietnamese" />
+  <link rel="stylesheet" href="css/fonts.css" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
@@ -30,6 +28,7 @@
       <button class="ibtn" id="btnRedo" data-i="redo" title="Làm lại (Ctrl+Shift+Z)"></button>
       <span class="sep"></span>
       <button class="btn ghost" id="btnNew" data-i="plus" data-label title="Dự án mới">Mới</button>
+ <button class="btn ghost" id="btnTemplates" data-i="layers" data-label title="Mẫu dự án: lưu / dùng lại khung chữ, nhãn dán, hiệu ứng">Mẫu</button>
       <button class="btn ghost" id="btnOpen" data-i="folder" data-label title="Mở file dự án .mink">Mở</button>
       <button class="btn ghost" id="btnSave" data-i="save" data-label title="Lưu dự án kèm media thành file .mink">Lưu file</button>
       <button class="ibtn" id="btnTheme" data-i="brush" title="Giao diện & theme"></button>
@@ -82,26 +81,41 @@
 
   <section class="timeline-wrap" id="timelineWrap">
     <div class="tl-toolbar">
-      <button class="ibtn" id="tSplit" data-i="scissors" title="Tách tại đầu phát (S / Ctrl+B)"></button>
-      <button class="ibtn" id="tDelete" data-i="trash" title="Xoá (Delete)"></button>
-      <button class="ibtn" id="tRipple" data-i="ripple" title="Xoá & dồn khoảng trống (Shift+Delete)"></button>
-      <button class="ibtn" id="tDup" data-i="copy" title="Nhân bản (Ctrl+D)"></button>
-      <button class="ibtn" id="tFreeze" data-i="freeze" title="Đóng băng khung hình"></button>
-      <button class="ibtn" id="tDetach" data-i="detach" title="Tách âm thanh khỏi video"></button>
+      <div class="tgroup" data-g="Chỉnh sửa">
+        <button class="ibtn" id="tSplit" data-i="scissors" data-label title="Tách tại đầu phát (S / Ctrl+B)">Tách</button>
+        <button class="ibtn" id="tDelete" data-i="trash" data-label title="Xoá (Delete)">Xoá</button>
+        <button class="ibtn" id="tRipple" data-i="ripple" title="Xoá & dồn khoảng trống (Shift+Delete)"></button>
+        <button class="ibtn" id="tDup" data-i="copy" title="Nhân bản (Ctrl+D)"></button>
+      </div>
       <span class="sep"></span>
-      <button class="ibtn" id="tMarker" data-i="flag" title="Thêm mốc / chương (M)"></button>
-      <button class="ibtn" id="tIn" data-i="inPoint" title="Đặt điểm In (I)"></button>
-      <button class="ibtn" id="tOut" data-i="outPoint" title="Đặt điểm Out (O)"></button>
-      <button class="ibtn" id="tClearIO" data-i="x" title="Xoá vùng In/Out"></button>
+      <div class="tgroup" data-g="Clip">
+        <button class="ibtn" id="tFreeze" data-i="freeze" title="Đóng băng khung hình"></button>
+        <button class="ibtn" id="tDetach" data-i="detach" title="Tách âm thanh khỏi video"></button>
+        <button class="ibtn" id="tGroup" data-i="group" title="Nhóm clip đang chọn (Ctrl+G)"></button>
+        <button class="ibtn" id="tUngroup" data-i="ungroup" title="Bỏ nhóm (Ctrl+Shift+G)"></button>
+        <button class="ibtn" id="tCompound" data-i="compound" title="Gom thành clip lồng (Ctrl+Alt+G)"></button>
+        <button class="ibtn" id="tUncompound" data-i="uncompound" title="Mở clip lồng (Ctrl+Alt+Shift+G)"></button>
+      </div>
       <span class="sep"></span>
-      <button class="ibtn on" id="tSnap" data-i="magnet" title="Hít dính (N)"></button>
+      <div class="tgroup" data-g="Đánh dấu">
+        <button class="ibtn" id="tMarker" data-i="flag" title="Thêm mốc / chương (M)"></button>
+        <button class="ibtn" id="tIn" data-i="inPoint" title="Đặt điểm In (I)"></button>
+        <button class="ibtn" id="tOut" data-i="outPoint" title="Đặt điểm Out (O)"></button>
+        <button class="ibtn" id="tClearIO" data-i="x" title="Xoá vùng In/Out"></button>
+      </div>
+      <span class="sep"></span>
+      <div class="tgroup" data-g="Dính">
+        <button class="ibtn on" id="tSnap" data-i="magnet" title="Hít dính (N)"></button>
+      </div>
       <div class="grow"></div>
       <button class="perfchip" id="perfChip" title="Giám sát tài nguyên – nhấn để bật/tắt chế độ tiết kiệm"></button>
       <span class="dim small" id="tlInfo"></span>
-      <button class="ibtn" id="tZoomOut" data-i="minus" title="Thu nhỏ (-)"></button>
-      <input type="range" id="tZoom" min="5" max="400" value="60" title="Thu phóng timeline" />
-      <button class="ibtn" id="tZoomIn" data-i="plus" title="Phóng to (+)"></button>
-      <button class="ibtn" id="tFit" data-i="fit" title="Vừa khung (Shift+Z)"></button>
+      <div class="tgroup" data-g="Thu phóng">
+        <button class="ibtn" id="tZoomOut" data-i="minus" title="Thu nhỏ (-)"></button>
+        <input type="range" id="tZoom" min="5" max="400" value="60" title="Thu phóng timeline" />
+        <button class="ibtn" id="tZoomIn" data-i="plus" title="Phóng to (+)"></button>
+        <button class="ibtn" id="tFit" data-i="fit" title="Vừa khung (Shift+Z)"></button>
+      </div>
     </div>
     <div class="timeline" id="timeline"></div>
   </section>

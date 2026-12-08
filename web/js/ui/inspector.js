@@ -1,25 +1,37 @@
 // Bảng thuộc tính bên phải: chỉnh clip đang chọn (biến đổi, keyframe, màu, hiệu ứng, chữ, âm thanh…)
 import { state, bus, commit, touch, select, toast } from '../core/store.js';
 import {
-  findClip, propValue, setKeyframe, srcSpan, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST,
+  findClip, propValue, setKeyframe, srcSpan, srcRange, srcAvail, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, fxValue, fxHasKeys, hasFxKeyAt, setFxKey, removeFxKey, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST,
 } from '../core/model.js';
+import { clipAnimGroups } from '../core/clipanim.js';
+import { attachHover } from './hoverpreview.js';
+import { segState, onSegState, loadSegmenter } from '../render/segment.js';
 import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS, CUSTOM_GLSL_TEMPLATE } from '../render/shaders.js';
 import { FONTS } from '../render/text.js';
-import { h, clamp, debounce, EASING_LABELS } from '../core/util.js';
-import { slider, select as sel, color, check, textInput, seg, section, row } from './controls.js';
+import { importFont } from '../media/fonts.js';
+import { h, clamp, debounce, EASING_LABELS, easeFn } from '../core/util.js';
+import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row, curveEditor } from './controls.js';
+import { defaultCurves, defaultHsl, defaultWheels, HSL_BANDS, WHEEL_ZONES } from '../core/curves.js';
+import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
 import { setProp } from './preview.js';
-import { selectedClips, deleteSelection } from '../core/actions.js';
-import { removeSilence, beatMarkers, normalizeClips, voiceChange, transitionAll } from '../tools/pro.js';
+import { selectedClips, deleteSelection, breakCompound } from '../core/actions.js';
+import { removeSilence, beatMarkers, normalizeClips, voiceChange, stemSplit, transitionAll } from '../tools/pro.js';
 import { VOICE_FX } from '../tools/audio-tools.js';
 import { denoiseClip, DENOISE_MODELS } from '../tools/denoise.js';
+import { demucsSplit, DEMUCS_MODEL_SIZE } from '../tools/demucs.js';
 import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
+import { trackOverlay, findTarget } from '../tools/tracker.js';
+import { runtime } from '../media/library.js';
+import { defaultAudioFx, defaultReverb, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
+const trackPrefs = { size: 0.14 };
 
 const TABS = {
   video: [['basic', 'Cơ bản'], ['audio', 'Âm thanh'], ['color', 'Màu'], ['fx', 'Hiệu ứng'], ['anim', 'Hoạt ảnh'], ['trans', 'Chuyển cảnh'], ['mask', 'Mặt nạ & Tách nền']],
   image: [['basic', 'Cơ bản'], ['color', 'Màu'], ['fx', 'Hiệu ứng'], ['anim', 'Hoạt ảnh'], ['trans', 'Chuyển cảnh'], ['mask', 'Mặt nạ & Tách nền']],
   text: [['text', 'Văn bản'], ['basic', 'Cơ bản'], ['anim', 'Hoạt ảnh'], ['fx', 'Hiệu ứng'], ['color', 'Màu'], ['trans', 'Chuyển cảnh']],
   audio: [['audio', 'Âm thanh'], ['voice', 'Đổi giọng'], ['protools', 'Công cụ Pro']],
+  compound: [['basic', 'Cơ bản'], ['audio', 'Âm thanh'], ['color', 'Màu'], ['fx', 'Hiệu ứng'], ['anim', 'Hoạt ảnh'], ['trans', 'Chuyển cảnh']],
   adjust: [['color', 'Màu'], ['fx', 'Hiệu ứng'], ['basic', 'Cơ bản'], ['anim', 'Hoạt ảnh']],
 };
 
@@ -37,7 +49,7 @@ export class Inspector {
 
   hasKf() {
     const f = state.selection.length === 1 && findClip(state.project, state.selection[0]);
-    return f && Object.keys(f.clip.keyframes || {}).length > 0;
+    return f && (Object.keys(f.clip.keyframes || {}).length > 0 || (f.clip.effects || []).some(fxHasKeys));
   }
 
   render() {
@@ -121,6 +133,13 @@ export class Inspector {
   // ---------- tabs ----------
   tab_basic(b, clip) {
     const p = state.project;
+    if (clip.type === 'compound') {
+      const n = (clip.inner?.tracks || []).reduce((a, t) => a + t.clips.length, 0);
+      b.append(section('Clip lồng',
+        h('div', { class: 'hint' }, `Gồm ${n} clip trên ${(clip.inner?.tracks || []).length} track. Hiệu ứng, màu, hoà trộn, độ mờ đục và hoạt ảnh ở đây áp lên cả khối như một lớp.`),
+        h('button', { class: 'btn block', onclick: () => breakCompound() }, '🧩 Mở clip lồng (trả các clip về timeline)'),
+        h('div', { class: 'hint' }, 'Muốn sửa nội dung bên trong: mở clip lồng, chỉnh, rồi gom lại (Ctrl+Alt+G).')));
+    }
     if (clip.type !== 'adjust') {
       b.append(section('Biến đổi',
         this.tslider(clip, 'x', 'Vị trí X', -p.width, p.width),
@@ -132,6 +151,7 @@ export class Inspector {
           h('button', { class: 'btn small' + (clip.transform.flipY ? ' primary' : ''), onclick: () => { clip.transform.flipY = !clip.transform.flipY; commit('Lật'); } }, '⇵ Dọc'),
           h('button', { class: 'btn small', title: 'Đặt lại vị trí/tỉ lệ/xoay', onclick: () => { Object.assign(clip.transform, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }); clip.keyframes = {}; commit('Đặt lại'); } }, '↺ Đặt lại'))));
       this.kfEase(b, clip);
+      this.trackSection(b, clip);
       if (clip.type !== 'text') {
         b.append(section('Khung & hoà trộn',
           seg({ label: 'Vừa khung', options: { contain: 'Vừa', cover: 'Lấp đầy', fill: 'Kéo giãn', none: 'Gốc' }, value: clip.fit, set: (v) => { clip.fit = v; } }),
@@ -146,9 +166,94 @@ export class Inspector {
     if (clip.type === 'video') this.speedSection(b, clip);
     b.append(section('Thời lượng', slider({ label: 'Độ dài (giây)', min: 0.1, max: 120, step: 0.1, value: clip.duration, set: (v) => {
       let d = v;
-      if (clip.type === 'video') { const m = state.project.media[clip.mediaId]; d = Math.min(d, (m.duration - clip.in) / effSpeed(clip)); }
+      if (clip.type === 'video') { const m = state.project.media[clip.mediaId]; d = Math.min(d, srcAvail(clip, m.duration) / effSpeed(clip)); }
       clip.duration = d;
     } })));
+  }
+
+  /** Bám vật thể: clip phủ đi theo điểm của video bên dưới */
+  trackSection(b, clip) {
+    if (clip.type === 'audio' || clip.type === 'adjust') return;
+    const tgt = findTarget(state.project, clip);
+    const st = trackPrefs;
+    const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
+    const btn = h('button', { class: 'btn block', disabled: !tgt, onclick: async () => {
+      btn.disabled = true; bar.style.display = '';
+      try { await trackOverlay(clip.id, { size: st.size, onProgress: (p) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ Đang bám… ${Math.round(p * 100)}%`; } }); }
+      catch (e) { console.error(e); toast('Bám vật thể thất bại: ' + (e.message || e), 'error'); }
+      btn.disabled = false; btn.textContent = '🎯 Bám vật thể'; bar.style.display = 'none';
+    } }, '🎯 Bám vật thể');
+    b.append(section('Bám vật thể',
+      slider({ label: 'Vùng bám (% khung)', min: 4, max: 40, scale: 100, value: st.size, set: (v) => { st.size = v; } }),
+      btn, bar,
+      h('div', { class: 'hint' }, tgt
+        ? 'Đặt tâm clip này lên đúng điểm cần bám trên video (ở khung đầu của clip). “Vùng bám” nên nằm GỌN trong vật, không lấn ra nền (vật có hoa văn/tương phản rõ thì bám tốt nhất). Bấm → clip đi theo suốt đoạn chồng lên video, ghi thành keyframe X/Y (sửa được). Chỉ bám vị trí, không bám xoay/phóng to; vật bị che hoặc ra khỏi khung sẽ mất dấu.'
+        : 'Đặt clip này chồng lên một clip video ở track bên dưới để dùng chức năng này.')));
+  }
+
+  /** Ô chọn kiểu nội suy cho một keyframe (có “Đường cong Bezier…” để tự kéo) */
+  easeSelect(k) {
+    const isBz = typeof k.e === 'string' && k.e.startsWith('bz:');
+    const s = h('select', { title: `Nội suy từ ${k.t.toFixed(2)}s`, style: { fontSize: '11px', padding: '2px' } },
+      Object.entries(EASING_LABELS).map(([e, l]) => h('option', { value: e, selected: e === (isBz ? 'bz' : k.e) }, `${k.t.toFixed(1)}s · ${l}`)));
+    s.addEventListener('change', () => {
+      if (s.value === 'bz') { if (!isBz) k.e = 'bz:0.25,0.1,0.25,1'; this.bzKey = k; } else { k.e = s.value; if (this.bzKey === k) this.bzKey = null; }
+      commit('Easing');
+    });
+    if (isBz) s.addEventListener('focus', () => { this.bzKey = k; });
+    return s;
+  }
+
+  /** Bộ chỉnh đường cong Bezier cho keyframe đang chọn (kéo hai điểm điều khiển) */
+  bezierPanel(owner) {
+    const k = this.bzKey;
+    const mine = (o) => Object.values(o.keyframes || {}).some((a) => a.includes(k));
+    if (!k || !(typeof k.e === 'string' && k.e.startsWith('bz:')) || !mine(owner)) return null;
+    const get = () => k.e.slice(3).split(',').map(Number);
+    const W = 190, Hh = 150;
+    const Ymin = -0.5, Ymax = 1.5;
+    const mapY = (y) => 6 + ((Ymax - y) / (Ymax - Ymin)) * (Hh - 12);
+    const mapX = (x) => 8 + x * (W - 16);
+    const invX = (px) => (px - 8) / (W - 16), invY = (py) => Ymax - ((py - 6) / (Hh - 12)) * (Ymax - Ymin);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', W); svg.setAttribute('height', Hh); svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+    svg.style.cssText = 'background:var(--bg2);border-radius:8px;touch-action:none;display:block;margin:6px auto';
+    const mk = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [a, v] of Object.entries(attrs)) e.setAttribute(a, v); svg.append(e); return e; };
+    mk('rect', { x: mapX(0), y: mapY(1), width: mapX(1) - mapX(0), height: mapY(0) - mapY(1), fill: 'none', stroke: '#3a4257', 'stroke-dasharray': '3 3' });
+    const l1 = mk('line', { stroke: '#8a93a6' }), l2 = mk('line', { stroke: '#8a93a6' });
+    const curve = mk('path', { fill: 'none', stroke: '#4cc9f0', 'stroke-width': 2.5 });
+    const h1 = mk('circle', { r: 6, fill: '#f472b6', style: 'cursor:grab' }), h2 = mk('circle', { r: 6, fill: '#fbbf24', style: 'cursor:grab' });
+    const label = h('div', { class: 'hint', style: { textAlign: 'center' } });
+    const draw = () => {
+      const [x1, y1, x2, y2] = get();
+      l1.setAttribute('x1', mapX(0)); l1.setAttribute('y1', mapY(0)); l1.setAttribute('x2', mapX(x1)); l1.setAttribute('y2', mapY(y1));
+      l2.setAttribute('x1', mapX(1)); l2.setAttribute('y1', mapY(1)); l2.setAttribute('x2', mapX(x2)); l2.setAttribute('y2', mapY(y2));
+      h1.setAttribute('cx', mapX(x1)); h1.setAttribute('cy', mapY(y1)); h2.setAttribute('cx', mapX(x2)); h2.setAttribute('cy', mapY(y2));
+      const f = easeFn(k.e);
+      let d = '';
+      for (let i = 0; i <= 40; i++) { const t = i / 40; d += (i ? 'L' : 'M') + mapX(t).toFixed(1) + ',' + mapY(f(t)).toFixed(1); }
+      curve.setAttribute('d', d);
+      label.textContent = `cubic-bezier(${get().map((v) => +v.toFixed(2)).join(', ')})`;
+    };
+    const drag = (which) => (ev) => {
+      ev.preventDefault();
+      const r = svg.getBoundingClientRect();
+      const move = (e) => {
+        const x = clamp(invX(e.clientX - r.left), 0, 1), y = clamp(invY(e.clientY - r.top), -0.8, 1.8);
+        const v = get();
+        if (which === 1) { v[0] = x; v[1] = y; } else { v[2] = x; v[3] = y; }
+        k.e = 'bz:' + v.map((n) => +n.toFixed(3)).join(',');
+        draw(); touch();
+      };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); commit('Đường cong Bezier'); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    };
+    h1.addEventListener('pointerdown', drag(1)); h2.addEventListener('pointerdown', drag(2));
+    draw();
+    const presets = [['Ease', '0.25,0.1,0.25,1'], ['Vào chậm', '0.42,0,1,1'], ['Ra chậm', '0,0,0.58,1'], ['Mượt', '0.42,0,0.58,1'], ['Vượt đà', '0.34,1.56,0.64,1'], ['Bật mạnh', '0.1,0.9,0.2,1'], ['Lùi rồi tới', '0.68,-0.55,0.27,1.55']];
+    return h('div', {}, h('div', { class: 'hint', style: { marginTop: '8px' } }, `Đường cong của keyframe ${k.t.toFixed(2)}s → keyframe kế tiếp. Kéo hai chấm để chỉnh.`), svg, label,
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '4px', justifyContent: 'center', margin: '6px 0' } },
+        presets.map(([n, v]) => h('button', { class: 'btn small', onclick: () => { k.e = 'bz:' + v; commit('Đường cong Bezier'); } }, n))));
   }
 
   kfEase(b, clip) {
@@ -156,24 +261,40 @@ export class Inspector {
     if (!kfs.length) { b.append(h('div', { class: 'hint' }, '◆ Nhấn hình thoi cạnh thuộc tính để tạo keyframe tại đầu phát, di chuyển đầu phát rồi đổi giá trị để tạo chuyển động.')); return; }
     const box = h('div', { class: 'card' }, h('div', { style: { fontWeight: 600, marginBottom: '6px' } }, `◆ Keyframe (${kfs.reduce((n, [, v]) => n + v.length, 0)})`));
     for (const [prop, keys] of kfs) {
+      if (keys.length > 6) { // nhiều điểm (vd. do Bám vật thể): gộp thành một ô đặt kiểu nội suy chung
+        const s = h('select', { title: 'Đổi kiểu nội suy cho tất cả điểm', style: { fontSize: '11px', padding: '2px' } },
+          [h('option', { value: '' }, `${keys.length} điểm · đổi tất cả…`), ...Object.entries(EASING_LABELS).map(([e, l]) => h('option', { value: e }, l))]);
+        s.addEventListener('change', () => { if (s.value) { for (const k of keys) k.e = s.value; commit('Easing'); } });
+        box.append(row(prop, s));
+        continue;
+      }
       box.append(row(prop, h('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } }, keys.map((k) => {
-        const s = h('select', { title: `Nội suy từ ${k.t.toFixed(2)}s`, style: { fontSize: '11px', padding: '2px' } },
-          Object.entries(EASING_LABELS).map(([e, l]) => h('option', { value: e, selected: e === k.e }, `${k.t.toFixed(1)}s · ${l}`)));
-        s.addEventListener('change', () => { k.e = s.value; commit('Easing'); });
-        return s;
+        return this.easeSelect(k);
       }))));
     }
+    const bz = this.bezierPanel(clip);
+    if (bz) box.append(bz);
     box.append(h('button', { class: 'btn small danger', onclick: () => { clip.keyframes = {}; commit('Xoá keyframe'); } }, 'Xoá tất cả keyframe'));
     b.append(box);
+  }
+
+  /** Ô chọn "Phát ngược": đổi hướng đọc nguồn nhưng giữ nguyên đoạn nguồn đang dùng */
+  reverseCheck(clip) {
+    return check({ label: 'Phát ngược', value: !!clip.reverse, text: 'Chạy clip từ cuối về đầu (cả âm thanh)', set: (v) => {
+      const [lo, hi] = srcRange(clip);
+      if (v) clip.reverse = true; else delete clip.reverse;
+      clip.in = v ? hi : lo;
+    } });
   }
 
   speedSection(b, clip) {
     const m = state.project.media[clip.mediaId];
     b.append(section('Tốc độ',
+      this.reverseCheck(clip),
       slider({ label: clip.speedCurve ? 'Tốc độ nền (×)' : 'Tốc độ (×)', min: 0.1, max: 10, step: 0.05, value: clip.speed || 1, set: (v) => {
         const srcDur = srcSpan(clip);
         clip.speed = v;
-        clip.duration = Math.min(srcDur, m ? m.duration - clip.in : srcDur) / effSpeed(clip);
+        clip.duration = Math.min(srcDur, m ? srcAvail(clip, m.duration) : srcDur) / effSpeed(clip);
       } }),
       h('div', { class: 'grid sm' }, [0.25, 0.5, 1, 1.5, 2, 4].map((s) => h('div', { class: 'tile' + (clip.speed === s ? ' active' : ''), onclick: () => {
         const srcDur = srcSpan(clip); clip.speed = s; clip.duration = srcDur / effSpeed(clip); commit('Tốc độ');
@@ -232,6 +353,15 @@ export class Inspector {
   }
 
   tab_audio(b, clip) {
+    if (clip.type === 'compound') {
+      b.append(section('Âm lượng clip lồng',
+        slider({ label: 'Âm lượng (%)', min: 0, max: 300, scale: 100, value: clip.volume ?? 1, set: (v) => { clip.volume = v; } }),
+        slider({ label: 'Mờ vào (giây)', min: 0, max: Math.min(10, clip.duration / 2), step: 0.1, value: clip.fadeIn, set: (v) => { clip.fadeIn = v; } }),
+        slider({ label: 'Mờ ra (giây)', min: 0, max: Math.min(10, clip.duration / 2), step: 0.1, value: clip.fadeOut, set: (v) => { clip.fadeOut = v; } }),
+        check({ label: 'Tắt tiếng', value: clip.muted, set: (v) => { clip.muted = v; } }),
+        h('div', { class: 'hint' }, 'Âm lượng và mờ vào / ra nhân với từng clip bên trong. EQ, vang, nén đặt ở từng clip bên trong (mở clip lồng để chỉnh).')));
+      return;
+    }
     b.append(section('Âm lượng',
       this.audioVolume(clip),
       slider({ label: 'Mờ vào (giây)', min: 0, max: Math.min(10, clip.duration / 2), step: 0.1, value: clip.fadeIn, set: (v) => { clip.fadeIn = v; } }),
@@ -239,8 +369,42 @@ export class Inspector {
       check({ label: 'Tắt tiếng', value: clip.muted, set: (v) => { clip.muted = v; } }),
       seg({ label: 'Vai trò', options: { voice: '🎙 Giọng nói', music: '🎵 Nhạc nền', original: 'Âm gốc', sfx: 'Hiệu ứng' }, value: clip.role, set: (v) => { clip.role = v; } }),
       h('div', { class: 'hint' }, 'Vai trò dùng cho tự động giảm nhạc nền khi có giọng nói (Ducking).')));
+    this.audioFxSection(b, clip);
     if (clip.type === 'audio') this.speedSection(b, clip);
     if (clip.type === 'video') this.proAudio(b, clip);
+  }
+
+  /** EQ 3 dải + nén + giới hạn đỉnh cho clip (áp cả khi xem trước và khi xuất) */
+  audioFxSection(b, clip) {
+    const fx = clip.audioFx ||= defaultAudioFx();
+    const e = fx.eq, c = fx.comp, l = fx.limiter, rv = fx.reverb ||= defaultReverb();
+    b.append(section('Chỉnh âm · EQ, vang & nén',
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '4px', margin: '4px 0 8px' } }, Object.entries(AUDIO_FX_PRESETS).map(([k, p]) => h('button', { class: 'btn small', onclick: () => { clip.audioFx = JSON.parse(JSON.stringify(p.fx)); commit('Mẫu chỉnh âm'); } }, p.name))),
+      check({ label: 'EQ 3 dải', value: e.on, set: (v) => { e.on = v; } }),
+      ...(e.on ? [
+        slider({ label: 'Trầm (dB)', min: -15, max: 15, step: 0.5, value: e.low, set: (v) => { e.low = v; } }),
+        slider({ label: 'Trung (dB)', min: -15, max: 15, step: 0.5, value: e.mid, set: (v) => { e.mid = v; } }),
+        slider({ label: 'Tần số trung (Hz)', min: 300, max: 5000, step: 50, value: e.midF, set: (v) => { e.midF = v; } }),
+        slider({ label: 'Cao (dB)', min: -15, max: 15, step: 0.5, value: e.high, set: (v) => { e.high = v; } }),
+      ] : []),
+      check({ label: 'Vang (reverb)', value: rv.on, set: (v) => { rv.on = v; } }),
+      ...(rv.on ? [
+        slider({ label: 'Lượng vang (%)', min: 0, max: 100, step: 1, scale: 100, value: rv.mix, set: (v) => { rv.mix = v; } }),
+        slider({ label: 'Độ dài vang (giây)', min: 0.3, max: 6, step: 0.1, value: rv.decay, set: (v) => { rv.decay = v; } }),
+        slider({ label: 'Độ tối / hút âm cao', min: 0, max: 0.95, step: 0.05, value: rv.damp, set: (v) => { rv.damp = v; } }),
+        slider({ label: 'Trễ trước (ms)', min: 0, max: 100, step: 1, scale: 1000, value: rv.pre, set: (v) => { rv.pre = v; } }),
+      ] : []),
+      check({ label: 'Nén (compressor)', value: c.on, set: (v) => { c.on = v; } }),
+      ...(c.on ? [
+        slider({ label: 'Ngưỡng (dB)', min: -60, max: 0, step: 1, value: c.threshold, set: (v) => { c.threshold = v; } }),
+        slider({ label: 'Tỉ lệ nén (:1)', min: 1, max: 20, step: 0.5, value: c.ratio, set: (v) => { c.ratio = v; } }),
+        slider({ label: 'Vào (ms)', min: 1, max: 200, step: 1, scale: 1000, value: c.attack, set: (v) => { c.attack = v; } }),
+        slider({ label: 'Nhả (ms)', min: 20, max: 1000, step: 10, scale: 1000, value: c.release, set: (v) => { c.release = v; } }),
+        slider({ label: 'Bù âm lượng (dB)', min: 0, max: 18, step: 0.5, value: c.makeup, set: (v) => { c.makeup = v; } }),
+      ] : []),
+      check({ label: 'Chặn đỉnh (limiter)', value: l.on, set: (v) => { l.on = v; } }),
+      ...(l.on ? [slider({ label: 'Trần (dB)', min: -12, max: 0, step: 0.5, value: l.ceiling, set: (v) => { l.ceiling = v; } })] : []),
+      h('div', { class: 'hint' }, 'EQ chỉnh trầm / trung / cao; vang tạo không gian phòng / hội trường (đuôi vang bị cắt ở cuối clip); nén làm tiếng đều hơn (giọng nói nên 3–5:1); chặn đỉnh tránh vỡ tiếng. Nghe ngay khi phát và giữ nguyên khi xuất. Chặn đỉnh là dạng mềm (có thể vượt trần khoảng 1 dB).')));
   }
 
   audioVolume(clip) {
@@ -278,6 +442,29 @@ export class Inspector {
     b.append(section('Nhịp nhạc · Pro',
       h('button', { class: 'btn block', onclick: () => beatMarkers(clip.id) }, '🥁 Dò nhịp → thêm mốc trên timeline'),
       h('div', { class: 'hint' }, 'Sau đó vào tab “Công cụ Pro” bên trái → “Khớp clip theo nhịp”.')));
+    {
+      const ctl = { ac: null };
+      const dbar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
+      const dbtn = h('button', { class: 'btn block primary', onclick: async () => {
+        if (ctl.ac) { ctl.ac.abort(); return; }
+        ctl.ac = new AbortController(); dbar.style.display = ''; dbtn.textContent = '✖ Huỷ';
+        const label = h('div', { class: 'hint' }, '');
+        dbtn.after(label);
+        try {
+          await demucsSplit(clip.id, { signal: ctl.ac.signal, onProgress: (m) => {
+            dbar.firstChild.style.width = (m.p * 100).toFixed(1) + '%';
+            label.textContent = m.phase === 'download' ? `Đang tải mô hình… ${(m.loaded / 1e6).toFixed(0)} / ${(m.total / 1e6).toFixed(0)} MB (chỉ lần đầu)` : `Đang tách… ${Math.round(m.p * 100)}%`;
+          } });
+        } finally { ctl.ac = null; dbar.style.display = 'none'; dbtn.textContent = '🧠 Tách giọng / nhạc bằng AI'; label.remove(); }
+      } }, '🧠 Tách giọng / nhạc bằng AI');
+      b.append(section('Tách giọng / nhạc nền bằng AI (Demucs) · Pro',
+        dbtn, dbar,
+        h('div', { class: 'hint' }, `Mô hình HTDemucs của Meta chạy ngay trên máy (${DEMUCS_MODEL_SIZE}, tải lần đầu rồi dùng offline). Tạo 2 clip: giọng và nhạc nền, sạch hơn nhiều so với tách nhanh, dùng được cả nguồn mono. Chậm hơn thời gian thực trên CPU (bài 3 phút khoảng 8 phút trên CPU 4 nhân), có nút huỷ. Clip gốc chỉ bị tắt tiếng.`)));
+    }
+    b.append(section('Tách giọng / nhạc nhanh · không AI',
+      h('button', { class: 'btn block', onclick: async (e) => { const t = e.currentTarget; t.disabled = true; await stemSplit(clip.id, 'removeVoice'); t.disabled = false; } }, '🎼 Bỏ giọng (karaoke) – giữ phần nhạc'),
+      h('button', { class: 'btn block', onclick: async (e) => { const t = e.currentTarget; t.disabled = true; await stemSplit(clip.id, 'keepVoice'); t.disabled = false; } }, '🎤 Chỉ giữ phần giữa (giọng)'),
+      h('div', { class: 'hint' }, 'Dựa vào việc giọng thường nằm chính giữa bản stereo: trừ/giữ kênh giữa, giữ nguyên bass. Chỉ hiệu quả với bài stereo thật có giọng ở giữa; nhạc cụ đặt giữa (trống, bass) và vang của giọng vẫn lọt. Chưa phải tách AI (Demucs/Spleeter) nên không sạch bằng. Nguồn mono không tách được.')));
     b.append(section('Âm lượng thông minh',
       h('button', { class: 'btn block', onclick: () => normalizeClips([clip.id]) }, '📏 Chuẩn hoá độ to (-14 LUFS · chuẩn YouTube/TikTok)')));
   }
@@ -290,6 +477,40 @@ export class Inspector {
     b.append(section('Chỉnh màu',
       ...ADJUST_KEYS.map((k) => slider({ label: ADJUST_LABELS[k], min: -100, max: 100, value: clip.adjust?.[k] || 0, set: (v) => { clip.adjust[k] = v; } })),
       h('button', { class: 'btn small', onclick: () => { clip.adjust = DEFAULT_ADJUST(); commit('Đặt lại màu'); } }, '↺ Đặt lại màu')));
+    b.append(section('Đường cong màu (curves)',
+      curveEditor({ get: () => (clip.adjust.curves ||= defaultCurves()), onChange: () => touch(), onCommit: () => commit('Đường cong màu') }),
+      h('div', { class: 'hint' }, 'Chọn kênh Sáng / Đỏ / Lục / Lam. Kéo điểm để uốn đường cong, nhấp vào đường để thêm điểm, nhấp đúp để xoá. Kéo giữa lên = sáng hơn; đường chữ S = tăng tương phản.')));
+
+    // Cân bằng màu 3 vùng: mỗi vùng chọn một sắc (0–360°) + độ mạnh + nâng/hạ độ sáng
+    const wheels = () => (clip.adjust.wheels ||= defaultWheels());
+    b.append(section('Cân bằng màu 3 vùng',
+      ...Object.entries(WHEEL_ZONES).flatMap(([z, name]) => [
+        h('div', { class: 'sub' }, name),
+        slider({ label: 'Sắc (°)', min: 0, max: 360, value: wheels()[z].h, set: (v) => { wheels()[z].h = v; } }),
+        slider({ label: 'Độ mạnh', min: 0, max: 100, value: wheels()[z].s, set: (v) => { wheels()[z].s = v; } }),
+        slider({ label: 'Sáng / tối', min: -100, max: 100, value: wheels()[z].l, set: (v) => { wheels()[z].l = v; } }),
+      ]),
+      h('button', { class: 'btn small', onclick: () => { clip.adjust.wheels = defaultWheels(); commit('Đặt lại cân bằng màu'); } }, '↺ Đặt lại 3 vùng'),
+      h('div', { class: 'hint' }, 'Pha màu riêng cho vùng tối / giữa / sáng (vd. tối ngả xanh teal, sáng ngả cam = “teal & orange”). Sắc 0° đỏ · 60° vàng · 120° lục · 180° lơ · 240° lam · 300° tím.')));
+
+    // HSL theo 8 dải màu
+    const hsl = () => (clip.adjust.hsl ||= defaultHsl());
+    let band = this.hslBand || 0; // nhớ dải đang chọn qua các lần vẽ lại
+    const holder = h('div');
+    const draw = () => {
+      holder.replaceChildren(
+        slider({ label: 'Sắc', min: -100, max: 100, value: hsl()[band].h, set: (v) => { hsl()[band].h = v; } }),
+        slider({ label: 'Bão hoà', min: -100, max: 100, value: hsl()[band].s, set: (v) => { hsl()[band].s = v; } }),
+        slider({ label: 'Độ sáng', min: -100, max: 100, value: hsl()[band].l, set: (v) => { hsl()[band].l = v; } }));
+    };
+    const bandSel = h('select', {}, HSL_BANDS.map((x, i) => h('option', { value: i }, x.name)));
+    bandSel.value = String(band);
+    bandSel.addEventListener('change', () => { band = this.hslBand = +bandSel.value; draw(); });
+    draw();
+    b.append(section('HSL theo dải màu',
+      row('Dải màu', bandSel), holder,
+      h('button', { class: 'btn small', onclick: () => { clip.adjust.hsl = defaultHsl(); commit('Đặt lại HSL'); } }, '↺ Đặt lại HSL'),
+      h('div', { class: 'hint' }, 'Chỉnh riêng một nhóm màu: đổi sắc, tăng / giảm bão hoà hoặc độ sáng chỉ cho màu đó (vd. làm da bớt đỏ, trời xanh sâu hơn, cỏ bớt vàng). Màu khác và vùng xám không bị ảnh hưởng.')));
   }
 
   tab_fx(b, clip) {
@@ -305,14 +526,50 @@ export class Inspector {
       box.append(h('div', { class: 'fx-head' }, en, title, h('div', { class: 'grow' }),
         i > 0 ? h('button', { class: 'ibtn', title: 'Lên', onclick: () => { clip.effects.splice(i - 1, 0, clip.effects.splice(i, 1)[0]); commit('Sắp xếp'); } }, '↑') : null,
         h('button', { class: 'ibtn', title: 'Xoá', onclick: () => { clip.effects.splice(i, 1); commit('Xoá hiệu ứng'); }, html: icon('trash', 15) })));
-      if (!def.special || def.special === 'lut') box.append(slider({ label: 'Cường độ (%)', min: 0, max: 100, scale: 100, value: fx.intensity ?? 1, set: (v) => { fx.intensity = v; } }));
+      if (!def.special || def.special === 'lut') box.append(this.fxSlider(clip, fx, def, 'intensity', 'Cường độ (%)', 0, 100, 1, 100));
       for (const p of def.params) {
         if (p.type === 'color') box.append(color({ label: p.label, value: fx.params[p.name] ?? p.def, set: (v) => { fx.params[p.name] = v; } }));
-        else box.append(slider({ label: p.label, min: p.min, max: p.max, step: p.step || 1, value: fx.params[p.name] ?? p.def, set: (v) => { fx.params[p.name] = v; } }));
+        else box.append(this.fxSlider(clip, fx, def, p.name, p.label, p.min, p.max, p.step || 1, 1));
       }
+      if (fxHasKeys(fx)) box.append(this.fxKeyList(clip, fx));
       if (def.custom) this.glslEditor(box, fx);
       b.append(box);
     });
+  }
+
+  /** Thanh trượt tham số hiệu ứng có nút ◆ keyframe (nội suy theo thời gian trong clip) */
+  fxSlider(clip, fx, def, name, label, min, max, step, scale) {
+    const local = this.local(clip);
+    const has = !!fx.keyframes?.[name]?.length, on = hasFxKeyAt(fx, name, local);
+    const kf = {
+      state: on ? 'on' : has ? 'has' : '',
+      toggle: () => {
+        if (state.time < clip.start || state.time > clipEnd(clip)) player.seek(clip.start);
+        const l = this.local(clip);
+        if (hasFxKeyAt(fx, name, l)) removeFxKey(fx, name, l); else setFxKey(fx, name, l, fxValue(fx, def, name, l));
+        commit('Keyframe hiệu ứng');
+      },
+    };
+    return slider({ label, min, max, step, scale, value: fxValue(fx, def, name, local), kf, set: (v) => {
+      const l = this.local(clip);
+      if (fx.keyframes?.[name]?.length) setFxKey(fx, name, l, v);
+      else if (name === 'intensity') fx.intensity = v;
+      else fx.params[name] = v;
+    } });
+  }
+
+  /** Danh sách keyframe của một hiệu ứng: đổi kiểu nội suy / xoá */
+  fxKeyList(clip, fx) {
+    const box = h('div', { class: 'card' }, h('div', { style: { fontWeight: 600, marginBottom: '6px', fontSize: '12px' } }, '◆ Keyframe của hiệu ứng'));
+    for (const [name, keys] of Object.entries(fx.keyframes)) {
+      box.append(row(name === 'intensity' ? 'cường độ' : name, h('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } }, keys.map((k) => {
+        return this.easeSelect(k);
+      }))));
+    }
+    const bz = this.bezierPanel(fx);
+    if (bz) box.append(bz);
+    box.append(h('button', { class: 'btn small danger', onclick: () => { delete fx.keyframes; commit('Xoá keyframe hiệu ứng'); } }, 'Xoá keyframe hiệu ứng'));
+    return box;
   }
 
   glslEditor(box, fx) {
@@ -335,33 +592,135 @@ export class Inspector {
     if (!fx.code) fx.code = ta.value;
   }
 
+  /** Hoạt ảnh video/ảnh: lưới ô theo nhóm, rê chuột để xem chạy thử */
+  animTiles(b, clip) {
+    const slot = this.vSlot || 'animIn';
+    const cur = clip[slot];
+    b.append(h('div', { class: 'seg wide' }, [['animIn', 'Vào'], ['animOut', 'Ra'], ['animLoop', 'Lặp']].map(([k, l]) =>
+      h('button', { class: k === slot ? 'active' : '', onclick: () => { this.vSlot = k; this.render(); } }, `${l}${clip[k]?.type && clip[k].type !== 'none' ? ' •' : ''}`))));
+    const apply = (id) => {
+      if (id === 'none') clip[slot] = slot === 'animLoop' ? { type: 'none', speed: 1 } : { type: 'none', duration: clip[slot]?.duration || 0.5 };
+      else if (slot === 'animLoop') clip[slot] = { type: id, speed: clip[slot]?.speed || 1 };
+      else clip[slot] = { type: id, duration: clip[slot]?.duration > 0.1 ? clip[slot].duration : Math.min(0.8, Math.max(0.3, clip.duration / 3)) };
+      commit('Hoạt ảnh');
+    };
+    const grid = h('div', {});
+    const tile = (id, name) => { const t = h('div', { class: 'tile' + (cur?.type === id ? ' active' : ''), onclick: () => apply(id), title: name }, name); if (id !== 'none') t._pv = ['vanim', id, { slot }, name]; return t; };
+    grid.append(h('div', { class: 'grid' }, tile('none', 'Không')));
+    for (const [g, list] of clipAnimGroups(slot, { text: false })) grid.append(h('h4', {}, g), h('div', { class: 'grid' }, list.map(([id, name]) => tile(id, name))));
+    attachHover(grid);
+    if (slot === 'animLoop') b.append(slider({ label: 'Tốc độ', min: 0.1, max: 5, step: 0.1, value: cur?.speed || 1, set: (v) => { if (clip.animLoop) clip.animLoop.speed = v; } }));
+    else b.append(slider({ label: 'Thời lượng (s)', min: 0.1, max: Math.max(0.2, Math.min(5, clip.duration)), step: 0.05, value: cur?.duration || 0.5, set: (v) => { if (clip[slot]) clip[slot].duration = v; } }));
+    b.append(grid);
+    b.append(h('div', { class: 'hint' }, 'Rê chuột lên một ô để xem chạy thử; nhấp để áp. Hoạt ảnh “Ra” là bản chạy ngược của “Vào”.'));
+  }
+
   tab_anim(b, clip) {
     const isText = clip.type === 'text';
-    const ins = { ...ANIMS_IN }; if (!isText) delete ins.typewriter;
-    b.append(section('Hoạt ảnh vào',
-      sel({ label: 'Kiểu', options: ins, value: clip.animIn.type, set: (v) => { clip.animIn.type = v; } }),
-      slider({ label: 'Thời lượng (s)', min: 0.1, max: Math.max(0.2, Math.min(5, clip.duration)), step: 0.05, value: clip.animIn.duration, set: (v) => { clip.animIn.duration = v; } })));
-    b.append(section('Hoạt ảnh ra',
-      sel({ label: 'Kiểu', options: ANIMS_OUT, value: clip.animOut.type, set: (v) => { clip.animOut.type = v; } }),
-      slider({ label: 'Thời lượng (s)', min: 0.1, max: Math.max(0.2, Math.min(5, clip.duration)), step: 0.05, value: clip.animOut.duration, set: (v) => { clip.animOut.duration = v; } })));
-    b.append(section('Hoạt ảnh lặp',
-      sel({ label: 'Kiểu', options: ANIMS_LOOP, value: clip.animLoop.type, set: (v) => { clip.animLoop.type = v; } }),
-      slider({ label: 'Tốc độ', min: 0.1, max: 5, step: 0.1, value: clip.animLoop.speed, set: (v) => { clip.animLoop.speed = v; } })));
+    if (!isText) return this.animTiles(b, clip);
+    // Chữ: thêm nhóm hoạt ảnh theo từng ký tự; các hoạt ảnh chung vẫn dùng được (áp cả khối chữ)
+    const groupsFor = (general, T) => {
+      const base = Object.entries(general).filter(([k]) => isText || k !== 'typewriter');
+      if (!isText) return null;
+      return [['Cả khối chữ', base], ...groupAnims(T).map(([c, l]) => ['Từng ký tự · ' + c, l])];
+    };
+    const pick = (label, slot, general, T, extra) => {
+      const gr = groupsFor(general, T);
+      const cur = clip[slot];
+      const ctl = gr ? selectGroups({ label: 'Kiểu', groups: gr, value: cur.type, set: (v) => { cur.type = v; if (isTextAnim(v) && !cur.by) cur.by = 'char'; } })
+        : sel({ label: 'Kiểu', options: Object.fromEntries(Object.entries(general).filter(([k]) => k !== 'typewriter')), value: cur.type, set: (v) => { cur.type = v; } });
+      b.append(section(label, ctl, ...(extra ? extra(cur) : [])));
+    };
+    const dur = (cur) => slider({ label: 'Thời lượng (s)', min: 0.1, max: Math.max(0.2, Math.min(5, clip.duration)), step: 0.05, value: cur.duration, set: (v) => { cur.duration = v; } });
+    const byCtl = (cur) => (isText && isTextAnim(cur.type) ? seg({ label: 'Chạy theo', options: { char: 'Ký tự', word: 'Từ', all: 'Cả dòng' }, value: cur.by || 'char', set: (v) => { cur.by = v; } }) : null);
+    pick('Hoạt ảnh vào', 'animIn', ANIMS_IN, TEXT_ANIM_IN, (cur) => [dur(cur), byCtl(cur)]);
+    pick('Hoạt ảnh ra', 'animOut', ANIMS_OUT, TEXT_ANIM_IN, (cur) => [dur(cur), byCtl(cur)]);
+    pick('Hoạt ảnh lặp', 'animLoop', ANIMS_LOOP, TEXT_ANIM_LOOP, (cur) => [slider({ label: 'Tốc độ', min: 0.1, max: 5, step: 0.1, value: cur.speed, set: (v) => { cur.speed = v; } })]);
+    if (isText) b.append(h('div', { class: 'hint' }, 'Mẹo: kho hoạt ảnh chữ đầy đủ nằm ở tab “Văn bản” → “Hoạt ảnh” bên trái.'));
   }
 
   tab_trans(b, clip) {
     const tr = clip.transitionIn;
     b.append(h('div', { class: 'hint' }, 'Chuyển cảnh đặt ở ĐẦU clip này. Nếu sát ngay sau một clip khác trên cùng track, hai clip sẽ hoà vào nhau.'));
-    b.append(sel({ label: 'Chuyển cảnh', options: [['none', 'Không'], ...Object.entries(TRANSITIONS).map(([k, t]) => [k, `${t.icon} ${t.name}`])], value: tr.type, set: (v) => { tr.type = v; } }));
+    b.append(sel({ label: 'Chuyển cảnh', options: [['none', 'Không'], ...Object.entries(TRANSITIONS).map(([k, t]) => [k, `${t.icon} ${t.name}`])], value: tr.type, set: (v) => { tr.type = v; tr.params = {}; } }));
     b.append(slider({ label: 'Thời lượng (s)', min: 0.1, max: 3, step: 0.05, value: tr.duration, set: (v) => { tr.duration = v; } }));
-    if (tr.type !== 'none') b.append(h('button', { class: 'btn small', onclick: () => transitionAll(tr.type, tr.duration) }, 'Áp dụng cho tất cả điểm nối'));
+    const def = TRANSITIONS[tr.type];
+    if (def?.params?.length) {
+      tr.params ||= {};
+      b.append(section(`Tuỳ chọn · ${def.name}`,
+        ...def.params.map((p) => (p.type === 'color'
+          ? color({ label: p.label, value: tr.params[p.name] ?? p.def, set: (v) => { tr.params[p.name] = v; } })
+          : slider({ label: p.label, min: p.min, max: p.max, step: p.step || 1, value: tr.params[p.name] ?? p.def, set: (v) => { tr.params[p.name] = v; } }))),
+        h('button', { class: 'btn small', onclick: () => { tr.params = {}; commit('Đặt lại tuỳ chọn chuyển cảnh'); } }, '↺ Về mặc định')));
+    }
+    if (tr.type !== 'none') b.append(h('button', { class: 'btn small', onclick: () => transitionAll(tr.type, tr.duration, tr.params) }, 'Áp dụng cho tất cả điểm nối'));
+  }
+
+  /** Vẽ mặt nạ tự do: bấm để thêm điểm, kéo để dời, nhấp đúp (hoặc chuột phải) vào điểm để xoá */
+  polyEditor(clip) {
+    const m = clip.mask;
+    const pts = m.points ||= [];
+    const W = 250, ar = (() => { const me = state.project.media[clip.mediaId]; return me?.width ? me.width / me.height : state.project.width / state.project.height; })();
+    const Hh = Math.round(W / Math.max(0.3, Math.min(3, ar)));
+    const cv = h('canvas', { width: W * 2, height: Hh * 2, style: { width: W + 'px', height: Hh + 'px', borderRadius: '8px', background: '#222', touchAction: 'none', cursor: 'crosshair', display: 'block', margin: '4px auto' } });
+    const rt = runtime.get(clip.mediaId);
+    const thumb = rt?.thumbs?.[0]?.img || rt?.img || null;
+    const draw = () => {
+      const g = cv.getContext('2d'); const w = cv.width, hh = cv.height;
+      g.clearRect(0, 0, w, hh);
+      for (let y = 0; y < hh; y += 16) for (let x = 0; x < w; x += 16) { g.fillStyle = ((x + y) / 16) % 2 ? '#2b3040' : '#232836'; g.fillRect(x, y, 16, 16); }
+      if (thumb) g.drawImage(thumb, 0, 0, w, hh);
+      if (pts.length) {
+        g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * hh) : g.moveTo(x * w, y * hh)));
+        if (pts.length > 2) g.closePath();
+        g.fillStyle = 'rgba(76,201,240,.22)'; if (pts.length > 2) g.fill();
+        g.strokeStyle = '#4cc9f0'; g.lineWidth = 3; g.stroke();
+        pts.forEach(([x, y], i) => { g.beginPath(); g.arc(x * w, y * hh, 8, 0, 7); g.fillStyle = i === 0 ? '#f472b6' : '#fff'; g.fill(); g.strokeStyle = '#0b1020'; g.lineWidth = 2; g.stroke(); });
+      }
+    };
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
+    const hit = (e) => { const [x, y] = pos(e); const r = cv.getBoundingClientRect(); let best = -1, bd = 12; pts.forEach(([px, py], i) => { const d = Math.hypot((px - x) * r.width, (py - y) * r.height); if (d < bd) { bd = d; best = i; } }); return best; };
+    cv.addEventListener('contextmenu', (e) => { e.preventDefault(); const i = hit(e); if (i >= 0) { pts.splice(i, 1); commit('Xoá điểm mặt nạ'); } });
+    cv.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      let i = hit(e);
+      if (i < 0) { // chèn vào cạnh gần nhất (nếu đã có ≥3 điểm) hoặc nối đuôi
+        const [x, y] = pos(e);
+        let at = pts.length;
+        if (pts.length >= 3) {
+          let bd = Infinity;
+          for (let k = 0; k < pts.length; k++) {
+            const a = pts[k], b2 = pts[(k + 1) % pts.length];
+            const vx = b2[0] - a[0], vy = b2[1] - a[1], t = clamp(((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1);
+            const d = Math.hypot(x - (a[0] + vx * t), y - (a[1] + vy * t));
+            if (d < bd) { bd = d; at = k + 1; }
+          }
+        }
+        pts.splice(at, 0, [x, y]); i = at;
+      }
+      const move = (ev) => { pts[i] = pos(ev); draw(); touch(); };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); commit('Vẽ mặt nạ'); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+      draw(); touch();
+    });
+    cv.addEventListener('dblclick', (e) => { const i = hit(e); if (i >= 0) { pts.splice(i, 1); commit('Xoá điểm mặt nạ'); } });
+    draw();
+    return [
+      h('div', { class: 'hint' }, pts.length < 3 ? `Bấm vào khung để đặt điểm (cần ≥ 3 điểm, đang có ${pts.length}).` : 'Kéo điểm để chỉnh · bấm lên cạnh để thêm điểm · nhấp đúp hoặc chuột phải vào điểm để xoá.'),
+      cv,
+      slider({ label: 'Làm mềm (%)', min: 0, max: 50, scale: 100, value: m.feather, set: (v) => { m.feather = v; } }),
+      check({ label: 'Đảo ngược', value: m.invert, set: (v) => { m.invert = v; } }),
+      row('', h('button', { class: 'btn small', onclick: () => { m.points = [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]; commit('Mặt nạ mẫu'); } }, '▭ Hình mẫu'),
+        h('button', { class: 'btn small danger', onclick: () => { m.points = []; commit('Xoá mặt nạ'); } }, 'Xoá hết')),
+    ];
   }
 
   tab_mask(b, clip) {
     const m = clip.mask;
     b.append(section('Mặt nạ',
-      seg({ label: 'Hình', options: { none: 'Không', rect: '▭', ellipse: '◯', linear: '⎯', band: '☰' }, value: m.type, set: (v) => { m.type = v; } }),
-      ...(m.type === 'none' ? [] : [
+      seg({ label: 'Hình', options: { none: 'Không', rect: '▭', ellipse: '◯', linear: '⎯', band: '☰', poly: '✎' }, value: m.type, set: (v) => { m.type = v; if (v === 'poly') m.points ||= []; } }),
+      ...(m.type === 'none' ? [] : m.type === 'poly' ? this.polyEditor(clip) : [
         slider({ label: 'Tâm X (%)', min: 0, max: 100, scale: 100, value: m.x, set: (v) => { m.x = v; } }),
         slider({ label: 'Tâm Y (%)', min: 0, max: 100, scale: 100, value: m.y, set: (v) => { m.y = v; } }),
         m.type !== 'linear' ? slider({ label: 'Rộng (%)', min: 1, max: 200, scale: 100, value: m.w, set: (v) => { m.w = v; } }) : null,
@@ -371,6 +730,7 @@ export class Inspector {
         m.type === 'rect' ? slider({ label: 'Bo góc (%)', min: 0, max: 100, scale: 100, value: m.roundness, set: (v) => { m.roundness = v; } }) : null,
         check({ label: 'Đảo ngược', value: m.invert, set: (v) => { m.invert = v; } }),
       ])));
+    if (clip.type === 'video' || clip.type === 'image') this.bgRemoveSection(b, clip);
     const c = clip.chroma;
     b.append(section('Tách nền xanh (Chroma key)',
       check({ label: 'Bật', value: c.enabled, set: (v) => { c.enabled = v; } }),
@@ -383,6 +743,26 @@ export class Inspector {
       ] : [])));
   }
 
+  /** Tách nền AI (người ↔ nền) chạy trên máy, không cần phông xanh */
+  bgRemoveSection(b, clip) {
+    const r = clip.bgremove ||= { enabled: false, threshold: 0.5, softness: 0.25, invert: false };
+    const statusEl = h('div', { class: 'hint' });
+    const paint = () => {
+      statusEl.textContent = { idle: r.enabled ? 'Đang chuẩn bị mô hình…' : '', loading: 'Đang tải mô hình tách nền (~0,3 MB, chỉ lần đầu)…', ready: '✅ Mô hình đã sẵn sàng', error: '⚠ ' + (segState.error || '') }[segState.status] || '';
+    };
+    const off = onSegState(() => { if (!statusEl.isConnected) off(); else paint(); });
+    paint();
+    b.append(section('Tách nền AI (không cần phông xanh)',
+      check({ label: 'Bật', value: r.enabled, text: 'Giữ lại người, xoá nền', set: (v) => { r.enabled = v; if (v) loadSegmenter().catch(() => {}); } }),
+      ...(r.enabled ? [
+        slider({ label: 'Ngưỡng (%)', min: 5, max: 95, scale: 100, value: r.threshold, set: (v) => { r.threshold = v; } }),
+        slider({ label: 'Độ mềm viền (%)', min: 2, max: 80, scale: 100, value: r.softness, set: (v) => { r.softness = v; } }),
+        check({ label: 'Đảo ngược', value: r.invert, text: 'Giữ nền, xoá người', set: (v) => { r.invert = v; } }),
+        statusEl,
+        h('div', { class: 'hint' }, 'Mô hình dành cho người (ảnh chân dung, webcam, người đứng giữa khung). Đặt clip khác hoặc nền màu bên dưới để thấy kết quả.'),
+      ] : [])));
+  }
+
   tab_text(b, clip) {
     const s = clip.style;
     const ta = textInput({ value: clip.text, set: (v) => { clip.text = v; }, multiline: true, rows: 3 });
@@ -391,6 +771,11 @@ export class Inspector {
     const fonts = FONTS.map((f) => [f, f]);
     b.append(section('Phông chữ',
       sel({ label: 'Font', options: fonts, value: s.fontFamily, set: (v) => { s.fontFamily = v; document.fonts?.load(`700 40px "${v}"`).then(() => player.requestRender()); } }),
+      h('button', { class: 'btn small block', title: 'Nhập file .ttf / .otf / .woff2 từ máy', onclick: () => {
+        const inp = h('input', { type: 'file', accept: '.ttf,.otf,.woff,.woff2,font/*', style: { display: 'none' } });
+        inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const n = await importFont(f); if (n) { s.fontFamily = n; commit('Đổi phông'); } };
+        document.body.append(inp); inp.click(); setTimeout(() => inp.remove(), 60000);
+      } }, '＋ Nhập phông riêng (.ttf / .otf)…'),
       slider({ label: 'Cỡ chữ', min: 8, max: 600, value: s.fontSize, set: (v) => { s.fontSize = v; } }),
       color({ label: 'Màu chữ', value: s.color, set: (v) => { s.color = v; } }),
       row('Kiểu', ...[['bold', 'B'], ['italic', 'I'], ['uppercase', 'AA']].map(([k, l]) => h('button', { class: 'btn small' + (s[k] ? ' primary' : ''), onclick: () => { s[k] = !s[k]; commit('Kiểu chữ'); } }, l))),
@@ -413,6 +798,15 @@ export class Inspector {
       slider({ label: 'Bo góc nền', min: 0, max: 80, value: s.bgRadius, set: (v) => { s.bgRadius = v; } }),
       check({ label: 'Chuyển màu', value: s.gradient, set: (v) => { s.gradient = v; } }),
       s.gradient ? color({ label: 'Màu thứ 2', value: s.gradientColor, set: (v) => { s.gradientColor = v; } }) : null));
+    b.append(section('Hiệu ứng chữ · Pro',
+      check({ label: 'Chữ rỗng', value: s.hollow, set: (v) => { s.hollow = v; }, text: 'Chỉ vẽ viền, bỏ phần tô' }),
+      slider({ label: 'Cong chữ (%)', min: -100, max: 100, value: s.curve || 0, set: (v) => { s.curve = v; } }),
+      slider({ label: 'Khối 3D / bóng dài', min: 0, max: 60, value: s.extrude || 0, set: (v) => { s.extrude = v; } }),
+      (s.extrude || 0) > 0 ? color({ label: 'Màu khối', value: s.extrudeColor || '#000000', set: (v) => { s.extrudeColor = v; } }) : null,
+      slider({ label: 'Viền kép (độ dày)', min: 0, max: 40, value: s.outline2Width || 0, set: (v) => { s.outline2Width = v; } }),
+      (s.outline2Width || 0) > 0 ? color({ label: 'Màu viền ngoài', value: s.outline2Color || '#ffffff', set: (v) => { s.outline2Color = v; } }) : null,
+      slider({ label: 'Bóng lặp (số lớp)', min: 0, max: 6, value: s.echo || 0, set: (v) => { s.echo = Math.round(v); } }),
+      slider({ label: 'Tách màu glitch', min: 0, max: 30, value: s.split || 0, set: (v) => { s.split = v; } })));
     b.append(section('Karaoke / chữ sáng theo lời · Pro',
       check({ label: 'Bật', value: s.highlight, set: (v) => { s.highlight = v; }, text: 'Tô sáng dần theo thời gian' }),
       s.highlight ? color({ label: 'Màu sáng', value: s.highlightColor, set: (v) => { s.highlightColor = v; } }) : null,

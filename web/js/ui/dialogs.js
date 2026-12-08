@@ -1,16 +1,21 @@
 // Hộp thoại: xuất video, cài đặt dự án, giao diện (theme), trợ giúp
+import { toSRT } from '../tools/subtitles.js';
 import { state, commit, toast, bus } from '../core/store.js';
 import { h, fmtTime } from '../core/util.js';
 import { pickSaveTarget, saveBlob, revealFile, isDesktop } from '../core/native.js';
 import { projectDuration, ASPECTS } from '../core/model.js';
-import { exportVideo, mixAudio, codecSupport } from '../engine/exporter.js';
+import { exportVideo, exportImages, mixAudio, codecSupport, encodeAudioFile } from '../engine/exporter.js';
+import { queue, addJob, removeJob, clearFinished, runQueue, stopQueue, isRunning } from '../engine/exportqueue.js';
 import { LOUDNESS_TARGETS, measureProject, gainForTarget } from '../tools/loudness.js';
 import { audioBufferToWav } from '../media/library.js';
 import { changeAspect } from '../core/actions.js';
 import { player } from '../engine/playback.js';
+import { captionLines, deleteCaptionLines } from '../tools/textedit.js';
+import { listTemplates, saveTemplate, deleteTemplate, instantiateTemplate } from '../tools/templates.js';
 import { THEMES, ACCENTS, appearance, setAppearance } from './theme.js';
 import { perf, setPerf } from '../core/perf.js';
 import { mascot, icon } from './icons.js';
+import { SHORTCUT_DEFS, keysOf, comboOf, setKeys, resetKeys, prettyCombo, isCustomized } from './shortcuts.js';
 
 const dlg = () => document.getElementById('dlg');
 
@@ -48,12 +53,12 @@ export function exportDialog() {
   const res = [['project', `Gốc dự án (${p.width}×${p.height})`], ['480', '480p'], ['720', '720p HD'], ['1080', '1080p Full HD'], ['1440', '2K'], ['2160', '4K UHD']];
   const saved = (() => { try { return JSON.parse(localStorage.getItem('mink-export')) || {}; } catch { return {}; } })();
   const loudOpts = LOUDNESS_TARGETS.map(([v, l]) => [v == null ? 'off' : v, l]);
-  const o = Object.assign({ loud: p.master?.loudness == null ? 'off' : p.master.loudness, preset: 'custom', res: short >= 1080 ? '1080' : 'project', fps: p.fps, quality: 'high', format: 'mp4', codec: 'h264', gpu: true, range: 'all' }, saved, { range: 'all' });
+  const o = Object.assign({ loud: p.master?.loudness == null ? 'off' : p.master.loudness, preset: 'custom', res: short >= 1080 ? '1080' : 'project', fps: p.fps, quality: 'high', format: 'mp4', codec: 'h264', gpu: true, range: 'all', customMbps: 12, audioKbps: 192, srt: false }, saved, { range: 'all' });
   let support = null; // { h264: 'gpu'|'cpu'|null, ... }
   const sels = {};
   const mk = (label, opts, key) => {
     const s = h('select', {}, opts.map(([k, l]) => h('option', { value: k, selected: String(k) === String(o[key]) }, l)));
-    s.addEventListener('change', () => { o[key] = s.value; if (key !== 'preset' && key !== 'range') { o.preset = 'custom'; sels.preset.value = 'custom'; } if (key === 'format') fillCodecs(); info(); });
+    s.addEventListener('change', () => { o[key] = s.value; if (key !== 'preset' && key !== 'range') { o.preset = 'custom'; sels.preset.value = 'custom'; } if (key === 'format') { fillCodecs(); onFormat(); } if (key === 'quality') syncFormat(); info(); });
     sels[key] = s;
     return h('div', { class: 'row' }, h('label', {}, label), h('div', { class: 'ctl' }, s));
   };
@@ -73,8 +78,9 @@ export function exportDialog() {
     return [Math.round((p.width * k) / 2) * 2, Math.round((p.height * k) / 2) * 2];
   };
   const bitrate = () => {
+    if (o.quality === 'custom') return Math.round(Math.max(0.5, +o.customMbps || 12) * 1e6);
     const [w, hh] = sizeOf();
-    const bpp = { low: 0.05, medium: 0.08, high: 0.12, max: 0.2 }[o.quality];
+    const bpp = { low: 0.05, medium: 0.08, high: 0.12, max: 0.2 }[o.quality] || 0.12;
     return Math.round(w * hh * o.fps * bpp * (CODEC_RATE[o.codec] || 1));
   };
   const infoEl = h('div', { class: 'hint' });
@@ -82,7 +88,13 @@ export function exportDialog() {
   const range = () => (o.range === 'io' && (p.inPoint != null || p.outPoint != null) ? [p.inPoint ?? 0, p.outPoint ?? dur] : [0, dur]);
   const info = () => {
     const [w, hh] = sizeOf(); const [a, b] = range();
-    infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ${o.codec.toUpperCase()} ~${(bitrate() / 1e6).toFixed(1)} Mbps · ${fmtTime(b - a, o.fps)} · dung lượng ước tính ~${(((bitrate() + 192000) * (b - a)) / 8 / 1048576).toFixed(0)} MB`;
+    if (o.format === 'gif' || o.format === 'png') {
+      const fr = Math.max(1, Math.round((b - a) * o.fps));
+      infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ${fr} khung · ${o.format === 'gif' ? `GIF động (không có âm thanh)${fr > 300 ? ' – khá dài, file sẽ nặng' : ''}` : 'mỗi khung một ảnh PNG, nén vào một file .zip'}`;
+      warnEl.classList.add('hidden');
+      return;
+    }
+    infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ${o.codec.toUpperCase()} ~${(bitrate() / 1e6).toFixed(1)} Mbps · ${fmtTime(b - a, o.fps)} · dung lượng ước tính ~${(((bitrate() + (+o.audioKbps || 192) * 1000) * (b - a)) / 8 / 1048576).toFixed(0)} MB`;
     const pr = PRESETS[o.preset];
     const vertical = p.height > p.width;
     if (pr?.aspect && !vertical) {
@@ -100,8 +112,14 @@ export function exportDialog() {
     const want = [].concat(pr.codec);
     o.codec = want.find((c) => !support || support[o.format]?.[c]) || want[want.length - 1];
     for (const key of ['res', 'fps', 'quality', 'format']) sels[key].value = String(o[key]);
-    fillCodecs(); info();
+    fillCodecs(); syncFormat(); info();
   };
+  const customIn = h('input', { type: 'number', min: 0.5, max: 200, step: 0.5, value: o.customMbps });
+  customIn.addEventListener('input', () => { o.customMbps = +customIn.value; info(); });
+  const customRow = h('div', { class: 'row' + (o.quality === 'custom' ? '' : ' hidden'), id: 'customBitrateRow' }, h('label', {}, 'Bitrate (Mbps)'), h('div', { class: 'ctl' }, customIn));
+  const hasText = p.tracks.some((t) => t.clips.some((c) => c.type === 'text' && !c.sticker && c.text?.trim()));
+  const srtChk = h('input', { type: 'checkbox', checked: !!o.srt });
+  srtChk.addEventListener('change', () => { o.srt = srtChk.checked; });
   const presetRow = mk('Nền tảng', Object.entries(PRESETS).map(([k, v]) => [k, v.name]), 'preset');
   sels.preset.addEventListener('change', () => applyPreset(sels.preset.value));
   const gpu = h('input', { type: 'checkbox', checked: o.gpu !== false });
@@ -109,19 +127,60 @@ export function exportDialog() {
   const prog = h('div', { class: 'progress' }, h('div'));
   const status = h('div', { class: 'dim small' }, 'Sẵn sàng. Video xuất KHÔNG có watermark.');
   const work = h('div', { class: 'mascot-card hidden' }, mascot('doc', 90));
+  const qualityRow = mk('Chất lượng', [['low', 'Thấp (nhẹ)'], ['medium', 'Trung bình'], ['high', 'Cao (khuyên dùng)'], ['max', 'Rất cao'], ['custom', 'Tuỳ chỉnh bitrate…']], 'quality');
+  const audioRow = mk('Âm thanh', [[128, 'AAC 128 kbps'], [192, 'AAC 192 kbps (khuyên dùng)'], [256, 'AAC 256 kbps'], [320, 'AAC 320 kbps']], 'audioKbps');
+  const loudRow = mk('Độ to âm thanh', loudOpts, 'loud');
+  const gpuRow = h('div', { class: 'row' }, h('label', {}, 'Tăng tốc'), h('div', { class: 'ctl' }, h('label', { class: 'check' }, gpu, ' Dùng GPU (mã hoá phần cứng) khi máy hỗ trợ – nhanh hơn, CPU mát hơn')));
+  const srtRow = hasText ? h('div', { class: 'row' }, h('label', {}, 'Phụ đề'), h('div', { class: 'ctl' }, h('label', { class: 'check' }, srtChk, ' Xuất kèm file phụ đề .srt (từ các clip chữ)'))) : null;
+  const isImg = () => o.format === 'gif' || o.format === 'png';
+  /** Ẩn các hàng chỉ dành cho video khi chọn GIF / chuỗi ảnh */
+  const syncFormat = () => {
+    const img = isImg();
+    for (const r of [codecRow, audioRow, loudRow, gpuRow, srtRow]) r?.classList.toggle('hidden', img);
+    customRow.classList.toggle('hidden', img || o.quality !== 'custom');
+    qualityRow.querySelector('label').textContent = o.format === 'gif' ? 'Bảng màu GIF' : 'Chất lượng';
+  };
+  const onFormat = () => {
+    if (o.format === 'gif') { // GIF nặng theo số điểm ảnh × số khung: mặc định nhỏ và thưa
+      if (o.res === 'project' || +o.res > 720) { o.res = '480'; sels.res.value = '480'; }
+      if (+o.fps > 20) { o.fps = 15; sels.fps.value = '15'; }
+      if (o.quality === 'custom') { o.quality = 'high'; sels.quality.value = 'high'; }
+    }
+    syncFormat();
+  };
+  // ----- hàng đợi xuất -----
+  const queueList = h('div', {});
+  const queueBox = h('div', { class: 'card hidden', style: { margin: '8px 0' } });
+  const renderQueue = () => {
+    queueBox.classList.toggle('hidden', !queue.length);
+    const rows = queue.map((j) => h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', padding: '3px 0' } },
+      h('span', { style: { width: '16px' } }, { wait: '⏳', run: '⚙️', done: '✅', error: '⚠️' }[j.status]),
+      h('div', { style: { flex: 1, minWidth: 0 } }, h('div', {}, j.label), h('div', { class: 'dim small', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, j.status === 'run' ? `${Math.round(j.progress * 100)}% · ${j.msg}` : j.msg)),
+      j.status === 'run' ? '' : h('button', { class: 'kbd-x', title: 'Bỏ khỏi hàng đợi', onclick: () => removeJob(j.id) }, '×')));
+    queueBox.replaceChildren(h('div', { style: { fontWeight: 600, marginBottom: '4px' } }, `Hàng đợi xuất (${queue.length})`), ...rows,
+      h('div', { style: { display: 'flex', gap: '6px', marginTop: '6px' } },
+        isRunning() ? h('button', { class: 'btn small danger', onclick: stopQueue }, '■ Dừng')
+          : h('button', { class: 'btn small primary', disabled: !queue.some((j) => j.status === 'wait'), onclick: () => runQueue() }, '▶ Chạy hàng đợi'),
+        h('button', { class: 'btn small', onclick: clearFinished }, 'Dọn việc đã xong')));
+  };
+  const offQ = bus.on('queue', () => { if (!queueBox.isConnected) { offQ?.(); return; } renderQueue(); });
   const body = h('div', {},
     presetRow,
-    mk('Định dạng', [['mp4', 'MP4'], ['webm', 'WebM']], 'format'),
+    mk('Định dạng', [['mp4', 'MP4'], ['webm', 'WebM'], ['gif', 'GIF động'], ['png', 'Chuỗi ảnh PNG (.zip)']], 'format'),
     codecRow,
     mk('Độ phân giải', res, 'res'),
-    mk('Khung hình/giây', [[24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']], 'fps'),
-    mk('Chất lượng', [['low', 'Thấp (nhẹ)'], ['medium', 'Trung bình'], ['high', 'Cao (khuyên dùng)'], ['max', 'Rất cao']], 'quality'),
+    mk('Khung hình/giây', [[10, '10 (GIF)'], [12, '12'], [15, '15'], [20, '20'], [24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']], 'fps'),
+    qualityRow,
+    customRow,
+    audioRow,
     mk('Phạm vi', [['all', 'Toàn bộ'], ['io', 'Vùng In/Out']], 'range'),
-    mk('Độ to âm thanh', loudOpts, 'loud'),
-    h('div', { class: 'row' }, h('label', {}, 'Tăng tốc'), h('div', { class: 'ctl' }, h('label', { class: 'check' }, gpu, ' Dùng GPU (mã hoá phần cứng) khi máy hỗ trợ – nhanh hơn, CPU mát hơn'))),
-    warnEl, infoEl, work, prog, status);
+    loudRow,
+    gpuRow,
+    srtRow,
+    warnEl, infoEl, queueBox, work, prog, status);
   fillCodecs();
   if (o.preset !== 'custom') sels.preset.value = o.preset;
+  syncFormat(); renderQueue();
   info();
   // dò codec máy hỗ trợ (GPU/CPU) – chạy nền, không chặn hộp thoại
   Promise.all([codecSupport('mp4'), codecSupport('webm')]).then(([mp4, webm]) => {
@@ -132,19 +191,30 @@ export function exportDialog() {
   let ctrl = null;
   const go = h('button', { class: 'btn primary', html: icon('download', 16) + '<span>Bắt đầu xuất</span>' });
   const cancel = h('button', { class: 'btn', onclick: () => { if (ctrl) ctrl.abort(); else dlg().close(); } }, 'Huỷ');
+  // trộn âm thanh + chuẩn hoá độ to (nếu bật) dùng chung cho WAV và AAC
+  const mixForAudio = async () => {
+    status.textContent = 'Đang trộn âm thanh…';
+    const [a, b] = range();
+    const buf = await mixAudio(p, a, b);
+    if (o.loud !== 'off') {
+      status.textContent = 'Đang đo độ to (LUFS)…';
+      const g = gainForTarget(await measureProject(p, { t0: a, t1: b }), +o.loud);
+      for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, d[i] * g)); }
+    }
+    return buf;
+  };
   const extra = [
-    h('button', { class: 'btn ghost', title: 'Chỉ xuất âm thanh', onclick: async () => {
-      status.textContent = 'Đang trộn âm thanh…';
-      const [a, b] = range();
-      const buf = await mixAudio(p, a, b);
-      if (o.loud !== 'off') { // chuẩn hoá độ to cho cả bản WAV
-        status.textContent = 'Đang đo độ to (LUFS)…';
-        const g = gainForTarget(await measureProject(p, { t0: a, t1: b }), +o.loud);
-        for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, d[i] * g)); }
-      }
-      const r = await saveBlob(audioBufferToWav(buf), p.name, 'wav');
+    h('button', { class: 'btn ghost', title: 'Chỉ xuất âm thanh WAV (không nén)', onclick: async () => {
+      const r = await saveBlob(audioBufferToWav(await mixForAudio()), p.name, 'wav');
       status.textContent = r ? `✅ Đã xuất ${r.name}` : 'Đã huỷ.';
     } }, '🎵 Chỉ WAV'),
+    h('button', { class: 'btn ghost', title: 'Chỉ xuất âm thanh nén AAC (.m4a), nhẹ hơn WAV nhiều', onclick: async () => {
+      try {
+        const out = await encodeAudioFile(await mixForAudio(), { kbps: +o.audioKbps || 192 });
+        const r = await saveBlob(out.blob, p.name, out.type);
+        status.textContent = r ? `✅ Đã xuất ${r.name}${out.type === 'weba' ? ' (máy không có AAC nên dùng Opus)' : ''}` : 'Đã huỷ.';
+      } catch (e) { status.textContent = '⚠ ' + (e.message || e); }
+    } }, '🎵 Chỉ AAC'),
     h('button', { class: 'btn ghost', title: 'Ảnh khung hiện tại (làm thumbnail)', onclick: async () => {
       const blob = await window.__mink.preview.snapshot();
       await saveBlob(blob, `${p.name}-${state.time.toFixed(2)}s`, 'png');
@@ -153,40 +223,60 @@ export function exportDialog() {
   go.addEventListener('click', async () => {
     go.disabled = true; player.pause();
     p.master = { ...(p.master || {}), loudness: o.loud === 'off' ? null : +o.loud };
-    try { localStorage.setItem('mink-export', JSON.stringify({ preset: o.preset, res: o.res, fps: o.fps, quality: o.quality, format: o.format, codec: o.codec, gpu: o.gpu })); } catch {}
+    try { localStorage.setItem('mink-export', JSON.stringify({ preset: o.preset, res: o.res, fps: o.fps, quality: o.quality, format: o.format, codec: o.codec, gpu: o.gpu, customMbps: o.customMbps, audioKbps: o.audioKbps, srt: o.srt })); } catch {}
     // chọn nơi lưu trước: video được ghi thẳng xuống ổ đĩa trong lúc xuất (không giữ trong RAM)
     let sink;
-    try { sink = await pickSaveTarget(p.name, o.format); }
-    catch (e) { console.warn(e); sink = undefined; }
-    if (sink === null) { go.disabled = false; return; }
+    if (!isImg()) {
+      try { sink = await pickSaveTarget(p.name, o.format); }
+      catch (e) { console.warn(e); sink = undefined; }
+      if (sink === null) { go.disabled = false; return; }
+    }
     ctrl = new AbortController();
     work.classList.remove('hidden');
     const [w, hh] = sizeOf(); const [a, b] = range();
     const t0 = performance.now();
     bus.emit('export', true); // giải phóng bộ nhớ của khung xem trước trong lúc xuất
     try {
-      const out = await exportVideo(JSON.parse(JSON.stringify(p)), {
+      const img = isImg();
+      const out = img ? await exportImages(JSON.parse(JSON.stringify(p)), {
+        kind: o.format, width: w, height: hh, fps: +o.fps, t0: a, t1: b, quality: o.quality === 'custom' ? 'high' : o.quality, signal: ctrl.signal,
+        onProgress: (k, msg) => { prog.firstChild.style.width = k * 100 + '%'; status.textContent = msg; },
+      }) : await exportVideo(JSON.parse(JSON.stringify(p)), {
         width: w, height: hh, fps: +o.fps, bitrate: bitrate(), format: o.format, codec: o.codec, hardware: o.gpu !== false,
-        loudness: o.loud === 'off' ? null : +o.loud,
+        loudness: o.loud === 'off' ? null : +o.loud, audioBitrate: (+o.audioKbps || 192) * 1000,
         t0: a, t1: b, signal: ctrl.signal, sink,
         onProgress: (k, msg) => { prog.firstChild.style.width = k * 100 + '%'; status.textContent = msg; },
       });
+      if (!img && o.srt && hasText) { try { await saveBlob(new Blob([toSRT(p)], { type: 'text/plain' }), p.name, 'srt'); } catch (e) { console.warn(e); } }
       let name = sink?.name;
-      if (out.blob) { const r = await saveBlob(out.blob, p.name, o.format); name = r?.name; }
+      if (out.blob) { const r = await saveBlob(out.blob, p.name, img ? out.ext : o.format); name = r?.name; }
       prog.firstChild.style.width = '100%';
       const openBtn = sink?.path && isDesktop() ? h('button', { class: 'btn small', onclick: () => revealFile(sink.path) }, '📂 Mở thư mục') : '';
       work.replaceChildren(mascot('mung', 100), h('div', {}, h('b', {}, 'Xuất xong! 🎉'), h('div', { class: 'dim small' }, name || ''), openBtn));
       const secs = (performance.now() - t0) / 1000;
       const ld = out.loudness ? ` · âm thanh ${out.loudness.measured.toFixed(1)} → ${out.loudness.target} LUFS` : '';
-      status.textContent = `✅ Hoàn tất trong ${secs.toFixed(1)}s (${((b - a) / secs).toFixed(1)}× thời gian thực) · ${out.codecName.toUpperCase()} ${out.gpu ? 'GPU' : 'CPU'}${out.audioCodec ? ' + ' + out.audioCodec : ''}${ld}${sink ? ' · ghi trực tiếp xuống ổ đĩa' : ''}`;
-      toast('Đã xuất video!', 'ok');
+      status.textContent = img ? `✅ Hoàn tất ${out.frames} khung trong ${secs.toFixed(1)}s · ${(out.blob.size / 1048576).toFixed(1)} MB` : `✅ Hoàn tất trong ${secs.toFixed(1)}s (${((b - a) / secs).toFixed(1)}× thời gian thực) · ${out.codecName.toUpperCase()} ${out.gpu ? 'GPU' : 'CPU'}${out.audioCodec ? ' + ' + out.audioCodec : ''}${ld}${sink ? ' · ghi trực tiếp xuống ổ đĩa' : ''}`;
+      toast(img ? 'Đã xuất xong!' : 'Đã xuất video!', 'ok');
     } catch (e) {
       console.error(e);
       work.replaceChildren(mascot('loi', 90));
       status.textContent = e.name === 'AbortError' ? 'Đã huỷ.' : '❌ ' + e.message;
     } finally { go.disabled = false; ctrl = null; bus.emit('export', false); }
   });
-  openDialog('Xuất video', body, [...extra, h('div', { class: 'grow' }), cancel, go]);
+  const addQ = h('button', { class: 'btn', title: 'Thêm cấu hình hiện tại vào hàng đợi để chạy sau, lần lượt', onclick: async () => {
+    p.master = { ...(p.master || {}), loudness: o.loud === 'off' ? null : +o.loud };
+    const [w, hh] = sizeOf(); const [a, b] = range();
+    const img = isImg();
+    const fileBase = `${p.name}-${img ? o.format : o.format}-${w}x${hh}${o.range === 'io' ? '-io' : ''}`;
+    let sink;
+    if (!img) { try { sink = await pickSaveTarget(fileBase, o.format); } catch (e) { console.warn(e); } if (sink === null) return; }
+    const proj = JSON.parse(JSON.stringify(p));
+    const opts = img ? { width: w, height: hh, fps: +o.fps, t0: a, t1: b, quality: o.quality === 'custom' ? 'high' : o.quality }
+      : { width: w, height: hh, fps: +o.fps, bitrate: bitrate(), format: o.format, codec: o.codec, hardware: o.gpu !== false, loudness: o.loud === 'off' ? null : +o.loud, audioBitrate: (+o.audioKbps || 192) * 1000, t0: a, t1: b };
+    addJob({ name: p.name, fileBase, format: o.format, project: proj, opts, sink, label: `${o.format.toUpperCase()} · ${w}×${hh} · ${o.fps}fps · ${fmtTime(b - a, o.fps)}` });
+    toast('Đã thêm vào hàng đợi', 'ok');
+  } }, '➕ Hàng đợi');
+  openDialog('Xuất video', body, [...extra, h('div', { class: 'grow' }), addQ, cancel, go]);
 }
 
 // ---------- Cài đặt dự án ----------
@@ -256,21 +346,131 @@ export function appearanceDialog() {
 
 // ---------- Trợ giúp ----------
 export function helpDialog() {
-  const sc = [['Space', 'Phát / dừng'], ['← / →', 'Lùi / tiến 1 khung'], ['Shift + ← / →', 'Lùi / tiến 1 giây'], ['Home / End', 'Về đầu / cuối'],
-    ['S hoặc Ctrl+B', 'Tách clip'], ['Delete', 'Xoá'], ['Shift+Delete', 'Xoá & dồn'], ['Ctrl+D', 'Nhân bản'], ['Ctrl+C / Ctrl+V', 'Sao chép / dán'],
-    ['Ctrl+Z / Ctrl+Shift+Z', 'Hoàn tác / làm lại'], ['Ctrl+A', 'Chọn tất cả'], ['M', 'Thêm mốc'], ['I / O', 'Điểm In / Out'], ['N', 'Bật/tắt hít dính'],
-    ['+ / -', 'Phóng to / thu nhỏ timeline'], ['Shift+Z', 'Vừa khung timeline'], ['Ctrl+E', 'Xuất video'], ['Ctrl+S', 'Lưu file dự án'], ['J / K / L', 'Lùi 5s / dừng / tiến 5s'], ['? hoặc F1', 'Trợ giúp']];
-  const pro = ['Giọng đọc tiếng Việt AI miễn phí, chạy offline, không giới hạn ký tự', 'Phụ đề tự động khớp từng câu + karaoke sáng theo lời',
+  const sc = SHORTCUT_DEFS.map((d) => [keysOf(d.id).map(prettyCombo).join(' hoặc ') || '—', d.label]);
+  const pro = ['79 hiệu ứng video chia nhóm (Glitch, Retro, Ánh sáng, Nghệ thuật, Méo, Thời tiết…) + 135 chuyển cảnh (9 nhóm: Glitch & TV, Biến dạng, Ánh sáng & màu, Thiên nhiên…), có ô tìm kiếm', '58 mẫu chữ theo nhóm + 31 hoạt ảnh chữ theo từng ký tự (20 vào/ra + 11 lặp), chữ cong, khối 3D, viền kép, glitch RGB', 'Giọng đọc tiếng Việt AI miễn phí, chạy offline, không giới hạn ký tự', 'Phụ đề tự động khớp từng câu + karaoke sáng theo lời',
     'Kịch bản → video tự động (giọng + hình nền + phụ đề + chuyển cảnh)', 'Tự giảm nhạc nền khi có giọng nói (ducking)', 'Xoá khoảng lặng tự động (jump cut)',
     'Dò nhịp & cắt clip theo nhịp nhạc', 'Tự viết hiệu ứng bằng GLSL', 'Lớp điều chỉnh, 12 chế độ hoà trộn, mặt nạ, chroma key', 'Biểu đồ màu RGB, vùng an toàn TikTok',
-    'Đổi giọng (14 kiểu), đo & chuẩn hoá độ to LUFS (BS.1770)', 'Khử ồn AI ngay trên máy (RNNoise / GTCRN)', 'Đường cong tốc độ (speed ramp) – hình và tiếng theo đường cong',
+    'Đổi giọng (14 kiểu), đo & chuẩn hoá độ to LUFS (BS.1770)', 'Khử ồn AI ngay trên máy (RNNoise / GTCRN)', 'Đường cong tốc độ (speed ramp) – hình và tiếng theo đường cong', 'Phát ngược clip (cả âm thanh)', 'Keyframe ◆ cho tham số hiệu ứng', 'Phụ đề tự động bằng Whisper chạy trên máy (tab Văn bản)', 'Tách nền AI giữ lại người, không cần phông xanh (tab Mặt nạ & Tách nền)',
+    'Nhóm clip Ctrl+G · ripple (Shift+kéo mép) / roll (Alt+kéo mép) / slip (Alt+kéo thân) · phím tắt đổi được · nhập phông riêng · keyframe Bezier · mặt nạ vẽ tự do · EQ & nén âm thanh · xuất GIF / PNG / hàng đợi', 'Bám vật thể: chữ / nhãn dán tự đi theo vật trên video (tab Cơ bản → Bám vật thể) · Bỏ giọng / chỉ giữ giọng nhanh cho bài stereo (Công cụ Pro)', 'Hoạt ảnh vào/ra/lặp cho video–ảnh (39 vào, 39 ra, 26 lặp) + xem trước động khi rê chuột', 'Ghi màn hình / webcam (kèm micro) thêm thẳng vào timeline',
+    'Clip lồng nhau (Ctrl+Alt+G), tách giọng / nhạc nền bằng AI (Demucs), vang (reverb), xuất âm thanh riêng', 'Đường cong màu, cân bằng màu 3 vùng, HSL theo 8 dải màu', 'Chỉnh video bằng văn bản (bỏ dòng phụ đề = cắt đoạn), dịch phụ đề trên máy, GIF / WebP động, 15 hình vẽ vector, mẫu dự án (nút “Mẫu”)',
     'LUT màu .cube chuẩn DaVinci/Premiere', 'Tách cảnh tự động', 'Proxy 540p: video 1080p/4K tua mượt trên máy yếu',
-    'Xuất MP4/WebM tới 4K 60fps không watermark, mã hoá GPU, H.264/HEVC/AV1, xuất SRT/VTT/chương YouTube', 'Lưu dự án + media thành 1 file .mink'];
+    'Xuất MP4/WebM tới 4K 60fps không watermark, mã hoá GPU, H.264/HEVC/AV1, bitrate & âm thanh tuỳ chỉnh, xuất kèm SRT/VTT/chương YouTube', 'Lưu dự án + media thành 1 file .mink'];
   openDialog('Trợ giúp & phím tắt', h('div', {},
     h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '12px' } }, mascot('dau', 80),
       h('div', {}, h('b', {}, 'MinkProCut – biên tập video miễn phí, riêng tư'), h('div', { class: 'hint' }, 'Mọi xử lý diễn ra trong trình duyệt của bạn. Không tải video lên máy chủ, không tài khoản, không watermark.'))),
     h('h4', {}, 'Phím tắt'),
     h('div', { class: 'shortcuts' }, sc.map(([k, d]) => h('div', {}, h('span', {}, d), h('span', { class: 'kbd' }, k)))),
     h('h4', {}, 'Tính năng Pro (miễn phí)'),
-    h('ul', { class: 'feature-list' }, pro.map((x) => h('li', {}, x)))), [h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Đã hiểu')]);
+    h('ul', { class: 'feature-list' }, pro.map((x) => h('li', {}, x)))), [h('button', { class: 'btn', onclick: () => shortcutDialog() }, '⌨ Tuỳ chỉnh phím tắt…'), h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Đã hiểu')]);
+}
+
+/** Hộp thoại đổi phím tắt: bấm vào một phím để thay, “＋” để thêm phím, “×” để gỡ */
+export function shortcutDialog() {
+  const list = h('div', { class: 'shortcuts edit' });
+  let capturing = null;
+  const stop = () => { capturing?.off(); capturing = null; };
+  const capture = (id, idx, chip) => {
+    stop();
+    chip.textContent = 'Nhấn phím… (Esc: huỷ)';
+    chip.classList.add('cap');
+    const onKey = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (e.key === 'Escape') { stop(); render(); return; }
+      const c = comboOf(e);
+      if (!c) return; // mới nhấn phím bổ trợ
+      const cur = [...keysOf(id)];
+      if (idx == null) cur.push(c); else cur[idx] = c;
+      const other = SHORTCUT_DEFS.find((d) => d.id !== id && keysOf(d.id).includes(c));
+      setKeys(id, [...new Set(cur)]);
+      if (other) toast(`“${prettyCombo(c)}” đã chuyển từ “${other.label}” sang đây`, 'warn');
+      stop(); render();
+    };
+    addEventListener('keydown', onKey, true);
+    capturing = { off: () => removeEventListener('keydown', onKey, true) };
+  };
+  const render = () => {
+    list.replaceChildren(...SHORTCUT_DEFS.map((d) => {
+      const keys = keysOf(d.id);
+      const chips = keys.map((k, i) => {
+        const chip = h('button', { class: 'kbd chip', title: 'Bấm để đổi phím này' }, prettyCombo(k));
+        chip.onclick = () => capture(d.id, i, chip);
+        const x = h('button', { class: 'kbd-x', title: 'Gỡ phím này', onclick: () => { setKeys(d.id, keys.filter((_, j) => j !== i)); render(); } }, '×');
+        return h('span', { class: 'chipwrap' }, chip, x);
+      });
+      const add = h('button', { class: 'kbd chip add', title: 'Thêm phím' }, '＋');
+      add.onclick = () => capture(d.id, null, add);
+      return h('div', {}, h('span', {}, d.label), h('span', { class: 'keys' }, ...chips, add));
+    }));
+  };
+  render();
+  openDialog('Tuỳ chỉnh phím tắt', h('div', {}, h('div', { class: 'hint', style: { marginBottom: '8px' } }, 'Bấm vào phím cần đổi rồi nhấn tổ hợp mới. Phím trùng sẽ được chuyển từ chức năng cũ sang chức năng này. Lưu tự động trên máy này.'), list),
+    [h('button', { class: 'btn', onclick: () => { resetKeys(); render(); toast('Đã khôi phục phím tắt mặc định', 'ok'); } }, 'Khôi phục mặc định'),
+      h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Xong')], { onClose: stop, width: '560px' });
+}
+
+// ---------- Chỉnh video bằng văn bản ----------
+/** Danh sách dòng phụ đề: tích chọn dòng muốn bỏ → cắt đúng đoạn hình + tiếng đó khỏi dự án và dồn lại */
+export function textEditDialog() {
+  const lines = captionLines();
+  if (!lines.length) { toast('Chưa có phụ đề. Tạo phụ đề tự động (tab Chữ) hoặc nhập SRT trước, rồi bỏ những dòng không muốn giữ.', 'warn'); return; }
+  const chosen = new Set();
+  const info = h('div', { class: 'dim small' });
+  const list = h('div', { style: { maxHeight: '52vh', overflow: 'auto', display: 'grid', gap: '2px' } });
+  const btn = h('button', { class: 'btn primary', disabled: true }, '✂ Cắt các dòng đã chọn');
+  const refresh = () => {
+    const sec = lines.filter((l) => chosen.has(l.id)).reduce((n, l) => n + (l.end - l.start), 0);
+    info.textContent = chosen.size ? `Đã chọn ${chosen.size} dòng · khoảng ${sec.toFixed(1)} giây sẽ bị cắt` : `${lines.length} dòng · tích vào dòng muốn bỏ`;
+    btn.disabled = !chosen.size;
+  };
+  for (const l of lines) {
+    const cb = h('input', { type: 'checkbox' });
+    const txt = h('span', { style: { flex: 1, cursor: 'pointer' }, title: 'Nhấp để nghe / xem đoạn này', onclick: () => player.seek(l.start) }, l.text.replace(/\n/g, ' '));
+    cb.addEventListener('change', () => {
+      cb.checked ? chosen.add(l.id) : chosen.delete(l.id);
+      txt.style.textDecoration = cb.checked ? 'line-through' : '';
+      txt.style.opacity = cb.checked ? '.45' : '';
+      refresh();
+    });
+    list.append(h('label', { style: { display: 'flex', gap: '8px', alignItems: 'center', padding: '3px 4px' } },
+      cb, h('span', { class: 'dim small', style: { width: '48px', fontVariantNumeric: 'tabular-nums' } }, fmtTime(l.start, 30, false)), txt));
+  }
+  btn.addEventListener('click', () => { deleteCaptionLines([...chosen]); dlg().close(); });
+  refresh();
+  return openDialog('✂ Chỉnh video bằng văn bản',
+    h('div', {}, h('div', { class: 'hint' }, 'Mỗi dòng là một câu phụ đề. Tích vào dòng muốn bỏ rồi cắt: đoạn hình và tiếng ở đúng khoảng thời gian đó bị cắt khỏi mọi track và phần sau tự dồn lại (hoàn tác được bằng Ctrl+Z). Muốn sửa chữ thì chọn dòng phụ đề trên timeline.'), info, list),
+    [btn, h('button', { class: 'btn', onclick: () => dlg().close() }, 'Đóng')], { width: '560px' });
+}
+
+// ---------- Mẫu dự án ----------
+/** onUse(project): bên gọi thay dự án hiện tại bằng dự án sinh từ mẫu */
+export async function templatesDialog(onUse) {
+  const list = h('div', { style: { display: 'grid', gap: '6px', maxHeight: '45vh', overflow: 'auto' } });
+  const nameIn = h('input', { type: 'text', placeholder: 'Tên mẫu (vd. Intro kênh, Phụ đề + logo)', style: { flex: 1 } });
+  const saveBtn = h('button', { class: 'btn primary' }, '💾 Lưu dự án hiện tại làm mẫu');
+  const draw = async () => {
+    const all = await listTemplates();
+    list.replaceChildren(...(all.length ? all.map((t) => h('div', { class: 'card', style: { display: 'flex', gap: '8px', alignItems: 'center' } },
+      h('div', { style: { flex: 1 } }, h('b', {}, t.name), h('div', { class: 'dim small' }, `${t.width}×${t.height} · ${t.fps} fps · ${t.clips} lớp · ${new Date(t.created).toLocaleDateString('vi-VN')}`)),
+      h('button', { class: 'btn small primary', onclick: async () => {
+        if (!confirm('Dùng mẫu này? Dự án hiện tại sẽ bị thay thế (hãy “Lưu file” trước nếu cần).')) return;
+        try { const p = await instantiateTemplate(t.id); dlg().close(); await onUse(p); toast(`Đã tạo dự án từ mẫu “${t.name}”`, 'ok'); }
+        catch (e) { toast(e.message, 'error'); }
+      } }, 'Dùng'),
+      h('button', { class: 'btn small', title: 'Xoá mẫu', onclick: async () => { if (confirm(`Xoá mẫu “${t.name}”?`)) { await deleteTemplate(t.id); draw(); } } }, '🗑')))
+      : [h('div', { class: 'hint' }, 'Chưa có mẫu nào. Dựng sẵn chữ, nhãn dán, hình vẽ, lớp điều chỉnh rồi lưu lại để dùng cho các video sau.')]));
+  };
+  saveBtn.addEventListener('click', async () => {
+    saveBtn.disabled = true;
+    try {
+      const r = await saveTemplate(nameIn.value.trim() || `Mẫu ${new Date().toLocaleDateString('vi-VN')}`);
+      toast(`Đã lưu mẫu “${r.name}” (${r.clips} lớp${r.dropped ? `, bỏ ${r.dropped} clip video / âm thanh / ảnh nhập` : ''})`, 'ok');
+      nameIn.value = ''; await draw();
+    } catch (e) { toast('Không lưu được mẫu: ' + e.message, 'error'); }
+    saveBtn.disabled = false;
+  });
+  await draw();
+  return openDialog('📑 Mẫu dự án',
+    h('div', {}, h('div', { class: 'hint' }, 'Mẫu giữ khung hình, tốc độ khung, chữ, nhãn dán, hình vẽ, lớp điều chỉnh và hiệu ứng. Video, âm thanh và ảnh bạn nhập không nằm trong mẫu (bạn thêm lại cho từng video). Phông chữ tự cài không đi kèm mẫu.'),
+      h('div', { style: { display: 'flex', gap: '8px', margin: '10px 0' } }, nameIn, saveBtn), list),
+    [h('button', { class: 'btn', onclick: () => dlg().close() }, 'Đóng')], { width: '560px' });
 }

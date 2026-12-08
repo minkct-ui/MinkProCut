@@ -1,12 +1,14 @@
 // Xuất video: dựng từng khung chính xác + WebCodecs + mux MP4/WebM (không watermark)
+import { hasAudioFx, buildAudioFx, applyAudioFx } from './audiofx.js';
 import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target, StreamTarget as Mp4Stream } from '../../vendor/mp4-muxer/mp4-muxer.mjs';
 import { Muxer as WebmMuxer, ArrayBufferTarget as WebmTarget, StreamTarget as WebmStream } from '../../vendor/webm-muxer/webm-muxer.mjs';
 import { Compositor, clipWindow } from '../render/compositor.js';
 import { MediaPool } from './playback.js';
 import { ensureAudio, releaseAudio, runtime } from '../media/library.js';
-import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, AudioReader, resample, FrameReader } from '../media/decoder.js';
-import { sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration, rateAt } from '../core/model.js';
+import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, AudioReader, resample, FrameReader, ReverseFrameReader } from '../media/decoder.js';
+import { engineProject, sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration, rateAt } from '../core/model.js';
 import { clamp, waitEvent, sleep } from '../core/util.js';
+import { reversedBuffer, reverseArray } from '../media/reverse.js';
 
 const SR = 48000;
 
@@ -15,6 +17,7 @@ const SR = 48000;
  * readers: Map clip.id → AudioReader giữ qua nhiều lần gọi (xuất theo từng đoạn 10s liền mạch).
  */
 export async function mixAudio(project, t0, t1, { streaming = true, readers } = {}) {
+  project = engineProject(project);
   const own = !readers;
   readers ||= new Map();
   const len = Math.max(1, Math.ceil((t1 - t0) * SR));
@@ -43,7 +46,8 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
         if (rd) {
           try {
             const PAD = 0.01, sa = sourceTime(clip, cs), sb = sourceTime(clip, ce);
-            const planes = await rd.read(sa - PAD, sb + PAD);
+            let planes = await rd.read(Math.min(sa, sb) - PAD, Math.max(sa, sb) + PAD);
+            if (clip.reverse) planes = planes.map(reverseArray); // phát ngược: đảo mẫu rồi phát xuôi
             if (speed === 1 && !clip.speedCurve) { // khớp lưới mẫu 48kHz của dự án, lọc sinc chất lượng cao
               const n = Math.round(dur * SR);
               buf = new AudioBuffer({ length: n, numberOfChannels: planes.length, sampleRate: SR });
@@ -58,7 +62,10 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
         }
       }
       if (!buf && clip.type === 'video' && (await hasAudioTrack(rt?.blob)) === false) continue; // video không có tiếng
-      if (!buf) buf = await ensureAudio(clip.mediaId);
+      if (!buf) {
+        buf = await ensureAudio(clip.mediaId);
+        if (buf && clip.reverse) { buf = reversedBuffer(buf); off = buf.duration - sourceTime(clip, cs); }
+      }
       if (!buf) continue;
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -69,7 +76,9 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
         src.playbackRate.setValueCurveAtTime(rates, cs - t0, dur);
       } else src.playbackRate.value = clip.speed || 1;
       const gain = ctx.createGain();
-      src.connect(gain).connect(ctx.destination);
+      src.connect(gain);
+      if (hasAudioFx(clip)) { const fx = buildAudioFx(ctx); applyAudioFx(fx, clip); gain.connect(fx.in); fx.out.connect(ctx.destination); }
+      else gain.connect(ctx.destination);
       const n = Math.max(2, Math.ceil(dur * 100));
       const curve = new Float32Array(n);
       for (let i = 0; i < n; i++) {
@@ -80,7 +89,8 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
       }
       gain.gain.setValueCurveAtTime(curve, cs - t0, dur);
       if (off >= buf.duration) continue;
-      src.start(cs - t0, off, clip.speedCurve ? sourceTime(clip, ce) - sourceTime(clip, cs) + 0.02 : dur * speed);
+      const lead = off < 0 ? -off / speed : 0; // phát ngược: nguồn ngắn hơn clip chút → lùi điểm bắt đầu thay vì lỗi offset âm
+      src.start(Math.max(0, cs - t0 + lead), Math.max(0, off), clip.speedCurve ? Math.abs(sourceTime(clip, ce) - sourceTime(clip, cs)) + 0.02 : dur * speed);
     }
   }
   return await ctx.startRendering();
@@ -158,13 +168,48 @@ function encoderRoom(enc, max) {
   });
 }
 
-async function pickAudioCodec(format) {
+async function pickAudioCodec(format, bitrate = 192000) {
   const cands = format === 'mp4' ? [['mp4a.40.2', 'aac'], ['opus', 'opus']] : [['opus', 'A_OPUS']];
   for (const [codec, mux] of cands) {
-    const cfg = { codec, sampleRate: SR, numberOfChannels: 2, bitrate: 192000 };
+    const cfg = { codec, sampleRate: SR, numberOfChannels: 2, bitrate };
     try { const r = await AudioEncoder.isConfigSupported(cfg); if (r.supported) return { cfg, mux }; } catch {}
   }
   return null;
+}
+
+/**
+ * Mã hoá AudioBuffer (đã trộn, 48 kHz) thành file âm thanh rời: AAC trong .m4a, hoặc Opus trong WebM âm thanh (.weba) nếu máy không có bộ mã hoá AAC.
+ * Trả về { blob, type: 'm4a' | 'weba', codec }
+ */
+export async function encodeAudioFile(buf, { kbps = 192 } = {}) {
+  if (!('AudioEncoder' in window)) throw new Error('Trình duyệt này không có bộ mã hoá âm thanh (WebCodecs)');
+  const bitrate = kbps * 1000;
+  let pick = null;
+  for (const [codec, mux, type] of [['mp4a.40.2', 'aac', 'm4a'], ['opus', 'A_OPUS', 'weba']]) {
+    const cfg = { codec, sampleRate: SR, numberOfChannels: 2, bitrate };
+    try { const r = await AudioEncoder.isConfigSupported(cfg); if (r.supported) { pick = { cfg, mux, type, codec }; break; } } catch {}
+  }
+  if (!pick) throw new Error('Máy này không có bộ mã hoá AAC hay Opus');
+  const target = pick.type === 'm4a' ? new Mp4Target() : new WebmTarget();
+  const muxer = pick.type === 'm4a'
+    ? new Mp4Muxer({ target, fastStart: 'in-memory', firstTimestampBehavior: 'offset', audio: { codec: pick.mux, numberOfChannels: 2, sampleRate: SR } })
+    : new WebmMuxer({ target, firstTimestampBehavior: 'offset', audio: { codec: pick.mux, numberOfChannels: 2, sampleRate: SR } });
+  let err = null;
+  const enc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: (e) => { err = e; } });
+  enc.configure(pick.cfg);
+  const L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, N = 4096;
+  for (let i = 0; i < buf.length; i += N) {
+    if (err) break;
+    const n = Math.min(N, buf.length - i), data = new Float32Array(n * 2);
+    data.set(L.subarray(i, i + n), 0); data.set(R.subarray(i, i + n), n);
+    const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((i / SR) * 1e6), data });
+    enc.encode(ad); ad.close();
+    if (enc.encodeQueueSize > 64) await sleep(1);
+  }
+  await enc.flush(); enc.close();
+  if (err) throw new Error('Lỗi mã hoá âm thanh: ' + (err.message || err));
+  muxer.finalize();
+  return { blob: new Blob([target.buffer], { type: pick.type === 'm4a' ? 'audio/mp4' : 'audio/webm' }), type: pick.type, codec: pick.codec };
 }
 
 /**
@@ -174,7 +219,7 @@ async function pickAudioCodec(format) {
  */
 class ExportProvider {
   constructor(project, { fastDecode = true } = {}) {
-    this.project = project;
+    this.project = engineProject(project);
     this.pool = new MediaPool({ muted: true, original: true });
     this.fast = fastDecode;
     this.readers = new Map(); // clip.id -> FrameReader | null (null = dùng <video>)
@@ -194,7 +239,7 @@ class ExportProvider {
         let rd = null;
         if (this.fast && (clip.speed || 1) > 0) {
           const src = await openVideoSource(runtime.get(clip.mediaId)?.blob);
-          if (src) { try { rd = new FrameReader(src, { software: await softwareDecodable(src) }); } catch (e) { console.warn(e); } }
+          if (src) { try { const o = { software: await softwareDecodable(src), fps: this.project.fps }; rd = clip.reverse ? new ReverseFrameReader(src, o) : new FrameReader(src, o); } catch (e) { console.warn(e); } }
         }
         this.readers.set(clip.id, rd);
         this.opening.delete(clip.id);
@@ -300,7 +345,13 @@ class ExportProvider {
  * sink (tuỳ chọn): ghi thẳng xuống ổ đĩa theo luồng → RAM không phụ thuộc độ dài video
  */
 export async function exportVideo(project, opts) {
+  project = engineProject(project);
   const { fps, format } = opts;
+  if (project.tracks.some((t) => t.clips.some((c) => c.bgremove?.enabled))) { // tách nền AI: nạp mô hình trước khi dựng khung
+    opts.onProgress?.(0, 'Đang nạp mô hình tách nền…');
+    const { loadSegmenter } = await import('../render/segment.js');
+    await loadSegmenter().catch((e) => { throw new Error('Không nạp được mô hình tách nền AI: ' + (e.message || e)); });
+  }
   const w = Math.round(opts.width / 2) * 2, h = Math.round(opts.height / 2) * 2;
   const t0 = opts.t0 ?? 0, t1 = opts.t1 ?? projectDuration(project);
   if (t1 - t0 <= 0) throw new Error('Dự án trống – chưa có gì để xuất');
@@ -309,7 +360,7 @@ export async function exportVideo(project, opts) {
   let loudnessInfo = null;
   const vc = await pickVideoCodec(format, w, h, fps, opts.bitrate, opts.codec || (format === 'mp4' ? 'h264' : 'vp9'), opts.hardware !== false);
   if (!vc) throw new Error('Trình duyệt không có bộ mã hoá video phù hợp cho định dạng này. Hãy thử WebM hoặc độ phân giải thấp hơn.');
-  const ac = opts.audio === false ? null : await pickAudioCodec(format);
+  const ac = opts.audio === false ? null : await pickAudioCodec(format, opts.audioBitrate || 192000);
 
   const sink = opts.sink;
   const onData = (data, position) => sink.write(data, position);
@@ -431,6 +482,7 @@ export async function exportVideo(project, opts) {
 
 /** Dự phòng khi không có WebCodecs: ghi thời gian thực bằng MediaRecorder */
 async function exportRealtime(project, opts) {
+  project = engineProject(project);
   const { width: w, height: h, fps, t0, t1 } = opts;
   const canvas = document.createElement('canvas');
   const comp = new Compositor(canvas);
@@ -469,4 +521,113 @@ async function exportRealtime(project, opts) {
   actx.close();
   prov.dispose();
   return { blob: new Blob(chunks, { type: mime || 'video/webm' }), codec: mime || 'webm' };
+}
+
+// ---------- Xuất ảnh động GIF / chuỗi ảnh PNG (.zip) ----------
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+
+/** Ghi ZIP kiểu "store" (không nén – PNG vốn đã nén): trả về Blob */
+export function zipStore(entries) {
+  const parts = [], central = [];
+  let offset = 0;
+  const enc = new TextEncoder();
+  const dt = new Date();
+  const dosTime = (dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1);
+  const dosDate = ((dt.getFullYear() - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate();
+  for (const { name, data } of entries) {
+    const nm = enc.encode(name);
+    const crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nm, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nm.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nm);
+    offset += 30 + nm.length + data.length;
+  }
+  const csize = central.reduce((n, p) => n + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, csize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+
+/**
+ * Xuất GIF hoặc chuỗi PNG: opts = { kind: 'gif' | 'png', width, height, fps, t0, t1, quality, signal, onProgress }
+ * GIF: dựng ~12 khung mẫu để lập bảng màu chung, rồi dựng toàn bộ khung và mã hoá từng khung (bộ nhớ thấp).
+ */
+export async function exportImages(project, opts) {
+  project = engineProject(project);
+  const { kind, fps } = opts;
+  if (project.tracks.some((t) => t.clips.some((c) => c.bgremove?.enabled))) {
+    opts.onProgress?.(0, 'Đang nạp mô hình tách nền…');
+    const { loadSegmenter } = await import('../render/segment.js');
+    await loadSegmenter().catch((e) => { throw new Error('Không nạp được mô hình tách nền AI: ' + (e.message || e)); });
+  }
+  const w = Math.max(2, Math.round(opts.width)), h = Math.max(2, Math.round(opts.height));
+  const t0 = opts.t0 ?? 0, t1 = opts.t1 ?? projectDuration(project);
+  if (t1 - t0 <= 0) throw new Error('Dự án trống – chưa có gì để xuất');
+  const total = Math.max(1, Math.round((t1 - t0) * fps));
+  if (kind === 'gif' && total > 1500) throw new Error(`GIF quá dài (${total} khung). Hãy rút ngắn, giảm khung hình/giây hoặc dùng vùng In/Out`);
+  const canvas = document.createElement('canvas');
+  const comp = new Compositor(canvas);
+  comp.resize(w, h);
+  const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });
+  await document.fonts?.ready;
+  await prov.preload(t0);
+  const rd = new OffscreenCanvas(w, h);
+  const g = rd.getContext('2d', { willReadFrequently: true });
+  const grab = async (i, read = true) => {
+    if (opts.signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
+    const t = t0 + i / fps;
+    await prov.prepare(t);
+    comp.render(project, t, prov);
+    g.drawImage(canvas, 0, 0);
+    return read ? g.getImageData(0, 0, w, h).data : null;
+  };
+  const tStart = performance.now();
+  try {
+    if (kind === 'gif') {
+      const { GifEncoder, buildPalette } = await import('../tools/gif.js');
+      const nS = Math.min(total, 12);
+      const sample = [];
+      for (let s = 0; s < nS; s++) {
+        const d = await grab(Math.floor((s * total) / nS));
+        const step = Math.max(1, Math.floor((w * h) / 12000)); // ~12 nghìn điểm mỗi khung mẫu
+        for (let p = 0; p < w * h; p += step) sample.push(d[p * 4], d[p * 4 + 1], d[p * 4 + 2], 255);
+        opts.onProgress?.(0.05 * ((s + 1) / nS), `Lập bảng màu… ${s + 1}/${nS}`);
+      }
+      const q = opts.quality || 'high';
+      const pal = buildPalette(Uint8ClampedArray.from(sample), q === 'low' ? 64 : q === 'medium' ? 128 : 255);
+      const enc = new GifEncoder(w, h, pal, { loop: 0, dither: q === 'low' ? 0 : q === 'medium' ? 0.4 : 0.7 });
+      for (let i = 0; i < total; i++) {
+        enc.addFrame(await grab(i), 100 / fps);
+        if (i % 3 === 0) {
+          const el = (performance.now() - tStart) / 1000;
+          opts.onProgress?.(0.05 + 0.95 * ((i + 1) / total), `Khung ${i + 1}/${total} · còn ~${Math.ceil((el / (i + 1)) * (total - i - 1))} giây`);
+        }
+      }
+      return { blob: enc.finish(), mime: 'image/gif', ext: 'gif', frames: total, seconds: (performance.now() - tStart) / 1000 };
+    }
+    // PNG
+    const entries = [];
+    const pad = String(total).length < 4 ? 4 : String(total).length;
+    for (let i = 0; i < total; i++) {
+      await grab(i, false);
+      const blob = await rd.convertToBlob({ type: 'image/png' });
+      entries.push({ name: `frame_${String(i + 1).padStart(pad, '0')}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
+      if (i % 3 === 0) opts.onProgress?.((i + 1) / total, `Khung ${i + 1}/${total}`);
+    }
+    return { blob: zipStore(entries), mime: 'application/zip', ext: 'zip', frames: total, seconds: (performance.now() - tStart) / 1000 };
+  } finally {
+    prov.dispose();
+    releaseAudio();
+    comp.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
 }

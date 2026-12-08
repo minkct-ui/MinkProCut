@@ -1,5 +1,6 @@
 // Đóng gói dự án + toàn bộ media thành MỘT file .mink (mang sang máy khác vẫn mở được)
 import { runtime } from '../media/library.js';
+import { customFonts, usedCustomFonts } from '../media/fonts.js';
 
 const MAGIC = 'MINKPRJ1';
 
@@ -14,7 +15,14 @@ export async function packProject(project) {
     blobs.push(rt.blob);
     offset += rt.blob.size;
   }
-  const header = new TextEncoder().encode(JSON.stringify({ project, entries }));
+  const fonts = [];
+  for (const name of usedCustomFonts(project)) {
+    const b = new Blob([customFonts.get(name).data]);
+    fonts.push({ name, offset, size: b.size });
+    blobs.push(b);
+    offset += b.size;
+  }
+  const header = new TextEncoder().encode(JSON.stringify({ project, entries, fonts }));
   const len = new Uint8Array(4);
   new DataView(len.buffer).setUint32(0, header.length, true);
   return new Blob([MAGIC, len, header, ...blobs], { type: 'application/octet-stream' });
@@ -29,9 +37,10 @@ export async function unpackProject(file) {
     return { project: j.project || j, blobs: {} };
   }
   const n = new DataView(await file.slice(8, 12).arrayBuffer()).getUint32(0, true);
-  const { project, entries } = JSON.parse(new TextDecoder().decode(await file.slice(12, 12 + n).arrayBuffer()));
+  const { project, entries, fonts = [] } = JSON.parse(new TextDecoder().decode(await file.slice(12, 12 + n).arrayBuffer()));
   const base = 12 + n;
   const blobs = {};
   for (const e of entries) blobs[e.id] = file.slice(base + e.offset, base + e.offset + e.size, e.type);
-  return { project, blobs };
+  const fontList = fonts.map((f) => ({ name: f.name, blob: file.slice(base + f.offset, base + f.offset + f.size) }));
+  return { project, blobs, fonts: fontList };
 }

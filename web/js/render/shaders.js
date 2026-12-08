@@ -1,4 +1,8 @@
+import { bakeCurves, bakeWheels, bakeHsl } from '../core/curves.js';
 // Thư viện shader: lớp (layer), chỉnh màu, bộ lọc, hiệu ứng, chuyển cảnh, hoà trộn
+import { EXTRA_EFFECTS, EXTRA_TRANSITIONS, EFFECT_CAT_OVERRIDE } from './fxlib.js';
+import { MORE_TRANSITIONS, TRANSITION_CATS, POPULAR_TRANSITIONS } from './fxtrans.js';
+export { TRANSITION_CATS, POPULAR_TRANSITIONS };
 export const HEAD = `#version 300 es
 precision highp float;
 in vec2 v_uv;
@@ -27,6 +31,14 @@ export const GRADE = `
 uniform float u_g[16];
 uniform vec3 u_shadowTint;
 uniform vec3 u_highTint;
+uniform vec4 u_cv[65];
+uniform float u_cvOn;
+uniform vec4 u_wh[3];
+uniform float u_whOn;
+uniform vec3 u_hsl[8];
+uniform float u_hslOn;
+const float HSL_HUE[8] = float[8](0.0, 30.0, 60.0, 120.0, 180.0, 240.0, 280.0, 320.0);
+vec4 cvAt(float x){ float f = clamp(x, 0.0, 1.0) * 64.0; int i = int(floor(f)); int j = min(i + 1, 64); return mix(u_cv[i], u_cv[j], f - float(i)); }
 vec3 grade(vec3 c, vec2 uv){
   c *= pow(2.0, u_g[0] * 1.5);
   c += u_g[1] * 0.25;
@@ -43,6 +55,32 @@ vec3 grade(vec3 c, vec2 uv){
   l = clamp(luma(c), 0.0, 1.0);
   c += (u_shadowTint - 0.5) * u_g[14] * (1.0 - l) * 0.8;
   c += (u_highTint - 0.5) * u_g[15] * l * 0.8;
+  if (u_whOn > 0.5) { // cân bằng màu 3 vùng: tối cộng, giữa nhân, sáng nhân
+    float lw = clamp(luma(c), 0.0, 1.0);
+    float wS = (1.0 - lw) * (1.0 - lw), wM = 4.0 * lw * (1.0 - lw), wH = lw * lw;
+    c += wS * (u_wh[0].rgb * 0.5 + u_wh[0].a * 0.3);
+    c *= vec3(1.0) + wM * (u_wh[1].rgb * 0.8 + u_wh[1].a * 0.5);
+    c *= vec3(1.0) + wH * (u_wh[2].rgb * 0.8 + u_wh[2].a * 0.5);
+  }
+  if (u_hslOn > 0.5) { // HSL theo 8 dải màu
+    vec3 hv = rgb2hsv(clamp(c, 0.0, 1.0));
+    float hd = hv.x * 360.0, dh = 0.0, ds = 0.0, dl = 0.0;
+    for (int i = 0; i < 8; i++) {
+      float d = abs(hd - HSL_HUE[i]); d = min(d, 360.0 - d);
+      float w = max(0.0, 1.0 - d / 45.0);
+      dh += w * u_hsl[i].x; ds += w * u_hsl[i].y; dl += w * u_hsl[i].z;
+    }
+    float sat = smoothstep(0.04, 0.3, hv.y); // vùng xám không bị ảnh hưởng
+    hv.x = fract(hv.x + dh * sat * (30.0 / 360.0));
+    hv.z = clamp(hv.z * (1.0 + dl * sat * 0.6), 0.0, 1.0);
+    c = hsv2rgb(hv);
+    c = mix(vec3(luma(c)), c, clamp(1.0 + ds * sat, 0.0, 3.0)); // bão hoà: trộn về độ sáng cảm nhận (đỏ giảm bão hoà → xám, không phải trắng)
+  }
+  if (u_cvOn > 0.5) { // đường cong màu: từng kênh rồi đường cong sáng chung
+    vec3 cc = clamp(c, 0.0, 1.0);
+    vec3 t = vec3(cvAt(cc.r).r, cvAt(cc.g).g, cvAt(cc.b).b);
+    c = vec3(cvAt(t.r).a, cvAt(t.g).a, cvAt(t.b).a);
+  }
   c = c * (1.0 - u_g[10] * 0.35) + u_g[10] * 0.12;
   float v = smoothstep(0.25, 0.95, length((uv - 0.5) * vec2(1.25, 1.0)) * 1.3);
   c = u_g[11] >= 0.0 ? c * (1.0 - u_g[11] * v) : mix(c, vec3(1.0), -u_g[11] * v);
@@ -65,6 +103,8 @@ uniform float u_maskType;
 uniform vec4 u_mask;
 uniform float u_maskRot, u_maskFeather, u_maskRound, u_maskInv;
 uniform vec2 u_size;
+uniform sampler2D u_bg; uniform vec3 u_bgp; uniform float u_bgInv;
+uniform sampler2D u_pm; uniform vec2 u_pmp; // mặt nạ vẽ tay: x = bật, y = đảo ngược
 vec2 chromaVec(vec3 c){ return vec2(-0.1687*c.r - 0.3313*c.g + 0.5*c.b, 0.5*c.r - 0.4187*c.g - 0.0813*c.b); }
 float maskAlpha(vec2 uv){
   if (u_maskType < 0.5) return 1.0;
@@ -102,7 +142,16 @@ void main(){
     float sp = 1.0 - smoothstep(u_sim * 0.5, u_sim * 0.5 + 0.25, d);
     c.rgb = mix(c.rgb, vec3(luma(c.rgb)), sp * u_spill);
   }
+  if (u_bgp.x > 0.5) {
+    float bm = texture(u_bg, tuv).r;
+    if (u_bgInv > 0.5) bm = 1.0 - bm;
+    c.a *= smoothstep(u_bgp.y, u_bgp.z, bm);
+  }
   if (u_doGrade > 0.5) c.rgb = grade(c.rgb, v_uv);
+  if (u_pmp.x > 0.5) {
+    float pm = texture(u_pm, vec2(v_uv.x, 1.0 - v_uv.y)).r;
+    c.a *= u_pmp.y > 0.5 ? 1.0 - pm : pm;
+  }
   c.a *= maskAlpha(v_uv) * u_opacity;
   outColor = vec4(clamp(c.rgb, 0.0, 1.0) * c.a, c.a);
 }`;
@@ -232,7 +281,10 @@ export function gradeUniforms(adjust, filter) {
   let st = [0.5, 0.5, 0.5], ht = [0.5, 0.5, 0.5];
   if (f.st) { st = hx(f.st[0]); g[14] = (f.st[1] / 100) * k; any = true; }
   if (f.ht) { ht = hx(f.ht[0]); g[15] = (f.ht[1] / 100) * k; any = true; }
-  return { any, u: { u_g: { fv: g }, u_shadowTint: st, u_highTint: ht } };
+  const cv = bakeCurves(adjust?.curves), wh = bakeWheels(adjust?.wheels), hs = bakeHsl(adjust?.hsl);
+  if (cv || wh || hs) any = true;
+  return { any, u: { u_g: { fv: g }, u_shadowTint: st, u_highTint: ht, u_cvOn: cv ? 1 : 0, u_whOn: wh ? 1 : 0, u_hslOn: hs ? 1 : 0,
+    ...(cv ? { u_cv: { fv4: cv } } : {}), ...(wh ? { u_wh: { fv4: wh } } : {}), ...(hs ? { u_hsl: { fv3: hs } } : {}) } };
 }
 
 // ================== HIỆU ỨNG ==================
@@ -544,12 +596,30 @@ export function effectUniforms(def, params) {
 // ================== CHUYỂN CẢNH ==================
 export const TR_HEAD = HEAD + `
 uniform sampler2D u_from, u_to; uniform float progress;
+uniform vec3 u_tc0, u_tc1, u_tc2; uniform float u_tp0, u_tp1, u_tp2, u_tp3;
 vec4 getFromColor(vec2 uv){ return (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? vec4(0.0) : texture(u_from, uv); }
 vec4 getToColor(vec2 uv){ return (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? vec4(0.0) : texture(u_to, uv); }
 float ease(float t){ return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0; }
 `;
 export const TR_MAIN = `
 void main(){ outColor = transition(v_uv); }`;
+
+/** Chuyển cảnh có tuỳ chọn: def.params = [{name,label,min,max,def,step} | {name,label,type:'color',def}] (tối đa 4 số + 3 màu).
+ *  Tên tham số được #define thành u_tp0.. / u_tc0.. nên đừng dùng cùng tên cho biến cục bộ. */
+export function buildTransitionSource(def) {
+  let defines = '', fi = 0, ci = 0;
+  for (const p of def.params || []) defines += p.type === 'color' ? `#define ${p.name} u_tc${ci++}\n` : `#define ${p.name} u_tp${fi++}\n`;
+  return TR_HEAD + defines + def.glsl + TR_MAIN;
+}
+export function transitionUniforms(def, params) {
+  const u = {}; let fi = 0, ci = 0;
+  for (const p of def.params || []) {
+    const v = params?.[p.name] ?? p.def;
+    if (p.type === 'color') { const n = parseInt(String(v).slice(1), 16) || 0; u[`u_tc${ci++}`] = [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+    else u[`u_tp${fi++}`] = +v;
+  }
+  return u;
+}
 
 export const TRANSITIONS = {
   fade: { name: 'Hoà tan', icon: '◐', glsl: `vec4 transition(vec2 uv){ return mix(getFromColor(uv), getToColor(uv), progress); }` },
@@ -570,7 +640,7 @@ export const TRANSITIONS = {
   diamond: { name: 'Kim cương', icon: '🔷', glsl: `vec4 transition(vec2 uv){ float d = abs(uv.x - 0.5) + abs(uv.y - 0.5); return mix(getToColor(uv), getFromColor(uv), smoothstep(-0.02, 0.02, d - progress * 1.05)); }` },
   heart: { name: 'Trái tim', icon: '❤️', glsl: `
 float hs(vec2 p){ p = (p - vec2(0.5, 0.4)) * vec2(1.0, -1.0) * 1.6; p.y += 0.25; p.x = abs(p.x); float v = p.x * p.x + p.y * p.y - 0.3; return v * v * v - p.x * p.x * p.y * p.y * p.y; }
-vec4 transition(vec2 uv){ vec2 a = vec2(u_res.x / u_res.y, 1.0); vec2 p = (uv - 0.5) * a / max(ease(progress) * 2.2, 0.001) + 0.5; return hs(vec2(p.x, 1.0 - p.y)) < 0.0 ? getToColor(uv) : getFromColor(uv); }` },
+vec4 transition(vec2 uv){ vec2 a = vec2(u_res.x / u_res.y, 1.0); vec2 p = (uv - 0.5) * a / max(ease(progress) * 2.2, 0.001) + 0.5; float m = max(step(hs(vec2(p.x, 1.0 - p.y)), 0.0), smoothstep(0.85, 1.0, progress)); return mix(getFromColor(uv), getToColor(uv), m); }` },
   clock: { name: 'Kim đồng hồ', icon: '🕐', glsl: `vec4 transition(vec2 uv){ vec2 p = uv - 0.5; float a = atan(p.x, p.y) / 6.2831853 + 0.5; return mix(getFromColor(uv), getToColor(uv), smoothstep(-0.005, 0.005, progress - a)); }` },
   zoomin: { name: 'Phóng to', icon: '🔍', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); vec4 a = getFromColor((uv - 0.5) / (1.0 + p * 2.0) + 0.5); vec4 b = getToColor((uv - 0.5) * (1.0 + (1.0 - p) * 0.6) + 0.5); return mix(a, b, smoothstep(0.3, 0.8, p)); }` },
   zoomout: { name: 'Thu nhỏ', icon: '🔎', glsl: `vec4 transition(vec2 uv){ float p = ease(progress); vec4 a = getFromColor((uv - 0.5) * (1.0 + p * 1.5) + 0.5); vec4 b = getToColor((uv - 0.5) / (1.0 + (1.0 - p) * 0.8) + 0.5); return mix(a, b, smoothstep(0.3, 0.8, p)); }` },
@@ -629,3 +699,15 @@ export function parseCube(text) {
   if (vals.length < size * size * size * 3) throw new Error(`Thiếu dữ liệu: cần ${size ** 3} dòng màu`);
   return { size, data: new Float32Array(vals.slice(0, size ** 3 * 3)), dmin, dmax, title };
 }
+
+// ---- Gộp thư viện mở rộng (fxlib.js): thêm hiệu ứng/chuyển cảnh và gán nhóm ----
+for (const [k, v] of Object.entries(EFFECT_CAT_OVERRIDE)) if (EFFECTS[k]) EFFECTS[k].cat = v;
+// Hiệu ứng 'Pro' (LUT, GLSL) luôn đứng cuối: chèn hiệu ứng mới trước chúng
+{
+  const pro = { lut: EFFECTS.lut, custom: EFFECTS.custom };
+  delete EFFECTS.lut; delete EFFECTS.custom;
+  Object.assign(EFFECTS, EXTRA_EFFECTS, pro);
+}
+Object.assign(TRANSITIONS, EXTRA_TRANSITIONS, MORE_TRANSITIONS);
+for (const [cat, ids] of Object.entries(TRANSITION_CATS)) for (const id of ids) if (TRANSITIONS[id]) TRANSITIONS[id].cat = cat;
+for (const t of Object.values(TRANSITIONS)) t.cat ||= 'Hiệu ứng';

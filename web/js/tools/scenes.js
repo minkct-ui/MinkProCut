@@ -2,7 +2,7 @@
 // Giải mã tuần tự một lần (WebCodecs) – chỉ đọc mặt phẳng độ sáng, so sánh lưới 32×18 + histogram
 // giữa các khung liên tiếp với ngưỡng thích nghi (bỏ qua chuyển động nhanh, chớp sáng ngắn).
 import { state, commit, toast, select } from '../core/store.js';
-import { findClip, clipEnd, srcSpan, timelineTime } from '../core/model.js';
+import { findClip, clipEnd, srcRange, timelineTime } from '../core/model.js';
 import { splitAt } from '../core/actions.js';
 import { runtime } from '../media/library.js';
 import { openVideoSource, softwareDecodable } from '../media/decoder.js';
@@ -58,39 +58,21 @@ function distance(a, b) {
  * Trả về các thời điểm cắt cảnh (giây, theo thời gian của file) trong [from, to).
  * sensitivity: 0.5 (ít cảnh) … 2 (nhạy).
  */
-export async function detectScenes(blob, { from = 0, to = Infinity, sensitivity = 1, minGap = 0.5, onProgress, signal } = {}) {
+/**
+ * Giải mã tuần tự video trong [from, to) (theo giây của file) và gọi handle(frame) cho từng khung.
+ * handle chịu trách nhiệm frame.close(). Trả về khi hết hoặc khi signal bị huỷ.
+ */
+export async function eachFrame(blob, { from = 0, to = Infinity, signal } = {}, handle) {
   const src = await openVideoSource(blob);
   if (!src) throw new Error('Định dạng video này chưa hỗ trợ phân tích nhanh (dùng MP4/MOV/WebM)');
   const sw = await softwareDecodable(src);
-  const cuts = [];
-  const scores = [];
-  let prev = null, prevT = -1, lastCut = from, err = null, wake = null;
+  let err = null, wake = null;
   const frames = [];
   const poke = () => { const w = wake; wake = null; w?.(); };
   const dec = new VideoDecoder({ output: (f) => { frames.push(f); poke(); }, error: (e) => { err = e; poke(); } });
   dec.addEventListener?.('dequeue', poke);
   dec.configure({ ...src.config, hardwareAcceleration: sw ? 'prefer-software' : 'no-preference' });
   const it = src.packets(from, 4 * 1048576);
-  const buf = {};
-  let nf = 0;
-  const base = 12 / sensitivity;
-  const handle = async (f) => {
-    const t = f.timestamp / 1e6;
-    if (t < from - 1e-3 || t >= to) { f.close(); return; }
-    const ft = await features(f, buf);
-    f.close();
-    if (!ft) return;
-    if (prev) {
-      const d = distance(prev, ft);
-      // ngưỡng thích nghi: cao hơn hẳn mức thay đổi gần đây (chuyển động nhanh không bị tính là cắt cảnh)
-      const recent = scores.slice(-12).sort((x, y) => x - y);
-      const med = recent.length ? recent[recent.length >> 1] : 0;
-      if (d > base && d > med * 3 + 4 && t - lastCut >= minGap) { cuts.push(t); lastCut = t; }
-      scores.push(d);
-    }
-    prev = ft; prevT = t;
-    if (onProgress && ++nf % 15 === 0) onProgress(Math.min(1, (t - from) / Math.max(0.1, Math.min(to, 1e6) - from)));
-  };
   try {
     let eos = false;
     for (;;) {
@@ -109,6 +91,31 @@ export async function detectScenes(blob, { from = 0, to = Infinity, sensitivity 
     for (const f of frames) f.close();
     try { dec.close(); } catch {}
   }
+}
+
+export async function detectScenes(blob, { from = 0, to = Infinity, sensitivity = 1, minGap = 0.5, onProgress, signal } = {}) {
+  const cuts = [];
+  const scores = [];
+  let prev = null, lastCut = from, nf = 0;
+  const buf = {};
+  const base = 12 / sensitivity;
+  await eachFrame(blob, { from, to, signal }, async (f) => {
+    const t = f.timestamp / 1e6;
+    if (t < from - 1e-3 || t >= to) { f.close(); return; }
+    const ft = await features(f, buf);
+    f.close();
+    if (!ft) return;
+    if (prev) {
+      const d = distance(prev, ft);
+      // ngưỡng thích nghi: cao hơn hẳn mức thay đổi gần đây (chuyển động nhanh không bị tính là cắt cảnh)
+      const recent = scores.slice(-12).sort((x, y) => x - y);
+      const med = recent.length ? recent[recent.length >> 1] : 0;
+      if (d > base && d > med * 3 + 4 && t - lastCut >= minGap) { cuts.push(t); lastCut = t; }
+      scores.push(d);
+    }
+    prev = ft;
+    if (onProgress && ++nf % 15 === 0) onProgress(Math.min(1, (t - from) / Math.max(0.1, Math.min(to, 1e6) - from)));
+  });
   onProgress?.(1);
   return cuts;
 }
@@ -122,7 +129,7 @@ export async function autoSplitScenes(ids, opts = {}) {
     const f = findClip(P, id);
     if (!f || f.clip.type !== 'video') continue;
     const { clip, track } = f;
-    const a = clip.in, b = clip.in + srcSpan(clip);
+    const [a, b] = srcRange(clip);
     const cuts = await detectScenes(runtime.get(clip.mediaId)?.blob, { ...opts, from: a, to: b });
     let cur = clip;
     newSel.push(clip.id);
