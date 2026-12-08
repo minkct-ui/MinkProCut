@@ -19,6 +19,7 @@ const mk = (name, trc, prim, cs, geq) => {
 const RAMP = "lum='64+X/W*876':cb=512:cr=512";
 mk('pq', 'smpte2084', 'bt2020', 'bt2020nc', RAMP); mk('hlg', 'arib-std-b67', 'bt2020', 'bt2020nc', RAMP); mk('sdr', 'bt709', 'bt709', 'bt709', RAMP);
 mk('pqc', 'smpte2084', 'bt2020', 'bt2020nc', "lum='300+X/W*400':cb=640:cr=420"); // màu có sắc ở độ sáng vừa
+let PROBE = ''; try { PROBE = cp.execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=pix_fmt,color_space,color_transfer,color_primaries,color_range,profile', '-of', 'compact', path.join(TMP, 'pq.webm')]).toString().trim() + ' | ' + cp.execFileSync('ffmpeg', ['-version']).toString().split('\n')[0]; } catch (e) { PROBE = 'ffprobe lỗi'; }
 fs.rmSync(TMP, { recursive: true, force: true });
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
@@ -45,6 +46,7 @@ fs.rmSync(TMP, { recursive: true, force: true });
     const media = {};
     for (const [name, data] of Object.entries(files)) media[name] = await L.addMedia(new File([b64(data)], name + '.webm', { type: 'video/webm' }), { type: 'video', name });
     for (let i = 0; i < 300 && !(media.pq.hdr && media.hlg.hdr && media.pqc.hdr); i++) await wait(100); // runner CI chậm: đợi tới 30 s
+    if (!(media.pq.hdr && media.hlg.hdr)) { try { const v = document.createElement('video'); v.muted = true; v.src = L.runtime.get(media.pq.id).url; await new Promise((r) => { v.onloadeddata = r; v.onerror = r; v.load(); }); const f = new VideoFrame(v, { timestamp: 0 }); o.diag = { fmt: f.format, cs: f.colorSpace && JSON.parse(JSON.stringify(f.colorSpace)), rs: v.readyState, ua: navigator.userAgent.slice(-40) }; f.close(); } catch (e) { o.diag = { err: String(e).slice(0, 200) }; } }
     o.detect = { pq: media.pq.hdr, hlg: media.hlg.hdr, pqc: media.pqc.hdr, sdr: media.sdr.hdr ?? null };
     // ---------- bộ chuyển GPU vs tham chiếu ----------
     const vid = async (name) => { const v = document.createElement('video'); v.muted = true; v.src = L.runtime.get(media[name].id).url; await new Promise((r) => { v.onloadeddata = r; v.load(); }); v.currentTime = 0.4; await new Promise((r) => (v.onseeked = r)); return v; };
@@ -104,7 +106,7 @@ fs.rmSync(TMP, { recursive: true, force: true });
     const rowIn = (label) => [...sect().querySelectorAll('.row')].find((r) => r.querySelector('label')?.textContent.trim() === label);
     const cur = () => S.state.project.tracks[0].clips[0];
     S.select([cur().id]); insp.render();
-    if (!sect()) return { ...o, uiMissing: { hdr: media.pq.hdr, clipMedia: cur().mediaId === media.pq.id } };
+    if (!sect()) return { ...o, uiMissing: { hdr: media.pq.hdr, clipMedia: cur().mediaId === media.pq.id, diag: o.diag, detect: o.detect } };
     o.ui = { shown: true, title: sect().querySelector('h4')?.textContent, rows: [...sect().querySelectorAll('.row label')].map((l) => l.textContent.trim()) };
     const cb = rowIn('Chuyển HDR → SDR').querySelector('input[type=checkbox]'); cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true })); insp.render();
     o.ui.off = { flag: cur().hdr?.off === true, rowsLeft: [...sect().querySelectorAll('.row label')].map((l) => l.textContent.trim()) };
@@ -137,7 +139,7 @@ fs.rmSync(TMP, { recursive: true, force: true });
   chk('xem trước dùng bộ chuyển: khớp tham chiếu ± 6', R.preview.on.every((q, i) => Math.abs(q[0] - R.preview.ref[i]) <= 6) && R.preview.rerender > 0, R.preview);
   chk('tắt HDR → SDR của clip trả về chuyển đổi của Chromium (khác hẳn ở vùng tối-giữa)', R.preview.off.some((v, i) => Math.abs(v - R.preview.on[i][0]) > 15), [R.preview.on, R.preview.off]);
   chk('xuất file: giải mã lại khớp khung xem trước ± 10', R.export.got.every((v, i) => Math.abs(v - R.preview.on[i][0]) <= 10), R.export);
-  if (R.uiMissing) { chk('Inspector: mục HDR có hiện', false, R.uiMissing); console.log('FAIL hdr: mục HDR không hiện ' + JSON.stringify(R.uiMissing)); process.exit(1); }
+  if (R.uiMissing) { chk('Inspector: mục HDR có hiện', false, R.uiMissing); console.log('FAIL hdr: mục HDR không hiện ' + JSON.stringify(R.uiMissing) + ' ffprobe: ' + PROBE); process.exit(1); }
   chk('Inspector: mục “HDR → SDR (PQ / HDR10)” hiện với clip HDR, có các điều khiển', R.ui.shown && /PQ/.test(R.ui.title) && ['Chuyển HDR → SDR', 'Cách nén sáng', 'Trắng chuẩn (nit)', 'Đỉnh sáng (nit)', 'Độ bão hoà (%)'].every((l) => R.ui.rows.includes(l)), R.ui);
   chk('Inspector: tắt → clip.hdr.off, ẩn thanh trượt; bật lại → dọn sạch clip.hdr', R.ui.off.flag && R.ui.off.rowsLeft.length === 2 && R.ui.backOn.cleared && R.ui.backOn.rows === 6, R.ui);
   chk('Inspector: đổi trắng chuẩn / cách nén ghi vào clip.hdr, hoàn tác được', R.ui.white === 300 && R.ui.method === 'clip' && R.ui.undone, R.ui);

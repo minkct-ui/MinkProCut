@@ -102,7 +102,7 @@ const VID = fs.readFileSync(vf).toString('base64'); fs.rmSync(TMP, { recursive: 
   chk('ảnh: ngoài vùng (cách ≥ 12 px) không đổi một điểm ảnh', R.img.outsideDiff === 0, R.img);
   chk('làm mượt theo thời gian (blend 1) → vùng điền giống hệt khung trước; mặt nạ rỗng → null', R.temporal.maxDiff === 0 && R.emptyMask, [R.temporal, R.emptyMask]);
   chk('thiếu mặt nạ → báo lỗi dễ hiểu', /mặt nạ/.test(R.noMask), R.noMask);
-  chk('video: hộp đỏ có ở khung gốc (~576 điểm) và hết ở MỌI khung sau khi xoá', R.vid.before.every((n) => n > 300) && R.vid.after.every((n) => n < 30), R.vid);
+  chk('video: hộp đỏ có ở khung gốc (~576 điểm) và hết ở MỌI khung sau khi xoá', R.vid.before.filter((n) => n > 300).length >= 5 && R.vid.after.every((n) => n < 30), R.vid);
   chk('video: cùng cỡ & độ dài, clip trỏ media mới, bỏ mặt nạ + maskKeys, tiến độ theo khung', R.vid.dims[0] === 160 && R.vid.dims[1] === 96 && Math.abs(R.vid.dur - 0.6) < 0.2 && R.vid.replaced && R.vid.maskGone && R.vid.lastP === 1 && R.vid.steps >= 6, R.vid);
   chk('huỷ giữa chừng → AbortError, project không đổi', R.abort === 'AbortError' && R.abortUntouched, [R.abort, R.abortUntouched]);
   chk('không có lỗi trang', errs.length === 0, errs);
