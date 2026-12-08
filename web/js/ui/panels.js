@@ -19,6 +19,7 @@ import { parseSRT, toSRT, toVTT, toChapters } from '../tools/subtitles.js';
 import { syncClipsToBeats, beatMarkers, autoKenBurns, transitionAll, normalizeClips } from '../tools/pro.js';
 import { player } from '../engine/playback.js';
 import { textEditDialog } from './dialogs.js';
+import { SHAPES, shapeSVG } from '../core/shapes.js';
 import { TRANSLATE_LANGS, translateSubtitles, stopTranslate } from '../tools/translate.js';
 import { icon, mascot, MASCOT } from './icons.js';
 import { toggleRecording, recordSupport, isRecording } from './recorder.js';
@@ -313,6 +314,8 @@ export class Panels {
     const poses = [['chao', 'Chào'], ['mung', 'Ăn mừng'], ['doc', 'Soi kỹ'], ['nghi', 'Đứng yên'], ['loi', 'Thắc mắc'], ['ngu', 'Buồn ngủ'], ['dau', 'Tai nghe']];
     el.append(h('div', { class: 'grid sm mink-stickers' }, poses.map(([k, l]) => h('div', { class: 'tile', title: 'Thêm nhãn dán Mink', onclick: () => this.addMinkSticker(k, l) },
       h('img', { src: MASCOT[k], alt: l, draggable: false }), l))));
+    el.append(h('h4', {}, 'Hình vẽ vector'));
+    el.append(this.shapeBox());
     const groups = {
       'Cảm xúc': '😀 😂 🥰 😍 😎 🤩 😭 😡 🤯 🥳 😱 🤔 😴 🤗 😇 🙄 😏 🤫'.split(' '),
       'Biểu tượng': '❤️ 💖 🔥 ⭐ ✨ 💯 ✅ ❌ ⚡ 💥 💫 🎉 🎊 👑 💎 🎁 🏆 📌'.split(' '),
@@ -324,6 +327,42 @@ export class Panels {
       el.append(h('h4', {}, g));
       el.append(h('div', { class: 'grid sm' }, list.map((e) => h('div', { class: 'tile emoji', onclick: () => addSticker(e) }, e))));
     }
+  }
+
+  /** Hình vẽ vector: chọn màu / viền rồi nhấp để thêm; SVG nên phóng to vẫn nét */
+  shapeBox() {
+    const st = (this.shapeState ||= { fill: '#ffffff', stroke: '#000000', strokeWidth: 0 });
+    const colorIn = (key) => { const i = h('input', { type: 'color', value: st[key] }); i.addEventListener('input', () => { st[key] = i.value; grid.replaceWith(grid = mkGrid()); }); return i; };
+    const sw = h('input', { type: 'range', min: 0, max: 60, step: 2, value: st.strokeWidth });
+    sw.addEventListener('input', () => { st.strokeWidth = +sw.value; grid.replaceWith(grid = mkGrid()); });
+    const mkGrid = () => h('div', { class: 'grid sm' }, Object.entries(SHAPES).map(([k, s]) => h('div', {
+      class: 'tile', title: s.name, onclick: () => this.addShape(k),
+      html: shapeSVG(k, st).replace('width="1024" height="1024"', 'width="40" height="40"'),
+    })));
+    let grid = mkGrid();
+    return h('div', {},
+      h('div', { class: 'row' }, h('label', {}, 'Màu nền'), h('div', { class: 'ctl' }, colorIn('fill'))),
+      h('div', { class: 'row' }, h('label', {}, 'Màu viền'), h('div', { class: 'ctl' }, colorIn('stroke'))),
+      h('div', { class: 'row' }, h('label', {}, 'Độ dày viền'), h('div', { class: 'ctl' }, sw)),
+      grid,
+      h('div', { class: 'hint' }, 'Hình là ảnh SVG: kéo to vẫn nét. Muốn đổi màu hình đã thêm thì thêm lại hình mới với màu khác. Mẹo: hạ độ mờ để làm nền chữ, hoặc dùng “Khung viền” làm khung cho ảnh.'));
+  }
+
+  async addShape(kind) {
+    const st = this.shapeState;
+    const blob = new Blob([shapeSVG(kind, st)], { type: 'image/svg+xml' });
+    const m = await addMedia(blob, { type: 'image', name: SHAPES[kind].name, generated: 'shape' });
+    const c = addMediaClip(m.id, { overlay: true, duration: 3, noCommit: true, start: state.time });
+    if (!c) return;
+    const p = state.project;
+    c.transform.scale = 0.4; // clip ảnh vừa khung (contain) nên 1 = chạm cạnh ngắn của khung hình
+    const tr = p.tracks.find((t) => t.clips.includes(c));
+    if (tr === p.tracks.filter((t) => t.kind === 'visual').at(-1)) {
+      tr.clips = tr.clips.filter((x) => x !== c);
+      const { placeClip } = await import('../core/actions.js');
+      placeClip(c, null, { forceNew: true, trackName: 'Hình vẽ' });
+    }
+    commit('Thêm hình vẽ'); select(c.id);
   }
 
   async addMinkSticker(pose, label) {

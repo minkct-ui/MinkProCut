@@ -11,6 +11,7 @@ import { audioBufferToWav } from '../media/library.js';
 import { changeAspect } from '../core/actions.js';
 import { player } from '../engine/playback.js';
 import { captionLines, deleteCaptionLines } from '../tools/textedit.js';
+import { listTemplates, saveTemplate, deleteTemplate, instantiateTemplate } from '../tools/templates.js';
 import { THEMES, ACCENTS, appearance, setAppearance } from './theme.js';
 import { perf, setPerf } from '../core/perf.js';
 import { mascot, icon } from './icons.js';
@@ -437,4 +438,38 @@ export function textEditDialog() {
   return openDialog('✂ Chỉnh video bằng văn bản',
     h('div', {}, h('div', { class: 'hint' }, 'Mỗi dòng là một câu phụ đề. Tích vào dòng muốn bỏ rồi cắt: đoạn hình và tiếng ở đúng khoảng thời gian đó bị cắt khỏi mọi track và phần sau tự dồn lại (hoàn tác được bằng Ctrl+Z). Muốn sửa chữ thì chọn dòng phụ đề trên timeline.'), info, list),
     [btn, h('button', { class: 'btn', onclick: () => dlg().close() }, 'Đóng')], { width: '560px' });
+}
+
+// ---------- Mẫu dự án ----------
+/** onUse(project): bên gọi thay dự án hiện tại bằng dự án sinh từ mẫu */
+export async function templatesDialog(onUse) {
+  const list = h('div', { style: { display: 'grid', gap: '6px', maxHeight: '45vh', overflow: 'auto' } });
+  const nameIn = h('input', { type: 'text', placeholder: 'Tên mẫu (vd. Intro kênh, Phụ đề + logo)', style: { flex: 1 } });
+  const saveBtn = h('button', { class: 'btn primary' }, '💾 Lưu dự án hiện tại làm mẫu');
+  const draw = async () => {
+    const all = await listTemplates();
+    list.replaceChildren(...(all.length ? all.map((t) => h('div', { class: 'card', style: { display: 'flex', gap: '8px', alignItems: 'center' } },
+      h('div', { style: { flex: 1 } }, h('b', {}, t.name), h('div', { class: 'dim small' }, `${t.width}×${t.height} · ${t.fps} fps · ${t.clips} lớp · ${new Date(t.created).toLocaleDateString('vi-VN')}`)),
+      h('button', { class: 'btn small primary', onclick: async () => {
+        if (!confirm('Dùng mẫu này? Dự án hiện tại sẽ bị thay thế (hãy “Lưu file” trước nếu cần).')) return;
+        try { const p = await instantiateTemplate(t.id); dlg().close(); await onUse(p); toast(`Đã tạo dự án từ mẫu “${t.name}”`, 'ok'); }
+        catch (e) { toast(e.message, 'error'); }
+      } }, 'Dùng'),
+      h('button', { class: 'btn small', title: 'Xoá mẫu', onclick: async () => { if (confirm(`Xoá mẫu “${t.name}”?`)) { await deleteTemplate(t.id); draw(); } } }, '🗑')))
+      : [h('div', { class: 'hint' }, 'Chưa có mẫu nào. Dựng sẵn chữ, nhãn dán, hình vẽ, lớp điều chỉnh rồi lưu lại để dùng cho các video sau.')]));
+  };
+  saveBtn.addEventListener('click', async () => {
+    saveBtn.disabled = true;
+    try {
+      const r = await saveTemplate(nameIn.value.trim() || `Mẫu ${new Date().toLocaleDateString('vi-VN')}`);
+      toast(`Đã lưu mẫu “${r.name}” (${r.clips} lớp${r.dropped ? `, bỏ ${r.dropped} clip video / âm thanh / ảnh nhập` : ''})`, 'ok');
+      nameIn.value = ''; await draw();
+    } catch (e) { toast('Không lưu được mẫu: ' + e.message, 'error'); }
+    saveBtn.disabled = false;
+  });
+  await draw();
+  return openDialog('📑 Mẫu dự án',
+    h('div', {}, h('div', { class: 'hint' }, 'Mẫu giữ khung hình, tốc độ khung, chữ, nhãn dán, hình vẽ, lớp điều chỉnh và hiệu ứng. Video, âm thanh và ảnh bạn nhập không nằm trong mẫu (bạn thêm lại cho từng video). Phông chữ tự cài không đi kèm mẫu.'),
+      h('div', { style: { display: 'flex', gap: '8px', margin: '10px 0' } }, nameIn, saveBtn), list),
+    [h('button', { class: 'btn', onclick: () => dlg().close() }, 'Đóng')], { width: '560px' });
 }

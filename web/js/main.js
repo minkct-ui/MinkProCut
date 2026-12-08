@@ -18,7 +18,7 @@ import { Preview } from './ui/preview.js';
 import { Timeline } from './ui/timeline.js';
 import { Inspector } from './ui/inspector.js';
 import { Panels, importSRTFile } from './ui/panels.js';
-import { exportDialog, settingsDialog, helpDialog, appearanceDialog } from './ui/dialogs.js';
+import { exportDialog, settingsDialog, helpDialog, appearanceDialog, templatesDialog } from './ui/dialogs.js';
 import { applyTheme } from './ui/theme.js';
 import { hydrateIcons, icon, mascot } from './ui/icons.js';
 import { perf, setPerf, applyPerf, stats, memoryMB } from './core/perf.js';
@@ -89,15 +89,22 @@ $('#btnExport').onclick = () => exportDialog();
 $('#btnSettings').onclick = () => settingsDialog();
 $('#btnHelp').onclick = () => helpDialog();
 $('#btnTheme').onclick = () => appearanceDialog();
-$('#btnNew').onclick = async () => {
-  if (!confirm('Tạo dự án mới? Dự án hiện tại sẽ bị thay thế (hãy “Lưu file” trước nếu cần).')) return;
+/** Thay dự án đang mở bằng dự án p: dọn media / âm thanh / proxy của dự án cũ */
+async function replaceProject(p) {
   for (const id of [...runtime.keys()]) { removeProxy(id); unloadMedia(id, true); }
   releaseAudio();
   preview.comp.trim();
-  loadProject(createProject({ aspect: aspectSel.value in ASPECTS ? aspectSel.value : '16:9' }));
+  await restoreMedia(p);
+  loadProject(p);
   player.seek(0);
+  timeline.fit?.();
   bus.emit('media');
+}
+$('#btnNew').onclick = async () => {
+  if (!confirm('Tạo dự án mới? Dự án hiện tại sẽ bị thay thế (hãy “Lưu file” trước nếu cần).')) return;
+  await replaceProject(createProject({ aspect: aspectSel.value in ASPECTS ? aspectSel.value : '16:9' }));
 };
+$('#btnTemplates').onclick = () => templatesDialog(replaceProject);
 $('#btnOpen').onclick = () => $('#projInput').click();
 $('#btnSave').onclick = async () => {
   toast('Đang đóng gói dự án…');

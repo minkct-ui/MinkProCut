@@ -319,7 +319,7 @@ export async function restoreMedia(project) {
     runtime.set(meta.id, rt);
     if (meta.type === 'lut') { try { rt.lut = parseCube(await blob.text()); } catch {} }
     if (meta.type === 'image') {
-      try { rt.img = await loadImage(rt.url); } catch {}
+      try { rt.img = await loadImage(rt.url); await probeAnimated(meta, rt); } catch {}
     }
     postProcess(meta, rt);
   }

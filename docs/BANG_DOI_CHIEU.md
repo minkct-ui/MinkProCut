@@ -14,9 +14,9 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **82 có**, **8 một phần**, **20 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **83 có**, **9 một phần**, **18 chưa có** (còn 3 dòng là thông tin, không phải có/không).
 - Chỗ thiếu: **3 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 14 trung bình, 18 thấp.
-- **Khoảng 75% số dòng so sánh được đã có** (82 / 110, chưa tính 8 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- **Khoảng 75% số dòng so sánh được đã có** (83 / 110, chưa tính 9 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
@@ -38,7 +38,7 @@
 | Bản nháp (proxy) cho video nặng | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Tự tạo 540p cho video ≥ 1080p |
 | Tự lưu và khôi phục dự án | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | IndexedDB, mỗi 0,8 giây sau thay đổi |
 | Lưu dự án kèm media (một file) | ✅ | 🟡 | ✅ | ✅ | ✅ | 🟡 |  | Định dạng .mink |
-| Mẫu dự án / template | ❌ | ✅ | ❌ | ✅ | ✅ | 🟡 | Trung bình | Hợp với người làm nội dung đều tay |
+| Mẫu dự án / template | 🟡 | ✅ | ❌ | ✅ | ✅ | 🟡 | Trung bình | Nút “Mẫu” trên thanh trên: lưu khung dự án (kích thước, fps, chữ, nhãn dán, hình vẽ, lớp điều chỉnh, hiệu ứng, clip lồng) rồi tạo dự án mới từ mẫu; đã thử lưu → tạo → xoá. Mẫu không giữ video / âm thanh / ảnh nhập và không có ô thay nội dung kiểu CapCut, chưa có mẫu dựng sẵn để tải |
 | Làm việc nhóm / đám mây | ❌ | 🟡 | ✅ | ✅ | 🟡 | ❌ | Thấp | Trái hướng “riêng tư, offline” |
 | Phím tắt tuỳ chỉnh | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | | Hộp thoại đổi / thêm / gỡ phím, lưu trên máy |
 | Nhiều tỉ lệ khung (16:9, 9:16, 1:1, 4:5, 21:9…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 7 tỉ lệ + tuỳ chỉnh |
@@ -115,7 +115,7 @@
 | Chỉnh sửa video bằng văn bản (xoá chữ = xoá đoạn) | ✅ | ✅ | ✅ | ✅ | 🟡 | ❌ | Trung bình | Tích dòng phụ đề muốn bỏ → cắt đúng đoạn hình + tiếng đó khỏi mọi track rồi dồn lại, hoàn tác được. Làm theo từng dòng phụ đề, chưa xoá được từng từ |
 | Nhãn dán emoji và nhân vật Mink | ✅ | ✅ | ❌ | 🟡 | ✅ | ❌ |  |  |
 | Nhãn dán động / GIF động | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 | Trung bình | Nhập GIF / WebP / APNG động: giải mã sẵn các khung (ImageDecoder), phát lặp theo thời gian clip, dùng được khi xuất. Đã thử GIF 3 khung trong Chromium: đúng khung theo từng mốc thời gian và lặp lại. Ảnh quá nặng (hơn ~400 MB khung giải mã) chỉ hiện khung đầu. Chưa có kho nhãn dán động dựng sẵn |
-| Hình vẽ vector (khung, mũi tên, hình học) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình |  |
+| Hình vẽ vector (khung, mũi tên, hình học) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | 15 hình dựng sẵn (chữ nhật, tròn, sao, tim, mũi tên, khung thoại, khung viền…), chọn màu nền / viền / độ dày; là ảnh SVG nên phóng to vẫn nét, kiểm thử dựng WebGL cả 15 hình. Chưa có công cụ vẽ tự do hay sửa điểm của hình, màu hình đã thêm không đổi được (thêm lại hình mới) |
 | Lớp phủ dạng video (bụi, light leak, hạt…) | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Thấp | Một phần đã có qua hiệu ứng shader |
 
 ## E. Âm thanh
@@ -175,13 +175,12 @@
 - Dự án nhiều giờ, nhiều lớp 4K — Chưa đo trên máy thật; là rủi ro lớn nhất của kiến trúc web
 
 ### Trung bình
+- Mẫu dự án / template — Đã có lưu / dùng lại khung; còn thiếu ô thay nội dung và mẫu dựng sẵn
 - Theo dõi chuyển động (tracking) — Đã có bám điểm; còn thiếu bám xoay / phóng to và bám mặt nạ
-- Mẫu dự án / template — Hợp với người làm nội dung đều tay
 - Tự đổi khung theo chủ thể (auto reframe) — Mới có đổi khung + nền mờ, chưa bám chủ thể
 - Làm mượt slow-motion (nội suy khung / optical flow) — Chuyển động chậm bị giật nếu quay 30 fps
 - Ổn định hình
 - Kho hiệu ứng tải thêm / plugin — Có GLSL tự viết nhưng chưa có cách chia sẻ
-- Hình vẽ vector (khung, mũi tên, hình học)
 - ProRes / DNxHD / alpha / 10-bit — Qua FFmpeg tải riêng, giữ bộ cài nhẹ
 - Windows / macOS / Linux — macOS / Linux chỉ chạy qua trình duyệt
 
