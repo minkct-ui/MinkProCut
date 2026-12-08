@@ -3,7 +3,7 @@
 Mọi hiệu ứng mới được đóng thành **gói** để nạp lúc chạy, bật / tắt trong hộp thoại **🛒 Kho hiệu ứng** (nút 🛒 cạnh ô tìm kiếm của tab Hiệu ứng / Chuyển cảnh / Bộ lọc, hoặc “Kho hiệu ứng” ở Trang chủ).
 
 - Gói đi kèm: `web/store/packs/*.json`, danh sách trong `web/store/index.json`. **Không sửa tay** các file này — chúng được sinh từ `tools/store/*.py`:
-  `python3 tools/store/build_packs.py` (sửa `fx_a.py`, `fx_b.py`, `tr_filters.py` rồi chạy lại).
+  `python3 tools/store/build_packs.py` (sửa `fx_a.py`, `fx_b.py`, `fx_c.py`, `fx_d1..3.py`, `tr_filters.py`, `tr_d.py`, `flt_d.py` rồi chạy lại; `fxd_lib.py` = bảng màu + lớp `Pack` tạo gia đình/biến thể).
 - Gói người dùng: nút “📥 Nhập gói .json”, lưu trong IndexedDB (`kv` → `pack:<id>`, `store:user`); trạng thái bật / tắt ở `store:enabled`.
 - Mã: `web/js/store/store.js` (nạp, đăng ký vào `EFFECTS` / `TRANSITIONS` / `FILTERS`), `web/js/ui/storeui.js` (hộp thoại).
 - Kiểm tra: `tests/browser/store_compile.cjs` biên dịch **từng** shader của mọi gói và báo lỗi, ảnh không đổi, ảnh đen (`SELFCHECK=1` tự thử bằng một shader hỏng).
@@ -27,6 +27,33 @@ Mọi hiệu ứng mới được đóng thành **gói** để nạp lúc chạy
 - Chuyển cảnh: `vec4 transition(vec2 uv)` với `getFromColor`, `getToColor`, `progress`, `ease(x)` và thư viện `sm`, `fbm`, `poly`, `rot2`, `mixFT`, `mir`. Quy ước: `progress = 0` → đúng cảnh trước, `1` → đúng cảnh sau.
 - Bộ lọc: `p` = các tham số chỉnh màu (`exposure`, `contrast`, `saturation`, `vibrance`, `temperature`, `tint`, `fade`, `vignette`, `grain`, `sharpen`…), `st` / `ht` = tông bóng / sáng `[màu, mức]`.
 - GLSL tối đa 24 000 ký tự mỗi mục. Gói lạ có thể làm treo GPU — chỉ nhập gói bạn tin tưởng.
+
+## Biến thể (`use` + `def`) — cách có hàng nghìn mục mà gói vẫn nhẹ
+Một mục có thể **mượn GLSL và tham số của mục khác trong cùng gói**, chỉ đổi giá trị mặc định:
+```json
+"neonframe":      { "name": "Khung neon nhịp", "cat": "Neon", "params": [ … , {"name":"color","type":"color","def":"#ff2bd6"} ], "glsl": "…" },
+"neonframe_cyan": { "name": "Khung neon cyan", "cat": "Neon", "use": "neonframe", "def": { "color": "#22eaff", "width": 40 } }
+```
+- `use` = khoá của mục gốc (phải có `glsl`, không được trỏ sang một biến thể khác); `def` = `{ tênThamSố: giá trị mới }`. Có thể ghi đè `name`, `cat`, `icon`.
+- Mỗi biến thể vẫn là **một ô riêng** (ảnh động riêng, yêu thích riêng, kéo thả như mọi hiệu ứng) và người dùng vẫn chỉnh được mọi thanh trượt sau khi áp lên clip.
+- Giới hạn của shader: hiệu ứng ≤ 4 tham số số + 2 màu; chuyển cảnh ≤ 4 số + 3 màu. **Đừng đặt tên tham số trùng hàm/từ khoá GLSL** (`step`, `mix`, `rgb`, `round`, `noise`…) vì tên được `#define` thành `p0…`.
+- Python: `Pack.fam(key, tên, icon, params, glsl)` + `Pack.var(gốc, hậu_tố, tên, **giá_trị_mặc_định)` (`tools/store/fxd_lib.py`); chuyển cảnh dùng `TPack` trong `tr_d.py`.
+
+## Kho 1.9 (đợt mở rộng theo danh mục CapCut)
+Số liệu đo bằng `store_compile.cjs` (biên dịch thật từng shader trong Chromium + SwiftShader, 0 lỗi, 0 ảnh đen):
+
+| Loại | Mục mới | Trong đó shader/bộ chỉnh gốc | Còn lại |
+|---|---|---|---|
+| Hiệu ứng | 921 (11 gói) | 86 GLSL mới | ~835 biến thể màu / hướng / hình / kiểu |
+| Chuyển cảnh | 308 (gói `transmore`) | 25 GLSL mới | ~283 biến thể hướng / hình / màu |
+| Bộ lọc | 318 (gói `filterpack2`) | 318 bộ thông số riêng (246 viết tay + 72 tổ hợp cấp màu × cặp tông) | — |
+
+Nhóm hiển thị bám CapCut: hiệu ứng *Neon, Ánh sáng, Màu sắc, Sao & Lấp lánh, Tình yêu, Thiên nhiên, Tiệc & Disco, Mờ & Zoom, Méo, Chuyển động (Camera), Glitch, Retro, Nghệ thuật, Khung & viền, Điện ảnh*; chuyển cảnh *Cơ bản, Trượt & đẩy, Camera, Làm mờ, Chia khung, Mặt nạ, Quét & hình khối, Glitch & TV, Ánh sáng & màu, Đồ hoạ động (MG), Biến dạng*; bộ lọc *Nổi bật, Đời sống, Phong cảnh (có cảnh Việt Nam), Phim ảnh, Đơn sắc, Hoài cổ, Cảnh đêm, Ẩm thực, Chân dung*.
+Đây là **tên / phong cách / bố cục nhóm** học từ danh mục CapCut; mọi shader tự viết, không có tệp hiệu ứng nào của CapCut.
+
+- Gói đi kèm mới **tự bật một lần** cho người dùng cũ (`store:seen` nhớ các gói đã biết; gói bạn từng tắt vẫn tắt). Người dùng mới: bật tất cả.
+- Ảnh động của ô chỉ dựng khi ô cuộn vào màn hình (hoặc bấm “⬇ Tải tất cả”), nên mở tab với ~1100 hiệu ứng vẫn dưới 1 giây.
+- Xem thử bằng mắt: `IDS="nl_sparkle,nl_neonframe" OUT=/tmp/s.png node tests/browser/store_sheet.cjs` (hoặc `RE="^tm_" KIND=tr LIMIT=60`; `IMG=sky` dùng ảnh bầu trời) → bảng ảnh các ô.
 
 ## Nguồn & giấy phép (dùng cá nhân, không thương mại)
 Các gói đi kèm đều **tự viết** (không sao chép từ CapCut hay bất kỳ ứng dụng nào). Nếu bạn thêm nội dung bên ngoài, ghi rõ giấy phép trong `author` / `license` của gói:

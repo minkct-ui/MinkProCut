@@ -1,0 +1,814 @@
+{
+ "id": "party",
+ "prefix": "pa",
+ "name": "Tiệc & Disco",
+ "icon": "🪩",
+ "desc": "Đèn sân khấu, laser, equalizer, chớp đổi màu, gương disco, phủ màu theo nhịp.",
+ "effects": {
+  "discospot": {
+   "name": "Đèn sân khấu quét",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "params": [
+    {
+     "name": "beams",
+     "label": "Số chùm",
+     "min": 1,
+     "max": 12,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu A",
+     "type": "color",
+     "def": "#ff2bd6"
+    },
+    {
+     "name": "color2",
+     "label": "Màu B",
+     "type": "color",
+     "def": "#22eaff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec3 L = vec3(0.0);\n  for (int i = 0; i < 2; i++) { float fi = float(i); vec2 src = vec2(0.15 + 0.7 * fi, 1.06); vec2 d = (uv - src) * asp; float ang = atan(d.x, -d.y); float sw = sin(u_time * speed * 0.3 + fi * 2.4) * 0.9;\n    float b = max(cos((ang - sw) * beams), 0.0); b = b * b * b * b * b * b; float fall = exp(-length(d) * 0.9); L += mix(color, color2, fi) * b * fall; }\n  return vec4(scr(c.rgb, L * amount * 0.012), c.a); }"
+  },
+  "discospot_hongcyan": {
+   "name": "Đèn sân khấu hồng – cyan",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "color": "#ff2bd6",
+    "color2": "#22eaff"
+   }
+  },
+  "discospot_dovang": {
+   "name": "Đèn sân khấu đỏ – vàng",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ffd60a"
+   }
+  },
+  "discospot_tim": {
+   "name": "Đèn sân khấu tím – lam",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#1fa2ff"
+   }
+  },
+  "discospot_la": {
+   "name": "Đèn sân khấu lục – vàng",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ffd60a"
+   }
+  },
+  "discospot_trang": {
+   "name": "Đèn sân khấu trắng",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#ffffff"
+   }
+  },
+  "discospot_cam": {
+   "name": "Đèn sân khấu cam – hồng",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#ff5fb0"
+   }
+  },
+  "discospot_lamtim": {
+   "name": "Đèn sân khấu lam – tím",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "color": "#1fa2ff",
+    "color2": "#9b5cff"
+   }
+  },
+  "discospot_rgb": {
+   "name": "Đèn sân khấu đỏ – lục",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#2ee86b"
+   }
+  },
+  "discospot_nhieu": {
+   "name": "Đèn sân khấu nhiều chùm",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "beams": 9
+   }
+  },
+  "discospot_nhanh": {
+   "name": "Đèn sân khấu quét nhanh",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "speed": 14
+   }
+  },
+  "discospot_it": {
+   "name": "Đèn sân khấu 2 chùm",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "beams": 2,
+    "speed": 3
+   }
+  },
+  "discospot_manh": {
+   "name": "Đèn sân khấu rực",
+   "cat": "Tiệc & Disco",
+   "icon": "🕺",
+   "use": "discospot",
+   "def": {
+    "amount": 100
+   }
+  },
+  "laserlines": {
+   "name": "Tia laser toả",
+   "cat": "Tiệc & Disco",
+   "icon": "🔺",
+   "params": [
+    {
+     "name": "rays",
+     "label": "Số tia",
+     "min": 2,
+     "max": 30,
+     "def": 10,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ xoay",
+     "min": -20,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "thick",
+     "label": "Độ dày",
+     "min": 1,
+     "max": 30,
+     "def": 8,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu A",
+     "type": "color",
+     "def": "#2ee86b"
+    },
+    {
+     "name": "color2",
+     "label": "Màu B",
+     "type": "color",
+     "def": "#22eaff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 d = (uv - vec2(0.5, -0.05)) * asp; float ang = atan(d.x, d.y) / 6.2832 * rays * 3.0 + u_time * speed * 0.05; float s = abs(fract(ang) - 0.5); float k = smoothstep(thick * 0.004, 0.0, s);\n  float idx = mod(floor(ang), 2.0); vec3 col = mix(color, color2, idx); float r = length(d); k *= smoothstep(1.7, 0.2, r); return vec4(scr(c.rgb, col * k * amount * 0.012), c.a); }"
+  },
+  "laserlines_la": {
+   "name": "Laser xanh lá",
+   "cat": "Tiệc & Disco",
+   "icon": "🔺",
+   "use": "laserlines",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#2ee86b"
+   }
+  },
+  "laserlines_do": {
+   "name": "Laser đỏ",
+   "cat": "Tiệc & Disco",
+   "icon": "🔺",
+   "use": "laserlines",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ff2d4a"
+   }
+  },
+  "laserlines_lam": {
+   "name": "Laser xanh lam",
+   "cat": "Tiệc & Disco",
+   "icon": "🔺",
+   "use": "laserlines",
+   "def": {
+    "color": "#1fa2ff",
+    "color2": "#1fa2ff"
+   }
+  },
+  "laserlines_tim": {
+   "name": "Laser tím",
+   "cat": "Tiệc & Disco",
+   "icon": "🔺",
+   "use": "laserlines",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#9b5cff"
+   }
+  },
+  "laserlines_hong": {
+   "name": "Laser hồng",
+   "cat": "Tiệc & Disco",
+   "icon": "🔺",
+   "use": "laserlines",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#ff5fb0"
+   }
+  },
+  "laserlines_cyan": {
+   "name": "Laser cyan",
+   "cat": "Tiệc & Disco",
+   "icon": "🔺",
+   "use": "laserlines",
+   "def": {
+    "color": "#22eaff",
+    "color2": "#22eaff"
+   }
+  },
+  "laserlines_hai": {
+   "name": "Laser hai màu",
+   "cat": "Tiệc & Disco",
+   "icon": "🔺",
+   "use": "laserlines",
+   "def": {
+    "color": "#ff2bd6",
+    "color2": "#22eaff"
+   }
+  },
+  "laserlines_day": {
+   "name": "Laser dày đặc",
+   "cat": "Tiệc & Disco",
+   "icon": "🔺",
+   "use": "laserlines",
+   "def": {
+    "rays": 26
+   }
+  },
+  "laserlines_nguoc": {
+   "name": "Laser xoay ngược",
+   "cat": "Tiệc & Disco",
+   "icon": "🔺",
+   "use": "laserlines",
+   "def": {
+    "speed": -8
+   }
+  },
+  "eqbars": {
+   "name": "Thanh equalizer",
+   "cat": "Tiệc & Disco",
+   "icon": "📊",
+   "params": [
+    {
+     "name": "bars",
+     "label": "Số thanh",
+     "min": 8,
+     "max": 64,
+     "def": 24,
+     "step": 1
+    },
+    {
+     "name": "height",
+     "label": "Chiều cao",
+     "min": 10,
+     "max": 80,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 1,
+     "max": 20,
+     "def": 8,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ đậm",
+     "min": 0,
+     "max": 100,
+     "def": 85,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu đáy",
+     "type": "color",
+     "def": "#2ee86b"
+    },
+    {
+     "name": "color2",
+     "label": "Màu đỉnh",
+     "type": "color",
+     "def": "#ff2d4a"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float x = uv.x * bars; float bin = floor(x); float h = height * 0.01 * (0.25 + 0.75 * noise(vec2(bin * 1.7, u_time * speed * 0.5)));\n  float m = step(uv.y, h) * step(0.14, fract(x)) * step(fract(x), 0.86) * step(0.12, fract(uv.y * 28.0)); vec3 col = mix(color, color2, clamp(uv.y / max(h, 0.001), 0.0, 1.0)); return vec4(mix(c.rgb, col, m * amount * 0.01), c.a); }"
+  },
+  "eqbars_xanh": {
+   "name": "Equalizer xanh – đỏ",
+   "cat": "Tiệc & Disco",
+   "icon": "📊",
+   "use": "eqbars",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ff2d4a"
+   }
+  },
+  "eqbars_neon": {
+   "name": "Equalizer neon hồng – cyan",
+   "cat": "Tiệc & Disco",
+   "icon": "📊",
+   "use": "eqbars",
+   "def": {
+    "color": "#ff2bd6",
+    "color2": "#22eaff"
+   }
+  },
+  "eqbars_vang": {
+   "name": "Equalizer vàng – cam",
+   "cat": "Tiệc & Disco",
+   "icon": "📊",
+   "use": "eqbars",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ff8a1f"
+   }
+  },
+  "eqbars_lam": {
+   "name": "Equalizer lam – tím",
+   "cat": "Tiệc & Disco",
+   "icon": "📊",
+   "use": "eqbars",
+   "def": {
+    "color": "#1fa2ff",
+    "color2": "#9b5cff"
+   }
+  },
+  "eqbars_trang": {
+   "name": "Equalizer trắng",
+   "cat": "Tiệc & Disco",
+   "icon": "📊",
+   "use": "eqbars",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#ffffff"
+   }
+  },
+  "eqbars_lua": {
+   "name": "Equalizer lửa",
+   "cat": "Tiệc & Disco",
+   "icon": "📊",
+   "use": "eqbars",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#ff2d4a"
+   }
+  },
+  "eqbars_day": {
+   "name": "Equalizer dày đặc",
+   "cat": "Tiệc & Disco",
+   "icon": "📊",
+   "use": "eqbars",
+   "def": {
+    "bars": 60
+   }
+  },
+  "eqbars_thua": {
+   "name": "Equalizer thưa",
+   "cat": "Tiệc & Disco",
+   "icon": "📊",
+   "use": "eqbars",
+   "def": {
+    "bars": 10
+   }
+  },
+  "eqbars_cao": {
+   "name": "Equalizer cao",
+   "cat": "Tiệc & Disco",
+   "icon": "📊",
+   "use": "eqbars",
+   "def": {
+    "height": 75
+   }
+  },
+  "eqbars_nhanh": {
+   "name": "Equalizer nhanh",
+   "cat": "Tiệc & Disco",
+   "icon": "📊",
+   "use": "eqbars",
+   "def": {
+    "speed": 18
+   }
+  },
+  "strobehue": {
+   "name": "Chớp đổi màu",
+   "cat": "Tiệc & Disco",
+   "icon": "🌈",
+   "params": [
+    {
+     "name": "rate",
+     "label": "Số chớp / giây",
+     "min": 1,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "decay",
+     "label": "Độ tắt dần",
+     "min": 1,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 col = hsv2rgb(vec3(fract(floor(u_time * rate) * 0.173), 0.9, 1.0)); float k = exp(-fract(u_time * rate) * (2.0 + decay * 0.1)); return vec4(scr(c.rgb, col * k * amount * 0.012), c.a); }"
+  },
+  "strobehue_cham": {
+   "name": "Chớp đổi màu chậm",
+   "cat": "Tiệc & Disco",
+   "icon": "🌈",
+   "use": "strobehue",
+   "def": {
+    "rate": 1.5
+   }
+  },
+  "strobehue_nhanh": {
+   "name": "Chớp đổi màu nhanh",
+   "cat": "Tiệc & Disco",
+   "icon": "🌈",
+   "use": "strobehue",
+   "def": {
+    "rate": 12
+   }
+  },
+  "strobehue_gat": {
+   "name": "Chớp đổi màu gắt",
+   "cat": "Tiệc & Disco",
+   "icon": "🌈",
+   "use": "strobehue",
+   "def": {
+    "decay": 100,
+    "amount": 95
+   }
+  },
+  "strobehue_em": {
+   "name": "Chớp đổi màu êm",
+   "cat": "Tiệc & Disco",
+   "icon": "🌈",
+   "use": "strobehue",
+   "def": {
+    "decay": 10,
+    "amount": 40
+   }
+  },
+  "discoball": {
+   "name": "Mảnh gương disco",
+   "cat": "Tiệc & Disco",
+   "icon": "🪩",
+   "params": [
+    {
+     "name": "density",
+     "label": "Mật độ",
+     "min": 5,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "size",
+     "label": "Cỡ mảnh",
+     "min": 10,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ xoay",
+     "min": 0,
+     "max": 20,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu A",
+     "type": "color",
+     "def": "#ffffff"
+    },
+    {
+     "name": "color2",
+     "label": "Màu B",
+     "type": "color",
+     "def": "#ff5fb0"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\nvec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 p = rot((uv - 0.5) * asp, u_time * speed * 0.05); vec3 L = vec3(0.0);\n  for (int i = 0; i < 2; i++) { float fi = float(i); float g = (7.0 + fi * 5.0) * (1.7 - size * 0.014); vec2 q = p * g + fi * 9.1; vec2 id = floor(q); vec2 f = fract(q) - 0.5; float h = rand(id + fi); float on = step(1.0 - density * 0.01, h);\n    float k = step(max(abs(f.x), abs(f.y)), 0.32) * (0.5 + 0.5 * sin(u_time * (1.5 + h * 4.0) + h * 50.0)); L += mix(color, color2, rand(id * 3.7)) * k * on; }\n  return vec4(scr(c.rgb, L * amount * 0.012), c.a); }"
+  },
+  "discoball_trang": {
+   "name": "Gương disco trắng bạc",
+   "cat": "Tiệc & Disco",
+   "icon": "🪩",
+   "use": "discoball",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#cfe4ff"
+   }
+  },
+  "discoball_hong": {
+   "name": "Gương disco hồng",
+   "cat": "Tiệc & Disco",
+   "icon": "🪩",
+   "use": "discoball",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#ff5fb0"
+   }
+  },
+  "discoball_vang": {
+   "name": "Gương disco vàng",
+   "cat": "Tiệc & Disco",
+   "icon": "🪩",
+   "use": "discoball",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ffffff"
+   }
+  },
+  "discoball_rgb": {
+   "name": "Gương disco đa sắc",
+   "cat": "Tiệc & Disco",
+   "icon": "🪩",
+   "use": "discoball",
+   "def": {
+    "color": "#22eaff",
+    "color2": "#ff2bd6"
+   }
+  },
+  "discoball_tim": {
+   "name": "Gương disco tím",
+   "cat": "Tiệc & Disco",
+   "icon": "🪩",
+   "use": "discoball",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#ffffff"
+   }
+  },
+  "discoball_la": {
+   "name": "Gương disco xanh lá",
+   "cat": "Tiệc & Disco",
+   "icon": "🪩",
+   "use": "discoball",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ffffff"
+   }
+  },
+  "discoball_day": {
+   "name": "Gương disco dày",
+   "cat": "Tiệc & Disco",
+   "icon": "🪩",
+   "use": "discoball",
+   "def": {
+    "density": 90,
+    "size": 25
+   }
+  },
+  "discoball_to": {
+   "name": "Gương disco mảnh to",
+   "cat": "Tiệc & Disco",
+   "icon": "🪩",
+   "use": "discoball",
+   "def": {
+    "size": 90,
+    "density": 30
+   }
+  },
+  "colorbeat": {
+   "name": "Phủ màu nhảy theo nhịp",
+   "cat": "Tiệc & Disco",
+   "icon": "🥁",
+   "params": [
+    {
+     "name": "bpm",
+     "label": "Nhịp/phút",
+     "min": 40,
+     "max": 200,
+     "def": 120,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "mode",
+     "label": "Vùng (0 toàn, 1 rìa, 2 đáy)",
+     "min": 0,
+     "max": 2,
+     "def": 1,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu A",
+     "type": "color",
+     "def": "#ff2bd6"
+    },
+    {
+     "name": "color2",
+     "label": "Màu B",
+     "type": "color",
+     "def": "#22eaff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float b = u_time * bpm / 60.0; vec3 col = mix(color, color2, mod(floor(b), 2.0)); float k = exp(-fract(b) * 4.0); float r = length((uv - 0.5) * vec2(u_res.x / u_res.y, 1.0));\n  float m = mode < 0.5 ? 1.0 : mode < 1.5 ? smoothstep(0.2, 0.9, r) : smoothstep(0.5, 0.0, uv.y); return vec4(scr(c.rgb, col * k * m * amount * 0.012), c.a); }"
+  },
+  "colorbeat_hongcyan": {
+   "name": "Nhịp màu hồng – cyan",
+   "cat": "Tiệc & Disco",
+   "icon": "🥁",
+   "use": "colorbeat",
+   "def": {
+    "color": "#ff2bd6",
+    "color2": "#22eaff"
+   }
+  },
+  "colorbeat_hongcyan_t": {
+   "name": "Nhịp màu hồng – cyan (toàn khung)",
+   "cat": "Tiệc & Disco",
+   "icon": "🥁",
+   "use": "colorbeat",
+   "def": {
+    "color": "#ff2bd6",
+    "color2": "#22eaff",
+    "mode": 0,
+    "amount": 35
+   }
+  },
+  "colorbeat_dolam": {
+   "name": "Nhịp màu đỏ – lam",
+   "cat": "Tiệc & Disco",
+   "icon": "🥁",
+   "use": "colorbeat",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#1fa2ff"
+   }
+  },
+  "colorbeat_dolam_t": {
+   "name": "Nhịp màu đỏ – lam (toàn khung)",
+   "cat": "Tiệc & Disco",
+   "icon": "🥁",
+   "use": "colorbeat",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#1fa2ff",
+    "mode": 0,
+    "amount": 35
+   }
+  },
+  "colorbeat_vangtim": {
+   "name": "Nhịp màu vàng – tím",
+   "cat": "Tiệc & Disco",
+   "icon": "🥁",
+   "use": "colorbeat",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#9b5cff"
+   }
+  },
+  "colorbeat_vangtim_t": {
+   "name": "Nhịp màu vàng – tím (toàn khung)",
+   "cat": "Tiệc & Disco",
+   "icon": "🥁",
+   "use": "colorbeat",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#9b5cff",
+    "mode": 0,
+    "amount": 35
+   }
+  },
+  "colorbeat_lacam": {
+   "name": "Nhịp màu lục – cam",
+   "cat": "Tiệc & Disco",
+   "icon": "🥁",
+   "use": "colorbeat",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ff8a1f"
+   }
+  },
+  "colorbeat_lacam_t": {
+   "name": "Nhịp màu lục – cam (toàn khung)",
+   "cat": "Tiệc & Disco",
+   "icon": "🥁",
+   "use": "colorbeat",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ff8a1f",
+    "mode": 0,
+    "amount": 35
+   }
+  },
+  "colorbeat_day": {
+   "name": "Nhịp màu từ đáy",
+   "cat": "Tiệc & Disco",
+   "icon": "🥁",
+   "use": "colorbeat",
+   "def": {
+    "mode": 2
+   }
+  },
+  "colorbeat_nhanh": {
+   "name": "Nhịp màu nhanh",
+   "cat": "Tiệc & Disco",
+   "icon": "🥁",
+   "use": "colorbeat",
+   "def": {
+    "bpm": 170
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

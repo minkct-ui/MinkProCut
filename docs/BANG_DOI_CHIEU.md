@@ -82,13 +82,13 @@
 
 | Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Hiệu ứng video dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 79 kiểu / 11 nhóm; CapCut, Filmora có kho lớn hơn nhiều |
-| Chuyển cảnh dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  | 135 kiểu / 9 nhóm |
+| Hiệu ứng video dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | ~1093 kiểu (1.9: phần lớn là biến thể tham số của ~100 họ shader); CapCut vẫn có nhiều hiệu ứng thiết kế riêng hơn |
+| Chuyển cảnh dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  | ~469 kiểu (1.9: 25 họ mới ≈ 308 biến thể) |
 | Tuỳ chọn màu / cường độ cho hiệu ứng và chuyển cảnh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Chuyển cảnh: 14 kiểu có tuỳ chọn; hiệu ứng: đủ |
 | Xem trước động khi rê chuột lên ô hiệu ứng | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Cao | Đã làm (Đợt 1): hiệu ứng, chuyển cảnh, bộ lọc, mẫu chữ, hoạt ảnh |
 | Kho hiệu ứng tải thêm / plugin | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | Có GLSL tự viết nhưng chưa có cách chia sẻ |
 | Viết hiệu ứng bằng mã (GLSL) | ✅ | ❌ | 🟡 | ❌ | ❌ | ❌ |  | Hiếm có trong phần mềm phổ thông |
-| Bộ lọc màu dựng sẵn | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 |  | 30 bộ lọc / 4 nhóm |
+| Bộ lọc màu dựng sẵn | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 |  | ~390 bộ lọc (1.9: +318, nhiều nhóm; là bộ thông số màu, không phải LUT chụp từ CapCut) |
 | Chỉnh màu cơ bản (sáng, tương phản, nhiệt…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 14 thông số |
 | Chỉnh màu nâng cao (bánh xe màu, curves, HSL) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Đường cong RGB + sáng chung (kéo điểm, nội suy đơn điệu), cân bằng màu 3 vùng tối / giữa / sáng (chọn sắc + độ mạnh + sáng tối, dạng thanh trượt chứ chưa phải bánh xe vẽ), HSL theo 8 dải màu (sắc / bão hoà / sáng). Kiểm thử WebGL ra đúng giá trị (đỏ→cam, xanh và xám không đổi…). Chưa keyframe được các thông số này |
 | Nạp LUT .cube | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Nội suy 3D trên GPU |

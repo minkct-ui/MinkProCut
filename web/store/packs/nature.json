@@ -1,0 +1,865 @@
+{
+ "id": "nature",
+ "prefix": "na",
+ "name": "Thiên nhiên & Thời tiết 2",
+ "icon": "🌄",
+ "desc": "Mưa các kiểu, sương mù, tia nắng, đổi màu bầu trời, cực quang, ánh nước loang, bóng mây.",
+ "effects": {
+  "rainc": {
+   "name": "Mưa tuỳ chỉnh",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "params": [
+    {
+     "name": "density",
+     "label": "Mật độ",
+     "min": 5,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 2,
+     "max": 30,
+     "def": 14,
+     "step": 1
+    },
+    {
+     "name": "slant",
+     "label": "Độ xiên (°)",
+     "min": -45,
+     "max": 45,
+     "def": 10,
+     "step": 1
+    },
+    {
+     "name": "len",
+     "label": "Độ dài vệt",
+     "min": 1,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu mưa",
+     "type": "color",
+     "def": "#cfe4ff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\nvec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 p = rot((uv - 0.5) * asp, radians(slant)); float L = 0.0;\n  for (int i = 0; i < 2; i++) { float fi = float(i); float cols = (60.0 + fi * 40.0); float x = p.x * cols + fi * 7.3; float id = floor(x); float f = fract(x); float h = rand(vec2(id, fi)); float on = step(1.0 - density * 0.01, rand(vec2(id * 1.3, fi + 4.0)));\n    float y = fract(p.y * (0.7 + fi * 0.4) + u_time * speed * 0.06 * (0.6 + h * 0.8) + h * 10.0); float line = smoothstep(0.16, 0.0, abs(f - 0.5)); float tr = exp(-y * (40.0 - len * 0.35)); L += line * tr * on * (0.7 - fi * 0.2); }\n  return vec4(scr(c.rgb * (1.0 - density * 0.0008), color * L * 0.8), c.a); }"
+  },
+  "rainc_phun": {
+   "name": "Mưa phùn",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "density": 25,
+    "speed": 8,
+    "slant": 4,
+    "len": 15
+   }
+  },
+  "rainc_rao": {
+   "name": "Mưa rào",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "density": 70,
+    "speed": 18,
+    "slant": 8,
+    "len": 45
+   }
+  },
+  "rainc_bao": {
+   "name": "Mưa bão",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "density": 95,
+    "speed": 28,
+    "slant": 28,
+    "len": 70
+   }
+  },
+  "rainc_xien": {
+   "name": "Mưa xiên gió",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "density": 55,
+    "speed": 16,
+    "slant": 35,
+    "len": 45
+   }
+  },
+  "rainc_xienn": {
+   "name": "Mưa xiên ngược",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "density": 55,
+    "speed": 16,
+    "slant": -35,
+    "len": 45
+   }
+  },
+  "rainc_dem": {
+   "name": "Mưa đêm",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "density": 60,
+    "speed": 15,
+    "slant": 12,
+    "len": 40
+   }
+  },
+  "rainc_thua": {
+   "name": "Mưa thưa",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "density": 14,
+    "speed": 12,
+    "slant": 6,
+    "len": 30
+   }
+  },
+  "rainc_dai": {
+   "name": "Mưa vệt dài",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "density": 50,
+    "speed": 24,
+    "slant": 5,
+    "len": 95
+   }
+  },
+  "rainc_neonhong": {
+   "name": "Mưa neon hồng",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "color": "#ff2bd6",
+    "density": 65,
+    "speed": 18
+   }
+  },
+  "rainc_neoncyan": {
+   "name": "Mưa neon cyan",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "color": "#22eaff",
+    "density": 65,
+    "speed": 18
+   }
+  },
+  "rainc_vang": {
+   "name": "Mưa vàng kim",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "color": "#ffd60a",
+    "density": 65,
+    "speed": 18
+   }
+  },
+  "rainc_ma": {
+   "name": "Mưa ma trận xanh",
+   "cat": "Thiên nhiên",
+   "icon": "🌧️",
+   "use": "rainc",
+   "def": {
+    "color": "#2ee86b",
+    "density": 65,
+    "speed": 18
+   }
+  },
+  "fogc": {
+   "name": "Sương mù trôi",
+   "cat": "Thiên nhiên",
+   "icon": "🌫️",
+   "params": [
+    {
+     "name": "density",
+     "label": "Độ dày",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ trôi",
+     "min": 0,
+     "max": 20,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "height",
+     "label": "Đậm ở đáy",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu sương",
+     "type": "color",
+     "def": "#e6eef7"
+    }
+   ],
+   "glsl": "float fb(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 7.7; a *= 0.5; } return s; }\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float asp = u_res.x / u_res.y; float f = fb(vec2(uv.x * asp * 2.5, uv.y * 2.0) + vec2(u_time * speed * 0.03, u_time * speed * 0.01)); float m = smoothstep(0.25, 0.85, f) * density * 0.01;\n  m *= mix(1.0, smoothstep(0.9, 0.0, uv.y), height * 0.01); return vec4(mix(c.rgb, color, clamp(m * 1.2, 0.0, 0.92)), c.a); }"
+  },
+  "fogc_xam": {
+   "name": "Sương xám",
+   "cat": "Thiên nhiên",
+   "icon": "🌫️",
+   "use": "fogc",
+   "def": {
+    "color": "#c9d1d9"
+   }
+  },
+  "fogc_hong": {
+   "name": "Sương hồng",
+   "cat": "Thiên nhiên",
+   "icon": "🌫️",
+   "use": "fogc",
+   "def": {
+    "color": "#ffc2dc"
+   }
+  },
+  "fogc_lam": {
+   "name": "Sương xanh lạnh",
+   "cat": "Thiên nhiên",
+   "icon": "🌫️",
+   "use": "fogc",
+   "def": {
+    "color": "#a8c8ff"
+   }
+  },
+  "fogc_tim": {
+   "name": "Sương tím huyền ảo",
+   "cat": "Thiên nhiên",
+   "icon": "🌫️",
+   "use": "fogc",
+   "def": {
+    "color": "#c9a0ff"
+   }
+  },
+  "fogc_vang": {
+   "name": "Sương vàng hoàng hôn",
+   "cat": "Thiên nhiên",
+   "icon": "🌫️",
+   "use": "fogc",
+   "def": {
+    "color": "#ffd9a0"
+   }
+  },
+  "fogc_den": {
+   "name": "Khói đen",
+   "cat": "Thiên nhiên",
+   "icon": "🌫️",
+   "use": "fogc",
+   "def": {
+    "color": "#1a1a1a"
+   }
+  },
+  "fogc_day": {
+   "name": "Sương dày đặc",
+   "cat": "Thiên nhiên",
+   "icon": "🌫️",
+   "use": "fogc",
+   "def": {
+    "density": 95,
+    "height": 20
+   }
+  },
+  "fogc_day2": {
+   "name": "Sương sát đất",
+   "cat": "Thiên nhiên",
+   "icon": "🌫️",
+   "use": "fogc",
+   "def": {
+    "density": 70,
+    "height": 95
+   }
+  },
+  "sunrays": {
+   "name": "Tia nắng chiếu",
+   "cat": "Thiên nhiên",
+   "icon": "🌅",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng nguồn sáng",
+     "min": 0,
+     "max": 360,
+     "def": 135,
+     "step": 1
+    },
+    {
+     "name": "rays",
+     "label": "Số tia",
+     "min": 3,
+     "max": 30,
+     "def": 12,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu nắng",
+     "type": "color",
+     "def": "#ffe9a0"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); float a = radians(angle); vec2 src = 0.5 + vec2(cos(a), sin(a)) * 0.75; vec2 d = (uv - src) * asp; float ang = atan(d.y, d.x); float t = u_time * speed * 0.2;\n  float r1 = 0.5 + 0.5 * sin(ang * rays + t); float r2 = 0.5 + 0.5 * sin(ang * rays * 0.43 - t * 0.7 + 2.0); float k = r1 * r2; k = k * k; float fall = exp(-length(d) * 1.4); return vec4(scr(c.rgb, color * k * fall * amount * 0.018), c.a); }"
+  },
+  "sunrays_a135": {
+   "name": "Tia nắng góc trên trái",
+   "cat": "Thiên nhiên",
+   "icon": "🌅",
+   "use": "sunrays",
+   "def": {
+    "angle": 135
+   }
+  },
+  "sunrays_a45": {
+   "name": "Tia nắng góc trên phải",
+   "cat": "Thiên nhiên",
+   "icon": "🌅",
+   "use": "sunrays",
+   "def": {
+    "angle": 45
+   }
+  },
+  "sunrays_a90": {
+   "name": "Tia nắng từ trên xuống",
+   "cat": "Thiên nhiên",
+   "icon": "🌅",
+   "use": "sunrays",
+   "def": {
+    "angle": 90
+   }
+  },
+  "sunrays_a180": {
+   "name": "Tia nắng từ bên trái",
+   "cat": "Thiên nhiên",
+   "icon": "🌅",
+   "use": "sunrays",
+   "def": {
+    "angle": 180
+   }
+  },
+  "sunrays_a0": {
+   "name": "Tia nắng từ bên phải",
+   "cat": "Thiên nhiên",
+   "icon": "🌅",
+   "use": "sunrays",
+   "def": {
+    "angle": 0
+   }
+  },
+  "sunrays_a225": {
+   "name": "Tia nắng góc dưới trái",
+   "cat": "Thiên nhiên",
+   "icon": "🌅",
+   "use": "sunrays",
+   "def": {
+    "angle": 225
+   }
+  },
+  "sunrays_hong": {
+   "name": "Tia nắng hồng",
+   "cat": "Thiên nhiên",
+   "icon": "🌅",
+   "use": "sunrays",
+   "def": {
+    "color": "#ffb0d6"
+   }
+  },
+  "sunrays_lam": {
+   "name": "Tia sáng xanh",
+   "cat": "Thiên nhiên",
+   "icon": "🌅",
+   "use": "sunrays",
+   "def": {
+    "color": "#a8d8ff"
+   }
+  },
+  "sunrays_cam": {
+   "name": "Nắng chiều cam",
+   "cat": "Thiên nhiên",
+   "icon": "🌅",
+   "use": "sunrays",
+   "def": {
+    "color": "#ff9a50"
+   }
+  },
+  "sunrays_lanh": {
+   "name": "Ánh trăng lạnh",
+   "cat": "Thiên nhiên",
+   "icon": "🌅",
+   "use": "sunrays",
+   "def": {
+    "color": "#cfe4ff"
+   }
+  },
+  "skytint": {
+   "name": "Đổi màu bầu trời",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 85,
+     "step": 1
+    },
+    {
+     "name": "range",
+     "label": "Độ rộng nhận diện trời",
+     "min": 0,
+     "max": 100,
+     "def": 55,
+     "step": 1
+    },
+    {
+     "name": "top",
+     "label": "Ưu tiên phần trên",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu đỉnh trời",
+     "type": "color",
+     "def": "#ff7a3d"
+    },
+    {
+     "name": "color2",
+     "label": "Màu chân trời",
+     "type": "color",
+     "def": "#ffd9a0"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 h = rgb2hsv(c.rgb); float tb = 0.55 + range * 0.002; float sky = smoothstep(0.42 - range * 0.001, 0.5, h.x) * smoothstep(tb + 0.12, tb, h.x) * smoothstep(0.08, 0.3, h.y);\n  float over = smoothstep(0.55, 0.85, luma(c.rgb)) * (1.0 - smoothstep(0.0, 0.25, h.y)) * smoothstep(0.35, 0.8, uv.y); sky = max(sky, over * range * 0.01); sky *= mix(1.0, smoothstep(0.2, 0.7, uv.y), top * 0.01);\n  vec3 g = mix(color2, color, smoothstep(0.35, 1.0, uv.y)); vec3 t = g * (0.45 + luma(c.rgb) * 0.8); return vec4(mix(c.rgb, t, sky * amount * 0.01), c.a); }"
+  },
+  "skytint_hoanghon": {
+   "name": "Hoàng hôn cam",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#ff7a3d",
+    "color2": "#ffd9a0"
+   }
+  },
+  "skytint_binhminh": {
+   "name": "Bình minh hồng",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#ff8fb8",
+    "color2": "#ffe3a8"
+   }
+  },
+  "skytint_tim": {
+   "name": "Trời tím",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#7c3aed",
+    "color2": "#f0abfc"
+   }
+  },
+  "skytint_ngoc": {
+   "name": "Trời xanh ngọc",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#14b8a6",
+    "color2": "#a7f3d0"
+   }
+  },
+  "skytint_rangchieu": {
+   "name": "Ráng chiều vàng",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#f59e0b",
+    "color2": "#fde68a"
+   }
+  },
+  "skytint_galaxy": {
+   "name": "Trời thiên hà",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#1e1b4b",
+    "color2": "#7c3aed"
+   }
+  },
+  "skytint_do": {
+   "name": "Trời đỏ rực",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#b91c1c",
+    "color2": "#fb923c"
+   }
+  },
+  "skytint_pastel": {
+   "name": "Pastel hồng – xanh",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#a5b4fc",
+    "color2": "#fbcfe8"
+   }
+  },
+  "skytint_aurora": {
+   "name": "Trời cực quang",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#065f46",
+    "color2": "#34d399"
+   }
+  },
+  "skytint_dem": {
+   "name": "Trời đêm",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#0b1030",
+    "color2": "#1e3a8a"
+   }
+  },
+  "skytint_keo": {
+   "name": "Trời kẹo bông",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#f9a8d4",
+    "color2": "#bae6fd"
+   }
+  },
+  "skytint_lua": {
+   "name": "Trời lửa",
+   "cat": "Thiên nhiên",
+   "icon": "🌄",
+   "use": "skytint",
+   "def": {
+    "color": "#7f1d1d",
+    "color2": "#fbbf24"
+   }
+  },
+  "auroraf": {
+   "name": "Cực quang",
+   "cat": "Thiên nhiên",
+   "icon": "🌌",
+   "params": [
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 65,
+     "step": 1
+    },
+    {
+     "name": "height",
+     "label": "Độ cao dải",
+     "min": 20,
+     "max": 90,
+     "def": 65,
+     "step": 1
+    },
+    {
+     "name": "width",
+     "label": "Độ rộng dải",
+     "min": 5,
+     "max": 50,
+     "def": 18,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu A",
+     "type": "color",
+     "def": "#2ee86b"
+    },
+    {
+     "name": "color2",
+     "label": "Màu B",
+     "type": "color",
+     "def": "#9b5cff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float t = u_time * speed * 0.15; float asp = u_res.x / u_res.y; float cy = height * 0.01 + 0.08 * sin(uv.x * 3.0 * asp + t) + 0.06 * noise(vec2(uv.x * 4.0 * asp + t, 3.0)); float d = abs(uv.y - cy);\n  float rib = smoothstep(width * 0.01, 0.0, d) * (0.5 + 0.5 * noise(vec2(uv.x * 25.0 * asp, t))); vec3 col = mix(color, color2, smoothstep(0.0, 1.0, (uv.y - cy) * 5.0 + 0.5)); return vec4(scr(c.rgb, col * rib * amount * 0.012), c.a); }"
+  },
+  "auroraf_luc": {
+   "name": "Cực quang xanh lục",
+   "cat": "Thiên nhiên",
+   "icon": "🌌",
+   "use": "auroraf",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#9b5cff"
+   }
+  },
+  "auroraf_hong": {
+   "name": "Cực quang hồng tím",
+   "cat": "Thiên nhiên",
+   "icon": "🌌",
+   "use": "auroraf",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#7c3aed"
+   }
+  },
+  "auroraf_lam": {
+   "name": "Cực quang lam ngọc",
+   "cat": "Thiên nhiên",
+   "icon": "🌌",
+   "use": "auroraf",
+   "def": {
+    "color": "#22eaff",
+    "color2": "#2563eb"
+   }
+  },
+  "auroraf_vang": {
+   "name": "Cực quang vàng lục",
+   "cat": "Thiên nhiên",
+   "icon": "🌌",
+   "use": "auroraf",
+   "def": {
+    "color": "#c8ff5a",
+    "color2": "#2ee86b"
+   }
+  },
+  "auroraf_do": {
+   "name": "Cực quang đỏ cam",
+   "cat": "Thiên nhiên",
+   "icon": "🌌",
+   "use": "auroraf",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ff8a1f"
+   }
+  },
+  "auroraf_cau": {
+   "name": "Cực quang cầu vồng",
+   "cat": "Thiên nhiên",
+   "icon": "🌌",
+   "use": "auroraf",
+   "def": {
+    "color": "#ff2bd6",
+    "color2": "#22eaff"
+   }
+  },
+  "caustic": {
+   "name": "Ánh nước loang",
+   "cat": "Thiên nhiên",
+   "icon": "🌊",
+   "params": [
+    {
+     "name": "scale",
+     "label": "Cỡ vân",
+     "min": 1,
+     "max": 20,
+     "def": 6,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 55,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#9ee8ff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 q = uv * vec2(u_res.x / u_res.y, 1.0) * scale; float t = u_time * speed * 0.25;\n  for (int i = 0; i < 3; i++) { float fi = float(i); q += 0.6 * vec2(sin(q.y * 1.3 + t * (1.0 + fi * 0.3) + fi), cos(q.x * 1.1 - t * 0.8 + fi * 2.0)); }\n  float a = 1.0 - abs(sin(q.x * 1.3 + q.y * 0.7)); float b = 1.0 - abs(sin(q.y * 1.5 - q.x * 0.4)); float k = clamp(a * a * a * a * a * a + b * b * b * b * b * b, 0.0, 1.0);\n  return vec4(scr(c.rgb, color * k * amount * 0.012), c.a); }"
+  },
+  "caustic_xanh": {
+   "name": "Ánh hồ bơi",
+   "cat": "Thiên nhiên",
+   "icon": "🌊",
+   "use": "caustic",
+   "def": {
+    "color": "#9ee8ff"
+   }
+  },
+  "caustic_vang": {
+   "name": "Ánh nắng dưới nước",
+   "cat": "Thiên nhiên",
+   "icon": "🌊",
+   "use": "caustic",
+   "def": {
+    "color": "#ffe9a0"
+   }
+  },
+  "caustic_luc": {
+   "name": "Ánh suối rừng",
+   "cat": "Thiên nhiên",
+   "icon": "🌊",
+   "use": "caustic",
+   "def": {
+    "color": "#9bffb8"
+   }
+  },
+  "caustic_hong": {
+   "name": "Ánh nước hồng",
+   "cat": "Thiên nhiên",
+   "icon": "🌊",
+   "use": "caustic",
+   "def": {
+    "color": "#ffb0d6"
+   }
+  },
+  "caustic_trang": {
+   "name": "Ánh nước trắng",
+   "cat": "Thiên nhiên",
+   "icon": "🌊",
+   "use": "caustic",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "caustic_min": {
+   "name": "Ánh nước vân mịn",
+   "cat": "Thiên nhiên",
+   "icon": "🌊",
+   "use": "caustic",
+   "def": {
+    "scale": 14
+   }
+  },
+  "cloudshade": {
+   "name": "Bóng mây trôi",
+   "cat": "Thiên nhiên",
+   "icon": "☁️",
+   "params": [
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "scale",
+     "label": "Cỡ mây",
+     "min": 1,
+     "max": 10,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ đậm",
+     "min": 0,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    }
+   ],
+   "glsl": "float fb(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 3.3; a *= 0.5; } return s; }\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float f = fb(vec2(uv.x * u_res.x / u_res.y, uv.y) * scale + u_time * speed * 0.03); float m = smoothstep(0.35, 0.7, f); return vec4(c.rgb * (1.0 - m * amount * 0.008) + m * 0.0, c.a); }"
+  },
+  "cloudshade_to": {
+   "name": "Bóng mây lớn",
+   "cat": "Thiên nhiên",
+   "icon": "☁️",
+   "use": "cloudshade",
+   "def": {
+    "scale": 1.5
+   }
+  },
+  "cloudshade_nhanh": {
+   "name": "Bóng mây bay nhanh",
+   "cat": "Thiên nhiên",
+   "icon": "☁️",
+   "use": "cloudshade",
+   "def": {
+    "speed": 12
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

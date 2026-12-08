@@ -24,8 +24,60 @@
   "file": "overlays.json"
  },
  {
+  "id": "neonlight",
+  "file": "neonlight.json"
+ },
+ {
+  "id": "blurzoom",
+  "file": "blurzoom.json"
+ },
+ {
+  "id": "warpmirror",
+  "file": "warpmirror.json"
+ },
+ {
+  "id": "cammotion",
+  "file": "cammotion.json"
+ },
+ {
+  "id": "glitch2",
+  "file": "glitch2.json"
+ },
+ {
+  "id": "retrofilm",
+  "file": "retrofilm.json"
+ },
+ {
+  "id": "stylize",
+  "file": "stylize.json"
+ },
+ {
+  "id": "frames2",
+  "file": "frames2.json"
+ },
+ {
+  "id": "party",
+  "file": "party.json"
+ },
+ {
+  "id": "nature",
+  "file": "nature.json"
+ },
+ {
+  "id": "cinefx",
+  "file": "cinefx.json"
+ },
+ {
+  "id": "transmore",
+  "file": "transmore.json"
+ },
+ {
   "id": "transpack",
   "file": "transpack.json"
+ },
+ {
+  "id": "filterpack2",
+  "file": "filterpack2.json"
  },
  {
   "id": "filterpack",

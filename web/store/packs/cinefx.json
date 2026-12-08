@@ -1,0 +1,188 @@
+{
+ "id": "cinefx",
+ "prefix": "ci",
+ "name": "Điện ảnh: vệt sáng",
+ "icon": "🎬",
+ "desc": "Vệt sáng anamorphic nhiều màu.",
+ "effects": {
+  "anamstreak": {
+   "name": "Vệt sáng anamorphic",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "params": [
+    {
+     "name": "thr",
+     "label": "Ngưỡng sáng",
+     "min": 0,
+     "max": 100,
+     "def": 72,
+     "step": 1
+    },
+    {
+     "name": "lenx",
+     "label": "Độ dài vệt",
+     "min": 1,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu vệt",
+     "type": "color",
+     "def": "#6aa8ff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 b = vec3(0.0); float t = thr * 0.01; float st = lenx * 0.0016;\n  for (int i = 1; i < 13; i++) { float fi = float(i); float w = exp(-fi * 0.22); b += (max(tex(uv + vec2(st * fi, 0.0)).rgb - t, 0.0) + max(tex(uv - vec2(st * fi, 0.0)).rgb - t, 0.0)) * w; }\n  b = vec3(luma(b)) * color * 2.0; return vec4(scr(c.rgb, b * amount * 0.014), c.a); }"
+  },
+  "anamstreak_do": {
+   "name": "Vệt anamorphic đỏ",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "anamstreak_cam": {
+   "name": "Vệt anamorphic cam",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "anamstreak_vang": {
+   "name": "Vệt anamorphic vàng",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "anamstreak_la": {
+   "name": "Vệt anamorphic xanh lá",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "anamstreak_ngoc": {
+   "name": "Vệt anamorphic xanh ngọc",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#14e0c4"
+   }
+  },
+  "anamstreak_lam": {
+   "name": "Vệt anamorphic xanh lam",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "anamstreak_tim": {
+   "name": "Vệt anamorphic tím",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "anamstreak_hong": {
+   "name": "Vệt anamorphic hồng",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "anamstreak_trang": {
+   "name": "Vệt anamorphic trắng",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "anamstreak_kim": {
+   "name": "Vệt anamorphic vàng kim",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#ffc94a"
+   }
+  },
+  "anamstreak_mag": {
+   "name": "Vệt anamorphic magenta",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "anamstreak_cyan": {
+   "name": "Vệt anamorphic cyan",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "anamstreak_dai": {
+   "name": "Vệt anamorphic dài",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "lenx": 95,
+    "amount": 75
+   }
+  },
+  "anamstreak_nhe": {
+   "name": "Vệt anamorphic nhẹ",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "amount": 30,
+    "lenx": 30
+   }
+  },
+  "anamstreak_nhay": {
+   "name": "Vệt anamorphic nhạy sáng",
+   "cat": "Điện ảnh",
+   "icon": "➖",
+   "use": "anamstreak",
+   "def": {
+    "thr": 30
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

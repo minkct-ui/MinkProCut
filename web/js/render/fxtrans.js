@@ -279,4 +279,6 @@ export const TRANSITION_CATS = {
 };
 
 // Nhóm “Phổ biến” hiện đầu tiên
-export const POPULAR_TRANSITIONS = ['fade', 'glitchblock', 'whip', 'zoomrgb', 'crosszoom', 'lightleak', 'vhsrewind', 'tvoff', 'flip', 'cube', 'spinblur', 'shatter', 'punch', 'lensflare', 'datamosh', 'speedlines', 'halftone', 'slideover', 'fisheye', 'kaleido'];
+export const POPULAR_TRANSITIONS = ['fade', 'glitchblock', 'whip', 'zoomrgb', 'crosszoom', 'lightleak', 'vhsrewind', 'tvoff', 'flip', 'cube', 'spinblur', 'shatter', 'punch', 'lensflare', 'datamosh', 'speedlines', 'halftone', 'slideover', 'fisheye', 'kaleido',
+  // gói Kho 1.9 (chỉ hiện khi gói đang bật)
+  'tm_slidedir_p0', 'tm_slidedir_whip', 'tm_zoomdir_vtam', 'tm_zoomdir_ra_manh', 'tm_spinzoom', 'tm_blurdir_zoomm', 'tm_glitchtrans', 'tm_rgbtrans', 'tm_lightleaktr_cam', 'tm_glowdip_trang', 'tm_shapeopen_m1', 'tm_mosaicgrow_r1', 'tm_mgstripes_hong', 'tm_burntr', 'tm_colorwipe_hong', 'tm_clockwipe', 'tm_splitdoor', 'tm_circlewipe_mgtt'];

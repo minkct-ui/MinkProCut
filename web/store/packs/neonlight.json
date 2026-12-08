@@ -1,0 +1,3537 @@
+{
+ "id": "neonlight",
+ "prefix": "nl",
+ "name": "Neon, Ánh sáng, Màu & Hạt rơi",
+ "icon": "🌟",
+ "desc": "Khung/vòng neon, dải sáng quét, chớp màu, bokeh, lấp lánh sao, tim/cánh hoa/tuyết/pháo giấy rơi, hai tông & phân tông màu — hàng trăm biến thể màu.",
+ "effects": {
+  "neonframe": {
+   "name": "Khung neon nhịp",
+   "cat": "Neon",
+   "icon": "🟪",
+   "params": [
+    {
+     "name": "width",
+     "label": "Độ dày",
+     "min": 1,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Nhịp",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#ff2bd6"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float asp = u_res.x / u_res.y;\n  float dd = min(min(uv.x, 1.0 - uv.x) * asp, min(uv.y, 1.0 - uv.y)); float w = 0.004 + width * 0.0008;\n  float core = smoothstep(w, 0.0, abs(dd - 0.03)); float glow = exp(-abs(dd - 0.03) / (w * 4.0));\n  float pulse = 0.72 + 0.28 * sin(u_time * speed);\n  return vec4(scr(c.rgb, color * (core * 1.3 + glow * 0.75) * pulse * amount * 0.01), c.a); }"
+  },
+  "neonring": {
+   "name": "Vòng neon",
+   "cat": "Neon",
+   "icon": "⭕",
+   "params": [
+    {
+     "name": "size",
+     "label": "Cỡ vòng",
+     "min": 10,
+     "max": 100,
+     "def": 55,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Nhịp",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#22eaff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 d = (uv - 0.5) * vec2(u_res.x / u_res.y, 1.0); float r = length(d);\n  float R = size * 0.005 * (1.0 + 0.04 * sin(u_time * speed)); float w = 0.006;\n  float core = smoothstep(w, 0.0, abs(r - R)); float glow = exp(-abs(r - R) * 22.0);\n  return vec4(scr(c.rgb, color * (core * 1.2 + glow * 0.6) * amount * 0.01), c.a); }"
+  },
+  "glowtint": {
+   "name": "Phát sáng màu",
+   "cat": "Neon",
+   "icon": "🔆",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "radius",
+     "label": "Độ lan",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "thr",
+     "label": "Ngưỡng sáng",
+     "min": 0,
+     "max": 100,
+     "def": 55,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#ff5fb0"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 b = vec3(0.0); float r = 0.004 + radius * 0.0007; float t = thr * 0.01; float asp = u_res.x / u_res.y;\n  for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; vec2 o = vec2(cos(a), sin(a) * asp) * r;\n    b += max(tex(uv + o).rgb - t, 0.0) + max(tex(uv + o * 2.2).rgb - t, 0.0); }\n  b /= 24.0; vec3 g = b * mix(vec3(1.0), color * 1.3, 0.7) * amount * 0.07; return vec4(scr(c.rgb, g), c.a); }"
+  },
+  "neonedgec": {
+   "name": "Viền neon màu",
+   "cat": "Neon",
+   "icon": "🔷",
+   "params": [
+    {
+     "name": "strength",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "thick",
+     "label": "Độ dày nét",
+     "min": 1,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "keep",
+     "label": "Giữ hình gốc",
+     "min": 0,
+     "max": 100,
+     "def": 25,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#22eaff"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec2 px = (0.6 + thick * 0.03) / u_res; float l = luma(tex(uv).rgb);\n  float gx = luma(tex(uv + vec2(px.x, 0.0)).rgb) - luma(tex(uv - vec2(px.x, 0.0)).rgb); float gy = luma(tex(uv + vec2(0.0, px.y)).rgb) - luma(tex(uv - vec2(0.0, px.y)).rgb);\n  float e = clamp(length(vec2(gx, gy)) * 4.0, 0.0, 1.0); vec3 base = tex(uv).rgb * keep * 0.01;\n  return vec4(base + color * e * strength * 0.02 * (0.6 + 0.4 * sin(u_time * 3.0)) + color * e * e * 0.6, 1.0); }"
+  },
+  "neonframe_do": {
+   "name": "Khung neon đỏ",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "neonring_do": {
+   "name": "Vòng neon đỏ",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "glowtint_do": {
+   "name": "Phát sáng đỏ",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "neonedgec_do": {
+   "name": "Viền neon đỏ",
+   "cat": "Neon",
+   "icon": "🔷",
+   "use": "neonedgec",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "neonframe_cam": {
+   "name": "Khung neon cam",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "neonring_cam": {
+   "name": "Vòng neon cam",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "glowtint_cam": {
+   "name": "Phát sáng cam",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "neonedgec_cam": {
+   "name": "Viền neon cam",
+   "cat": "Neon",
+   "icon": "🔷",
+   "use": "neonedgec",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "neonframe_vang": {
+   "name": "Khung neon vàng",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "neonring_vang": {
+   "name": "Vòng neon vàng",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "glowtint_vang": {
+   "name": "Phát sáng vàng",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "neonedgec_vang": {
+   "name": "Viền neon vàng",
+   "cat": "Neon",
+   "icon": "🔷",
+   "use": "neonedgec",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "neonframe_la": {
+   "name": "Khung neon xanh lá",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "neonring_la": {
+   "name": "Vòng neon xanh lá",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "glowtint_la": {
+   "name": "Phát sáng xanh lá",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "neonedgec_la": {
+   "name": "Viền neon xanh lá",
+   "cat": "Neon",
+   "icon": "🔷",
+   "use": "neonedgec",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "neonframe_cyan": {
+   "name": "Khung neon cyan",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "neonring_cyan": {
+   "name": "Vòng neon cyan",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "glowtint_cyan": {
+   "name": "Phát sáng cyan",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "neonedgec_cyan": {
+   "name": "Viền neon cyan",
+   "cat": "Neon",
+   "icon": "🔷",
+   "use": "neonedgec",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "neonframe_lam": {
+   "name": "Khung neon xanh lam",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "neonring_lam": {
+   "name": "Vòng neon xanh lam",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "glowtint_lam": {
+   "name": "Phát sáng xanh lam",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "neonedgec_lam": {
+   "name": "Viền neon xanh lam",
+   "cat": "Neon",
+   "icon": "🔷",
+   "use": "neonedgec",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "neonframe_tim": {
+   "name": "Khung neon tím",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "neonring_tim": {
+   "name": "Vòng neon tím",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "glowtint_tim": {
+   "name": "Phát sáng tím",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "neonedgec_tim": {
+   "name": "Viền neon tím",
+   "cat": "Neon",
+   "icon": "🔷",
+   "use": "neonedgec",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "neonframe_hong": {
+   "name": "Khung neon hồng",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "neonring_hong": {
+   "name": "Vòng neon hồng",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "glowtint_hong": {
+   "name": "Phát sáng hồng",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "neonedgec_hong": {
+   "name": "Viền neon hồng",
+   "cat": "Neon",
+   "icon": "🔷",
+   "use": "neonedgec",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "neonframe_mag": {
+   "name": "Khung neon magenta",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "neonring_mag": {
+   "name": "Vòng neon magenta",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "glowtint_mag": {
+   "name": "Phát sáng magenta",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "neonedgec_mag": {
+   "name": "Viền neon magenta",
+   "cat": "Neon",
+   "icon": "🔷",
+   "use": "neonedgec",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "neonframe_trang": {
+   "name": "Khung neon trắng",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "neonring_trang": {
+   "name": "Vòng neon trắng",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "glowtint_trang": {
+   "name": "Phát sáng trắng",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "neonedgec_trang": {
+   "name": "Viền neon trắng",
+   "cat": "Neon",
+   "icon": "🔷",
+   "use": "neonedgec",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "neonframe_day": {
+   "name": "Khung neon dày",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "width": 80,
+    "amount": 85
+   }
+  },
+  "neonframe_mong": {
+   "name": "Khung neon mảnh",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "width": 6,
+    "amount": 90
+   }
+  },
+  "neonframe_nhanh": {
+   "name": "Khung neon nhấp nháy",
+   "cat": "Neon",
+   "icon": "🟪",
+   "use": "neonframe",
+   "def": {
+    "speed": 18
+   }
+  },
+  "neonring_lon": {
+   "name": "Vòng neon lớn",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "size": 95
+   }
+  },
+  "neonring_nho": {
+   "name": "Vòng neon nhỏ",
+   "cat": "Neon",
+   "icon": "⭕",
+   "use": "neonring",
+   "def": {
+    "size": 22
+   }
+  },
+  "glowtint_manh": {
+   "name": "Phát sáng cực mạnh",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "amount": 100,
+    "radius": 80,
+    "thr": 35
+   }
+  },
+  "glowtint_nhe": {
+   "name": "Phát sáng nhẹ",
+   "cat": "Neon",
+   "icon": "🔆",
+   "use": "glowtint",
+   "def": {
+    "amount": 30,
+    "radius": 25,
+    "thr": 70
+   }
+  },
+  "lightsweep": {
+   "name": "Dải sáng quét",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Góc",
+     "min": 0,
+     "max": 360,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "width",
+     "label": "Độ rộng",
+     "min": 2,
+     "max": 60,
+     "def": 16,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 1,
+     "max": 20,
+     "def": 6,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); float t = fract(u_time * speed * 0.06) * 2.0 - 0.5;\n  float s = dot((uv - 0.5) * vec2(u_res.x / u_res.y, 1.0), dir) + 0.5; float d = abs(s - t); float k = smoothstep(width * 0.01, 0.0, d); k = k * k * (3.0 - 2.0 * k);\n  return vec4(scr(c.rgb, color * k * amount * 0.011 + color * exp(-d * 9.0) * 0.12 * amount * 0.01), c.a); }"
+  },
+  "lightsweep_hong": {
+   "name": "Dải sáng hồng",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "lightsweep_vang": {
+   "name": "Dải sáng vàng",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "lightsweep_lam": {
+   "name": "Dải sáng xanh lam",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "lightsweep_tim": {
+   "name": "Dải sáng tím",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "lightsweep_trang": {
+   "name": "Dải sáng trắng",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "lightsweep_cyan": {
+   "name": "Dải sáng cyan",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "lightsweep_do": {
+   "name": "Dải sáng đỏ",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "lightsweep_la": {
+   "name": "Dải sáng xanh lá",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "lightsweep_a0": {
+   "name": "Dải sáng quét ngang",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "angle": 0
+   }
+  },
+  "lightsweep_a90": {
+   "name": "Dải sáng quét dọc",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "angle": 90
+   }
+  },
+  "lightsweep_a45": {
+   "name": "Dải sáng quét chéo /",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "angle": 45
+   }
+  },
+  "lightsweep_a135": {
+   "name": "Dải sáng quét chéo \\",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "angle": 135
+   }
+  },
+  "lightsweep_day": {
+   "name": "Dải sáng bản rộng",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "width": 45,
+    "amount": 55
+   }
+  },
+  "lightsweep_tia": {
+   "name": "Tia sáng mảnh",
+   "cat": "Ánh sáng",
+   "icon": "🔦",
+   "use": "lightsweep",
+   "def": {
+    "width": 3,
+    "amount": 95,
+    "speed": 12
+   }
+  },
+  "colorflash": {
+   "name": "Chớp màu",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "params": [
+    {
+     "name": "rate",
+     "label": "Số chớp / giây",
+     "min": 1,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "decay",
+     "label": "Độ tắt dần",
+     "min": 1,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float f = fract(u_time * rate); float k = exp(-f * (2.0 + decay * 0.12));\n  return vec4(scr(c.rgb, color * k * amount * 0.012), c.a); }"
+  },
+  "colorflash_do": {
+   "name": "Chớp đỏ",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "colorflash_cam": {
+   "name": "Chớp cam",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "colorflash_vang": {
+   "name": "Chớp vàng",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "colorflash_la": {
+   "name": "Chớp xanh lá",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "colorflash_cyan": {
+   "name": "Chớp cyan",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "colorflash_lam": {
+   "name": "Chớp xanh lam",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "colorflash_tim": {
+   "name": "Chớp tím",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "colorflash_hong": {
+   "name": "Chớp hồng",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "colorflash_trang": {
+   "name": "Chớp trắng",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "colorflash_mag": {
+   "name": "Chớp magenta",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "colorflash_cham": {
+   "name": "Chớp chậm",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "rate": 1,
+    "decay": 25
+   }
+  },
+  "colorflash_nhanh": {
+   "name": "Chớp dồn dập",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "rate": 14,
+    "decay": 90
+   }
+  },
+  "colorflash_strobe": {
+   "name": "Đèn strobe",
+   "cat": "Ánh sáng",
+   "icon": "⚡",
+   "use": "colorflash",
+   "def": {
+    "rate": 10,
+    "decay": 100,
+    "amount": 100
+   }
+  },
+  "colorwash": {
+   "name": "Phủ màu chuyển sắc",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Góc",
+     "min": 0,
+     "max": 360,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu A",
+     "type": "color",
+     "def": "#ff5fb0"
+    },
+    {
+     "name": "color2",
+     "label": "Màu B",
+     "type": "color",
+     "def": "#1fa2ff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float a = radians(angle); float s = dot(uv - 0.5, vec2(cos(a), sin(a))) + 0.5 + 0.25 * sin(u_time * speed * 0.3);\n  vec3 g = mix(color, color2, clamp(s, 0.0, 1.0)); vec3 o = scr(c.rgb, g * 0.85); return vec4(mix(c.rgb, o, amount * 0.01), c.a); }"
+  },
+  "colorwash_hoanghon": {
+   "name": "Phủ hoàng hôn",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ff7a3d",
+    "color2": "#ff2bd6"
+   }
+  },
+  "colorwash_hoanghon_d": {
+   "name": "Phủ hoàng hôn (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ff7a3d",
+    "color2": "#ff2bd6",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "colorwash_bienxanh": {
+   "name": "Phủ biển xanh",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#14e0c4",
+    "color2": "#1fa2ff"
+   }
+  },
+  "colorwash_bienxanh_d": {
+   "name": "Phủ biển xanh (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#14e0c4",
+    "color2": "#1fa2ff",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "colorwash_keo": {
+   "name": "Phủ kẹo ngọt",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#9b5cff"
+   }
+  },
+  "colorwash_keo_d": {
+   "name": "Phủ kẹo ngọt (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#9b5cff",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "colorwash_cucquang": {
+   "name": "Phủ cực quang",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#9b5cff"
+   }
+  },
+  "colorwash_cucquang_d": {
+   "name": "Phủ cực quang (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#9b5cff",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "colorwash_lua": {
+   "name": "Phủ lửa",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ff2d4a"
+   }
+  },
+  "colorwash_lua_d": {
+   "name": "Phủ lửa (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ff2d4a",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "colorwash_bangdem": {
+   "name": "Phủ băng đêm",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#22eaff",
+    "color2": "#4b3bff"
+   }
+  },
+  "colorwash_bangdem_d": {
+   "name": "Phủ băng đêm (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#22eaff",
+    "color2": "#4b3bff",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "colorwash_daohong": {
+   "name": "Phủ đào hồng",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ffc94a",
+    "color2": "#ff5fb0"
+   }
+  },
+  "colorwash_daohong_d": {
+   "name": "Phủ đào hồng (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ffc94a",
+    "color2": "#ff5fb0",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "colorwash_nhiettroi": {
+   "name": "Phủ nhiệt đới",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ffd60a"
+   }
+  },
+  "colorwash_nhiettroi_d": {
+   "name": "Phủ nhiệt đới (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ffd60a",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "colorwash_vaporw": {
+   "name": "Phủ vaporwave",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ff2bd6",
+    "color2": "#22eaff"
+   }
+  },
+  "colorwash_vaporw_d": {
+   "name": "Phủ vaporwave (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ff2bd6",
+    "color2": "#22eaff",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "colorwash_anhtrang": {
+   "name": "Phủ ánh trăng",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#5aa0ff"
+   }
+  },
+  "colorwash_anhtrang_d": {
+   "name": "Phủ ánh trăng (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#5aa0ff",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "colorwash_mattroimoc": {
+   "name": "Phủ mặt trời mọc",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ff8a1f"
+   }
+  },
+  "colorwash_mattroimoc_d": {
+   "name": "Phủ mặt trời mọc (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ff8a1f",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "colorwash_thienha": {
+   "name": "Phủ thiên hà",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#1f2dff"
+   }
+  },
+  "colorwash_thienha_d": {
+   "name": "Phủ thiên hà (dọc)",
+   "cat": "Màu sắc",
+   "icon": "🎨",
+   "use": "colorwash",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#1f2dff",
+    "angle": 90,
+    "amount": 50
+   }
+  },
+  "bokehlight": {
+   "name": "Đốm sáng bokeh",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "params": [
+    {
+     "name": "size",
+     "label": "Cỡ đốm",
+     "min": 10,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "density",
+     "label": "Mật độ",
+     "min": 5,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu A",
+     "type": "color",
+     "def": "#ffc94a"
+    },
+    {
+     "name": "color2",
+     "label": "Màu B",
+     "type": "color",
+     "def": "#ff5fb0"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec3 L = vec3(0.0);\n  for (int i = 0; i < 3; i++) { float fi = float(i); float g = (3.0 + fi * 2.2) * (1.7 - size * 0.014); vec2 q = uv * asp * g + vec2(fi * 17.3, u_time * speed * 0.03 * (1.0 + fi * 0.6));\n    vec2 id = floor(q); vec2 f = fract(q) - 0.5; float h = rand(id + fi); float on = step(1.0 - density * 0.01, h);\n    vec2 jit = (vec2(rand(id * 1.7), rand(id * 2.3)) - 0.5) * 0.4; float r = 0.2 + 0.16 * rand(id * 3.1); float d = length(f - jit);\n    float k = smoothstep(r, r * 0.8, d) * 0.55 + smoothstep(r, r * 0.92, d) * smoothstep(r * 0.72, r, d) * 0.6;\n    float tw = 0.6 + 0.4 * sin(u_time * (1.0 + h * 3.0) + h * 40.0); L += mix(color, color2, rand(id * 5.3)) * k * on * tw; }\n  return vec4(scr(c.rgb, L * amount * 0.012), c.a); }"
+  },
+  "bokehlight_am": {
+   "name": "Bokeh ấm",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ffc94a",
+    "color2": "#ff8a1f"
+   }
+  },
+  "bokehlight_am_lon": {
+   "name": "Bokeh ấm (to)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ffc94a",
+    "color2": "#ff8a1f",
+    "size": 80,
+    "density": 25
+   }
+  },
+  "bokehlight_am_min": {
+   "name": "Bokeh ấm (li ti)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ffc94a",
+    "color2": "#ff8a1f",
+    "size": 12,
+    "density": 70
+   }
+  },
+  "bokehlight_lanh": {
+   "name": "Bokeh lạnh",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#22eaff",
+    "color2": "#1fa2ff"
+   }
+  },
+  "bokehlight_lanh_lon": {
+   "name": "Bokeh lạnh (to)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#22eaff",
+    "color2": "#1fa2ff",
+    "size": 80,
+    "density": 25
+   }
+  },
+  "bokehlight_lanh_min": {
+   "name": "Bokeh lạnh (li ti)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#22eaff",
+    "color2": "#1fa2ff",
+    "size": 12,
+    "density": 70
+   }
+  },
+  "bokehlight_hong": {
+   "name": "Bokeh hồng",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#ffffff"
+   }
+  },
+  "bokehlight_hong_lon": {
+   "name": "Bokeh hồng (to)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#ffffff",
+    "size": 80,
+    "density": 25
+   }
+  },
+  "bokehlight_hong_min": {
+   "name": "Bokeh hồng (li ti)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#ffffff",
+    "size": 12,
+    "density": 70
+   }
+  },
+  "bokehlight_vang": {
+   "name": "Bokeh vàng kim",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ffc94a"
+   }
+  },
+  "bokehlight_vang_lon": {
+   "name": "Bokeh vàng kim (to)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ffc94a",
+    "size": 80,
+    "density": 25
+   }
+  },
+  "bokehlight_vang_min": {
+   "name": "Bokeh vàng kim (li ti)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ffc94a",
+    "size": 12,
+    "density": 70
+   }
+  },
+  "bokehlight_tim": {
+   "name": "Bokeh tím mộng",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#ff2bd6"
+   }
+  },
+  "bokehlight_tim_lon": {
+   "name": "Bokeh tím mộng (to)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#ff2bd6",
+    "size": 80,
+    "density": 25
+   }
+  },
+  "bokehlight_tim_min": {
+   "name": "Bokeh tím mộng (li ti)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#ff2bd6",
+    "size": 12,
+    "density": 70
+   }
+  },
+  "bokehlight_la": {
+   "name": "Bokeh xanh lá",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ffd60a"
+   }
+  },
+  "bokehlight_la_lon": {
+   "name": "Bokeh xanh lá (to)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ffd60a",
+    "size": 80,
+    "density": 25
+   }
+  },
+  "bokehlight_la_min": {
+   "name": "Bokeh xanh lá (li ti)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ffd60a",
+    "size": 12,
+    "density": 70
+   }
+  },
+  "bokehlight_trang": {
+   "name": "Bokeh trắng",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#ffffff"
+   }
+  },
+  "bokehlight_trang_lon": {
+   "name": "Bokeh trắng (to)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#ffffff",
+    "size": 80,
+    "density": 25
+   }
+  },
+  "bokehlight_trang_min": {
+   "name": "Bokeh trắng (li ti)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#ffffff",
+    "size": 12,
+    "density": 70
+   }
+  },
+  "bokehlight_cau": {
+   "name": "Bokeh cầu vồng",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#1fa2ff"
+   }
+  },
+  "bokehlight_cau_lon": {
+   "name": "Bokeh cầu vồng (to)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#1fa2ff",
+    "size": 80,
+    "density": 25
+   }
+  },
+  "bokehlight_cau_min": {
+   "name": "Bokeh cầu vồng (li ti)",
+   "cat": "Ánh sáng",
+   "icon": "🔵",
+   "use": "bokehlight",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#1fa2ff",
+    "size": 12,
+    "density": 70
+   }
+  },
+  "vigcolor": {
+   "name": "Tối góc màu",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "params": [
+    {
+     "name": "size",
+     "label": "Cỡ vùng sáng",
+     "min": 10,
+     "max": 100,
+     "def": 55,
+     "step": 1
+    },
+    {
+     "name": "soft",
+     "label": "Độ mềm",
+     "min": 5,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#000000"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 d = (uv - 0.5) * vec2(u_res.x / u_res.y, 1.0); float r = length(d) / (size * 0.012 + 0.2);\n  float k = smoothstep(1.0 - soft * 0.008, 1.0 + soft * 0.004, r); return vec4(mix(c.rgb, color, k * amount * 0.01), c.a); }"
+  },
+  "vigcolor_do": {
+   "name": "Tối góc đỏ",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "use": "vigcolor",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "vigcolor_cam": {
+   "name": "Tối góc cam",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "use": "vigcolor",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "vigcolor_tim": {
+   "name": "Tối góc tím",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "use": "vigcolor",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "vigcolor_lam": {
+   "name": "Tối góc xanh lam",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "use": "vigcolor",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "vigcolor_hong": {
+   "name": "Tối góc hồng",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "use": "vigcolor",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "vigcolor_trang": {
+   "name": "Tối góc trắng",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "use": "vigcolor",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "vigcolor_la": {
+   "name": "Tối góc xanh lá",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "use": "vigcolor",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "vigcolor_vang": {
+   "name": "Tối góc vàng",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "use": "vigcolor",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "vigcolor_den": {
+   "name": "Tối góc đen",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "use": "vigcolor",
+   "def": {
+    "color": "#000000"
+   }
+  },
+  "vigcolor_denhep": {
+   "name": "Tối góc đen (hẹp)",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "use": "vigcolor",
+   "def": {
+    "color": "#000000",
+    "size": 25,
+    "soft": 40
+   }
+  },
+  "vigcolor_sang": {
+   "name": "Mờ sáng góc trắng",
+   "cat": "Ánh sáng",
+   "icon": "🔲",
+   "use": "vigcolor",
+   "def": {
+    "color": "#ffffff",
+    "amount": 55,
+    "size": 40
+   }
+  },
+  "duotone": {
+   "name": "Hai tông màu",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 100,
+     "step": 1
+    },
+    {
+     "name": "contrast",
+     "label": "Tương phản",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu tối",
+     "type": "color",
+     "def": "#2a0a5e"
+    },
+    {
+     "name": "color2",
+     "label": "Màu sáng",
+     "type": "color",
+     "def": "#ff5fb0"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float l = luma(c.rgb); l = clamp((l - 0.5) * (0.6 + contrast * 0.02) + 0.5, 0.0, 1.0);\n  return vec4(mix(c.rgb, mix(color, color2, l), amount * 0.01), c.a); }"
+  },
+  "duotone_hongtim": {
+   "name": "Hai tông hồng tím",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#2a0a5e",
+    "color2": "#ff5fb0"
+   }
+  },
+  "duotone_camxanh": {
+   "name": "Hai tông cam xanh",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#0a2a5e",
+    "color2": "#ff8a1f"
+   }
+  },
+  "duotone_vangden": {
+   "name": "Hai tông vàng đen",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#120d00",
+    "color2": "#ffd60a"
+   }
+  },
+  "duotone_xanhhong": {
+   "name": "Hai tông xanh hồng",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#00305e",
+    "color2": "#ff9ad0"
+   }
+  },
+  "duotone_luclam": {
+   "name": "Hai tông lục lam",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#02302a",
+    "color2": "#7dffd0"
+   }
+  },
+  "duotone_dotrang": {
+   "name": "Hai tông đỏ trắng",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#5e0010",
+    "color2": "#ffe9e9"
+   }
+  },
+  "duotone_timvang": {
+   "name": "Hai tông tím vàng",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#2b0a5e",
+    "color2": "#ffe05a"
+   }
+  },
+  "duotone_lamvang": {
+   "name": "Hai tông lam vàng",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#001a5e",
+    "color2": "#ffd60a"
+   }
+  },
+  "duotone_denkem": {
+   "name": "Hai tông đen kem",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#101010",
+    "color2": "#ffeccc"
+   }
+  },
+  "duotone_hongxanh": {
+   "name": "Hai tông hồng xanh ngọc",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#5e0a3a",
+    "color2": "#7dffe8"
+   }
+  },
+  "duotone_nau": {
+   "name": "Hai tông nâu cổ",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#2a1608",
+    "color2": "#f1d8a8"
+   }
+  },
+  "duotone_bacxanh": {
+   "name": "Hai tông bạc xanh",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#10223a",
+    "color2": "#d6ecff"
+   }
+  },
+  "duotone_lamhong": {
+   "name": "Hai tông lam hồng",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#0a1a6e",
+    "color2": "#ffb0d6"
+   }
+  },
+  "duotone_camtim": {
+   "name": "Hai tông cam tím",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#3a0a6e",
+    "color2": "#ffa040"
+   }
+  },
+  "duotone_xanhla": {
+   "name": "Hai tông xanh lá",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#06300f",
+    "color2": "#b6ff7a"
+   }
+  },
+  "duotone_mag": {
+   "name": "Hai tông magenta cyan",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#5e005a",
+    "color2": "#22eaff"
+   }
+  },
+  "duotone_do": {
+   "name": "Hai tông đỏ đen",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#0a0000",
+    "color2": "#ff2d4a"
+   }
+  },
+  "duotone_lamnhat": {
+   "name": "Hai tông lam nhạt",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#0a2a5e",
+    "color2": "#bfe0ff"
+   }
+  },
+  "duotone_hongnhat": {
+   "name": "Hai tông hồng phấn",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#3a1030",
+    "color2": "#ffd0e6"
+   }
+  },
+  "duotone_luc": {
+   "name": "Hai tông lục bảo",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#001a10",
+    "color2": "#4dffa0"
+   }
+  },
+  "duotone_anhvang": {
+   "name": "Hai tông ánh vàng",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#1a0f00",
+    "color2": "#ffe9a0"
+   }
+  },
+  "duotone_hoangho": {
+   "name": "Hai tông hoàng hôn 2",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#2a0a3e",
+    "color2": "#ff9a3d"
+   }
+  },
+  "duotone_bienkhoi": {
+   "name": "Hai tông biển khơi",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#021a3a",
+    "color2": "#40e0ff"
+   }
+  },
+  "duotone_tobien": {
+   "name": "Hai tông tô biên",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#1a1a1a",
+    "color2": "#ff5fb0"
+   }
+  },
+  "duotone_sakura": {
+   "name": "Hai tông sakura",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#3a1a30",
+    "color2": "#ffc8e0"
+   }
+  },
+  "duotone_cyber": {
+   "name": "Hai tông cyber",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#10003a",
+    "color2": "#00ffd0"
+   }
+  },
+  "duotone_retro": {
+   "name": "Hai tông retro 80",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#2a003a",
+    "color2": "#ff6ad5"
+   }
+  },
+  "duotone_galaxy": {
+   "name": "Hai tông dải ngân hà",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#05003a",
+    "color2": "#c68cff"
+   }
+  },
+  "duotone_matcha": {
+   "name": "Hai tông matcha",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#16260a",
+    "color2": "#d6f0a0"
+   }
+  },
+  "duotone_lavender": {
+   "name": "Hai tông lavender",
+   "cat": "Màu sắc",
+   "icon": "🌗",
+   "use": "duotone",
+   "def": {
+    "color": "#2a1a4a",
+    "color2": "#e0d0ff"
+   }
+  },
+  "splittone": {
+   "name": "Phân tông bóng/sáng",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "bal",
+     "label": "Cân bằng",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu vùng tối",
+     "type": "color",
+     "def": "#1f5fff"
+    },
+    {
+     "name": "color2",
+     "label": "Màu vùng sáng",
+     "type": "color",
+     "def": "#ffa040"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float l = luma(c.rgb); float w = smoothstep(0.15, 0.85, l + (bal - 50.0) * 0.006);\n  vec3 t = mix(color, color2, w) - 0.5; return vec4(clamp(c.rgb + t * amount * 0.012 * (0.4 + 0.6 * (1.0 - abs(l - 0.5) * 1.2)), 0.0, 1.0), c.a); }"
+  },
+  "splittone_tealcam": {
+   "name": "Phân tông Teal – Cam",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#0e7490",
+    "color2": "#fb923c"
+   }
+  },
+  "splittone_tealcam_m": {
+   "name": "Phân tông Teal – Cam (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#0e7490",
+    "color2": "#fb923c",
+    "amount": 100
+   }
+  },
+  "splittone_tim_vang": {
+   "name": "Phân tông Tím – Vàng",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#6d28d9",
+    "color2": "#fcd34d"
+   }
+  },
+  "splittone_tim_vang_m": {
+   "name": "Phân tông Tím – Vàng (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#6d28d9",
+    "color2": "#fcd34d",
+    "amount": 100
+   }
+  },
+  "splittone_lam_hong": {
+   "name": "Phân tông Lam – Hồng",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#2563eb",
+    "color2": "#f9a8d4"
+   }
+  },
+  "splittone_lam_hong_m": {
+   "name": "Phân tông Lam – Hồng (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#2563eb",
+    "color2": "#f9a8d4",
+    "amount": 100
+   }
+  },
+  "splittone_luc_cam": {
+   "name": "Phân tông Lục – Cam",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#047857",
+    "color2": "#fdba74"
+   }
+  },
+  "splittone_luc_cam_m": {
+   "name": "Phân tông Lục – Cam (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#047857",
+    "color2": "#fdba74",
+    "amount": 100
+   }
+  },
+  "splittone_do_cyan": {
+   "name": "Phân tông Đỏ – Cyan",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#be123c",
+    "color2": "#67e8f9"
+   }
+  },
+  "splittone_do_cyan_m": {
+   "name": "Phân tông Đỏ – Cyan (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#be123c",
+    "color2": "#67e8f9",
+    "amount": 100
+   }
+  },
+  "splittone_xanh_vang": {
+   "name": "Phân tông Xanh – Vàng",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#1e40af",
+    "color2": "#fde047"
+   }
+  },
+  "splittone_xanh_vang_m": {
+   "name": "Phân tông Xanh – Vàng (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#1e40af",
+    "color2": "#fde047",
+    "amount": 100
+   }
+  },
+  "splittone_tim_hong": {
+   "name": "Phân tông Tím – Hồng",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#4c1d95",
+    "color2": "#fda4af"
+   }
+  },
+  "splittone_tim_hong_m": {
+   "name": "Phân tông Tím – Hồng (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#4c1d95",
+    "color2": "#fda4af",
+    "amount": 100
+   }
+  },
+  "splittone_ngoc_do": {
+   "name": "Phân tông Ngọc – Đỏ",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#0f766e",
+    "color2": "#fb7185"
+   }
+  },
+  "splittone_ngoc_do_m": {
+   "name": "Phân tông Ngọc – Đỏ (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#0f766e",
+    "color2": "#fb7185",
+    "amount": 100
+   }
+  },
+  "splittone_lam_cam2": {
+   "name": "Phân tông Lam sâu – Cam đào",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#172554",
+    "color2": "#fdba74"
+   }
+  },
+  "splittone_lam_cam2_m": {
+   "name": "Phân tông Lam sâu – Cam đào (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#172554",
+    "color2": "#fdba74",
+    "amount": 100
+   }
+  },
+  "splittone_xam_vang": {
+   "name": "Phân tông Xám – Vàng",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#374151",
+    "color2": "#fbbf24"
+   }
+  },
+  "splittone_xam_vang_m": {
+   "name": "Phân tông Xám – Vàng (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#374151",
+    "color2": "#fbbf24",
+    "amount": 100
+   }
+  },
+  "splittone_hong_ngoc": {
+   "name": "Phân tông Hồng – Ngọc",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#be185d",
+    "color2": "#5eead4"
+   }
+  },
+  "splittone_hong_ngoc_m": {
+   "name": "Phân tông Hồng – Ngọc (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#be185d",
+    "color2": "#5eead4",
+    "amount": 100
+   }
+  },
+  "splittone_tim_cam": {
+   "name": "Phân tông Tím – Cam",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#581c87",
+    "color2": "#fb923c"
+   }
+  },
+  "splittone_tim_cam_m": {
+   "name": "Phân tông Tím – Cam (mạnh)",
+   "cat": "Màu sắc",
+   "icon": "🌓",
+   "use": "splittone",
+   "def": {
+    "color": "#581c87",
+    "color2": "#fb923c",
+    "amount": 100
+   }
+  },
+  "huecycle": {
+   "name": "Cầu vồng xoay màu",
+   "cat": "Màu sắc",
+   "icon": "🌈",
+   "params": [
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức xoay",
+     "min": 0,
+     "max": 100,
+     "def": 100,
+     "step": 1
+    },
+    {
+     "name": "sat",
+     "label": "Tăng bão hoà",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 h = rgb2hsv(c.rgb); h.x = fract(h.x + u_time * speed * 0.04 * amount * 0.01 + uv.x * 0.0); h.y = clamp(h.y * (1.0 + sat * 0.012), 0.0, 1.0);\n  return vec4(hsv2rgb(h), c.a); }"
+  },
+  "huecycle_cham": {
+   "name": "Xoay màu chậm",
+   "cat": "Màu sắc",
+   "icon": "🌈",
+   "use": "huecycle",
+   "def": {
+    "speed": 1
+   }
+  },
+  "huecycle_vua": {
+   "name": "Xoay màu vừa",
+   "cat": "Màu sắc",
+   "icon": "🌈",
+   "use": "huecycle",
+   "def": {
+    "speed": 4
+   }
+  },
+  "huecycle_nhanh": {
+   "name": "Xoay màu nhanh",
+   "cat": "Màu sắc",
+   "icon": "🌈",
+   "use": "huecycle",
+   "def": {
+    "speed": 10
+   }
+  },
+  "huecycle_rat": {
+   "name": "Xoay màu cực nhanh",
+   "cat": "Màu sắc",
+   "icon": "🌈",
+   "use": "huecycle",
+   "def": {
+    "speed": 18
+   }
+  },
+  "huecycle_ruc": {
+   "name": "Xoay màu rực rỡ",
+   "cat": "Màu sắc",
+   "icon": "🌈",
+   "use": "huecycle",
+   "def": {
+    "sat": 90,
+    "speed": 6
+   }
+  },
+  "colorpop": {
+   "name": "Giữ một màu",
+   "cat": "Màu sắc",
+   "icon": "🎯",
+   "params": [
+    {
+     "name": "range",
+     "label": "Dải màu giữ",
+     "min": 5,
+     "max": 90,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 100,
+     "step": 1
+    },
+    {
+     "name": "bright",
+     "label": "Làm sáng màu giữ",
+     "min": 0,
+     "max": 100,
+     "def": 20,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu giữ lại",
+     "type": "color",
+     "def": "#ff2d4a"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 h = rgb2hsv(c.rgb); float h0 = rgb2hsv(color).x; float dh = abs(h.x - h0); dh = min(dh, 1.0 - dh);\n  float k = smoothstep(range / 360.0, range / 720.0, dh) * smoothstep(0.08, 0.22, h.y); vec3 g = vec3(luma(c.rgb)); vec3 kept = c.rgb * (1.0 + bright * 0.01);\n  return vec4(mix(c.rgb, mix(g, kept, k), amount * 0.01), c.a); }"
+  },
+  "colorpop_do": {
+   "name": "Chỉ giữ màu đỏ",
+   "cat": "Màu sắc",
+   "icon": "🎯",
+   "use": "colorpop",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "colorpop_cam": {
+   "name": "Chỉ giữ màu cam",
+   "cat": "Màu sắc",
+   "icon": "🎯",
+   "use": "colorpop",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "colorpop_vang": {
+   "name": "Chỉ giữ màu vàng",
+   "cat": "Màu sắc",
+   "icon": "🎯",
+   "use": "colorpop",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "colorpop_la": {
+   "name": "Chỉ giữ màu xanh lá",
+   "cat": "Màu sắc",
+   "icon": "🎯",
+   "use": "colorpop",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "colorpop_cyan": {
+   "name": "Chỉ giữ màu cyan",
+   "cat": "Màu sắc",
+   "icon": "🎯",
+   "use": "colorpop",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "colorpop_lam": {
+   "name": "Chỉ giữ màu xanh lam",
+   "cat": "Màu sắc",
+   "icon": "🎯",
+   "use": "colorpop",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "colorpop_tim": {
+   "name": "Chỉ giữ màu tím",
+   "cat": "Màu sắc",
+   "icon": "🎯",
+   "use": "colorpop",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "colorpop_hong": {
+   "name": "Chỉ giữ màu hồng",
+   "cat": "Màu sắc",
+   "icon": "🎯",
+   "use": "colorpop",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "colorpop_mag": {
+   "name": "Chỉ giữ màu magenta",
+   "cat": "Màu sắc",
+   "icon": "🎯",
+   "use": "colorpop",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "sparkle": {
+   "name": "Lấp lánh sao 4 cánh",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "params": [
+    {
+     "name": "density",
+     "label": "Mật độ",
+     "min": 5,
+     "max": 100,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "size",
+     "label": "Cỡ sao",
+     "min": 10,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 80,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#fff2b0"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec3 L = vec3(0.0);\n  for (int i = 0; i < 3; i++) { float fi = float(i); float g = (6.0 + fi * 4.0) * (1.6 - size * 0.012); vec2 q = uv * asp * g + fi * 31.7; vec2 id = floor(q); vec2 f = fract(q) - 0.5;\n    float h = rand(id + fi * 3.0); float on = step(1.0 - density * 0.006, h); vec2 p = f - (vec2(rand(id * 1.7), rand(id * 2.9)) - 0.5) * 0.5;\n    float tw = pow(0.5 + 0.5 * sin(u_time * speed * (0.5 + h) + h * 60.0), 4.0); float r = 0.09 + 0.07 * rand(id * 4.1); float d = length(p);\n    float core = smoothstep(r, 0.0, d); float rays = smoothstep(r * 0.22, 0.0, abs(p.x)) * smoothstep(r * 3.2, 0.0, abs(p.y)) + smoothstep(r * 0.22, 0.0, abs(p.y)) * smoothstep(r * 3.2, 0.0, abs(p.x));\n    L += color * (core + rays * 0.9) * tw * on; }\n  return vec4(scr(c.rgb, L * amount * 0.011), c.a); }"
+  },
+  "sparkle_do": {
+   "name": "Lấp lánh đỏ",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "sparkle_cam": {
+   "name": "Lấp lánh cam",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "sparkle_vang": {
+   "name": "Lấp lánh vàng",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "sparkle_la": {
+   "name": "Lấp lánh xanh lá",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "sparkle_ngoc": {
+   "name": "Lấp lánh xanh ngọc",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#14e0c4"
+   }
+  },
+  "sparkle_lam": {
+   "name": "Lấp lánh xanh lam",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "sparkle_tim": {
+   "name": "Lấp lánh tím",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "sparkle_hong": {
+   "name": "Lấp lánh hồng",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "sparkle_trang": {
+   "name": "Lấp lánh trắng",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "sparkle_kim": {
+   "name": "Lấp lánh vàng kim",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#ffc94a"
+   }
+  },
+  "sparkle_mag": {
+   "name": "Lấp lánh magenta",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "sparkle_cyan": {
+   "name": "Lấp lánh cyan",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "sparkle_day": {
+   "name": "Sao lấp lánh dày",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "density": 90,
+    "size": 30
+   }
+  },
+  "sparkle_thua": {
+   "name": "Sao lấp lánh thưa",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "density": 12,
+    "size": 70
+   }
+  },
+  "sparkle_bui": {
+   "name": "Bụi sao li ti",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "density": 95,
+    "size": 10,
+    "speed": 8
+   }
+  },
+  "sparkle_to": {
+   "name": "Sao to rực rỡ",
+   "cat": "Sao & Lấp lánh",
+   "icon": "✨",
+   "use": "sparkle",
+   "def": {
+    "density": 18,
+    "size": 95,
+    "amount": 100
+   }
+  },
+  "shapesfall": {
+   "name": "Hạt hình rơi / bay",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "params": [
+    {
+     "name": "shape",
+     "label": "Hình (0 chấm,1 tim,2 sao,3 thoi,4 tuyết,5 bóng,6 cánh,7 giấy)",
+     "min": 0,
+     "max": 7,
+     "def": 1,
+     "step": 1
+    },
+    {
+     "name": "density",
+     "label": "Mật độ",
+     "min": 5,
+     "max": 100,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "size",
+     "label": "Cỡ hạt",
+     "min": 10,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ (âm = bay lên)",
+     "min": -20,
+     "max": 20,
+     "def": 6,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu A",
+     "type": "color",
+     "def": "#ff5fb0"
+    },
+    {
+     "name": "color2",
+     "label": "Màu B",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "mat2 rr(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }\nfloat shp(vec2 p, float k){\n  if (k < 0.5) return (length(p) - 1.0) * 0.8;\n  if (k < 1.5) { vec2 q = vec2(p.x * 1.15, p.y * 1.15 + 0.12); float a = q.x * q.x + q.y * q.y - 1.0; return (a * a * a - q.x * q.x * q.y * q.y * q.y) * 0.35; }\n  if (k < 2.5) { float an = atan(p.y, p.x); return (length(p) - mix(0.38, 1.05, pow(abs(cos(2.5 * an)), 2.0))) * 0.8; }\n  if (k < 3.5) return (abs(p.x) * 0.8 + abs(p.y) - 1.0) * 0.7;\n  if (k < 4.5) { float d = 9.0; for (int i = 0; i < 3; i++) { vec2 r = rr(float(i) * 1.0472) * p; d = min(d, max(abs(r.x) - 1.0, abs(r.y) - 0.16)); } return d * 0.8; }\n  if (k < 5.5) return (abs(length(p) - 0.82) - 0.13) * 0.8;\n  if (k < 6.5) return (length(vec2(p.x * 0.8, p.y * 1.7)) - 1.0) * 0.5;\n  return max(abs(p.x) - 1.0, abs(p.y) - 0.45) * 0.8;\n}\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec3 col = c.rgb; float glowA = 0.0; vec3 glowC = vec3(0.0);\n  for (int i = 0; i < 3; i++) { float fi = float(i); float g = (5.0 + fi * 3.0) * (1.7 - size * 0.014); vec2 q = uv * asp * g; q.y += u_time * speed * 0.12 * (0.6 + 0.4 * fi); q.x += fi * 13.7;\n    vec2 id = floor(q); vec2 f = fract(q) - 0.5; float h = rand(id + fi); float on = step(1.0 - density * 0.01, rand(id * 1.3 + fi));\n    f.x -= 0.1 * sin(u_time * (0.8 + h) + h * 30.0); float r = 0.19 + 0.12 * rand(id * 2.7); float ang = rand(id * 2.1) * 6.2832 + u_time * (rand(id * 3.3) - 0.5) * 2.0;\n    vec2 p = rr(ang) * (f / r); float d = shp(p, shape); float a = smoothstep(0.1, -0.1, d) * on; vec3 cc = mix(color, color2, step(0.5, rand(id * 4.7)));\n    col = mix(col, cc, a * 0.92); glowC += cc * exp(-max(d, 0.0) * 2.5) * 0.12 * on; }\n  return vec4(col + glowC * 0.5, c.a); }"
+  },
+  "shapesfall_s0": {
+   "name": "Tim hồng rơi",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 1,
+    "speed": 6,
+    "color": "#ff5fb0",
+    "color2": "#ff2d4a",
+    "density": 35
+   }
+  },
+  "shapesfall_s1": {
+   "name": "Tim đỏ bay lên",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 1,
+    "speed": -6,
+    "color": "#ff2d4a",
+    "color2": "#ff5fb0",
+    "density": 35
+   }
+  },
+  "shapesfall_s2": {
+   "name": "Mưa tim trắng",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 1,
+    "speed": 9,
+    "color": "#ffffff",
+    "color2": "#ffd0e6",
+    "density": 50
+   }
+  },
+  "shapesfall_s3": {
+   "name": "Tim tím mộng mơ",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 1,
+    "speed": -4,
+    "color": "#9b5cff",
+    "color2": "#ff5fb0",
+    "density": 30
+   }
+  },
+  "shapesfall_s4": {
+   "name": "Tim vàng kim",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 1,
+    "speed": -5,
+    "color": "#ffc94a",
+    "color2": "#ffffff",
+    "density": 28
+   }
+  },
+  "shapesfall_s5": {
+   "name": "Tim xanh biển",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 1,
+    "speed": 5,
+    "color": "#1fa2ff",
+    "color2": "#22eaff",
+    "density": 30
+   }
+  },
+  "shapesfall_s6": {
+   "name": "Bão tim",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 1,
+    "speed": 14,
+    "color": "#ff2d4a",
+    "color2": "#ff5fb0",
+    "density": 80
+   }
+  },
+  "shapesfall_s7": {
+   "name": "Tim lơ lửng",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 1,
+    "speed": -2,
+    "color": "#ff5fb0",
+    "color2": "#ffffff",
+    "density": 20
+   }
+  },
+  "shapesfall_s8": {
+   "name": "Cánh hoa anh đào rơi",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": 4,
+    "color": "#ffc2dc",
+    "color2": "#ffffff",
+    "density": 40
+   }
+  },
+  "shapesfall_s9": {
+   "name": "Cánh hồng đỏ rơi",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": 5,
+    "color": "#ff2d4a",
+    "color2": "#b0102a",
+    "density": 30
+   }
+  },
+  "shapesfall_s10": {
+   "name": "Cánh hoa tím",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": 4,
+    "color": "#c9a0ff",
+    "color2": "#ffffff",
+    "density": 35
+   }
+  },
+  "shapesfall_s11": {
+   "name": "Cánh hoa vàng",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": 5,
+    "color": "#ffd60a",
+    "color2": "#ffa040",
+    "density": 35
+   }
+  },
+  "shapesfall_s12": {
+   "name": "Mưa cánh hoa",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": 12,
+    "color": "#ffc2dc",
+    "color2": "#ff5fb0",
+    "density": 75
+   }
+  },
+  "shapesfall_s13": {
+   "name": "Cánh hoa bay lên",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": -5,
+    "color": "#ffc2dc",
+    "color2": "#ffffff",
+    "density": 35
+   }
+  },
+  "shapesfall_s14": {
+   "name": "Sao vàng rơi",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 2,
+    "speed": 6,
+    "color": "#ffd60a",
+    "color2": "#fff2b0",
+    "density": 35
+   }
+  },
+  "shapesfall_s15": {
+   "name": "Sao bay lên",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 2,
+    "speed": -6,
+    "color": "#ffe680",
+    "color2": "#ffffff",
+    "density": 35
+   }
+  },
+  "shapesfall_s16": {
+   "name": "Mưa sao trắng",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 2,
+    "speed": 10,
+    "color": "#ffffff",
+    "color2": "#cfe4ff",
+    "density": 50
+   }
+  },
+  "shapesfall_s17": {
+   "name": "Sao hồng",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 2,
+    "speed": -4,
+    "color": "#ff5fb0",
+    "color2": "#ffd0e6",
+    "density": 30
+   }
+  },
+  "shapesfall_s18": {
+   "name": "Sao xanh",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 2,
+    "speed": 5,
+    "color": "#22eaff",
+    "color2": "#ffffff",
+    "density": 30
+   }
+  },
+  "shapesfall_s19": {
+   "name": "Sao đỏ",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 2,
+    "speed": -5,
+    "color": "#ff2d4a",
+    "color2": "#ffc94a",
+    "density": 28
+   }
+  },
+  "shapesfall_s20": {
+   "name": "Sao tím",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 2,
+    "speed": 4,
+    "color": "#9b5cff",
+    "color2": "#ff5fb0",
+    "density": 30
+   }
+  },
+  "shapesfall_s21": {
+   "name": "Bão sao",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 2,
+    "speed": 15,
+    "color": "#ffd60a",
+    "color2": "#ffffff",
+    "density": 85
+   }
+  },
+  "shapesfall_s22": {
+   "name": "Kim cương lấp lánh",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 3,
+    "speed": 5,
+    "color": "#bfe9ff",
+    "color2": "#ffffff",
+    "density": 35
+   }
+  },
+  "shapesfall_s23": {
+   "name": "Kim cương hồng",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 3,
+    "speed": -4,
+    "color": "#ff9ad0",
+    "color2": "#ffffff",
+    "density": 30
+   }
+  },
+  "shapesfall_s24": {
+   "name": "Kim cương vàng",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 3,
+    "speed": 5,
+    "color": "#ffd60a",
+    "color2": "#ffffff",
+    "density": 30
+   }
+  },
+  "shapesfall_s25": {
+   "name": "Kim cương tím",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 3,
+    "speed": -5,
+    "color": "#c68cff",
+    "color2": "#ffffff",
+    "density": 30
+   }
+  },
+  "shapesfall_s26": {
+   "name": "Tuyết rơi",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 4,
+    "speed": 5,
+    "color": "#ffffff",
+    "color2": "#dff1ff",
+    "density": 40
+   }
+  },
+  "shapesfall_s27": {
+   "name": "Bão tuyết lớn",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 4,
+    "speed": 14,
+    "color": "#ffffff",
+    "color2": "#ffffff",
+    "density": 85
+   }
+  },
+  "shapesfall_s28": {
+   "name": "Tuyết xanh băng",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 4,
+    "speed": 6,
+    "color": "#bfe9ff",
+    "color2": "#ffffff",
+    "density": 40
+   }
+  },
+  "shapesfall_s29": {
+   "name": "Bông tuyết to",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 4,
+    "speed": 3,
+    "color": "#ffffff",
+    "color2": "#cfe9ff",
+    "density": 18
+   }
+  },
+  "shapesfall_s30": {
+   "name": "Tuyết hồng",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 4,
+    "speed": 5,
+    "color": "#ffd0e6",
+    "color2": "#ffffff",
+    "density": 40
+   }
+  },
+  "shapesfall_s31": {
+   "name": "Bong bóng bay lên",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 5,
+    "speed": -5,
+    "color": "#bfe9ff",
+    "color2": "#ffffff",
+    "density": 30
+   }
+  },
+  "shapesfall_s32": {
+   "name": "Bong bóng hồng",
+   "cat": "Tình yêu",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 5,
+    "speed": -4,
+    "color": "#ffb0d6",
+    "color2": "#ffffff",
+    "density": 28
+   }
+  },
+  "shapesfall_s33": {
+   "name": "Bong bóng tím",
+   "cat": "Tiệc & Disco",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 5,
+    "speed": -4,
+    "color": "#c9a0ff",
+    "color2": "#ffffff",
+    "density": 28
+   }
+  },
+  "shapesfall_s34": {
+   "name": "Bong bóng vàng",
+   "cat": "Tiệc & Disco",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 5,
+    "speed": -5,
+    "color": "#ffe680",
+    "color2": "#ffffff",
+    "density": 28
+   }
+  },
+  "shapesfall_s35": {
+   "name": "Bong bóng xanh lá",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 5,
+    "speed": -4,
+    "color": "#9bffb8",
+    "color2": "#ffffff",
+    "density": 28
+   }
+  },
+  "shapesfall_s36": {
+   "name": "Bong bóng rơi",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 5,
+    "speed": 5,
+    "color": "#bfe9ff",
+    "color2": "#ffffff",
+    "density": 30
+   }
+  },
+  "shapesfall_s37": {
+   "name": "Lá phong đỏ rơi",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": 5,
+    "color": "#ff4a1f",
+    "color2": "#ffa040",
+    "density": 30
+   }
+  },
+  "shapesfall_s38": {
+   "name": "Lá vàng thu",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": 5,
+    "color": "#ffc94a",
+    "color2": "#ff8a1f",
+    "density": 35
+   }
+  },
+  "shapesfall_s39": {
+   "name": "Lá xanh rơi",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": 5,
+    "color": "#2ee86b",
+    "color2": "#9bff7a",
+    "density": 32
+   }
+  },
+  "shapesfall_s40": {
+   "name": "Lá khô bay",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": 8,
+    "color": "#c0803a",
+    "color2": "#8a5a20",
+    "density": 35
+   }
+  },
+  "shapesfall_s41": {
+   "name": "Lá bay lên",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": -4,
+    "color": "#9bff7a",
+    "color2": "#2ee86b",
+    "density": 30
+   }
+  },
+  "shapesfall_s42": {
+   "name": "Bão lá thu",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 6,
+    "speed": 14,
+    "color": "#ff8a1f",
+    "color2": "#ffc94a",
+    "density": 80
+   }
+  },
+  "shapesfall_s43": {
+   "name": "Pháo giấy nhiều màu",
+   "cat": "Tiệc & Disco",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 7,
+    "speed": 8,
+    "color": "#ff5fb0",
+    "color2": "#22eaff",
+    "density": 45
+   }
+  },
+  "shapesfall_s44": {
+   "name": "Pháo giấy vàng",
+   "cat": "Tiệc & Disco",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 7,
+    "speed": 9,
+    "color": "#ffd60a",
+    "color2": "#ffffff",
+    "density": 45
+   }
+  },
+  "shapesfall_s45": {
+   "name": "Pháo giấy đỏ vàng",
+   "cat": "Tiệc & Disco",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 7,
+    "speed": 8,
+    "color": "#ff2d4a",
+    "color2": "#ffd60a",
+    "density": 45
+   }
+  },
+  "shapesfall_s46": {
+   "name": "Pháo giấy xanh tím",
+   "cat": "Tiệc & Disco",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 7,
+    "speed": 8,
+    "color": "#1fa2ff",
+    "color2": "#9b5cff",
+    "density": 45
+   }
+  },
+  "shapesfall_s47": {
+   "name": "Bão pháo giấy",
+   "cat": "Tiệc & Disco",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 7,
+    "speed": 16,
+    "color": "#ff5fb0",
+    "color2": "#ffd60a",
+    "density": 85
+   }
+  },
+  "shapesfall_s48": {
+   "name": "Pháo giấy bạc",
+   "cat": "Tiệc & Disco",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 7,
+    "speed": 8,
+    "color": "#e6eef7",
+    "color2": "#ffffff",
+    "density": 45
+   }
+  },
+  "shapesfall_s49": {
+   "name": "Mưa bạc",
+   "cat": "Tiệc & Disco",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 7,
+    "speed": 18,
+    "color": "#d8e2ee",
+    "color2": "#ffffff",
+    "density": 75
+   }
+  },
+  "shapesfall_s50": {
+   "name": "Mưa vàng",
+   "cat": "Tiệc & Disco",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 7,
+    "speed": 18,
+    "color": "#ffc94a",
+    "color2": "#ffe9a0",
+    "density": 75
+   }
+  },
+  "shapesfall_s51": {
+   "name": "Đốm sáng bay lên",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 0,
+    "speed": -4,
+    "color": "#ffe680",
+    "color2": "#ffffff",
+    "density": 40
+   }
+  },
+  "shapesfall_s52": {
+   "name": "Đom đóm",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 0,
+    "speed": -2,
+    "color": "#c8ff5a",
+    "color2": "#ffffaa",
+    "density": 22
+   }
+  },
+  "shapesfall_s53": {
+   "name": "Hạt bụi vàng",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 0,
+    "speed": -1,
+    "color": "#ffc94a",
+    "color2": "#ffffff",
+    "density": 55
+   }
+  },
+  "shapesfall_s54": {
+   "name": "Mưa chấm sáng",
+   "cat": "Sao & Lấp lánh",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 0,
+    "speed": 10,
+    "color": "#ffffff",
+    "color2": "#cfe4ff",
+    "density": 60
+   }
+  },
+  "shapesfall_s55": {
+   "name": "Tàn lửa bay lên",
+   "cat": "Thiên nhiên",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 0,
+    "speed": -8,
+    "color": "#ff8a1f",
+    "color2": "#ffd60a",
+    "density": 38
+   }
+  },
+  "shapesfall_s56": {
+   "name": "Hạt neon hồng",
+   "cat": "Neon",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 0,
+    "speed": -4,
+    "color": "#ff2bd6",
+    "color2": "#22eaff",
+    "density": 40
+   }
+  },
+  "shapesfall_s57": {
+   "name": "Hạt neon xanh",
+   "cat": "Neon",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 0,
+    "speed": 4,
+    "color": "#22eaff",
+    "color2": "#9b5cff",
+    "density": 40
+   }
+  },
+  "shapesfall_s58": {
+   "name": "Chấm màu nhảy múa",
+   "cat": "Tiệc & Disco",
+   "icon": "💠",
+   "use": "shapesfall",
+   "def": {
+    "shape": 0,
+    "speed": -6,
+    "color": "#ff5fb0",
+    "color2": "#ffd60a",
+    "density": 45
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

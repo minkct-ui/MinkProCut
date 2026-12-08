@@ -1,0 +1,960 @@
+{
+ "id": "glitch2",
+ "prefix": "g2",
+ "name": "Glitch & Lỗi số 2",
+ "icon": "📟",
+ "desc": "Lỗi lát ngang, tách màu theo hướng, lỗi khối, xé dòng, nhiễu tuyết, kéo vệt, vỡ khối, VHS lem màu, đảo kênh.",
+ "effects": {
+  "glslice": {
+   "name": "Lỗi lát ngang",
+   "cat": "Glitch",
+   "icon": "📟",
+   "params": [
+    {
+     "name": "bands",
+     "label": "Số lát",
+     "min": 4,
+     "max": 80,
+     "def": 24,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ lệch",
+     "min": 0,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "rate",
+     "label": "Tần suất",
+     "min": 1,
+     "max": 30,
+     "def": 10,
+     "step": 1
+    },
+    {
+     "name": "rgbsp",
+     "label": "Tách màu",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float t = floor(u_time * rate); float id = floor(uv.y * bands); float h = rand(vec2(id, t)); float on = step(0.72, rand(vec2(id * 1.7, t + 5.0)));\n  float sh = (h - 0.5) * amount * 0.006 * on; float sp = rgbsp * 0.00035 * on; return vec4(tex(vec2(uv.x + sh + sp, uv.y)).r, tex(vec2(uv.x + sh, uv.y)).g, tex(vec2(uv.x + sh - sp, uv.y)).b, 1.0); }"
+  },
+  "glslice_min": {
+   "name": "Lỗi lát mịn",
+   "cat": "Glitch",
+   "icon": "📟",
+   "use": "glslice",
+   "def": {
+    "bands": 70,
+    "amount": 25
+   }
+  },
+  "glslice_to": {
+   "name": "Lỗi lát to",
+   "cat": "Glitch",
+   "icon": "📟",
+   "use": "glslice",
+   "def": {
+    "bands": 6,
+    "amount": 80
+   }
+  },
+  "glslice_giat": {
+   "name": "Lỗi lát giật mạnh",
+   "cat": "Glitch",
+   "icon": "📟",
+   "use": "glslice",
+   "def": {
+    "rate": 26,
+    "amount": 70
+   }
+  },
+  "glslice_rgb": {
+   "name": "Lỗi lát tách màu",
+   "cat": "Glitch",
+   "icon": "📟",
+   "use": "glslice",
+   "def": {
+    "rgbsp": 100
+   }
+  },
+  "glslice_nhe": {
+   "name": "Lỗi lát nhẹ",
+   "cat": "Glitch",
+   "icon": "📟",
+   "use": "glslice",
+   "def": {
+    "amount": 18,
+    "rgbsp": 20
+   }
+  },
+  "glslice_cham": {
+   "name": "Lỗi lát chậm",
+   "cat": "Glitch",
+   "icon": "📟",
+   "use": "glslice",
+   "def": {
+    "rate": 3
+   }
+  },
+  "rgbdir": {
+   "name": "Tách màu theo hướng",
+   "cat": "Glitch",
+   "icon": "🌈",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ lệch",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "pulse",
+     "label": "Nhịp (0 = tĩnh)",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "wig",
+     "label": "Rung ngẫu nhiên",
+     "min": 0,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float a = radians(angle); vec2 o = vec2(cos(a), sin(a) * u_res.x / u_res.y) * amount * 0.0006 * (1.0 + 0.6 * sin(u_time * pulse) * step(0.5, pulse));\n  o += (vec2(rand(vec2(floor(u_time * 20.0), 1.0)), rand(vec2(floor(u_time * 20.0), 2.0))) - 0.5) * wig * 0.0006; vec4 c = tex(uv); return vec4(tex(uv + o).r, c.g, tex(uv - o).b, c.a); }"
+  },
+  "rgbdir_a0": {
+   "name": "Tách màu ngang",
+   "cat": "Glitch",
+   "icon": "🌈",
+   "use": "rgbdir",
+   "def": {
+    "angle": 0
+   }
+  },
+  "rgbdir_a90": {
+   "name": "Tách màu dọc",
+   "cat": "Glitch",
+   "icon": "🌈",
+   "use": "rgbdir",
+   "def": {
+    "angle": 90
+   }
+  },
+  "rgbdir_a45": {
+   "name": "Tách màu chéo",
+   "cat": "Glitch",
+   "icon": "🌈",
+   "use": "rgbdir",
+   "def": {
+    "angle": 45
+   }
+  },
+  "rgbdir_a135": {
+   "name": "Tách màu chéo ngược",
+   "cat": "Glitch",
+   "icon": "🌈",
+   "use": "rgbdir",
+   "def": {
+    "angle": 135
+   }
+  },
+  "rgbdir_manh": {
+   "name": "Tách màu mạnh",
+   "cat": "Glitch",
+   "icon": "🌈",
+   "use": "rgbdir",
+   "def": {
+    "amount": 95
+   }
+  },
+  "rgbdir_nhe": {
+   "name": "Tách màu nhẹ",
+   "cat": "Glitch",
+   "icon": "🌈",
+   "use": "rgbdir",
+   "def": {
+    "amount": 12
+   }
+  },
+  "rgbdir_nhip": {
+   "name": "Tách màu theo nhịp",
+   "cat": "Glitch",
+   "icon": "🌈",
+   "use": "rgbdir",
+   "def": {
+    "pulse": 10,
+    "amount": 60
+   }
+  },
+  "rgbdir_rung": {
+   "name": "Tách màu rung",
+   "cat": "Glitch",
+   "icon": "🌈",
+   "use": "rgbdir",
+   "def": {
+    "wig": 90,
+    "amount": 50
+   }
+  },
+  "rgbdir_ao": {
+   "name": "Tách màu ảo giác",
+   "cat": "Glitch",
+   "icon": "🌈",
+   "use": "rgbdir",
+   "def": {
+    "amount": 70,
+    "pulse": 3,
+    "wig": 30
+   }
+  },
+  "blockshift": {
+   "name": "Lỗi khối lệch",
+   "cat": "Glitch",
+   "icon": "🧱",
+   "params": [
+    {
+     "name": "grid",
+     "label": "Số ô",
+     "min": 4,
+     "max": 60,
+     "def": 16,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ lệch",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "rate",
+     "label": "Tần suất",
+     "min": 1,
+     "max": 30,
+     "def": 10,
+     "step": 1
+    },
+    {
+     "name": "chance",
+     "label": "Xác suất ô lỗi",
+     "min": 0,
+     "max": 100,
+     "def": 25,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float t = floor(u_time * rate); vec2 g = vec2(grid * u_res.x / u_res.y, grid); vec2 id = floor(uv * g); float on = step(1.0 - chance * 0.01, rand(id + t));\n  vec2 o = (vec2(rand(id + t * 1.7), rand(id.yx + t * 2.3)) - 0.5) * amount * 0.006 * on; return tex(uv + o); }"
+  },
+  "blockshift_min": {
+   "name": "Lỗi khối nhỏ",
+   "cat": "Glitch",
+   "icon": "🧱",
+   "use": "blockshift",
+   "def": {
+    "grid": 50,
+    "chance": 18
+   }
+  },
+  "blockshift_to": {
+   "name": "Lỗi khối lớn",
+   "cat": "Glitch",
+   "icon": "🧱",
+   "use": "blockshift",
+   "def": {
+    "grid": 6,
+    "chance": 30
+   }
+  },
+  "blockshift_day": {
+   "name": "Lỗi khối dày đặc",
+   "cat": "Glitch",
+   "icon": "🧱",
+   "use": "blockshift",
+   "def": {
+    "chance": 70
+   }
+  },
+  "blockshift_giat": {
+   "name": "Lỗi khối giật nhanh",
+   "cat": "Glitch",
+   "icon": "🧱",
+   "use": "blockshift",
+   "def": {
+    "rate": 26
+   }
+  },
+  "blockshift_nhe": {
+   "name": "Lỗi khối nhẹ",
+   "cat": "Glitch",
+   "icon": "🧱",
+   "use": "blockshift",
+   "def": {
+    "amount": 15,
+    "chance": 12
+   }
+  },
+  "scantear": {
+   "name": "Xé dòng quét",
+   "cat": "Glitch",
+   "icon": "📺",
+   "params": [
+    {
+     "name": "speed",
+     "label": "Tốc độ cuộn",
+     "min": 0,
+     "max": 20,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ xé",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "bands",
+     "label": "Số vệt",
+     "min": 1,
+     "max": 10,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "grain",
+     "label": "Nhiễu",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float k = 0.0; for (int i = 0; i < 10; i++) { if (float(i) >= bands) break; float y0 = fract(u_time * speed * 0.08 + float(i) / bands); k += smoothstep(0.07, 0.0, abs(uv.y - y0)); }\n  k = clamp(k, 0.0, 1.0); vec2 q = uv; q.x += (rand(vec2(floor(uv.y * 200.0), floor(u_time * 30.0))) - 0.5) * amount * 0.004 * k + sin(uv.y * 90.0 + u_time * 40.0) * 0.003 * k * amount * 0.02;\n  vec4 c = tex(q); c.rgb += k * grain * 0.004 * (rand(uv * u_res + u_time) - 0.2); return c; }"
+  },
+  "scantear_nhieu": {
+   "name": "Xé dòng nhiễu",
+   "cat": "Glitch",
+   "icon": "📺",
+   "use": "scantear",
+   "def": {
+    "bands": 7,
+    "grain": 80
+   }
+  },
+  "scantear_nhanh": {
+   "name": "Xé dòng cuộn nhanh",
+   "cat": "Glitch",
+   "icon": "📺",
+   "use": "scantear",
+   "def": {
+    "speed": 14
+   }
+  },
+  "scantear_manh": {
+   "name": "Xé dòng mạnh",
+   "cat": "Glitch",
+   "icon": "📺",
+   "use": "scantear",
+   "def": {
+    "amount": 95
+   }
+  },
+  "scantear_mot": {
+   "name": "Xé một vệt",
+   "cat": "Glitch",
+   "icon": "📺",
+   "use": "scantear",
+   "def": {
+    "bands": 1
+   }
+  },
+  "scantear_cham": {
+   "name": "Xé dòng chậm",
+   "cat": "Glitch",
+   "icon": "📺",
+   "use": "scantear",
+   "def": {
+    "speed": 1
+   }
+  },
+  "statictv": {
+   "name": "Nhiễu tuyết màu",
+   "cat": "Glitch",
+   "icon": "❄️",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "gs",
+     "label": "Hạt nhiễu",
+     "min": 1,
+     "max": 8,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "lines",
+     "label": "Vạch quét",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "chroma",
+     "label": "Nhiễu màu",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float t = floor(u_time * 24.0); vec2 id = floor(uv * u_res / gs) + t; float n = rand(id); vec3 col = mix(vec3(n), vec3(rand(id + 1.1), rand(id + 2.2), rand(id + 3.3)), chroma * 0.01);\n  float l = 1.0 - lines * 0.004 * (0.5 + 0.5 * sin(uv.y * u_res.y * 1.2)); return vec4(mix(c.rgb, col, amount * 0.01) * l, c.a); }"
+  },
+  "statictv_trang": {
+   "name": "Nhiễu tuyết trắng đen",
+   "cat": "Glitch",
+   "icon": "❄️",
+   "use": "statictv",
+   "def": {
+    "chroma": 0
+   }
+  },
+  "statictv_mau": {
+   "name": "Nhiễu tuyết màu rực",
+   "cat": "Glitch",
+   "icon": "❄️",
+   "use": "statictv",
+   "def": {
+    "chroma": 100
+   }
+  },
+  "statictv_nhe": {
+   "name": "Nhiễu tuyết nhẹ",
+   "cat": "Glitch",
+   "icon": "❄️",
+   "use": "statictv",
+   "def": {
+    "amount": 12
+   }
+  },
+  "statictv_day": {
+   "name": "Nhiễu tuyết dày",
+   "cat": "Glitch",
+   "icon": "❄️",
+   "use": "statictv",
+   "def": {
+    "amount": 70,
+    "gs": 4
+   }
+  },
+  "statictv_min": {
+   "name": "Nhiễu hạt mịn",
+   "cat": "Glitch",
+   "icon": "❄️",
+   "use": "statictv",
+   "def": {
+    "gs": 1,
+    "amount": 22
+   }
+  },
+  "pixelsmear": {
+   "name": "Kéo vệt sáng (pixel sort)",
+   "cat": "Glitch",
+   "icon": "🖌️",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng",
+     "min": 0,
+     "max": 360,
+     "def": 90,
+     "step": 1
+    },
+    {
+     "name": "len",
+     "label": "Độ dài",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "thr",
+     "label": "Ngưỡng sáng",
+     "min": 0,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float a = radians(angle); vec2 o = vec2(cos(a), sin(a) * u_res.x / u_res.y) * len * 0.0016; vec4 c = tex(uv); vec3 best = c.rgb; float bl = luma(c.rgb);\n  for (int i = 1; i < 16; i++) { vec3 s = tex(uv - o * float(i) / 15.0).rgb; float l = luma(s); if (l > thr * 0.01 && l > bl) { best = s; bl = l; } } return vec4(best, c.a); }"
+  },
+  "pixelsmear_ngang": {
+   "name": "Kéo vệt ngang",
+   "cat": "Glitch",
+   "icon": "🖌️",
+   "use": "pixelsmear",
+   "def": {
+    "angle": 0
+   }
+  },
+  "pixelsmear_xuong": {
+   "name": "Kéo vệt xuống",
+   "cat": "Glitch",
+   "icon": "🖌️",
+   "use": "pixelsmear",
+   "def": {
+    "angle": 270
+   }
+  },
+  "pixelsmear_dai": {
+   "name": "Kéo vệt dài",
+   "cat": "Glitch",
+   "icon": "🖌️",
+   "use": "pixelsmear",
+   "def": {
+    "len": 95,
+    "thr": 35
+   }
+  },
+  "pixelsmear_thap": {
+   "name": "Kéo vệt vùng tối",
+   "cat": "Glitch",
+   "icon": "🖌️",
+   "use": "pixelsmear",
+   "def": {
+    "thr": 15
+   }
+  },
+  "pixelsmear_cheo": {
+   "name": "Kéo vệt chéo",
+   "cat": "Glitch",
+   "icon": "🖌️",
+   "use": "pixelsmear",
+   "def": {
+    "angle": 45
+   }
+  },
+  "datamoshc": {
+   "name": "Vỡ khối (datamosh)",
+   "cat": "Glitch",
+   "icon": "🧩",
+   "params": [
+    {
+     "name": "grid",
+     "label": "Số ô",
+     "min": 4,
+     "max": 40,
+     "def": 12,
+     "step": 1
+    },
+    {
+     "name": "hold",
+     "label": "Tỉ lệ ô lỗi",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "rate",
+     "label": "Tần suất",
+     "min": 1,
+     "max": 20,
+     "def": 6,
+     "step": 1
+    },
+    {
+     "name": "dist",
+     "label": "Độ trôi",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float t = floor(u_time * rate * 0.3); float t2 = floor(u_time * rate); vec2 g = vec2(grid * u_res.x / u_res.y, grid); vec2 id = floor(uv * g); float on = step(1.0 - hold * 0.01, rand(id + t));\n  vec2 o = (vec2(rand(id + t * 1.9), rand(id.yx + 3.0 + t)) - 0.5) * dist * 0.004 * on * (0.5 + rand(id + t2)); return tex(uv + o); }"
+  },
+  "datamoshc_nhieu": {
+   "name": "Vỡ khối dày",
+   "cat": "Glitch",
+   "icon": "🧩",
+   "use": "datamoshc",
+   "def": {
+    "hold": 75
+   }
+  },
+  "datamoshc_min": {
+   "name": "Vỡ khối nhỏ",
+   "cat": "Glitch",
+   "icon": "🧩",
+   "use": "datamoshc",
+   "def": {
+    "grid": 36
+   }
+  },
+  "datamoshc_troi": {
+   "name": "Vỡ khối trôi xa",
+   "cat": "Glitch",
+   "icon": "🧩",
+   "use": "datamoshc",
+   "def": {
+    "dist": 95
+   }
+  },
+  "datamoshc_cham": {
+   "name": "Vỡ khối chậm",
+   "cat": "Glitch",
+   "icon": "🧩",
+   "use": "datamoshc",
+   "def": {
+    "rate": 2
+   }
+  },
+  "vhsbleed": {
+   "name": "VHS lem màu",
+   "cat": "Retro",
+   "icon": "📼",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "bleed",
+     "label": "Lem màu",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "grain",
+     "label": "Nhiễu",
+     "min": 0,
+     "max": 100,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Ám màu",
+     "type": "color",
+     "def": "#ff5fb0"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float t = floor(u_time * 30.0); float b = bleed * 0.00045; vec3 c = vec3(tex(uv + vec2(b, 0.0)).r, tex(uv).g, tex(uv - vec2(b, 0.0)).b);\n  float jit = (rand(vec2(floor(uv.y * 240.0), t)) - 0.5) * amount * 0.0004; c.r = tex(uv + vec2(jit + b, 0.0)).r; c.b = tex(uv + vec2(jit - b, 0.0)).b;\n  c += (rand(uv * u_res + t) - 0.5) * grain * 0.003; c = mix(c, c * (0.85 + 0.3 * color), amount * 0.004); c *= 1.0 - 0.18 * (0.5 + 0.5 * sin(uv.y * u_res.y * 1.5)); return vec4(c, 1.0); }"
+  },
+  "vhsbleed_hong": {
+   "name": "VHS ám hồng",
+   "cat": "Retro",
+   "icon": "📼",
+   "use": "vhsbleed",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "vhsbleed_cyan": {
+   "name": "VHS ám cyan",
+   "cat": "Retro",
+   "icon": "📼",
+   "use": "vhsbleed",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "vhsbleed_vang": {
+   "name": "VHS ám vàng",
+   "cat": "Retro",
+   "icon": "📼",
+   "use": "vhsbleed",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "vhsbleed_tim": {
+   "name": "VHS ám tím",
+   "cat": "Retro",
+   "icon": "📼",
+   "use": "vhsbleed",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "vhsbleed_do": {
+   "name": "VHS ám đỏ",
+   "cat": "Retro",
+   "icon": "📼",
+   "use": "vhsbleed",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "vhsbleed_lam": {
+   "name": "VHS ám xanh lam",
+   "cat": "Retro",
+   "icon": "📼",
+   "use": "vhsbleed",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "vhsbleed_nang": {
+   "name": "VHS lem nặng",
+   "cat": "Retro",
+   "icon": "📼",
+   "use": "vhsbleed",
+   "def": {
+    "bleed": 95,
+    "grain": 70
+   }
+  },
+  "speckle": {
+   "name": "Hạt số rơi vãi",
+   "cat": "Glitch",
+   "icon": "🔶",
+   "params": [
+    {
+     "name": "density",
+     "label": "Mật độ",
+     "min": 1,
+     "max": 100,
+     "def": 18,
+     "step": 1
+    },
+    {
+     "name": "gs",
+     "label": "Cỡ hạt",
+     "min": 1,
+     "max": 10,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ nhấp",
+     "min": 1,
+     "max": 30,
+     "def": 12,
+     "step": 1
+    },
+    {
+     "name": "sat",
+     "label": "Độ rực",
+     "min": 0,
+     "max": 100,
+     "def": 80,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float t = floor(u_time * speed); vec2 id = floor(uv * u_res / (gs * 4.0)); float on = step(1.0 - density * 0.004, rand(id + t));\n  vec3 col = hsv2rgb(vec3(rand(id + t * 3.1), sat * 0.01, 1.0)); return vec4(mix(c.rgb, col, on * 0.9), c.a); }"
+  },
+  "speckle_day": {
+   "name": "Hạt số dày",
+   "cat": "Glitch",
+   "icon": "🔶",
+   "use": "speckle",
+   "def": {
+    "density": 70
+   }
+  },
+  "speckle_li": {
+   "name": "Hạt số li ti",
+   "cat": "Glitch",
+   "icon": "🔶",
+   "use": "speckle",
+   "def": {
+    "gs": 1,
+    "density": 40
+   }
+  },
+  "speckle_to": {
+   "name": "Hạt số to",
+   "cat": "Glitch",
+   "icon": "🔶",
+   "use": "speckle",
+   "def": {
+    "gs": 9,
+    "density": 12
+   }
+  },
+  "speckle_trang": {
+   "name": "Hạt số trắng",
+   "cat": "Glitch",
+   "icon": "🔶",
+   "use": "speckle",
+   "def": {
+    "sat": 0
+   }
+  },
+  "chswap": {
+   "name": "Đảo kênh màu",
+   "cat": "Glitch",
+   "icon": "🔀",
+   "params": [
+    {
+     "name": "rate",
+     "label": "Tần suất",
+     "min": 1,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Xác suất",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "part",
+     "label": "Phạm vi (%)",
+     "min": 5,
+     "max": 100,
+     "def": 100,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float t = floor(u_time * rate); float on = step(1.0 - amount * 0.01, rand(vec2(t, 1.0))) * step(uv.y, part * 0.01); float m = floor(rand(vec2(t, 2.0)) * 5.0);\n  vec3 s = m < 1.0 ? c.gbr : m < 2.0 ? c.brg : m < 3.0 ? c.grb : m < 4.0 ? c.rbg : c.bgr; return vec4(mix(c.rgb, s, on), c.a); }"
+  },
+  "chswap_luon": {
+   "name": "Đảo kênh liên tục",
+   "cat": "Glitch",
+   "icon": "🔀",
+   "use": "chswap",
+   "def": {
+    "amount": 100,
+    "rate": 3
+   }
+  },
+  "chswap_nhanh": {
+   "name": "Đảo kênh nhanh",
+   "cat": "Glitch",
+   "icon": "🔀",
+   "use": "chswap",
+   "def": {
+    "rate": 16
+   }
+  },
+  "chswap_nua": {
+   "name": "Đảo kênh nửa dưới",
+   "cat": "Glitch",
+   "icon": "🔀",
+   "use": "chswap",
+   "def": {
+    "part": 50
+   }
+  },
+  "chswap_hiem": {
+   "name": "Đảo kênh thỉnh thoảng",
+   "cat": "Glitch",
+   "icon": "🔀",
+   "use": "chswap",
+   "def": {
+    "amount": 20
+   }
+  },
+  "crtflick": {
+   "name": "Nhấp nháy CRT",
+   "cat": "Retro",
+   "icon": "🖥️",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "rate",
+     "label": "Tần số",
+     "min": 1,
+     "max": 30,
+     "def": 12,
+     "step": 1
+    },
+    {
+     "name": "roll",
+     "label": "Vạch sáng cuộn",
+     "min": 0,
+     "max": 100,
+     "def": 25,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float f = 1.0 - amount * 0.004 * (0.5 + 0.5 * sin(u_time * rate * 6.28 + uv.y * 10.0)); float s = 1.0 - amount * 0.003 * (0.5 + 0.5 * sin(uv.y * u_res.y * 1.8));\n  float bar = smoothstep(0.1, 0.0, abs(uv.y - fract(u_time * 0.1))) * roll * 0.002; return vec4(c.rgb * f * s + bar, c.a); }"
+  },
+  "crtflick_manh": {
+   "name": "CRT nhấp nháy mạnh",
+   "cat": "Retro",
+   "icon": "🖥️",
+   "use": "crtflick",
+   "def": {
+    "amount": 85,
+    "rate": 22
+   }
+  },
+  "crtflick_nhe": {
+   "name": "CRT nhấp nháy nhẹ",
+   "cat": "Retro",
+   "icon": "🖥️",
+   "use": "crtflick",
+   "def": {
+    "amount": 18
+   }
+  },
+  "crtflick_vach": {
+   "name": "CRT vạch sáng cuộn",
+   "cat": "Retro",
+   "icon": "🖥️",
+   "use": "crtflick",
+   "def": {
+    "roll": 90
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

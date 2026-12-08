@@ -34,5 +34,5 @@ const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html'
     if(err||ek) out.fails.push(['tr',id,(err||ek).slice(0,200)]); else { out.tr.push(id); const mid=frames.slice(1,4); const dd=Math.max(diff(frames[0],mid[1]),diff(frames[4],mid[1])); if(dd<2) out.same.push('tr:'+id); if(diff(frames[0],frames[4])<2) out.same.push('tr-endsame:'+id); } }
   out.filters=Object.values(FILTERS).filter(f=>f.pack).length;
   return out; }, !!process.env.SELFCHECK);
- console.log(JSON.stringify({...res,errs},null,1).slice(0,6000)); await b.close();
+ const {fx,tr,...rest}=res; console.log(JSON.stringify({...rest,effects:fx.length,transitions:tr.length,errs},null,1).slice(0,9000)); await b.close();
 })().catch(e=>{console.log('FAIL',e.message.slice(0,600)); process.exit(1)});

@@ -1,0 +1,872 @@
+{
+ "id": "stylize",
+ "prefix": "st",
+ "name": "Phong cách & Nghệ thuật",
+ "icon": "🖼️",
+ "desc": "Chấm bán sắc, poster, phác thảo mực/giấy, chạm nổi, camera nhiệt, khảm lục giác, pixel art, màu nước.",
+ "effects": {
+  "halftonec": {
+   "name": "Chấm bán sắc",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "params": [
+    {
+     "name": "cell",
+     "label": "Cỡ chấm",
+     "min": 3,
+     "max": 40,
+     "def": 10,
+     "step": 1
+    },
+    {
+     "name": "angle",
+     "label": "Góc lưới",
+     "min": 0,
+     "max": 90,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "contrast",
+     "label": "Tương phản",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "keep",
+     "label": "Giữ màu gốc",
+     "min": 0,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu mực",
+     "type": "color",
+     "def": "#111111"
+    },
+    {
+     "name": "color2",
+     "label": "Màu giấy",
+     "type": "color",
+     "def": "#f4f0e6"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float a = radians(angle); mat2 m = mat2(cos(a), -sin(a), sin(a), cos(a)); mat2 mi = mat2(cos(a), sin(a), -sin(a), cos(a)); vec2 p = uv * u_res; vec2 q = m * p / cell; vec2 id = floor(q); vec2 f = fract(q) - 0.5;\n  vec2 pc = mi * ((id + 0.5) * cell); vec3 s = tex(clamp(pc / u_res, 0.0, 1.0)).rgb; float l = clamp((luma(s) - 0.5) * (0.6 + contrast * 0.02) + 0.5, 0.0, 1.0);\n  float r = sqrt(1.0 - l) * 0.72; float mk = smoothstep(r, r - 0.1, length(f)); vec3 base = mix(color2, color, mk); vec3 colr = mix(color2, s * 1.1, mk); return vec4(mix(base, colr, keep * 0.01), 1.0); }"
+  },
+  "halftonec_bao": {
+   "name": "Chấm bán sắc báo in",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#111111",
+    "color2": "#f4f0e6",
+    "keep": 0
+   }
+  },
+  "halftonec_popdo": {
+   "name": "Chấm bán sắc pop-art đỏ",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#e11d48",
+    "color2": "#fff1d6",
+    "keep": 0
+   }
+  },
+  "halftonec_lam": {
+   "name": "Chấm bán sắc lam trắng",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#1d4ed8",
+    "color2": "#f8fafc",
+    "keep": 0
+   }
+  },
+  "halftonec_tim": {
+   "name": "Chấm bán sắc tím hồng",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#6d28d9",
+    "color2": "#fbcfe8",
+    "keep": 0
+   }
+  },
+  "halftonec_la": {
+   "name": "Chấm bán sắc xanh lá kem",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#15803d",
+    "color2": "#fef9c3",
+    "keep": 0
+   }
+  },
+  "halftonec_vang": {
+   "name": "Chấm bán sắc đen vàng",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#111111",
+    "color2": "#fde047",
+    "keep": 0
+   }
+  },
+  "halftonec_cam": {
+   "name": "Chấm bán sắc cam kem",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#ea580c",
+    "color2": "#fff7ed",
+    "keep": 0
+   }
+  },
+  "halftonec_ngoc": {
+   "name": "Chấm bán sắc ngọc trắng",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#0f766e",
+    "color2": "#f0fdfa",
+    "keep": 0
+   }
+  },
+  "halftonec_mau": {
+   "name": "Chấm bán sắc giữ màu gốc",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#111111",
+    "color2": "#ffffff",
+    "keep": 100
+   }
+  },
+  "halftonec_maunhe": {
+   "name": "Chấm bán sắc chấm màu nhẹ",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#111111",
+    "color2": "#ffffff",
+    "keep": 55
+   }
+  },
+  "halftonec_den": {
+   "name": "Chấm bán sắc đen trên trắng đậm",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#000000",
+    "color2": "#ffffff",
+    "keep": 0
+   }
+  },
+  "halftonec_hong": {
+   "name": "Chấm bán sắc hồng phấn",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "color": "#be185d",
+    "color2": "#fff1f2",
+    "keep": 0
+   }
+  },
+  "halftonec_min": {
+   "name": "Chấm bán sắc mịn",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "cell": 4
+   }
+  },
+  "halftonec_to": {
+   "name": "Chấm bán sắc to",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "cell": 26
+   }
+  },
+  "halftonec_thang": {
+   "name": "Chấm lưới thẳng",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "angle": 0
+   }
+  },
+  "halftonec_mautolon": {
+   "name": "Chấm màu to",
+   "cat": "Nghệ thuật",
+   "icon": "⚫",
+   "use": "halftonec",
+   "def": {
+    "cell": 18,
+    "keep": 100
+   }
+  },
+  "posterc": {
+   "name": "Poster hoá màu",
+   "cat": "Nghệ thuật",
+   "icon": "🖼️",
+   "params": [
+    {
+     "name": "levels",
+     "label": "Số mức màu",
+     "min": 2,
+     "max": 8,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "edge",
+     "label": "Nét viền",
+     "min": 0,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "sat",
+     "label": "Tăng rực",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 q = floor(c.rgb * levels + 0.5) / levels; float l = luma(q); q = mix(vec3(l), q, 1.0 + sat * 0.012); vec2 px = 1.2 / u_res;\n  float g = abs(luma(tex(uv + vec2(px.x, 0.0)).rgb) - luma(tex(uv - vec2(px.x, 0.0)).rgb)) + abs(luma(tex(uv + vec2(0.0, px.y)).rgb) - luma(tex(uv - vec2(0.0, px.y)).rgb));\n  q *= 1.0 - clamp(g * 6.0, 0.0, 1.0) * edge * 0.01; return vec4(clamp(q, 0.0, 1.0), c.a); }"
+  },
+  "posterc_l2": {
+   "name": "Poster 2 mức màu",
+   "cat": "Nghệ thuật",
+   "icon": "🖼️",
+   "use": "posterc",
+   "def": {
+    "levels": 2
+   }
+  },
+  "posterc_l3": {
+   "name": "Poster 3 mức màu",
+   "cat": "Nghệ thuật",
+   "icon": "🖼️",
+   "use": "posterc",
+   "def": {
+    "levels": 3
+   }
+  },
+  "posterc_l4": {
+   "name": "Poster 4 mức màu",
+   "cat": "Nghệ thuật",
+   "icon": "🖼️",
+   "use": "posterc",
+   "def": {
+    "levels": 4
+   }
+  },
+  "posterc_l5": {
+   "name": "Poster 5 mức màu",
+   "cat": "Nghệ thuật",
+   "icon": "🖼️",
+   "use": "posterc",
+   "def": {
+    "levels": 5
+   }
+  },
+  "posterc_l6": {
+   "name": "Poster 6 mức màu",
+   "cat": "Nghệ thuật",
+   "icon": "🖼️",
+   "use": "posterc",
+   "def": {
+    "levels": 6
+   }
+  },
+  "posterc_l8": {
+   "name": "Poster 8 mức màu",
+   "cat": "Nghệ thuật",
+   "icon": "🖼️",
+   "use": "posterc",
+   "def": {
+    "levels": 8
+   }
+  },
+  "posterc_vien": {
+   "name": "Poster có viền",
+   "cat": "Nghệ thuật",
+   "icon": "🖼️",
+   "use": "posterc",
+   "def": {
+    "edge": 80
+   }
+  },
+  "posterc_ruc": {
+   "name": "Poster rực rỡ",
+   "cat": "Nghệ thuật",
+   "icon": "🖼️",
+   "use": "posterc",
+   "def": {
+    "sat": 90,
+    "levels": 5
+   }
+  },
+  "sketchc": {
+   "name": "Phác thảo mực & giấy",
+   "cat": "Nghệ thuật",
+   "icon": "✏️",
+   "params": [
+    {
+     "name": "strength",
+     "label": "Độ đậm nét",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "thick",
+     "label": "Độ dày nét",
+     "min": 1,
+     "max": 100,
+     "def": 25,
+     "step": 1
+    },
+    {
+     "name": "keep",
+     "label": "Giữ màu gốc",
+     "min": 0,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu mực",
+     "type": "color",
+     "def": "#1b1b1b"
+    },
+    {
+     "name": "color2",
+     "label": "Màu giấy",
+     "type": "color",
+     "def": "#f7f3e8"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec2 px = (0.7 + thick * 0.03) / u_res; float a = luma(tex(uv + vec2(-px.x, -px.y)).rgb), b = luma(tex(uv + vec2(0.0, -px.y)).rgb), c = luma(tex(uv + vec2(px.x, -px.y)).rgb);\n  float d = luma(tex(uv + vec2(-px.x, 0.0)).rgb), f = luma(tex(uv + vec2(px.x, 0.0)).rgb), g = luma(tex(uv + vec2(-px.x, px.y)).rgb), h = luma(tex(uv + vec2(0.0, px.y)).rgb), i = luma(tex(uv + vec2(px.x, px.y)).rgb);\n  float gx = (c + 2.0 * f + i) - (a + 2.0 * d + g); float gy = (g + 2.0 * h + i) - (a + 2.0 * b + c); float e = clamp(length(vec2(gx, gy)) * strength * 0.05, 0.0, 1.0);\n  vec3 base = tex(uv).rgb; vec3 paper = mix(color2, base * color2 * 1.15, keep * 0.01); float gr = 0.97 + 0.03 * noise(uv * u_res * 0.5); return vec4(mix(paper * gr, color, e), 1.0); }"
+  },
+  "sketchc_chi": {
+   "name": "Phác thảo chì trên giấy",
+   "cat": "Nghệ thuật",
+   "icon": "✏️",
+   "use": "sketchc",
+   "def": {
+    "color": "#2b2b2b",
+    "color2": "#f7f3e8",
+    "keep": 0
+   }
+  },
+  "sketchc_muc": {
+   "name": "Phác thảo mực đen",
+   "cat": "Nghệ thuật",
+   "icon": "✏️",
+   "use": "sketchc",
+   "def": {
+    "color": "#000000",
+    "color2": "#ffffff",
+    "keep": 0
+   }
+  },
+  "sketchc_lam": {
+   "name": "Phác thảo mực xanh",
+   "cat": "Nghệ thuật",
+   "icon": "✏️",
+   "use": "sketchc",
+   "def": {
+    "color": "#1e3a8a",
+    "color2": "#f8fbff",
+    "keep": 0
+   }
+  },
+  "sketchc_nau": {
+   "name": "Phác thảo mực nâu cổ",
+   "cat": "Nghệ thuật",
+   "icon": "✏️",
+   "use": "sketchc",
+   "def": {
+    "color": "#5b3a1e",
+    "color2": "#f1e3c4",
+    "keep": 0
+   }
+  },
+  "sketchc_do": {
+   "name": "Phác thảo bút đỏ",
+   "cat": "Nghệ thuật",
+   "icon": "✏️",
+   "use": "sketchc",
+   "def": {
+    "color": "#b91c1c",
+    "color2": "#fff7f5",
+    "keep": 0
+   }
+  },
+  "sketchc_bangden": {
+   "name": "Phác thảo phấn trên bảng đen",
+   "cat": "Nghệ thuật",
+   "icon": "✏️",
+   "use": "sketchc",
+   "def": {
+    "color": "#f5f5f5",
+    "color2": "#1f2a24",
+    "keep": 0
+   }
+  },
+  "sketchc_mau": {
+   "name": "Phác thảo phác thảo tô màu",
+   "cat": "Nghệ thuật",
+   "icon": "✏️",
+   "use": "sketchc",
+   "def": {
+    "color": "#222222",
+    "color2": "#f8f4ea",
+    "keep": 70
+   }
+  },
+  "sketchc_bluep": {
+   "name": "Phác thảo bản thiết kế xanh",
+   "cat": "Nghệ thuật",
+   "icon": "✏️",
+   "use": "sketchc",
+   "def": {
+    "color": "#dbeafe",
+    "color2": "#1d4ed8",
+    "keep": 0
+   }
+  },
+  "sketchc_dam": {
+   "name": "Phác thảo nét đậm",
+   "cat": "Nghệ thuật",
+   "icon": "✏️",
+   "use": "sketchc",
+   "def": {
+    "strength": 100,
+    "thick": 70
+   }
+  },
+  "sketchc_manh": {
+   "name": "Phác thảo nét mảnh",
+   "cat": "Nghệ thuật",
+   "icon": "✏️",
+   "use": "sketchc",
+   "def": {
+    "strength": 60,
+    "thick": 5
+   }
+  },
+  "embossc": {
+   "name": "Chạm nổi",
+   "cat": "Nghệ thuật",
+   "icon": "🔲",
+   "params": [
+    {
+     "name": "strength",
+     "label": "Độ nổi",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "angle",
+     "label": "Hướng sáng",
+     "min": 0,
+     "max": 360,
+     "def": 135,
+     "step": 1
+    },
+    {
+     "name": "keep",
+     "label": "Giữ màu gốc",
+     "min": 0,
+     "max": 100,
+     "def": 25,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float a = radians(angle); vec2 o = vec2(cos(a), sin(a)) / u_res * 1.5; float d = luma(tex(uv + o).rgb) - luma(tex(uv - o).rgb); vec3 e = vec3(0.5 + d * strength * 0.03);\n  return vec4(mix(e, tex(uv).rgb * (0.6 + d * strength * 0.03 + 0.4), keep * 0.01), 1.0); }"
+  },
+  "embossc_xam": {
+   "name": "Chạm nổi xám",
+   "cat": "Nghệ thuật",
+   "icon": "🔲",
+   "use": "embossc",
+   "def": {
+    "keep": 0
+   }
+  },
+  "embossc_mau": {
+   "name": "Chạm nổi giữ màu",
+   "cat": "Nghệ thuật",
+   "icon": "🔲",
+   "use": "embossc",
+   "def": {
+    "keep": 80
+   }
+  },
+  "embossc_sau": {
+   "name": "Khắc sâu",
+   "cat": "Nghệ thuật",
+   "icon": "🔲",
+   "use": "embossc",
+   "def": {
+    "strength": 100
+   }
+  },
+  "embossc_trai": {
+   "name": "Chạm nổi sáng từ trái",
+   "cat": "Nghệ thuật",
+   "icon": "🔲",
+   "use": "embossc",
+   "def": {
+    "angle": 180
+   }
+  },
+  "embossc_duoi": {
+   "name": "Chạm nổi sáng từ dưới",
+   "cat": "Nghệ thuật",
+   "icon": "🔲",
+   "use": "embossc",
+   "def": {
+    "angle": 270
+   }
+  },
+  "embossc_kim": {
+   "name": "Kim loại",
+   "cat": "Nghệ thuật",
+   "icon": "🔲",
+   "use": "embossc",
+   "def": {
+    "strength": 85,
+    "keep": 15
+   }
+  },
+  "thermalc": {
+   "name": "Camera nhiệt",
+   "cat": "Nghệ thuật",
+   "icon": "🌡️",
+   "params": [
+    {
+     "name": "mode",
+     "label": "Bảng màu (0-3)",
+     "min": 0,
+     "max": 3,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 100,
+     "step": 1
+    },
+    {
+     "name": "contrast",
+     "label": "Tương phản",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    }
+   ],
+   "glsl": "vec3 ramp(float x, float m){\n  if (m < 0.5) { return x < 0.33 ? mix(vec3(0.0, 0.0, 0.1), vec3(0.55, 0.0, 0.6), x * 3.0) : x < 0.66 ? mix(vec3(0.55, 0.0, 0.6), vec3(1.0, 0.35, 0.0), (x - 0.33) * 3.0) : mix(vec3(1.0, 0.35, 0.0), vec3(1.0, 1.0, 0.7), (x - 0.66) * 3.0); }\n  if (m < 1.5) return hsv2rgb(vec3(0.72 - x * 0.72, 1.0, 0.4 + x * 0.6));\n  if (m < 2.5) return x < 0.5 ? mix(vec3(0.0, 0.05, 0.3), vec3(0.0, 0.8, 1.0), x * 2.0) : mix(vec3(0.0, 0.8, 1.0), vec3(1.0), (x - 0.5) * 2.0);\n  return x < 0.5 ? mix(vec3(0.05, 0.0, 0.4), vec3(0.9, 0.1, 0.5), x * 2.0) : mix(vec3(0.9, 0.1, 0.5), vec3(1.0, 0.9, 0.2), (x - 0.5) * 2.0); }\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float l = clamp((luma(c.rgb) - 0.5) * (0.6 + contrast * 0.02) + 0.5, 0.0, 1.0); return vec4(mix(c.rgb, ramp(l, mode), amount * 0.01), c.a); }"
+  },
+  "thermalc_cau": {
+   "name": "Nhiệt cầu vồng",
+   "cat": "Nghệ thuật",
+   "icon": "🌡️",
+   "use": "thermalc",
+   "def": {
+    "mode": 1
+   }
+  },
+  "thermalc_lanh": {
+   "name": "Nhiệt lạnh (xanh – trắng)",
+   "cat": "Nghệ thuật",
+   "icon": "🌡️",
+   "use": "thermalc",
+   "def": {
+    "mode": 2
+   }
+  },
+  "thermalc_plasma": {
+   "name": "Nhiệt plasma",
+   "cat": "Nghệ thuật",
+   "icon": "🌡️",
+   "use": "thermalc",
+   "def": {
+    "mode": 3
+   }
+  },
+  "thermalc_tuong": {
+   "name": "Nhiệt tương phản cao",
+   "cat": "Nghệ thuật",
+   "icon": "🌡️",
+   "use": "thermalc",
+   "def": {
+    "contrast": 90
+   }
+  },
+  "hexmosaic": {
+   "name": "Khảm lục giác",
+   "cat": "Nghệ thuật",
+   "icon": "⬢",
+   "params": [
+    {
+     "name": "cell",
+     "label": "Cỡ ô",
+     "min": 4,
+     "max": 60,
+     "def": 18,
+     "step": 1
+    },
+    {
+     "name": "gap",
+     "label": "Viền ô",
+     "min": 0,
+     "max": 100,
+     "def": 15,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float asp = u_res.x / u_res.y; vec2 p = uv * vec2(asp, 1.0) * cell; vec2 r = vec2(1.0, 1.7320508); vec2 h = r * 0.5; vec2 a = mod(p, r) - h; vec2 b = mod(p - h, r) - h;\n  vec2 gv = dot(a, a) < dot(b, b) ? a : b; vec2 id = p - gv; vec3 c = tex(clamp(id / (vec2(asp, 1.0) * cell), 0.0, 1.0)).rgb; vec2 ag = abs(gv); float hd = max(dot(ag, normalize(vec2(1.0, 1.7320508))), ag.x);\n  float e = smoothstep(0.5 - gap * 0.004 - 0.02, 0.5, hd); return vec4(c * (1.0 - e * 0.85), 1.0); }"
+  },
+  "hexmosaic_min": {
+   "name": "Khảm lục giác mịn",
+   "cat": "Nghệ thuật",
+   "icon": "⬢",
+   "use": "hexmosaic",
+   "def": {
+    "cell": 40,
+    "gap": 10
+   }
+  },
+  "hexmosaic_to": {
+   "name": "Khảm lục giác to",
+   "cat": "Nghệ thuật",
+   "icon": "⬢",
+   "use": "hexmosaic",
+   "def": {
+    "cell": 7
+   }
+  },
+  "hexmosaic_khong": {
+   "name": "Khảm lục giác liền",
+   "cat": "Nghệ thuật",
+   "icon": "⬢",
+   "use": "hexmosaic",
+   "def": {
+    "gap": 0
+   }
+  },
+  "hexmosaic_tong": {
+   "name": "Tổ ong",
+   "cat": "Nghệ thuật",
+   "icon": "⬢",
+   "use": "hexmosaic",
+   "def": {
+    "cell": 14,
+    "gap": 60
+   }
+  },
+  "pixelq": {
+   "name": "Pixel art giảm màu",
+   "cat": "Nghệ thuật",
+   "icon": "👾",
+   "params": [
+    {
+     "name": "pix",
+     "label": "Cỡ điểm ảnh",
+     "min": 2,
+     "max": 40,
+     "def": 8,
+     "step": 1
+    },
+    {
+     "name": "levels",
+     "label": "Số mức/kênh",
+     "min": 2,
+     "max": 16,
+     "def": 5,
+     "step": 1
+    },
+    {
+     "name": "dither",
+     "label": "Rung mẫu",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec2 g = u_res / pix; vec2 id = floor(uv * g); vec3 c = tex((id + 0.5) / g).rgb; float b = (mod(id.x, 2.0) + 2.0 * mod(id.y, 2.0)) * 0.25;\n  c = floor(c * levels + (b - 0.375) * dither * 0.02 + 0.5) / levels; return vec4(clamp(c, 0.0, 1.0), 1.0); }"
+  },
+  "pixelq_l2": {
+   "name": "Pixel art 8 màu",
+   "cat": "Nghệ thuật",
+   "icon": "👾",
+   "use": "pixelq",
+   "def": {
+    "levels": 2
+   }
+  },
+  "pixelq_l3": {
+   "name": "Pixel art 27 màu",
+   "cat": "Nghệ thuật",
+   "icon": "👾",
+   "use": "pixelq",
+   "def": {
+    "levels": 3
+   }
+  },
+  "pixelq_l4": {
+   "name": "Pixel art 64 màu",
+   "cat": "Nghệ thuật",
+   "icon": "👾",
+   "use": "pixelq",
+   "def": {
+    "levels": 4
+   }
+  },
+  "pixelq_l8": {
+   "name": "Pixel art 512 màu",
+   "cat": "Nghệ thuật",
+   "icon": "👾",
+   "use": "pixelq",
+   "def": {
+    "levels": 8
+   }
+  },
+  "pixelq_min": {
+   "name": "Pixel mịn",
+   "cat": "Nghệ thuật",
+   "icon": "👾",
+   "use": "pixelq",
+   "def": {
+    "pix": 4
+   }
+  },
+  "pixelq_tho": {
+   "name": "Pixel thô",
+   "cat": "Nghệ thuật",
+   "icon": "👾",
+   "use": "pixelq",
+   "def": {
+    "pix": 18
+   }
+  },
+  "pixelq_khong": {
+   "name": "Pixel không rung mẫu",
+   "cat": "Nghệ thuật",
+   "icon": "👾",
+   "use": "pixelq",
+   "def": {
+    "dither": 0
+   }
+  },
+  "pixelq_rung": {
+   "name": "Pixel rung mẫu mạnh",
+   "cat": "Nghệ thuật",
+   "icon": "👾",
+   "use": "pixelq",
+   "def": {
+    "dither": 100,
+    "levels": 3
+   }
+  },
+  "watercolor": {
+   "name": "Màu nước",
+   "cat": "Nghệ thuật",
+   "icon": "🎨",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 65,
+     "step": 1
+    },
+    {
+     "name": "edge",
+     "label": "Viền loang",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "paper",
+     "label": "Vân giấy",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    }
+   ],
+   "glsl": "vec3 blur8(vec2 uv, float r){ float asp = u_res.x / u_res.y; vec3 s = vec3(0.0); for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; s += tex(uv + vec2(cos(a), sin(a) * asp) * r).rgb + tex(uv + vec2(cos(a), sin(a) * asp) * r * 0.5).rgb; } return s / 16.0; }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 b = blur8(uv, 0.006); vec3 w = mix(c.rgb, b * 1.05, amount * 0.01); vec2 px = 2.0 / u_res; float g = abs(luma(blur8(uv + vec2(px.x, 0.0), 0.004)) - luma(blur8(uv - vec2(px.x, 0.0), 0.004))) + abs(luma(blur8(uv + vec2(0.0, px.y), 0.004)) - luma(blur8(uv - vec2(0.0, px.y), 0.004)));\n  w -= clamp(g * 8.0, 0.0, 1.0) * edge * 0.006; w *= 1.0 - paper * 0.0025 * noise(uv * u_res * 0.4); return vec4(clamp(w, 0.0, 1.0), c.a); }"
+  },
+  "watercolor_dam": {
+   "name": "Màu nước đậm viền",
+   "cat": "Nghệ thuật",
+   "icon": "🎨",
+   "use": "watercolor",
+   "def": {
+    "edge": 90
+   }
+  },
+  "watercolor_nhe": {
+   "name": "Màu nước nhẹ",
+   "cat": "Nghệ thuật",
+   "icon": "🎨",
+   "use": "watercolor",
+   "def": {
+    "amount": 35
+   }
+  },
+  "watercolor_giay": {
+   "name": "Màu nước vân giấy",
+   "cat": "Nghệ thuật",
+   "icon": "🎨",
+   "use": "watercolor",
+   "def": {
+    "paper": 95
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

@@ -1,0 +1,3796 @@
+{
+ "id": "transmore",
+ "prefix": "tm",
+ "name": "Chuyển cảnh 2: Trượt, Camera, Mặt nạ, MG, Ánh sáng",
+ "icon": "🔀",
+ "desc": "Trượt mờ 8 hướng, zoom/xoay camera, mặt nạ hình (tim, sao…), ô lưới nở, chia dải, glitch, rò sáng/chớp màu, dải màu MG, quét kim đồng hồ, chất lỏng, gợn nước…",
+ "transitions": {
+  "slidedir": {
+   "name": "Trượt theo hướng",
+   "cat": "Trượt & đẩy",
+   "icon": "➡️",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng (°)",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "mode",
+     "label": "Kiểu (0 đẩy, 1 phủ, 2 mở lộ)",
+     "min": 0,
+     "max": 2,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "blur",
+     "label": "Mờ chuyển động",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    }
+   ],
+   "glsl": "bool inR(vec2 u){ return u.x >= 0.0 && u.x <= 1.0 && u.y >= 0.0 && u.y <= 1.0; }\n\nvec4 comp(vec2 uv, vec2 dir, float ext, float p, float md){ vec2 o = uv - dir * p * ext; vec2 n = uv - dir * (p - 1.0) * ext;\n  if (md < 0.5) { if (inR(o)) return getFromColor(o); if (inR(n)) return getToColor(n); return getToColor(uv); }\n  if (md < 1.5) { if (inR(n)) return getToColor(n); return getFromColor(uv); }\n  if (inR(o)) return getFromColor(o); return getToColor(uv); }\nvec4 transition(vec2 uv){ float p = ease(progress); float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); float ext = abs(dir.x) + abs(dir.y); float bl = blur * 0.00028 * sin(p * 3.14159);\n  vec4 s = vec4(0.0); for (int i = 0; i < 9; i++) { float t = float(i) / 8.0 - 0.5; s += comp(uv + dir * bl * t * 14.0, dir, ext, p, mode); } return s / 9.0; }"
+  },
+  "slidedir_p0": {
+   "name": "Đẩy mờ sang phải",
+   "cat": "Trượt & đẩy",
+   "icon": "➡️",
+   "use": "slidedir",
+   "def": {
+    "angle": 0,
+    "mode": 0
+   }
+  },
+  "slidedir_c0": {
+   "name": "Phủ trượt sang phải",
+   "cat": "Trượt & đẩy",
+   "icon": "➡️",
+   "use": "slidedir",
+   "def": {
+    "angle": 0,
+    "mode": 1,
+    "blur": 30
+   }
+  },
+  "slidedir_p180": {
+   "name": "Đẩy mờ sang trái",
+   "cat": "Trượt & đẩy",
+   "icon": "⬅️",
+   "use": "slidedir",
+   "def": {
+    "angle": 180,
+    "mode": 0
+   }
+  },
+  "slidedir_c180": {
+   "name": "Phủ trượt sang trái",
+   "cat": "Trượt & đẩy",
+   "icon": "⬅️",
+   "use": "slidedir",
+   "def": {
+    "angle": 180,
+    "mode": 1,
+    "blur": 30
+   }
+  },
+  "slidedir_p90": {
+   "name": "Đẩy mờ lên trên",
+   "cat": "Trượt & đẩy",
+   "icon": "⬆️",
+   "use": "slidedir",
+   "def": {
+    "angle": 90,
+    "mode": 0
+   }
+  },
+  "slidedir_c90": {
+   "name": "Phủ trượt lên trên",
+   "cat": "Trượt & đẩy",
+   "icon": "⬆️",
+   "use": "slidedir",
+   "def": {
+    "angle": 90,
+    "mode": 1,
+    "blur": 30
+   }
+  },
+  "slidedir_p270": {
+   "name": "Đẩy mờ xuống dưới",
+   "cat": "Trượt & đẩy",
+   "icon": "⬇️",
+   "use": "slidedir",
+   "def": {
+    "angle": 270,
+    "mode": 0
+   }
+  },
+  "slidedir_c270": {
+   "name": "Phủ trượt xuống dưới",
+   "cat": "Trượt & đẩy",
+   "icon": "⬇️",
+   "use": "slidedir",
+   "def": {
+    "angle": 270,
+    "mode": 1,
+    "blur": 30
+   }
+  },
+  "slidedir_p45": {
+   "name": "Đẩy mờ chéo lên phải",
+   "cat": "Trượt & đẩy",
+   "icon": "↗️",
+   "use": "slidedir",
+   "def": {
+    "angle": 45,
+    "mode": 0
+   }
+  },
+  "slidedir_c45": {
+   "name": "Phủ trượt chéo lên phải",
+   "cat": "Trượt & đẩy",
+   "icon": "↗️",
+   "use": "slidedir",
+   "def": {
+    "angle": 45,
+    "mode": 1,
+    "blur": 30
+   }
+  },
+  "slidedir_p135": {
+   "name": "Đẩy mờ chéo lên trái",
+   "cat": "Trượt & đẩy",
+   "icon": "↖️",
+   "use": "slidedir",
+   "def": {
+    "angle": 135,
+    "mode": 0
+   }
+  },
+  "slidedir_c135": {
+   "name": "Phủ trượt chéo lên trái",
+   "cat": "Trượt & đẩy",
+   "icon": "↖️",
+   "use": "slidedir",
+   "def": {
+    "angle": 135,
+    "mode": 1,
+    "blur": 30
+   }
+  },
+  "slidedir_p315": {
+   "name": "Đẩy mờ chéo xuống phải",
+   "cat": "Trượt & đẩy",
+   "icon": "↘️",
+   "use": "slidedir",
+   "def": {
+    "angle": 315,
+    "mode": 0
+   }
+  },
+  "slidedir_c315": {
+   "name": "Phủ trượt chéo xuống phải",
+   "cat": "Trượt & đẩy",
+   "icon": "↘️",
+   "use": "slidedir",
+   "def": {
+    "angle": 315,
+    "mode": 1,
+    "blur": 30
+   }
+  },
+  "slidedir_p225": {
+   "name": "Đẩy mờ chéo xuống trái",
+   "cat": "Trượt & đẩy",
+   "icon": "↙️",
+   "use": "slidedir",
+   "def": {
+    "angle": 225,
+    "mode": 0
+   }
+  },
+  "slidedir_c225": {
+   "name": "Phủ trượt chéo xuống trái",
+   "cat": "Trượt & đẩy",
+   "icon": "↙️",
+   "use": "slidedir",
+   "def": {
+    "angle": 225,
+    "mode": 1,
+    "blur": 30
+   }
+  },
+  "slidedir_lo": {
+   "name": "Mở lộ sang phải",
+   "cat": "Trượt & đẩy",
+   "icon": "🪟",
+   "use": "slidedir",
+   "def": {
+    "angle": 0,
+    "mode": 2
+   }
+  },
+  "slidedir_lo2": {
+   "name": "Mở lộ sang trái",
+   "cat": "Trượt & đẩy",
+   "icon": "🪟",
+   "use": "slidedir",
+   "def": {
+    "angle": 180,
+    "mode": 2
+   }
+  },
+  "slidedir_lo3": {
+   "name": "Mở lộ lên trên",
+   "cat": "Trượt & đẩy",
+   "icon": "🪟",
+   "use": "slidedir",
+   "def": {
+    "angle": 90,
+    "mode": 2
+   }
+  },
+  "slidedir_lo4": {
+   "name": "Mở lộ xuống dưới",
+   "cat": "Trượt & đẩy",
+   "icon": "🪟",
+   "use": "slidedir",
+   "def": {
+    "angle": 270,
+    "mode": 2
+   }
+  },
+  "slidedir_whip": {
+   "name": "Quét máy ảnh cực nhanh",
+   "cat": "Trượt & đẩy",
+   "icon": "💨",
+   "use": "slidedir",
+   "def": {
+    "angle": 0,
+    "mode": 0,
+    "blur": 100
+   }
+  },
+  "slidedir_whipv": {
+   "name": "Quét máy ảnh dọc",
+   "cat": "Trượt & đẩy",
+   "icon": "💨",
+   "use": "slidedir",
+   "def": {
+    "angle": 90,
+    "mode": 0,
+    "blur": 100
+   }
+  },
+  "zoomdir": {
+   "name": "Zoom camera",
+   "cat": "Camera",
+   "icon": "🔍",
+   "params": [
+    {
+     "name": "cx",
+     "label": "Tâm X",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "cy",
+     "label": "Tâm Y",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "strength",
+     "label": "Độ mạnh",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "mode",
+     "label": "Hướng (0 vào, 1 ra)",
+     "min": 0,
+     "max": 1,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; vec2 ce = vec2(cx, cy) * 0.01; float k = sin(p * 3.14159) * strength * 0.01; float dn = mode < 0.5 ? 1.0 : -1.0; vec4 a = vec4(0.0), b = vec4(0.0);\n  for (int i = 0; i < 10; i++) { float t = float(i) / 9.0; vec2 q = mir(ce + (uv - ce) * (1.0 - dn * k * 0.4 * t)); a += getFromColor(q); b += getToColor(q); } return mix(a / 10.0, b / 10.0, smoothstep(0.35, 0.65, p)); }"
+  },
+  "zoomdir_vtam": {
+   "name": "Zoom vào giữa",
+   "cat": "Camera",
+   "icon": "🔍",
+   "use": "zoomdir",
+   "def": {
+    "cx": 50,
+    "cy": 50,
+    "mode": 0
+   }
+  },
+  "zoomdir_rtam": {
+   "name": "Zoom ra giữa",
+   "cat": "Camera",
+   "icon": "🔭",
+   "use": "zoomdir",
+   "def": {
+    "cx": 50,
+    "cy": 50,
+    "mode": 1
+   }
+  },
+  "zoomdir_vgtt": {
+   "name": "Zoom vào góc trên trái",
+   "cat": "Camera",
+   "icon": "🔍",
+   "use": "zoomdir",
+   "def": {
+    "cx": 10,
+    "cy": 90,
+    "mode": 0
+   }
+  },
+  "zoomdir_rgtt": {
+   "name": "Zoom ra góc trên trái",
+   "cat": "Camera",
+   "icon": "🔭",
+   "use": "zoomdir",
+   "def": {
+    "cx": 10,
+    "cy": 90,
+    "mode": 1
+   }
+  },
+  "zoomdir_vgtp": {
+   "name": "Zoom vào góc trên phải",
+   "cat": "Camera",
+   "icon": "🔍",
+   "use": "zoomdir",
+   "def": {
+    "cx": 90,
+    "cy": 90,
+    "mode": 0
+   }
+  },
+  "zoomdir_rgtp": {
+   "name": "Zoom ra góc trên phải",
+   "cat": "Camera",
+   "icon": "🔭",
+   "use": "zoomdir",
+   "def": {
+    "cx": 90,
+    "cy": 90,
+    "mode": 1
+   }
+  },
+  "zoomdir_vgdt": {
+   "name": "Zoom vào góc dưới trái",
+   "cat": "Camera",
+   "icon": "🔍",
+   "use": "zoomdir",
+   "def": {
+    "cx": 10,
+    "cy": 10,
+    "mode": 0
+   }
+  },
+  "zoomdir_rgdt": {
+   "name": "Zoom ra góc dưới trái",
+   "cat": "Camera",
+   "icon": "🔭",
+   "use": "zoomdir",
+   "def": {
+    "cx": 10,
+    "cy": 10,
+    "mode": 1
+   }
+  },
+  "zoomdir_vgdp": {
+   "name": "Zoom vào góc dưới phải",
+   "cat": "Camera",
+   "icon": "🔍",
+   "use": "zoomdir",
+   "def": {
+    "cx": 90,
+    "cy": 10,
+    "mode": 0
+   }
+  },
+  "zoomdir_rgdp": {
+   "name": "Zoom ra góc dưới phải",
+   "cat": "Camera",
+   "icon": "🔭",
+   "use": "zoomdir",
+   "def": {
+    "cx": 90,
+    "cy": 10,
+    "mode": 1
+   }
+  },
+  "zoomdir_manh": {
+   "name": "Zoom vào cực mạnh",
+   "cat": "Camera",
+   "icon": "🚀",
+   "use": "zoomdir",
+   "def": {
+    "strength": 100
+   }
+  },
+  "zoomdir_ra_manh": {
+   "name": "Zoom ra cực mạnh",
+   "cat": "Camera",
+   "icon": "🚀",
+   "use": "zoomdir",
+   "def": {
+    "strength": 100,
+    "mode": 1
+   }
+  },
+  "zoomdir_nhe": {
+   "name": "Zoom vào nhẹ",
+   "cat": "Camera",
+   "icon": "🔍",
+   "use": "zoomdir",
+   "def": {
+    "strength": 25
+   }
+  },
+  "spinzoom": {
+   "name": "Xoay + zoom",
+   "cat": "Camera",
+   "icon": "🌀",
+   "params": [
+    {
+     "name": "turn",
+     "label": "Góc xoay (°)",
+     "min": -360,
+     "max": 360,
+     "def": 90,
+     "step": 1
+    },
+    {
+     "name": "zoom",
+     "label": "Phóng (%)",
+     "min": 0,
+     "max": 200,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "blur",
+     "label": "Mờ xoay",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 rz(vec2 uv, float a, float z){ float asp = u_res.x / u_res.y; vec2 p = (uv - 0.5) * vec2(asp, 1.0); p = rot2(a) * p / z; return mir(p / vec2(asp, 1.0) + 0.5); }\nvec4 transition(vec2 uv){ float p = progress; float e = ease(p); float a = radians(turn); float z = zoom * 0.01; vec4 f = vec4(0.0), t = vec4(0.0);\n  for (int i = 0; i < 7; i++) { float k = (float(i) / 6.0 - 0.5) * blur * 0.016 * sin(p * 3.14159); f += getFromColor(rz(uv, a * e + k, 1.0 + z * e)); t += getToColor(rz(uv, -a * (1.0 - e) + k, 1.0 + z * (1.0 - e))); }\n  return mix(f / 7.0, t / 7.0, smoothstep(0.4, 0.6, p)); }"
+  },
+  "spinzoom_cw": {
+   "name": "Xoay thuận 90°",
+   "cat": "Camera",
+   "icon": "🔄",
+   "use": "spinzoom",
+   "def": {
+    "turn": 90
+   }
+  },
+  "spinzoom_ccw": {
+   "name": "Xoay ngược 90°",
+   "cat": "Camera",
+   "icon": "🔃",
+   "use": "spinzoom",
+   "def": {
+    "turn": -90
+   }
+  },
+  "spinzoom_m180": {
+   "name": "Xoay nửa vòng",
+   "cat": "Camera",
+   "icon": "🔄",
+   "use": "spinzoom",
+   "def": {
+    "turn": 180,
+    "zoom": 60
+   }
+  },
+  "spinzoom_m360": {
+   "name": "Xoay cả vòng",
+   "cat": "Camera",
+   "icon": "🌀",
+   "use": "spinzoom",
+   "def": {
+    "turn": 360,
+    "zoom": 80
+   }
+  },
+  "spinzoom_nhe": {
+   "name": "Xoay nhẹ 15°",
+   "cat": "Camera",
+   "icon": "🔄",
+   "use": "spinzoom",
+   "def": {
+    "turn": 15,
+    "zoom": 10,
+    "blur": 15
+   }
+  },
+  "spinzoom_dung": {
+   "name": "Lật xoay 180° mờ",
+   "cat": "Camera",
+   "icon": "🌀",
+   "use": "spinzoom",
+   "def": {
+    "turn": -180,
+    "zoom": 40,
+    "blur": 90
+   }
+  },
+  "spinzoom_zoom": {
+   "name": "Phóng xoay mạnh",
+   "cat": "Camera",
+   "icon": "🌪️",
+   "use": "spinzoom",
+   "def": {
+    "turn": 45,
+    "zoom": 150
+   }
+  },
+  "camshake": {
+   "name": "Rung máy chuyển cảnh",
+   "cat": "Camera",
+   "icon": "📳",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Biên độ",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "angle",
+     "label": "Hướng (°)",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "split",
+     "label": "Tách màu",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float k = sin(p * 3.14159); float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); float s = sin(p * 80.0) + 0.5 * sin(p * 137.0 + 1.0);\n  vec2 off = dir * s * amount * 0.0007 * k; float z = 1.0 + k * 0.08; vec2 q = 0.5 + (uv - 0.5) / z + off; float sp = split * 0.0004 * k; float m = smoothstep(0.42, 0.58, p);\n  return vec4(mix(getFromColor(mir(q + vec2(sp, 0.0))).r, getToColor(mir(q + vec2(sp, 0.0))).r, m), mix(getFromColor(mir(q)).g, getToColor(mir(q)).g, m), mix(getFromColor(mir(q - vec2(sp, 0.0))).b, getToColor(mir(q - vec2(sp, 0.0))).b, m), 1.0); }"
+  },
+  "camshake_doc": {
+   "name": "Rung dọc",
+   "cat": "Camera",
+   "icon": "📳",
+   "use": "camshake",
+   "def": {
+    "angle": 90
+   }
+  },
+  "camshake_manh": {
+   "name": "Động đất",
+   "cat": "Camera",
+   "icon": "🌋",
+   "use": "camshake",
+   "def": {
+    "amount": 100,
+    "split": 70
+   }
+  },
+  "camshake_nhe": {
+   "name": "Rung nhẹ",
+   "cat": "Camera",
+   "icon": "📳",
+   "use": "camshake",
+   "def": {
+    "amount": 25,
+    "split": 10
+   }
+  },
+  "camshake_cheo": {
+   "name": "Rung chéo",
+   "cat": "Camera",
+   "icon": "📳",
+   "use": "camshake",
+   "def": {
+    "angle": 45
+   }
+  },
+  "blurdir": {
+   "name": "Mờ chuyển cảnh",
+   "cat": "Làm mờ",
+   "icon": "🌫️",
+   "params": [
+    {
+     "name": "mode",
+     "label": "Kiểu (0 zoom,1 xoay,2 ngang,3 dọc)",
+     "min": 0,
+     "max": 3,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ mờ",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "soft",
+     "label": "Độ mềm chuyển",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float asp = u_res.x / u_res.y; float k = sin(p * 3.14159) * amount * 0.01; vec4 a = vec4(0.0), b = vec4(0.0);\n  for (int i = 0; i < 10; i++) { float t = float(i) / 9.0 - 0.5; vec2 q; if (mode < 0.5) q = 0.5 + (uv - 0.5) * (1.0 - k * 0.4 * (t + 0.5)); else if (mode < 1.5) { vec2 d = (uv - 0.5) * vec2(asp, 1.0); d = rot2(k * t * 0.8) * d; q = d / vec2(asp, 1.0) + 0.5; }\n    else if (mode < 2.5) q = uv + vec2(k * t * 0.25, 0.0); else q = uv + vec2(0.0, k * t * 0.25); q = mir(q); a += getFromColor(q); b += getToColor(q); }\n  return mix(a / 10.0, b / 10.0, smoothstep(0.5 - soft * 0.004, 0.5 + soft * 0.004 + 0.0001, p)); }"
+  },
+  "blurdir_zoomn": {
+   "name": "Mờ zoom nhẹ",
+   "cat": "Làm mờ",
+   "icon": "🌫️",
+   "use": "blurdir",
+   "def": {
+    "amount": 30
+   }
+  },
+  "blurdir_zoomm": {
+   "name": "Mờ zoom mạnh",
+   "cat": "Làm mờ",
+   "icon": "🌫️",
+   "use": "blurdir",
+   "def": {
+    "amount": 100
+   }
+  },
+  "blurdir_xoay": {
+   "name": "Mờ xoay",
+   "cat": "Làm mờ",
+   "icon": "🌀",
+   "use": "blurdir",
+   "def": {
+    "mode": 1
+   }
+  },
+  "blurdir_xoaym": {
+   "name": "Mờ xoay mạnh",
+   "cat": "Làm mờ",
+   "icon": "🌀",
+   "use": "blurdir",
+   "def": {
+    "mode": 1,
+    "amount": 100
+   }
+  },
+  "blurdir_ngang": {
+   "name": "Mờ ngang",
+   "cat": "Làm mờ",
+   "icon": "↔️",
+   "use": "blurdir",
+   "def": {
+    "mode": 2
+   }
+  },
+  "blurdir_ngangm": {
+   "name": "Mờ ngang mạnh",
+   "cat": "Làm mờ",
+   "icon": "↔️",
+   "use": "blurdir",
+   "def": {
+    "mode": 2,
+    "amount": 100
+   }
+  },
+  "blurdir_doc": {
+   "name": "Mờ dọc",
+   "cat": "Làm mờ",
+   "icon": "↕️",
+   "use": "blurdir",
+   "def": {
+    "mode": 3
+   }
+  },
+  "blurdir_docm": {
+   "name": "Mờ dọc mạnh",
+   "cat": "Làm mờ",
+   "icon": "↕️",
+   "use": "blurdir",
+   "def": {
+    "mode": 3,
+    "amount": 100
+   }
+  },
+  "blurdir_cat": {
+   "name": "Mờ rồi cắt nhanh",
+   "cat": "Làm mờ",
+   "icon": "✂️",
+   "use": "blurdir",
+   "def": {
+    "soft": 5,
+    "amount": 80
+   }
+  },
+  "splitgrid": {
+   "name": "Chia dải",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "params": [
+    {
+     "name": "n",
+     "label": "Số dải",
+     "min": 2,
+     "max": 30,
+     "def": 8,
+     "step": 1
+    },
+    {
+     "name": "angle",
+     "label": "Góc (°)",
+     "min": 0,
+     "max": 180,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "stagger",
+     "label": "Trễ giữa các dải",
+     "min": 0,
+     "max": 90,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "order",
+     "label": "Thứ tự (0 tuần tự, 1 ngẫu nhiên, 2 xen kẽ)",
+     "min": 0,
+     "max": 2,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float asp = u_res.x / u_res.y; float a = radians(angle); vec2 ex = vec2(abs(cos(a)) * asp + abs(sin(a)), abs(sin(a)) * asp + abs(cos(a)));\n  vec2 u = rot2(a) * ((uv - 0.5) * vec2(asp, 1.0)) / ex + 0.5; float id = clamp(floor(u.y * n), 0.0, n - 1.0); float del = order > 0.5 && order < 1.5 ? rand(vec2(id, 3.0)) : id / max(n - 1.0, 1.0);\n  float st = stagger * 0.01; float pp = clamp((p - del * st) / (1.0 - st), 0.0, 1.0); pp = pp * pp * (3.0 - 2.0 * pp); float x = order > 1.5 && mod(id, 2.0) > 0.5 ? 1.0 - u.x : u.x;\n  float m = 1.0 - smoothstep(pp - 0.01, pp + 0.01, x); m *= step(0.001, pp); m = max(m, step(0.999, pp)); return mixFT(uv, m); }"
+  },
+  "splitgrid_ngang8": {
+   "name": "Chia dải ngang",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 0,
+    "n": 8,
+    "stagger": 50,
+    "order": 0
+   }
+  },
+  "splitgrid_ngang16": {
+   "name": "Chia dải ngang mịn",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 0,
+    "n": 16,
+    "stagger": 40,
+    "order": 0
+   }
+  },
+  "splitgrid_ngang4": {
+   "name": "Chia 4 dải ngang",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 0,
+    "n": 4,
+    "stagger": 40,
+    "order": 0
+   }
+  },
+  "splitgrid_doc8": {
+   "name": "Chia dải dọc",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 90,
+    "n": 8,
+    "stagger": 50,
+    "order": 0
+   }
+  },
+  "splitgrid_doc16": {
+   "name": "Chia dải dọc mịn",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 90,
+    "n": 16,
+    "stagger": 40,
+    "order": 0
+   }
+  },
+  "splitgrid_doc4": {
+   "name": "Chia 4 dải dọc",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 90,
+    "n": 4,
+    "stagger": 40,
+    "order": 0
+   }
+  },
+  "splitgrid_ngaunhien": {
+   "name": "Dải ngang ngẫu nhiên",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 0,
+    "n": 12,
+    "stagger": 70,
+    "order": 1
+   }
+  },
+  "splitgrid_ngaunhien2": {
+   "name": "Dải dọc ngẫu nhiên",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 90,
+    "n": 12,
+    "stagger": 70,
+    "order": 1
+   }
+  },
+  "splitgrid_xenke": {
+   "name": "Dải xen kẽ ngang",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 0,
+    "n": 10,
+    "stagger": 20,
+    "order": 2
+   }
+  },
+  "splitgrid_xenke2": {
+   "name": "Dải xen kẽ dọc",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 90,
+    "n": 10,
+    "stagger": 20,
+    "order": 2
+   }
+  },
+  "splitgrid_cheo": {
+   "name": "Dải chéo",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 45,
+    "n": 10,
+    "stagger": 50,
+    "order": 0
+   }
+  },
+  "splitgrid_cheo2": {
+   "name": "Dải chéo ngược",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 135,
+    "n": 10,
+    "stagger": 50,
+    "order": 0
+   }
+  },
+  "splitgrid_cheonn": {
+   "name": "Dải chéo ngẫu nhiên",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 45,
+    "n": 14,
+    "stagger": 70,
+    "order": 1
+   }
+  },
+  "splitgrid_sat": {
+   "name": "Dải đồng loạt",
+   "cat": "Chia khung",
+   "icon": "🎞️",
+   "use": "splitgrid",
+   "def": {
+    "angle": 0,
+    "n": 8,
+    "stagger": 0,
+    "order": 0
+   }
+  },
+  "splitdoor": {
+   "name": "Tách khung",
+   "cat": "Chia khung",
+   "icon": "🚪",
+   "params": [
+    {
+     "name": "orient",
+     "label": "Kiểu (0 tách ngang, 1 tách dọc, 2 bốn góc)",
+     "min": 0,
+     "max": 2,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "shade",
+     "label": "Tối cảnh sau",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float h = p * 0.5; vec4 res = getToColor(uv); res.rgb *= 1.0 - shade * 0.01 * (1.0 - p) * 0.8;\n  if (orient < 0.5) { if (uv.y > 0.5 + h) res = getFromColor(vec2(uv.x, uv.y - h)); else if (uv.y < 0.5 - h) res = getFromColor(vec2(uv.x, uv.y + h)); }\n  else if (orient < 1.5) { if (uv.x > 0.5 + h) res = getFromColor(vec2(uv.x - h, uv.y)); else if (uv.x < 0.5 - h) res = getFromColor(vec2(uv.x + h, uv.y)); }\n  else if (abs(uv.x - 0.5) >= h && abs(uv.y - 0.5) >= h) { vec2 sg = vec2(uv.x > 0.5 ? 1.0 : -1.0, uv.y > 0.5 ? 1.0 : -1.0); res = getFromColor(uv - sg * h); }\n  return res; }"
+  },
+  "splitdoor_doc": {
+   "name": "Tách đôi dọc",
+   "cat": "Chia khung",
+   "icon": "↔️",
+   "use": "splitdoor",
+   "def": {
+    "orient": 1
+   }
+  },
+  "splitdoor_bon": {
+   "name": "Tách bốn góc",
+   "cat": "Chia khung",
+   "icon": "✖️",
+   "use": "splitdoor",
+   "def": {
+    "orient": 2
+   }
+  },
+  "splitdoor_sang": {
+   "name": "Tách ngang cảnh sáng",
+   "cat": "Chia khung",
+   "icon": "🚪",
+   "use": "splitdoor",
+   "def": {
+    "shade": 0
+   }
+  },
+  "splitdoor_toi": {
+   "name": "Tách ngang cảnh tối",
+   "cat": "Chia khung",
+   "icon": "🚪",
+   "use": "splitdoor",
+   "def": {
+    "shade": 90
+   }
+  },
+  "shapeopen": {
+   "name": "Mặt nạ hình mở/đóng",
+   "cat": "Mặt nạ",
+   "icon": "⭕",
+   "params": [
+    {
+     "name": "shape",
+     "label": "Hình (0 tròn,1 tim,2 sao,3 thoi,4 lục giác,5 tam giác,6 cộng,7 mắt)",
+     "min": 0,
+     "max": 7,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "mode",
+     "label": "Kiểu (0 mở, 1 đóng)",
+     "min": 0,
+     "max": 1,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "soft",
+     "label": "Độ mềm",
+     "min": 0,
+     "max": 100,
+     "def": 15,
+     "step": 1
+    },
+    {
+     "name": "spin",
+     "label": "Xoay (°)",
+     "min": -360,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "float shpT(vec2 p, float k){\n  if (k < 0.5) return length(p) - 1.0;\n  if (k < 1.5) { vec2 q = vec2(p.x * 1.15, p.y * 1.15 + 0.12); float a = q.x * q.x + q.y * q.y - 1.0; return (a * a * a - q.x * q.x * q.y * q.y * q.y) * 0.35; }\n  if (k < 2.5) { float an = atan(p.y, p.x); return (length(p) - mix(0.38, 1.05, pow(abs(cos(2.5 * an)), 2.0))) * 0.8; }\n  if (k < 3.5) return (abs(p.x) * 0.8 + abs(p.y) - 1.0) * 0.7;\n  if (k < 4.5) { vec2 q = abs(p); return max(q.x * 0.866 + q.y * 0.5, q.y) - 0.9; }\n  if (k < 5.5) return max(abs(p.x) * 0.866 + p.y * 0.5, -p.y) - 0.5;\n  if (k < 6.5) return min(max(abs(p.x) - 1.0, abs(p.y) - 0.35), max(abs(p.y) - 1.0, abs(p.x) - 0.35));\n  return (length(vec2(p.x * 0.7, p.y * 1.6)) - 1.0) * 0.6;\n}\nfloat shK(float k){ return k < 0.5 ? 2.2 : k < 1.5 ? 3.4 : k < 2.5 ? 5.6 : k < 3.5 ? 2.7 : k < 4.5 ? 2.6 : k < 5.5 ? 4.6 : k < 6.5 ? 6.0 : 4.2; }\n\nvec4 transition(vec2 uv){ float p = ease(progress); float asp = u_res.x / u_res.y; vec2 q = rot2(radians(spin) * (1.0 - p)) * ((uv - 0.5) * vec2(asp, 1.0) * 2.0);\n  float R = (mode < 0.5 ? p : 1.0 - p) * shK(shape) + 0.001; float d = shpT(q / R, shape); float w = 0.02 + soft * 0.004; float ins = sm(d, w);\n  if (mode < 0.5) { ins = max(ins, smoothstep(0.93, 1.0, p)); ins *= smoothstep(0.0, 0.02, p); return mixFT(uv, ins); }\n  ins = max(ins, smoothstep(0.07, 0.0, p)); ins *= smoothstep(1.0, 0.98, p); return mixFT(uv, 1.0 - ins); }"
+  },
+  "shapeopen_m0": {
+   "name": "Mở hình tròn",
+   "cat": "Mặt nạ",
+   "icon": "⭕",
+   "use": "shapeopen",
+   "def": {
+    "shape": 0,
+    "mode": 0
+   }
+  },
+  "shapeopen_d0": {
+   "name": "Đóng hình tròn",
+   "cat": "Mặt nạ",
+   "icon": "⭕",
+   "use": "shapeopen",
+   "def": {
+    "shape": 0,
+    "mode": 1
+   }
+  },
+  "shapeopen_m1": {
+   "name": "Mở hình tim",
+   "cat": "Mặt nạ",
+   "icon": "💗",
+   "use": "shapeopen",
+   "def": {
+    "shape": 1,
+    "mode": 0
+   }
+  },
+  "shapeopen_d1": {
+   "name": "Đóng hình tim",
+   "cat": "Mặt nạ",
+   "icon": "💗",
+   "use": "shapeopen",
+   "def": {
+    "shape": 1,
+    "mode": 1
+   }
+  },
+  "shapeopen_m2": {
+   "name": "Mở hình sao",
+   "cat": "Mặt nạ",
+   "icon": "⭐",
+   "use": "shapeopen",
+   "def": {
+    "shape": 2,
+    "mode": 0
+   }
+  },
+  "shapeopen_d2": {
+   "name": "Đóng hình sao",
+   "cat": "Mặt nạ",
+   "icon": "⭐",
+   "use": "shapeopen",
+   "def": {
+    "shape": 2,
+    "mode": 1
+   }
+  },
+  "shapeopen_m3": {
+   "name": "Mở hình thoi",
+   "cat": "Mặt nạ",
+   "icon": "🔶",
+   "use": "shapeopen",
+   "def": {
+    "shape": 3,
+    "mode": 0
+   }
+  },
+  "shapeopen_d3": {
+   "name": "Đóng hình thoi",
+   "cat": "Mặt nạ",
+   "icon": "🔶",
+   "use": "shapeopen",
+   "def": {
+    "shape": 3,
+    "mode": 1
+   }
+  },
+  "shapeopen_m4": {
+   "name": "Mở hình lục giác",
+   "cat": "Mặt nạ",
+   "icon": "⬢",
+   "use": "shapeopen",
+   "def": {
+    "shape": 4,
+    "mode": 0
+   }
+  },
+  "shapeopen_d4": {
+   "name": "Đóng hình lục giác",
+   "cat": "Mặt nạ",
+   "icon": "⬢",
+   "use": "shapeopen",
+   "def": {
+    "shape": 4,
+    "mode": 1
+   }
+  },
+  "shapeopen_m5": {
+   "name": "Mở hình tam giác",
+   "cat": "Mặt nạ",
+   "icon": "🔺",
+   "use": "shapeopen",
+   "def": {
+    "shape": 5,
+    "mode": 0
+   }
+  },
+  "shapeopen_d5": {
+   "name": "Đóng hình tam giác",
+   "cat": "Mặt nạ",
+   "icon": "🔺",
+   "use": "shapeopen",
+   "def": {
+    "shape": 5,
+    "mode": 1
+   }
+  },
+  "shapeopen_m6": {
+   "name": "Mở hình dấu cộng",
+   "cat": "Mặt nạ",
+   "icon": "➕",
+   "use": "shapeopen",
+   "def": {
+    "shape": 6,
+    "mode": 0
+   }
+  },
+  "shapeopen_d6": {
+   "name": "Đóng hình dấu cộng",
+   "cat": "Mặt nạ",
+   "icon": "➕",
+   "use": "shapeopen",
+   "def": {
+    "shape": 6,
+    "mode": 1
+   }
+  },
+  "shapeopen_m7": {
+   "name": "Mở hình mắt",
+   "cat": "Mặt nạ",
+   "icon": "👁️",
+   "use": "shapeopen",
+   "def": {
+    "shape": 7,
+    "mode": 0
+   }
+  },
+  "shapeopen_d7": {
+   "name": "Đóng hình mắt",
+   "cat": "Mặt nạ",
+   "icon": "👁️",
+   "use": "shapeopen",
+   "def": {
+    "shape": 7,
+    "mode": 1
+   }
+  },
+  "shapeopen_xoay_tim": {
+   "name": "Tim xoáy mở",
+   "cat": "Mặt nạ",
+   "icon": "💗",
+   "use": "shapeopen",
+   "def": {
+    "shape": 1,
+    "spin": 180
+   }
+  },
+  "shapeopen_xoay_sao": {
+   "name": "Sao xoáy mở",
+   "cat": "Mặt nạ",
+   "icon": "🌟",
+   "use": "shapeopen",
+   "def": {
+    "shape": 2,
+    "spin": 360
+   }
+  },
+  "shapeopen_xoay_thoi": {
+   "name": "Thoi xoay mở",
+   "cat": "Mặt nạ",
+   "icon": "🔶",
+   "use": "shapeopen",
+   "def": {
+    "shape": 3,
+    "spin": 90
+   }
+  },
+  "shapeopen_cung": {
+   "name": "Tim mở mép cứng",
+   "cat": "Mặt nạ",
+   "icon": "💗",
+   "use": "shapeopen",
+   "def": {
+    "shape": 1,
+    "soft": 0
+   }
+  },
+  "shapeopen_mem": {
+   "name": "Tròn mở mép mềm",
+   "cat": "Mặt nạ",
+   "icon": "⭕",
+   "use": "shapeopen",
+   "def": {
+    "shape": 0,
+    "soft": 100
+   }
+  },
+  "mosaicgrow": {
+   "name": "Ô lưới nở hình",
+   "cat": "Mặt nạ",
+   "icon": "🔳",
+   "params": [
+    {
+     "name": "grid",
+     "label": "Số ô",
+     "min": 3,
+     "max": 40,
+     "def": 12,
+     "step": 1
+    },
+    {
+     "name": "shape",
+     "label": "Hình (0 tròn,1 tim,2 sao,3 thoi,4 lục giác,5 tam giác,6 cộng)",
+     "min": 0,
+     "max": 6,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "order",
+     "label": "Thứ tự (0 ngẫu nhiên,1 chéo,2 từ tâm,3 hàng)",
+     "min": 0,
+     "max": 3,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "spread",
+     "label": "Độ so le",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    }
+   ],
+   "glsl": "float shpT(vec2 p, float k){\n  if (k < 0.5) return length(p) - 1.0;\n  if (k < 1.5) { vec2 q = vec2(p.x * 1.15, p.y * 1.15 + 0.12); float a = q.x * q.x + q.y * q.y - 1.0; return (a * a * a - q.x * q.x * q.y * q.y * q.y) * 0.35; }\n  if (k < 2.5) { float an = atan(p.y, p.x); return (length(p) - mix(0.38, 1.05, pow(abs(cos(2.5 * an)), 2.0))) * 0.8; }\n  if (k < 3.5) return (abs(p.x) * 0.8 + abs(p.y) - 1.0) * 0.7;\n  if (k < 4.5) { vec2 q = abs(p); return max(q.x * 0.866 + q.y * 0.5, q.y) - 0.9; }\n  if (k < 5.5) return max(abs(p.x) * 0.866 + p.y * 0.5, -p.y) - 0.5;\n  if (k < 6.5) return min(max(abs(p.x) - 1.0, abs(p.y) - 0.35), max(abs(p.y) - 1.0, abs(p.x) - 0.35));\n  return (length(vec2(p.x * 0.7, p.y * 1.6)) - 1.0) * 0.6;\n}\nfloat shK(float k){ return k < 0.5 ? 2.2 : k < 1.5 ? 3.4 : k < 2.5 ? 5.6 : k < 3.5 ? 2.7 : k < 4.5 ? 2.6 : k < 5.5 ? 4.6 : k < 6.5 ? 6.0 : 4.2; }\n\nfloat kg(float k){ return k < 0.5 ? 1.5 : k < 1.5 ? 2.3 : k < 2.5 ? 3.2 : k < 3.5 ? 2.0 : k < 4.5 ? 1.7 : k < 5.5 ? 3.2 : 3.6; }\nvec4 transition(vec2 uv){ float p = progress; float asp = u_res.x / u_res.y; vec2 g = vec2(grid * asp, grid); vec2 id = floor(uv * g); vec2 f = fract(uv * g) - 0.5; vec2 nid = id / g; float key;\n  if (order < 0.5) key = rand(id); else if (order < 1.5) key = (nid.x + nid.y) * 0.5; else if (order < 2.5) key = length((nid - 0.5) * vec2(asp, 1.0)) / (0.5 * length(vec2(asp, 1.0))); else key = nid.y;\n  key = clamp(key, 0.0, 1.0); float sp = spread * 0.01; float c = clamp(p * (1.0 + sp) - key * sp, 0.0, 1.0); float R = c * kg(shape) + 0.001; float d = shpT(f * 2.0 / R, shape); float m = sm(d, 0.05); m = max(m, smoothstep(0.9, 1.0, c)); m *= smoothstep(0.0, 0.02, c);\n  return mixFT(uv, m); }"
+  },
+  "mosaicgrow_r0": {
+   "name": "Ô tròn nở ngẫu nhiên",
+   "cat": "Mặt nạ",
+   "icon": "⭕",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 0,
+    "order": 0
+   }
+  },
+  "mosaicgrow_c0": {
+   "name": "Ô tròn nở lan chéo",
+   "cat": "Mặt nạ",
+   "icon": "⭕",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 0,
+    "order": 1
+   }
+  },
+  "mosaicgrow_r1": {
+   "name": "Ô tim nở ngẫu nhiên",
+   "cat": "Mặt nạ",
+   "icon": "💗",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 1,
+    "order": 0
+   }
+  },
+  "mosaicgrow_c1": {
+   "name": "Ô tim nở lan chéo",
+   "cat": "Mặt nạ",
+   "icon": "💗",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 1,
+    "order": 1
+   }
+  },
+  "mosaicgrow_r2": {
+   "name": "Ô sao nở ngẫu nhiên",
+   "cat": "Mặt nạ",
+   "icon": "⭐",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 2,
+    "order": 0
+   }
+  },
+  "mosaicgrow_c2": {
+   "name": "Ô sao nở lan chéo",
+   "cat": "Mặt nạ",
+   "icon": "⭐",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 2,
+    "order": 1
+   }
+  },
+  "mosaicgrow_r3": {
+   "name": "Ô thoi nở ngẫu nhiên",
+   "cat": "Mặt nạ",
+   "icon": "🔶",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 3,
+    "order": 0
+   }
+  },
+  "mosaicgrow_c3": {
+   "name": "Ô thoi nở lan chéo",
+   "cat": "Mặt nạ",
+   "icon": "🔶",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 3,
+    "order": 1
+   }
+  },
+  "mosaicgrow_r4": {
+   "name": "Ô lục giác nở ngẫu nhiên",
+   "cat": "Mặt nạ",
+   "icon": "⬢",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 4,
+    "order": 0
+   }
+  },
+  "mosaicgrow_c4": {
+   "name": "Ô lục giác nở lan chéo",
+   "cat": "Mặt nạ",
+   "icon": "⬢",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 4,
+    "order": 1
+   }
+  },
+  "mosaicgrow_r5": {
+   "name": "Ô tam giác nở ngẫu nhiên",
+   "cat": "Mặt nạ",
+   "icon": "🔺",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 5,
+    "order": 0
+   }
+  },
+  "mosaicgrow_c5": {
+   "name": "Ô tam giác nở lan chéo",
+   "cat": "Mặt nạ",
+   "icon": "🔺",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 5,
+    "order": 1
+   }
+  },
+  "mosaicgrow_r6": {
+   "name": "Ô dấu cộng nở ngẫu nhiên",
+   "cat": "Mặt nạ",
+   "icon": "➕",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 6,
+    "order": 0
+   }
+  },
+  "mosaicgrow_c6": {
+   "name": "Ô dấu cộng nở lan chéo",
+   "cat": "Mặt nạ",
+   "icon": "➕",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 6,
+    "order": 1
+   }
+  },
+  "mosaicgrow_tam": {
+   "name": "Ô tròn nở từ tâm",
+   "cat": "Mặt nạ",
+   "icon": "⭕",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 0,
+    "order": 2
+   }
+  },
+  "mosaicgrow_tamtim": {
+   "name": "Ô tim nở từ tâm",
+   "cat": "Mặt nạ",
+   "icon": "💗",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 1,
+    "order": 2
+   }
+  },
+  "mosaicgrow_hang": {
+   "name": "Ô vuông nở theo hàng",
+   "cat": "Mặt nạ",
+   "icon": "🟦",
+   "use": "mosaicgrow",
+   "def": {
+    "shape": 3,
+    "order": 3
+   }
+  },
+  "mosaicgrow_min": {
+   "name": "Chấm tròn li ti nở",
+   "cat": "Mặt nạ",
+   "icon": "⚪",
+   "use": "mosaicgrow",
+   "def": {
+    "grid": 36,
+    "shape": 0,
+    "spread": 80
+   }
+  },
+  "mosaicgrow_to": {
+   "name": "Ô lớn nở",
+   "cat": "Mặt nạ",
+   "icon": "⚫",
+   "use": "mosaicgrow",
+   "def": {
+    "grid": 4,
+    "shape": 0
+   }
+  },
+  "glitchtrans": {
+   "name": "Glitch chuyển cảnh",
+   "cat": "Glitch & TV",
+   "icon": "📟",
+   "params": [
+    {
+     "name": "bands",
+     "label": "Số dải",
+     "min": 4,
+     "max": 60,
+     "def": 20,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ lệch",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "split",
+     "label": "Tách màu",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "mode",
+     "label": "Kiểu (0 ngang,1 dọc,2 khối)",
+     "min": 0,
+     "max": 2,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float k = sin(p * 3.14159); float t = floor(p * 24.0); vec2 q = uv; float id;\n  if (mode < 0.5) id = floor(uv.y * bands); else if (mode < 1.5) id = floor(uv.x * bands); else id = floor(uv.x * bands) + floor(uv.y * bands) * 57.0;\n  float h = rand(vec2(id, t)); float on = step(0.5, rand(vec2(id * 1.7, t + 3.0))) * k * 1.6; float sh = (h - 0.5) * amount * 0.0025 * on;\n  if (mode < 0.5) q.x += sh; else if (mode < 1.5) q.y += sh; else q += vec2(sh, (rand(vec2(id, t + 9.0)) - 0.5) * amount * 0.0025 * on);\n  float thr = 0.3 + 0.4 * rand(vec2(id, 5.0)); float m = step(thr, p); float sp = split * 0.0006 * k; q = mir(q);\n  return vec4(mix(getFromColor(q + vec2(sp, 0.0)).r, getToColor(q + vec2(sp, 0.0)).r, m), mix(getFromColor(q).g, getToColor(q).g, m), mix(getFromColor(q - vec2(sp, 0.0)).b, getToColor(q - vec2(sp, 0.0)).b, m), 1.0); }"
+  },
+  "glitchtrans_doc": {
+   "name": "Glitch dải dọc",
+   "cat": "Glitch & TV",
+   "icon": "📟",
+   "use": "glitchtrans",
+   "def": {
+    "mode": 1
+   }
+  },
+  "glitchtrans_khoi": {
+   "name": "Glitch khối",
+   "cat": "Glitch & TV",
+   "icon": "🟦",
+   "use": "glitchtrans",
+   "def": {
+    "mode": 2
+   }
+  },
+  "glitchtrans_min": {
+   "name": "Glitch dải mịn",
+   "cat": "Glitch & TV",
+   "icon": "📟",
+   "use": "glitchtrans",
+   "def": {
+    "bands": 55,
+    "amount": 40
+   }
+  },
+  "glitchtrans_to": {
+   "name": "Glitch dải to",
+   "cat": "Glitch & TV",
+   "icon": "📟",
+   "use": "glitchtrans",
+   "def": {
+    "bands": 6,
+    "amount": 80
+   }
+  },
+  "glitchtrans_manh": {
+   "name": "Glitch cực mạnh",
+   "cat": "Glitch & TV",
+   "icon": "⚡",
+   "use": "glitchtrans",
+   "def": {
+    "amount": 100,
+    "split": 100
+   }
+  },
+  "glitchtrans_nhe": {
+   "name": "Glitch nhẹ",
+   "cat": "Glitch & TV",
+   "icon": "📟",
+   "use": "glitchtrans",
+   "def": {
+    "amount": 20,
+    "split": 20
+   }
+  },
+  "glitchtrans_khoimin": {
+   "name": "Glitch khối nhỏ",
+   "cat": "Glitch & TV",
+   "icon": "🟦",
+   "use": "glitchtrans",
+   "def": {
+    "mode": 2,
+    "bands": 40
+   }
+  },
+  "glitchtrans_khoito": {
+   "name": "Glitch khối lớn",
+   "cat": "Glitch & TV",
+   "icon": "🟦",
+   "use": "glitchtrans",
+   "def": {
+    "mode": 2,
+    "bands": 8,
+    "amount": 90
+   }
+  },
+  "rgbtrans": {
+   "name": "Tách màu RGB chuyển cảnh",
+   "cat": "Glitch & TV",
+   "icon": "🌈",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng (°)",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ lệch",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "spread",
+     "label": "Lệch thời gian giữa kênh",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float k = sin(p * 3.14159); float a = radians(angle); vec2 o = vec2(cos(a), sin(a) * u_res.x / u_res.y) * amount * 0.0008 * k; float sp = spread * 0.002;\n  float mr = smoothstep(0.4 - sp, 0.6 - sp, p); float mg = smoothstep(0.4, 0.6, p); float mb = smoothstep(0.4 + sp, 0.6 + sp, p);\n  return vec4(mix(getFromColor(uv + o).r, getToColor(uv + o).r, mr), mix(getFromColor(uv).g, getToColor(uv).g, mg), mix(getFromColor(uv - o).b, getToColor(uv - o).b, mb), 1.0); }"
+  },
+  "rgbtrans_a90": {
+   "name": "Tách màu dọc",
+   "cat": "Glitch & TV",
+   "icon": "🌈",
+   "use": "rgbtrans",
+   "def": {
+    "angle": 90
+   }
+  },
+  "rgbtrans_a45": {
+   "name": "Tách màu chéo",
+   "cat": "Glitch & TV",
+   "icon": "🌈",
+   "use": "rgbtrans",
+   "def": {
+    "angle": 45
+   }
+  },
+  "rgbtrans_a135": {
+   "name": "Tách màu chéo ngược",
+   "cat": "Glitch & TV",
+   "icon": "🌈",
+   "use": "rgbtrans",
+   "def": {
+    "angle": 135
+   }
+  },
+  "rgbtrans_manh": {
+   "name": "Tách màu mạnh",
+   "cat": "Glitch & TV",
+   "icon": "🌈",
+   "use": "rgbtrans",
+   "def": {
+    "amount": 100,
+    "spread": 70
+   }
+  },
+  "rgbtrans_nhe": {
+   "name": "Tách màu nhẹ",
+   "cat": "Glitch & TV",
+   "icon": "🌈",
+   "use": "rgbtrans",
+   "def": {
+    "amount": 25,
+    "spread": 15
+   }
+  },
+  "rgbtrans_lech": {
+   "name": "Tách màu lệch pha",
+   "cat": "Glitch & TV",
+   "icon": "🌈",
+   "use": "rgbtrans",
+   "def": {
+    "spread": 100
+   }
+  },
+  "lightleaktr": {
+   "name": "Rò sáng chuyển cảnh",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng (°)",
+     "min": 0,
+     "max": 360,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "spread",
+     "label": "Độ lan",
+     "min": 5,
+     "max": 100,
+     "def": 55,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 90,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu A",
+     "type": "color",
+     "def": "#ff7a3d"
+    },
+    {
+     "name": "color2",
+     "label": "Màu B",
+     "type": "color",
+     "def": "#ffd60a"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 transition(vec2 uv){ float p = progress; float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); float s = dot((uv - 0.5) * vec2(u_res.x / u_res.y, 1.0), dir) * 0.55 + 0.5; float thr = p * 1.7 - 0.35; float m = smoothstep(-0.12, 0.12, thr - s);\n  vec4 base = mixFT(uv, m); float d = abs(thr - s); float w = 0.06 + spread * 0.004; float band = exp(-d / w); vec3 col = mix(color, color2, clamp(s, 0.0, 1.0)); float k = sin(clamp(p, 0.0, 1.0) * 3.14159);\n  vec3 L = col * band * amount * 0.012 + vec3(1.0, 0.95, 0.85) * exp(-d / (w * 0.25)) * 0.35 * k; return vec4(scr(base.rgb, L), 1.0); }"
+  },
+  "lightleaktr_cam": {
+   "name": "Rò sáng cam vàng",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#ff7a3d",
+    "color2": "#ffd60a"
+   }
+  },
+  "lightleaktr_hong": {
+   "name": "Rò sáng hồng tím",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#9b5cff"
+   }
+  },
+  "lightleaktr_xanh": {
+   "name": "Rò sáng xanh lạnh",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#22eaff",
+    "color2": "#1fa2ff"
+   }
+  },
+  "lightleaktr_luc": {
+   "name": "Rò sáng xanh lục",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#c8ff5a"
+   }
+  },
+  "lightleaktr_do": {
+   "name": "Rò sáng đỏ rực",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ff8a1f"
+   }
+  },
+  "lightleaktr_tim": {
+   "name": "Rò sáng tím mộng",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#ff2bd6"
+   }
+  },
+  "lightleaktr_trang": {
+   "name": "Rò sáng trắng",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#fff2cc"
+   }
+  },
+  "lightleaktr_vang": {
+   "name": "Rò sáng vàng kim",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#ffc94a",
+    "color2": "#fff2b0"
+   }
+  },
+  "lightleaktr_cau": {
+   "name": "Rò sáng cầu vồng",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#1fa2ff"
+   }
+  },
+  "lightleaktr_ngoc": {
+   "name": "Rò sáng ngọc",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#14e0c4",
+    "color2": "#9bffb8"
+   }
+  },
+  "lightleaktr_phim": {
+   "name": "Rò sáng phim cũ",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#ff6a1f",
+    "color2": "#ffb84a"
+   }
+  },
+  "lightleaktr_dao": {
+   "name": "Rò sáng đào",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "color": "#ffa07a",
+    "color2": "#ffe0c0"
+   }
+  },
+  "lightleaktr_doc": {
+   "name": "Rò sáng quét dọc",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "angle": 90
+   }
+  },
+  "lightleaktr_trai": {
+   "name": "Rò sáng từ phải sang trái",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "angle": 180
+   }
+  },
+  "lightleaktr_rong": {
+   "name": "Rò sáng lan rộng",
+   "cat": "Ánh sáng & màu",
+   "icon": "🌅",
+   "use": "lightleaktr",
+   "def": {
+    "spread": 100
+   }
+  },
+  "glowdip": {
+   "name": "Chớp sáng màu",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 90,
+     "step": 1
+    },
+    {
+     "name": "sharp",
+     "label": "Độ gắt",
+     "min": 1,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "zoom",
+     "label": "Zoom nảy",
+     "min": 0,
+     "max": 100,
+     "def": 20,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu chớp",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 transition(vec2 uv){ float p = progress; float k = exp(-abs(p - 0.5) * (4.0 + sharp * 0.3)); vec2 q = 0.5 + (uv - 0.5) * (1.0 - k * zoom * 0.002); vec4 c = mix(getFromColor(q), getToColor(q), smoothstep(0.45, 0.55, p));\n  return vec4(scr(c.rgb, color * k * amount * 0.014), 1.0); }"
+  },
+  "glowdip_do": {
+   "name": "Chớp sáng đỏ",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "glowdip_cam": {
+   "name": "Chớp sáng cam",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "glowdip_vang": {
+   "name": "Chớp sáng vàng",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "glowdip_la": {
+   "name": "Chớp sáng xanh lá",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "glowdip_ngoc": {
+   "name": "Chớp sáng xanh ngọc",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#14e0c4"
+   }
+  },
+  "glowdip_lam": {
+   "name": "Chớp sáng xanh lam",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "glowdip_tim": {
+   "name": "Chớp sáng tím",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "glowdip_hong": {
+   "name": "Chớp sáng hồng",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "glowdip_trang": {
+   "name": "Chớp sáng trắng",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "glowdip_kim": {
+   "name": "Chớp sáng vàng kim",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#ffc94a"
+   }
+  },
+  "glowdip_mag": {
+   "name": "Chớp sáng magenta",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "glowdip_cyan": {
+   "name": "Chớp sáng cyan",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "glowdip_nhe": {
+   "name": "Chớp sáng dịu",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "sharp": 8,
+    "amount": 60
+   }
+  },
+  "glowdip_gat": {
+   "name": "Chớp sáng gắt",
+   "cat": "Ánh sáng & màu",
+   "icon": "⚡",
+   "use": "glowdip",
+   "def": {
+    "sharp": 100,
+    "amount": 100,
+    "zoom": 60
+   }
+  },
+  "lightstreak": {
+   "name": "Vệt sáng quét",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng (°)",
+     "min": 0,
+     "max": 360,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "width",
+     "label": "Độ rộng",
+     "min": 2,
+     "max": 60,
+     "def": 14,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 85,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 transition(vec2 uv){ float p = ease(progress); float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); float s = dot((uv - 0.5) * vec2(u_res.x / u_res.y, 1.0), dir) * 0.55 + 0.5; float thr = mix(-0.1, 1.1, p); float m = smoothstep(-0.015, 0.015, thr - s);\n  float d = abs(thr - s); float k = smoothstep(width * 0.004, 0.0, d) + exp(-d * 8.0) * 0.18; return vec4(scr(mixFT(uv, m).rgb, color * k * amount * 0.012), 1.0); }"
+  },
+  "lightstreak_trang": {
+   "name": "Vệt sáng trắng",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "lightstreak_hong": {
+   "name": "Vệt sáng hồng",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "lightstreak_cyan": {
+   "name": "Vệt sáng cyan",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "lightstreak_vang": {
+   "name": "Vệt sáng vàng",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "lightstreak_tim": {
+   "name": "Vệt sáng tím",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "lightstreak_la": {
+   "name": "Vệt sáng xanh lá",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "lightstreak_do": {
+   "name": "Vệt sáng đỏ",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "lightstreak_cam": {
+   "name": "Vệt sáng cam",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "lightstreak_a0": {
+   "name": "Vệt sáng quét ngang →",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "angle": 0
+   }
+  },
+  "lightstreak_a90": {
+   "name": "Vệt sáng quét dọc ↑",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "angle": 90
+   }
+  },
+  "lightstreak_a180": {
+   "name": "Vệt sáng quét ngang ←",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "angle": 180
+   }
+  },
+  "lightstreak_a270": {
+   "name": "Vệt sáng quét dọc ↓",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "angle": 270
+   }
+  },
+  "lightstreak_day": {
+   "name": "Vệt sáng bản rộng",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔦",
+   "use": "lightstreak",
+   "def": {
+    "width": 50,
+    "amount": 60
+   }
+  },
+  "burntr": {
+   "name": "Cháy tan viền lửa",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "params": [
+    {
+     "name": "scale",
+     "label": "Cỡ vân",
+     "min": 1,
+     "max": 20,
+     "def": 6,
+     "step": 1
+    },
+    {
+     "name": "edge",
+     "label": "Độ dày viền",
+     "min": 1,
+     "max": 100,
+     "def": 25,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng viền",
+     "min": 0,
+     "max": 100,
+     "def": 80,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu ngoài",
+     "type": "color",
+     "def": "#ff5a1f"
+    },
+    {
+     "name": "color2",
+     "label": "Màu lõi",
+     "type": "color",
+     "def": "#ffe680"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 transition(vec2 uv){ float p = progress; float n = clamp((fbm(uv * scale + 3.0) - 0.15) / 0.7, 0.0, 1.0); float w = edge * 0.0015 + 0.004; float thr = p * (1.0 + 2.0 * w) - w; float d = thr - n; float m = smoothstep(0.0, 0.01, d);\n  float g = smoothstep(w, 0.0, abs(d)); vec3 col = mix(color, color2, g * g); return vec4(scr(mixFT(uv, m).rgb, col * g * amount * 0.014), 1.0); }"
+  },
+  "burntr_lua": {
+   "name": "Cháy lửa cam",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "use": "burntr",
+   "def": {
+    "color": "#ff5a1f",
+    "color2": "#ffe680"
+   }
+  },
+  "burntr_ma": {
+   "name": "Cháy lửa ma xanh",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "use": "burntr",
+   "def": {
+    "color": "#22eaff",
+    "color2": "#e0ffff"
+   }
+  },
+  "burntr_tim": {
+   "name": "Cháy lửa tím",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "use": "burntr",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#ffd0ff"
+   }
+  },
+  "burntr_vang": {
+   "name": "Tan vàng kim",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "use": "burntr",
+   "def": {
+    "color": "#ffc94a",
+    "color2": "#ffffff"
+   }
+  },
+  "burntr_do": {
+   "name": "Cháy đỏ máu",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "use": "burntr",
+   "def": {
+    "color": "#b0102a",
+    "color2": "#ff8a6a"
+   }
+  },
+  "burntr_luc": {
+   "name": "Tan lục độc",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "use": "burntr",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#eaffc0"
+   }
+  },
+  "burntr_hong": {
+   "name": "Tan hồng kẹo",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "use": "burntr",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#ffe0f0"
+   }
+  },
+  "burntr_dien": {
+   "name": "Tan tia điện",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "use": "burntr",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#9ad0ff"
+   }
+  },
+  "burntr_min": {
+   "name": "Cháy vân mịn",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "use": "burntr",
+   "def": {
+    "scale": 14,
+    "edge": 15
+   }
+  },
+  "burntr_to": {
+   "name": "Cháy vân lớn",
+   "cat": "Ánh sáng & màu",
+   "icon": "🔥",
+   "use": "burntr",
+   "def": {
+    "scale": 2.5,
+    "edge": 40
+   }
+  },
+  "burntr_tan": {
+   "name": "Hoà tan nhiễu (không viền)",
+   "cat": "Ánh sáng & màu",
+   "icon": "🫧",
+   "use": "burntr",
+   "def": {
+    "amount": 0
+   }
+  },
+  "mgstripes": {
+   "name": "MG: dải màu quét",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "params": [
+    {
+     "name": "n",
+     "label": "Số dải",
+     "min": 2,
+     "max": 20,
+     "def": 6,
+     "step": 1
+    },
+    {
+     "name": "angle",
+     "label": "Góc (°)",
+     "min": 0,
+     "max": 180,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "delay",
+     "label": "Trễ giữa dải",
+     "min": 0,
+     "max": 80,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu 1",
+     "type": "color",
+     "def": "#ff5fb0"
+    },
+    {
+     "name": "color2",
+     "label": "Màu 2",
+     "type": "color",
+     "def": "#1fa2ff"
+    },
+    {
+     "name": "color3",
+     "label": "Màu 3",
+     "type": "color",
+     "def": "#ffd60a"
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float asp = u_res.x / u_res.y; float a = radians(angle); vec2 ex = vec2(abs(cos(a)) * asp + abs(sin(a)), abs(sin(a)) * asp + abs(cos(a))); vec2 u = rot2(a) * ((uv - 0.5) * vec2(asp, 1.0)) / ex + 0.5;\n  float id = clamp(floor(u.y * n), 0.0, n - 1.0); float dl = delay * 0.01; float q = id / max(n - 1.0, 1.0); float g1 = clamp((p * 2.0 - q * dl) / (1.0 - dl), 0.0, 1.0); float g2 = clamp(((p - 0.5) * 2.0 - q * dl) / (1.0 - dl), 0.0, 1.0);\n  float ci = mod(id, 3.0); vec3 col = ci < 0.5 ? color : ci < 1.5 ? color2 : color3; float cv;\n  if (p < 0.5) { cv = (1.0 - smoothstep(g1 - 0.004, g1 + 0.004, u.x)) * step(0.0005, g1); return mix(getFromColor(uv), vec4(col, 1.0), cv); }\n  cv = smoothstep(g2 - 0.004, g2 + 0.004, u.x) * step(g2, 0.9995); return mix(getToColor(uv), vec4(col, 1.0), cv); }"
+  },
+  "mgstripes_hong": {
+   "name": "MG dải ngang Hồng – Lam – Vàng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#1fa2ff",
+    "color3": "#ffd60a"
+   }
+  },
+  "mgstripes_neon": {
+   "name": "MG dải ngang Neon hồng – cyan – tím",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#ff2bd6",
+    "color2": "#22eaff",
+    "color3": "#9b5cff"
+   }
+  },
+  "mgstripes_do": {
+   "name": "MG dải ngang Đỏ – Trắng – Đen",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ffffff",
+    "color3": "#111111"
+   }
+  },
+  "mgstripes_xanh": {
+   "name": "MG dải ngang Lam – Ngọc – Trắng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#1fa2ff",
+    "color2": "#14e0c4",
+    "color3": "#ffffff"
+   }
+  },
+  "mgstripes_vang": {
+   "name": "MG dải ngang Vàng – Đen",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#111111",
+    "color3": "#ffd60a"
+   }
+  },
+  "mgstripes_pastel": {
+   "name": "MG dải ngang Pastel",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#ffc2dc",
+    "color2": "#c2e0ff",
+    "color3": "#fff2b0"
+   }
+  },
+  "mgstripes_rung": {
+   "name": "MG dải ngang Rừng xanh",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#14b8a6",
+    "color3": "#c8ff5a"
+   }
+  },
+  "mgstripes_hoang": {
+   "name": "MG dải ngang Hoàng hôn",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#ff7a3d",
+    "color2": "#ff2bd6",
+    "color3": "#ffd60a"
+   }
+  },
+  "mgstripes_tim": {
+   "name": "MG dải ngang Tím – Hồng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#7c3aed",
+    "color2": "#ff5fb0",
+    "color3": "#fbcfe8"
+   }
+  },
+  "mgstripes_den": {
+   "name": "MG dải ngang Đen – Trắng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#111111",
+    "color2": "#ffffff",
+    "color3": "#111111"
+   }
+  },
+  "mgstripes_lua": {
+   "name": "MG dải ngang Lửa",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ff8a1f",
+    "color3": "#ffd60a"
+   }
+  },
+  "mgstripes_bien": {
+   "name": "MG dải ngang Biển",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "color": "#0e7490",
+    "color2": "#22eaff",
+    "color3": "#e0ffff"
+   }
+  },
+  "mgstripes_hong_d": {
+   "name": "MG dải dọc Hồng – Lam – Vàng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "angle": 90,
+    "n": 8,
+    "color": "#ff5fb0",
+    "color2": "#1fa2ff",
+    "color3": "#ffd60a"
+   }
+  },
+  "mgstripes_neon_d": {
+   "name": "MG dải dọc Neon hồng – cyan – tím",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "angle": 90,
+    "n": 8,
+    "color": "#ff2bd6",
+    "color2": "#22eaff",
+    "color3": "#9b5cff"
+   }
+  },
+  "mgstripes_do_d": {
+   "name": "MG dải dọc Đỏ – Trắng – Đen",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "angle": 90,
+    "n": 8,
+    "color": "#ff2d4a",
+    "color2": "#ffffff",
+    "color3": "#111111"
+   }
+  },
+  "mgstripes_xanh_d": {
+   "name": "MG dải dọc Lam – Ngọc – Trắng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "angle": 90,
+    "n": 8,
+    "color": "#1fa2ff",
+    "color2": "#14e0c4",
+    "color3": "#ffffff"
+   }
+  },
+  "mgstripes_vang_d": {
+   "name": "MG dải dọc Vàng – Đen",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "angle": 90,
+    "n": 8,
+    "color": "#ffd60a",
+    "color2": "#111111",
+    "color3": "#ffd60a"
+   }
+  },
+  "mgstripes_pastel_d": {
+   "name": "MG dải dọc Pastel",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "angle": 90,
+    "n": 8,
+    "color": "#ffc2dc",
+    "color2": "#c2e0ff",
+    "color3": "#fff2b0"
+   }
+  },
+  "mgstripes_cheo": {
+   "name": "MG dải chéo",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "angle": 45,
+    "n": 10
+   }
+  },
+  "mgstripes_min": {
+   "name": "MG dải mảnh",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "n": 18,
+    "delay": 60
+   }
+  },
+  "mgstripes_to": {
+   "name": "MG ba dải lớn",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🎨",
+   "use": "mgstripes",
+   "def": {
+    "n": 3,
+    "delay": 30
+   }
+  },
+  "mgcircle": {
+   "name": "MG: vòng tròn màu lan",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🔴",
+   "params": [
+    {
+     "name": "cx",
+     "label": "Tâm X",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "cy",
+     "label": "Tâm Y",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "delay",
+     "label": "Trễ giữa vòng",
+     "min": 5,
+     "max": 40,
+     "def": 15,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu 1",
+     "type": "color",
+     "def": "#ff5fb0"
+    },
+    {
+     "name": "color2",
+     "label": "Màu 2",
+     "type": "color",
+     "def": "#ffd60a"
+    },
+    {
+     "name": "color3",
+     "label": "Màu 3",
+     "type": "color",
+     "def": "#1fa2ff"
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float asp = u_res.x / u_res.y; vec2 ce = vec2(cx, cy) * 0.01; float r = length((uv - ce) * vec2(asp, 1.0)); vec2 dc = max(ce, 1.0 - ce) * vec2(asp, 1.0); float Rm = length(dc) + 0.05; float dl = delay * 0.01;\n  vec4 res = getFromColor(uv); for (int i = 0; i < 3; i++) { float R = clamp(p * (1.0 + 3.0 * dl) - float(i) * dl, 0.0, 1.0) * Rm; vec3 col = i == 0 ? color : i == 1 ? color2 : color3; res = mix(res, vec4(col, 1.0), sm(r - R, 0.004) * step(0.0005, R)); }\n  float Rt = clamp(p * (1.0 + 3.0 * dl) - 3.0 * dl, 0.0, 1.0) * Rm; return mix(res, getToColor(uv), sm(r - Rt, 0.004) * step(0.0005, Rt)); }"
+  },
+  "mgcircle_hong": {
+   "name": "MG vòng tròn Hồng – Lam – Vàng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🔴",
+   "use": "mgcircle",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#1fa2ff",
+    "color3": "#ffd60a"
+   }
+  },
+  "mgcircle_neon": {
+   "name": "MG vòng tròn Neon hồng – cyan – tím",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🔴",
+   "use": "mgcircle",
+   "def": {
+    "color": "#ff2bd6",
+    "color2": "#22eaff",
+    "color3": "#9b5cff"
+   }
+  },
+  "mgcircle_do": {
+   "name": "MG vòng tròn Đỏ – Trắng – Đen",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🔴",
+   "use": "mgcircle",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ffffff",
+    "color3": "#111111"
+   }
+  },
+  "mgcircle_xanh": {
+   "name": "MG vòng tròn Lam – Ngọc – Trắng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🔴",
+   "use": "mgcircle",
+   "def": {
+    "color": "#1fa2ff",
+    "color2": "#14e0c4",
+    "color3": "#ffffff"
+   }
+  },
+  "mgcircle_vang": {
+   "name": "MG vòng tròn Vàng – Đen",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🔴",
+   "use": "mgcircle",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#111111",
+    "color3": "#ffd60a"
+   }
+  },
+  "mgcircle_pastel": {
+   "name": "MG vòng tròn Pastel",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🔴",
+   "use": "mgcircle",
+   "def": {
+    "color": "#ffc2dc",
+    "color2": "#c2e0ff",
+    "color3": "#fff2b0"
+   }
+  },
+  "mgcircle_rung": {
+   "name": "MG vòng tròn Rừng xanh",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🔴",
+   "use": "mgcircle",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#14b8a6",
+    "color3": "#c8ff5a"
+   }
+  },
+  "mgcircle_hoang": {
+   "name": "MG vòng tròn Hoàng hôn",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🔴",
+   "use": "mgcircle",
+   "def": {
+    "color": "#ff7a3d",
+    "color2": "#ff2bd6",
+    "color3": "#ffd60a"
+   }
+  },
+  "mgcircle_trai": {
+   "name": "MG vòng tròn từ trái",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🔴",
+   "use": "mgcircle",
+   "def": {
+    "cx": 0
+   }
+  },
+  "mgcircle_phai": {
+   "name": "MG vòng tròn từ phải",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🔴",
+   "use": "mgcircle",
+   "def": {
+    "cx": 100
+   }
+  },
+  "colorwipe": {
+   "name": "Quét dải màu",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng (°)",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "width",
+     "label": "Độ rộng dải",
+     "min": 5,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "soft",
+     "label": "Độ mềm mép",
+     "min": 0,
+     "max": 100,
+     "def": 10,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu dải",
+     "type": "color",
+     "def": "#ff5fb0"
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); float s = dot((uv - 0.5) * vec2(u_res.x / u_res.y, 1.0), dir) * 0.55 + 0.5; float bw = width * 0.005; float pos = mix(-0.08, 1.08 + bw, p); float w = soft * 0.002 + 0.004;\n  float mt = sm(s - (pos - bw), w); float mc = sm(s - pos, w); vec4 res = mix(getFromColor(uv), vec4(color, 1.0), mc); return mix(res, getToColor(uv), mt); }"
+  },
+  "colorwipe_do": {
+   "name": "Quét dải đỏ",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "colorwipe_cam": {
+   "name": "Quét dải cam",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "colorwipe_vang": {
+   "name": "Quét dải vàng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "colorwipe_la": {
+   "name": "Quét dải xanh lá",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "colorwipe_ngoc": {
+   "name": "Quét dải xanh ngọc",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#14e0c4"
+   }
+  },
+  "colorwipe_lam": {
+   "name": "Quét dải xanh lam",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "colorwipe_tim": {
+   "name": "Quét dải tím",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "colorwipe_hong": {
+   "name": "Quét dải hồng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "colorwipe_trang": {
+   "name": "Quét dải trắng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "colorwipe_kim": {
+   "name": "Quét dải vàng kim",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#ffc94a"
+   }
+  },
+  "colorwipe_mag": {
+   "name": "Quét dải magenta",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "colorwipe_cyan": {
+   "name": "Quét dải cyan",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "colorwipe_doc": {
+   "name": "Quét dải dọc",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "angle": 90,
+    "color": "#ffd60a"
+   }
+  },
+  "colorwipe_rong": {
+   "name": "Quét dải rộng",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "width": 90,
+    "color": "#9b5cff"
+   }
+  },
+  "colorwipe_mong": {
+   "name": "Quét dải mảnh",
+   "cat": "Đồ hoạ động (MG)",
+   "icon": "🖍️",
+   "use": "colorwipe",
+   "def": {
+    "width": 6,
+    "color": "#ffffff",
+    "soft": 0
+   }
+  },
+  "diagwipe": {
+   "name": "Quét dải chéo mềm",
+   "cat": "Quét & hình khối",
+   "icon": "↗️",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng (°)",
+     "min": 0,
+     "max": 360,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "soft",
+     "label": "Độ mềm",
+     "min": 0,
+     "max": 100,
+     "def": 20,
+     "step": 1
+    },
+    {
+     "name": "bands",
+     "label": "Số dải xen kẽ",
+     "min": 1,
+     "max": 12,
+     "def": 1,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); vec2 per = vec2(-dir.y, dir.x); vec2 c = (uv - 0.5) * vec2(u_res.x / u_res.y, 1.0); float u = dot(c, dir) * 0.55 + 0.5; float v = dot(c, per) * 0.55 + 0.5;\n  float id = floor(clamp(v, 0.0, 0.9999) * bands); float uu = mod(id, 2.0) < 0.5 ? u : 1.0 - u; float w = 0.004 + soft * 0.0016; float thr = mix(-0.07 - w, 1.07 + w, ease(p)); return mixFT(uv, smoothstep(-w, w, thr - uu)); }"
+  },
+  "diagwipe_a0": {
+   "name": "Quét mềm sang phải",
+   "cat": "Quét & hình khối",
+   "icon": "↗️",
+   "use": "diagwipe",
+   "def": {
+    "angle": 0
+   }
+  },
+  "diagwipe_a180": {
+   "name": "Quét mềm sang trái",
+   "cat": "Quét & hình khối",
+   "icon": "↗️",
+   "use": "diagwipe",
+   "def": {
+    "angle": 180
+   }
+  },
+  "diagwipe_a90": {
+   "name": "Quét mềm lên trên",
+   "cat": "Quét & hình khối",
+   "icon": "↗️",
+   "use": "diagwipe",
+   "def": {
+    "angle": 90
+   }
+  },
+  "diagwipe_a270": {
+   "name": "Quét mềm xuống dưới",
+   "cat": "Quét & hình khối",
+   "icon": "↗️",
+   "use": "diagwipe",
+   "def": {
+    "angle": 270
+   }
+  },
+  "diagwipe_a45": {
+   "name": "Quét mềm chéo lên phải",
+   "cat": "Quét & hình khối",
+   "icon": "↗️",
+   "use": "diagwipe",
+   "def": {
+    "angle": 45
+   }
+  },
+  "diagwipe_a135": {
+   "name": "Quét mềm chéo lên trái",
+   "cat": "Quét & hình khối",
+   "icon": "↗️",
+   "use": "diagwipe",
+   "def": {
+    "angle": 135
+   }
+  },
+  "diagwipe_a315": {
+   "name": "Quét mềm chéo xuống phải",
+   "cat": "Quét & hình khối",
+   "icon": "↗️",
+   "use": "diagwipe",
+   "def": {
+    "angle": 315
+   }
+  },
+  "diagwipe_a225": {
+   "name": "Quét mềm chéo xuống trái",
+   "cat": "Quét & hình khối",
+   "icon": "↗️",
+   "use": "diagwipe",
+   "def": {
+    "angle": 225
+   }
+  },
+  "diagwipe_cung": {
+   "name": "Quét mép cứng",
+   "cat": "Quét & hình khối",
+   "icon": "↗️",
+   "use": "diagwipe",
+   "def": {
+    "soft": 0
+   }
+  },
+  "diagwipe_mem": {
+   "name": "Quét rất mềm",
+   "cat": "Quét & hình khối",
+   "icon": "↗️",
+   "use": "diagwipe",
+   "def": {
+    "soft": 100
+   }
+  },
+  "diagwipe_xen3": {
+   "name": "Quét 3 dải xen kẽ",
+   "cat": "Quét & hình khối",
+   "icon": "〰️",
+   "use": "diagwipe",
+   "def": {
+    "bands": 3,
+    "soft": 10
+   }
+  },
+  "diagwipe_xen6": {
+   "name": "Quét 6 dải xen kẽ",
+   "cat": "Quét & hình khối",
+   "icon": "〰️",
+   "use": "diagwipe",
+   "def": {
+    "bands": 6,
+    "soft": 10,
+    "angle": 0
+   }
+  },
+  "diagwipe_xen8": {
+   "name": "Quét 8 dải xen kẽ dọc",
+   "cat": "Quét & hình khối",
+   "icon": "〰️",
+   "use": "diagwipe",
+   "def": {
+    "bands": 8,
+    "soft": 10,
+    "angle": 90
+   }
+  },
+  "circlewipe": {
+   "name": "Mở vòng từ điểm",
+   "cat": "Quét & hình khối",
+   "icon": "⚪",
+   "params": [
+    {
+     "name": "cx",
+     "label": "Tâm X",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "cy",
+     "label": "Tâm Y",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "soft",
+     "label": "Độ mềm",
+     "min": 0,
+     "max": 100,
+     "def": 15,
+     "step": 1
+    },
+    {
+     "name": "mode",
+     "label": "Kiểu (0 mở, 1 đóng)",
+     "min": 0,
+     "max": 1,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float asp = u_res.x / u_res.y; vec2 ce = vec2(cx, cy) * 0.01; vec2 dc = max(ce, 1.0 - ce) * vec2(asp, 1.0); float Rm = length(dc); float r = length((uv - ce) * vec2(asp, 1.0)); float w = 0.004 + soft * 0.0025;\n  float R = (mode < 0.5 ? p : 1.0 - p) * (Rm + w * 2.0) - w; float ins = sm(r - R, w); return mixFT(uv, mode < 0.5 ? ins : 1.0 - ins); }"
+  },
+  "circlewipe_mgtt": {
+   "name": "Mở vòng từ góc trên trái",
+   "cat": "Quét & hình khối",
+   "icon": "⚪",
+   "use": "circlewipe",
+   "def": {
+    "cx": 0,
+    "cy": 100
+   }
+  },
+  "circlewipe_mgtp": {
+   "name": "Mở vòng từ góc trên phải",
+   "cat": "Quét & hình khối",
+   "icon": "⚪",
+   "use": "circlewipe",
+   "def": {
+    "cx": 100,
+    "cy": 100
+   }
+  },
+  "circlewipe_mgdt": {
+   "name": "Mở vòng từ góc dưới trái",
+   "cat": "Quét & hình khối",
+   "icon": "⚪",
+   "use": "circlewipe",
+   "def": {
+    "cx": 0,
+    "cy": 0
+   }
+  },
+  "circlewipe_mgdp": {
+   "name": "Mở vòng từ góc dưới phải",
+   "cat": "Quét & hình khối",
+   "icon": "⚪",
+   "use": "circlewipe",
+   "def": {
+    "cx": 100,
+    "cy": 0
+   }
+  },
+  "circlewipe_mtren": {
+   "name": "Mở vòng từ cạnh trên",
+   "cat": "Quét & hình khối",
+   "icon": "⚪",
+   "use": "circlewipe",
+   "def": {
+    "cx": 50,
+    "cy": 100
+   }
+  },
+  "circlewipe_mduoi": {
+   "name": "Mở vòng từ cạnh dưới",
+   "cat": "Quét & hình khối",
+   "icon": "⚪",
+   "use": "circlewipe",
+   "def": {
+    "cx": 50,
+    "cy": 0
+   }
+  },
+  "circlewipe_mtrai": {
+   "name": "Mở vòng từ cạnh trái",
+   "cat": "Quét & hình khối",
+   "icon": "⚪",
+   "use": "circlewipe",
+   "def": {
+    "cx": 0,
+    "cy": 50
+   }
+  },
+  "circlewipe_mphai": {
+   "name": "Mở vòng từ cạnh phải",
+   "cat": "Quét & hình khối",
+   "icon": "⚪",
+   "use": "circlewipe",
+   "def": {
+    "cx": 100,
+    "cy": 50
+   }
+  },
+  "circlewipe_dtam": {
+   "name": "Đóng vòng về tâm",
+   "cat": "Quét & hình khối",
+   "icon": "⚫",
+   "use": "circlewipe",
+   "def": {
+    "cx": 50,
+    "cy": 50,
+    "mode": 1
+   }
+  },
+  "circlewipe_dgtt": {
+   "name": "Đóng vòng về góc trên trái",
+   "cat": "Quét & hình khối",
+   "icon": "⚫",
+   "use": "circlewipe",
+   "def": {
+    "cx": 0,
+    "cy": 100,
+    "mode": 1
+   }
+  },
+  "circlewipe_dgdp": {
+   "name": "Đóng vòng về góc dưới phải",
+   "cat": "Quét & hình khối",
+   "icon": "⚫",
+   "use": "circlewipe",
+   "def": {
+    "cx": 100,
+    "cy": 0,
+    "mode": 1
+   }
+  },
+  "circlewipe_cung": {
+   "name": "Mở vòng mép cứng",
+   "cat": "Quét & hình khối",
+   "icon": "⚪",
+   "use": "circlewipe",
+   "def": {
+    "soft": 0
+   }
+  },
+  "clockwipe": {
+   "name": "Quét kim đồng hồ",
+   "cat": "Quét & hình khối",
+   "icon": "🕐",
+   "params": [
+    {
+     "name": "start",
+     "label": "Góc bắt đầu (°)",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "dir",
+     "label": "Chiều (0 thuận, 1 ngược)",
+     "min": 0,
+     "max": 1,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "soft",
+     "label": "Độ mềm",
+     "min": 0,
+     "max": 100,
+     "def": 10,
+     "step": 1
+    },
+    {
+     "name": "sectors",
+     "label": "Số cánh",
+     "min": 1,
+     "max": 8,
+     "def": 1,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); vec2 d = (uv - 0.5) * vec2(u_res.x / u_res.y, 1.0); float t = fract(atan(d.x, d.y) / 6.28318 - start / 360.0); if (dir > 0.5) t = 1.0 - t; t = fract(t * sectors); float w = 0.003 + soft * 0.0012; float pp = p * (1.0 + 2.0 * w) - w;\n  return mixFT(uv, 1.0 - smoothstep(pp - w, pp + w, t)); }"
+  },
+  "clockwipe_nguoc": {
+   "name": "Quét kim ngược chiều",
+   "cat": "Quét & hình khối",
+   "icon": "🕐",
+   "use": "clockwipe",
+   "def": {
+    "dir": 1
+   }
+  },
+  "clockwipe_tren": {
+   "name": "Quét kim từ 12 giờ",
+   "cat": "Quét & hình khối",
+   "icon": "🕛",
+   "use": "clockwipe",
+   "def": {
+    "start": 0
+   }
+  },
+  "clockwipe_phai": {
+   "name": "Quét kim từ 3 giờ",
+   "cat": "Quét & hình khối",
+   "icon": "🕒",
+   "use": "clockwipe",
+   "def": {
+    "start": 90
+   }
+  },
+  "clockwipe_duoi": {
+   "name": "Quét kim từ 6 giờ",
+   "cat": "Quét & hình khối",
+   "icon": "🕕",
+   "use": "clockwipe",
+   "def": {
+    "start": 180
+   }
+  },
+  "clockwipe_hai": {
+   "name": "Quét kim 2 cánh",
+   "cat": "Quét & hình khối",
+   "icon": "🕐",
+   "use": "clockwipe",
+   "def": {
+    "sectors": 2
+   }
+  },
+  "clockwipe_ba": {
+   "name": "Quét kim 3 cánh",
+   "cat": "Quét & hình khối",
+   "icon": "🕐",
+   "use": "clockwipe",
+   "def": {
+    "sectors": 3
+   }
+  },
+  "clockwipe_bon": {
+   "name": "Quét kim 4 cánh",
+   "cat": "Quét & hình khối",
+   "icon": "🕐",
+   "use": "clockwipe",
+   "def": {
+    "sectors": 4
+   }
+  },
+  "clockwipe_tam": {
+   "name": "Quạt 8 cánh",
+   "cat": "Quét & hình khối",
+   "icon": "🕐",
+   "use": "clockwipe",
+   "def": {
+    "sectors": 8
+   }
+  },
+  "wavebars": {
+   "name": "Quét mép sóng",
+   "cat": "Quét & hình khối",
+   "icon": "〰️",
+   "params": [
+    {
+     "name": "freq",
+     "label": "Số sóng",
+     "min": 1,
+     "max": 20,
+     "def": 5,
+     "step": 1
+    },
+    {
+     "name": "amp",
+     "label": "Biên độ",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "angle",
+     "label": "Hướng (°)",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "soft",
+     "label": "Độ mềm",
+     "min": 0,
+     "max": 100,
+     "def": 10,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); vec2 per = vec2(-dir.y, dir.x); vec2 c = (uv - 0.5) * vec2(u_res.x / u_res.y, 1.0); float u = dot(c, dir) * 0.55 + 0.5; float v = dot(c, per) * 0.55 + 0.5;\n  float A = amp * 0.003; float w = 0.004 + soft * 0.0015; float e = u + sin(v * freq * 6.28318) * A; float thr = mix(-0.08 - A - w, 1.08 + A + w, p); return mixFT(uv, smoothstep(-w, w, thr - e)); }"
+  },
+  "wavebars_doc": {
+   "name": "Sóng quét dọc",
+   "cat": "Quét & hình khối",
+   "icon": "〰️",
+   "use": "wavebars",
+   "def": {
+    "angle": 90
+   }
+  },
+  "wavebars_trai": {
+   "name": "Sóng quét sang trái",
+   "cat": "Quét & hình khối",
+   "icon": "〰️",
+   "use": "wavebars",
+   "def": {
+    "angle": 180
+   }
+  },
+  "wavebars_day": {
+   "name": "Sóng dày",
+   "cat": "Quét & hình khối",
+   "icon": "〰️",
+   "use": "wavebars",
+   "def": {
+    "freq": 14,
+    "amp": 25
+   }
+  },
+  "wavebars_lon": {
+   "name": "Sóng lớn",
+   "cat": "Quét & hình khối",
+   "icon": "〰️",
+   "use": "wavebars",
+   "def": {
+    "freq": 2,
+    "amp": 80
+   }
+  },
+  "wavebars_rang": {
+   "name": "Răng cưa mềm",
+   "cat": "Quét & hình khối",
+   "icon": "〰️",
+   "use": "wavebars",
+   "def": {
+    "freq": 10,
+    "amp": 60,
+    "soft": 60
+   }
+  },
+  "wavebars_cung": {
+   "name": "Sóng mép cứng",
+   "cat": "Quét & hình khối",
+   "icon": "〰️",
+   "use": "wavebars",
+   "def": {
+    "soft": 0
+   }
+  },
+  "liquidwipe": {
+   "name": "Chất lỏng loang",
+   "cat": "Biến dạng",
+   "icon": "🫧",
+   "params": [
+    {
+     "name": "amp",
+     "label": "Độ loang",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "scale",
+     "label": "Cỡ vân",
+     "min": 1,
+     "max": 20,
+     "def": 5,
+     "step": 1
+    },
+    {
+     "name": "angle",
+     "label": "Hướng (°)",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "soft",
+     "label": "Độ mềm",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = ease(progress); float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); vec2 c = (uv - 0.5) * vec2(u_res.x / u_res.y, 1.0); float s = dot(c, dir) * 0.55 + 0.5; float n = fbm(uv * scale + vec2(0.0, 3.0));\n  float thr = p * (1.3 + amp * 0.012) - amp * 0.006 - 0.15; float e = s + (n - 0.5) * amp * 0.012; float m = smoothstep(0.0, 0.03 + soft * 0.002, thr - e);\n  vec2 w = (vec2(fbm(uv * scale * 1.7 + 5.0), fbm(uv * scale * 1.7 + 9.0)) - 0.5) * amp * 0.002 * sin(p * 3.14159); return mixFT(mir(uv + w), m); }"
+  },
+  "liquidwipe_a0": {
+   "name": "Chất lỏng sang phải",
+   "cat": "Biến dạng",
+   "icon": "🫧",
+   "use": "liquidwipe",
+   "def": {
+    "angle": 0
+   }
+  },
+  "liquidwipe_a180": {
+   "name": "Chất lỏng sang trái",
+   "cat": "Biến dạng",
+   "icon": "🫧",
+   "use": "liquidwipe",
+   "def": {
+    "angle": 180
+   }
+  },
+  "liquidwipe_a90": {
+   "name": "Chất lỏng lên trên",
+   "cat": "Biến dạng",
+   "icon": "🫧",
+   "use": "liquidwipe",
+   "def": {
+    "angle": 90
+   }
+  },
+  "liquidwipe_a270": {
+   "name": "Chất lỏng xuống dưới",
+   "cat": "Biến dạng",
+   "icon": "🫧",
+   "use": "liquidwipe",
+   "def": {
+    "angle": 270
+   }
+  },
+  "liquidwipe_manh": {
+   "name": "Chất lỏng cuộn trào",
+   "cat": "Biến dạng",
+   "icon": "🌊",
+   "use": "liquidwipe",
+   "def": {
+    "amp": 100,
+    "scale": 3
+   }
+  },
+  "liquidwipe_min": {
+   "name": "Chất lỏng vân mịn",
+   "cat": "Biến dạng",
+   "icon": "🫧",
+   "use": "liquidwipe",
+   "def": {
+    "scale": 14,
+    "amp": 35
+   }
+  },
+  "liquidwipe_mem": {
+   "name": "Chất lỏng loang mềm",
+   "cat": "Biến dạng",
+   "icon": "🫧",
+   "use": "liquidwipe",
+   "def": {
+    "soft": 100
+   }
+  },
+  "liquidwipe_cheo": {
+   "name": "Chất lỏng chéo",
+   "cat": "Biến dạng",
+   "icon": "🫧",
+   "use": "liquidwipe",
+   "def": {
+    "angle": 45
+   }
+  },
+  "ripplewave": {
+   "name": "Sóng gợn lan",
+   "cat": "Biến dạng",
+   "icon": "💧",
+   "params": [
+    {
+     "name": "cx",
+     "label": "Tâm X",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "cy",
+     "label": "Tâm Y",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "freq",
+     "label": "Số gợn",
+     "min": 5,
+     "max": 80,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "amp",
+     "label": "Biên độ",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; vec2 ce = vec2(cx, cy) * 0.01; vec2 d = (uv - ce) * vec2(u_res.x / u_res.y, 1.0); float r = length(d); float R = p * 2.4; float ring = exp(-abs(r - R) * 9.0);\n  float w = sin((r - R) * freq - p * 6.0) * ring * amp * 0.0008; vec2 q = uv + normalize(d + 1e-5) * w; float m = smoothstep(R + 0.02, R - 0.02, r); return mixFT(q, m); }"
+  },
+  "ripplewave_trai": {
+   "name": "Sóng gợn từ trái",
+   "cat": "Biến dạng",
+   "icon": "💧",
+   "use": "ripplewave",
+   "def": {
+    "cx": 0
+   }
+  },
+  "ripplewave_phai": {
+   "name": "Sóng gợn từ phải",
+   "cat": "Biến dạng",
+   "icon": "💧",
+   "use": "ripplewave",
+   "def": {
+    "cx": 100
+   }
+  },
+  "ripplewave_manh": {
+   "name": "Sóng gợn mạnh",
+   "cat": "Biến dạng",
+   "icon": "💧",
+   "use": "ripplewave",
+   "def": {
+    "amp": 100,
+    "freq": 20
+   }
+  },
+  "ripplewave_min": {
+   "name": "Sóng gợn li ti",
+   "cat": "Biến dạng",
+   "icon": "💧",
+   "use": "ripplewave",
+   "def": {
+    "freq": 70,
+    "amp": 30
+   }
+  },
+  "ripplewave_nuoc": {
+   "name": "Giọt nước rơi",
+   "cat": "Biến dạng",
+   "icon": "💧",
+   "use": "ripplewave",
+   "def": {
+    "amp": 80,
+    "freq": 45,
+    "cy": 70
+   }
+  },
+  "swirltr": {
+   "name": "Xoáy chuyển cảnh",
+   "cat": "Biến dạng",
+   "icon": "🌪️",
+   "params": [
+    {
+     "name": "strength",
+     "label": "Lực xoáy",
+     "min": -100,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "cx",
+     "label": "Tâm X",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "radius",
+     "label": "Bán kính",
+     "min": 20,
+     "max": 150,
+     "def": 90,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 transition(vec2 uv){ float p = progress; float asp = u_res.x / u_res.y; vec2 ce = vec2(cx * 0.01, 0.5); vec2 d = (uv - ce) * vec2(asp, 1.0); float r = length(d); float k = sin(p * 3.14159) * strength * 0.06; float a = k * (1.0 - smoothstep(0.0, radius * 0.01 * 1.3, r));\n  vec2 q = mir(rot2(a) * d / vec2(asp, 1.0) + ce); return mix(getFromColor(q), getToColor(q), smoothstep(0.4, 0.6, p)); }"
+  },
+  "swirltr_nguoc": {
+   "name": "Xoáy ngược chiều",
+   "cat": "Biến dạng",
+   "icon": "🌪️",
+   "use": "swirltr",
+   "def": {
+    "strength": -60
+   }
+  },
+  "swirltr_manh": {
+   "name": "Xoáy mạnh",
+   "cat": "Biến dạng",
+   "icon": "🌪️",
+   "use": "swirltr",
+   "def": {
+    "strength": 100,
+    "radius": 120
+   }
+  },
+  "swirltr_nho": {
+   "name": "Xoáy tâm nhỏ",
+   "cat": "Biến dạng",
+   "icon": "🌪️",
+   "use": "swirltr",
+   "def": {
+    "radius": 35,
+    "strength": 100
+   }
+  },
+  "swirltr_trai": {
+   "name": "Xoáy lệch trái",
+   "cat": "Biến dạng",
+   "icon": "🌪️",
+   "use": "swirltr",
+   "def": {
+    "cx": 20
+   }
+  },
+  "swirltr_phai": {
+   "name": "Xoáy lệch phải",
+   "cat": "Biến dạng",
+   "icon": "🌪️",
+   "use": "swirltr",
+   "def": {
+    "cx": 80
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "effects": {},
+ "filters": {}
+}

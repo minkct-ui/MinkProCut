@@ -1,0 +1,539 @@
+{
+ "id": "retrofilm",
+ "prefix": "rf",
+ "name": "Retro, Phim & CRT",
+ "icon": "📷",
+ "desc": "Hạt phim 35/16mm, bụi xước, ám màu cổ điển (hàng chục màu), màn hình CRT điểm màu.",
+ "effects": {
+  "filmgrainc": {
+   "name": "Hạt phim",
+   "cat": "Retro",
+   "icon": "🎞️",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "gs",
+     "label": "Cỡ hạt",
+     "min": 1,
+     "max": 6,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "warm",
+     "label": "Ám ấm / lạnh",
+     "min": -100,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float t = floor(u_time * 24.0); float n = rand(floor(uv * u_res / gs) + t) - 0.5; float n2 = noise(uv * u_res / (gs * 3.0) + t) - 0.5;\n  vec3 g = vec3(n * 0.7 + n2 * 0.5) * vec3(1.0 + warm * 0.004, 1.0, 1.0 - warm * 0.004); float l = luma(c.rgb); float w = 1.0 - abs(l - 0.5) * 1.2; return vec4(c.rgb + g * amount * 0.012 * (0.4 + 0.6 * w), c.a); }"
+  },
+  "filmgrainc_min": {
+   "name": "Hạt phim mịn",
+   "cat": "Retro",
+   "icon": "🎞️",
+   "use": "filmgrainc",
+   "def": {
+    "gs": 1,
+    "amount": 30
+   }
+  },
+  "filmgrainc_to": {
+   "name": "Hạt phim thô",
+   "cat": "Retro",
+   "icon": "🎞️",
+   "use": "filmgrainc",
+   "def": {
+    "gs": 5,
+    "amount": 60
+   }
+  },
+  "filmgrainc_nhe": {
+   "name": "Hạt phim nhẹ",
+   "cat": "Retro",
+   "icon": "🎞️",
+   "use": "filmgrainc",
+   "def": {
+    "amount": 15
+   }
+  },
+  "filmgrainc_nang": {
+   "name": "Hạt phim nặng",
+   "cat": "Retro",
+   "icon": "🎞️",
+   "use": "filmgrainc",
+   "def": {
+    "amount": 90
+   }
+  },
+  "filmgrainc_am": {
+   "name": "Hạt phim ấm",
+   "cat": "Retro",
+   "icon": "🎞️",
+   "use": "filmgrainc",
+   "def": {
+    "warm": 70
+   }
+  },
+  "filmgrainc_lanh": {
+   "name": "Hạt phim lạnh",
+   "cat": "Retro",
+   "icon": "🎞️",
+   "use": "filmgrainc",
+   "def": {
+    "warm": -70
+   }
+  },
+  "filmgrainc_35mm": {
+   "name": "Phim 35mm",
+   "cat": "Retro",
+   "icon": "🎞️",
+   "use": "filmgrainc",
+   "def": {
+    "gs": 2,
+    "amount": 45,
+    "warm": 15
+   }
+  },
+  "filmgrainc_16mm": {
+   "name": "Phim 16mm",
+   "cat": "Retro",
+   "icon": "🎞️",
+   "use": "filmgrainc",
+   "def": {
+    "gs": 3,
+    "amount": 65,
+    "warm": 25
+   }
+  },
+  "filmgrainc_iso": {
+   "name": "ISO cao ban đêm",
+   "cat": "Retro",
+   "icon": "🎞️",
+   "use": "filmgrainc",
+   "def": {
+    "gs": 3,
+    "amount": 80,
+    "warm": -25
+   }
+  },
+  "filmgrainc_tri": {
+   "name": "Hạt Tri-X thô",
+   "cat": "Retro",
+   "icon": "🎞️",
+   "use": "filmgrainc",
+   "def": {
+    "gs": 4,
+    "amount": 75
+   }
+  },
+  "dustscratch": {
+   "name": "Bụi & xước phim",
+   "cat": "Retro",
+   "icon": "📽️",
+   "params": [
+    {
+     "name": "dust",
+     "label": "Bụi",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "scratch",
+     "label": "Vết xước",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "flick",
+     "label": "Nhấp nháy sáng",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float t = floor(u_time * 12.0); float asp = u_res.x / u_res.y;\n  float sc = step(1.0 - scratch * 0.0015, rand(vec2(floor(uv.x * 300.0), t))) * step(rand(vec2(floor(uv.y * 6.0) + 3.0, t)), 0.5);\n  vec2 g = uv * vec2(asp, 1.0) * 40.0; vec2 id = floor(g); float on = step(1.0 - dust * 0.002, rand(id + t)); float d = length(fract(g) - 0.5); float sp = on * smoothstep(0.2, 0.0, d);\n  float fl = 1.0 + (rand(vec2(t, 9.0)) - 0.5) * flick * 0.005; vec3 col = c.rgb * fl + sc * 0.35; col = mix(col, vec3(rand(id) > 0.5 ? 1.0 : 0.0), sp * 0.7); return vec4(col, c.a); }"
+  },
+  "dustscratch_bui": {
+   "name": "Bụi phim",
+   "cat": "Retro",
+   "icon": "📽️",
+   "use": "dustscratch",
+   "def": {
+    "scratch": 0
+   }
+  },
+  "dustscratch_xuoc": {
+   "name": "Xước phim",
+   "cat": "Retro",
+   "icon": "📽️",
+   "use": "dustscratch",
+   "def": {
+    "dust": 0,
+    "scratch": 80
+   }
+  },
+  "dustscratch_cu": {
+   "name": "Phim cũ nhiều bụi",
+   "cat": "Retro",
+   "icon": "📽️",
+   "use": "dustscratch",
+   "def": {
+    "dust": 85,
+    "scratch": 55,
+    "flick": 45
+   }
+  },
+  "dustscratch_nhap": {
+   "name": "Phim nhấp nháy",
+   "cat": "Retro",
+   "icon": "📽️",
+   "use": "dustscratch",
+   "def": {
+    "flick": 90,
+    "dust": 15,
+    "scratch": 10
+   }
+  },
+  "dustscratch_nhe": {
+   "name": "Bụi xước nhẹ",
+   "cat": "Retro",
+   "icon": "📽️",
+   "use": "dustscratch",
+   "def": {
+    "dust": 18,
+    "scratch": 12,
+    "flick": 10
+   }
+  },
+  "dustscratch_nang": {
+   "name": "Phim hỏng nặng",
+   "cat": "Retro",
+   "icon": "📽️",
+   "use": "dustscratch",
+   "def": {
+    "dust": 100,
+    "scratch": 100,
+    "flick": 70
+   }
+  },
+  "vintagetint": {
+   "name": "Ám màu cổ điển",
+   "cat": "Retro",
+   "icon": "📷",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức ám màu",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "fade",
+     "label": "Phai màu",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "grain",
+     "label": "Hạt",
+     "min": 0,
+     "max": 100,
+     "def": 25,
+     "step": 1
+    },
+    {
+     "name": "vig",
+     "label": "Tối góc",
+     "min": 0,
+     "max": 100,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu ám",
+     "type": "color",
+     "def": "#ffb870"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 t = c.rgb * mix(vec3(1.0), color * 1.7, amount * 0.006); t = t * (1.0 - fade * 0.003) + fade * 0.0025;\n  t += (rand(uv * u_res + floor(u_time * 24.0)) - 0.5) * grain * 0.002; vec2 d = uv - 0.5; t *= 1.0 - dot(d, d) * vig * 0.025; return vec4(t, c.a); }"
+  },
+  "vintagetint_do": {
+   "name": "Cổ điển ám đỏ",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "vintagetint_cam": {
+   "name": "Cổ điển ám cam",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "vintagetint_vang": {
+   "name": "Cổ điển ám vàng",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "vintagetint_la": {
+   "name": "Cổ điển ám xanh lá",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "vintagetint_ngoc": {
+   "name": "Cổ điển ám xanh ngọc",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#14e0c4"
+   }
+  },
+  "vintagetint_lam": {
+   "name": "Cổ điển ám xanh lam",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "vintagetint_tim": {
+   "name": "Cổ điển ám tím",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "vintagetint_hong": {
+   "name": "Cổ điển ám hồng",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "vintagetint_trang": {
+   "name": "Cổ điển ám trắng",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "vintagetint_kim": {
+   "name": "Cổ điển ám vàng kim",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#ffc94a"
+   }
+  },
+  "vintagetint_mag": {
+   "name": "Cổ điển ám magenta",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "vintagetint_cyan": {
+   "name": "Cổ điển ám cyan",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "vintagetint_sepia": {
+   "name": "Cổ điển nâu sepia",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#c8935a",
+    "amount": 85,
+    "fade": 40
+   }
+  },
+  "vintagetint_polaroid": {
+   "name": "Polaroid phai",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#8fd0c8",
+    "fade": 55,
+    "amount": 45
+   }
+  },
+  "vintagetint_phaimau": {
+   "name": "Phai màu mạnh",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "fade": 80,
+    "amount": 30
+   }
+  },
+  "vintagetint_anhcu": {
+   "name": "Ảnh gia đình cũ",
+   "cat": "Retro",
+   "icon": "📷",
+   "use": "vintagetint",
+   "def": {
+    "color": "#d9b27a",
+    "fade": 60,
+    "grain": 50,
+    "vig": 55
+   }
+  },
+  "crtmask": {
+   "name": "Màn hình CRT điểm màu",
+   "cat": "Retro",
+   "icon": "🖥️",
+   "params": [
+    {
+     "name": "mask",
+     "label": "Mặt nạ RGB",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "scan",
+     "label": "Vạch quét",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "bloom",
+     "label": "Quầng sáng",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "curve",
+     "label": "Độ cong",
+     "min": 0,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec2 d = uv * 2.0 - 1.0; d *= 1.0 + dot(d, d) * curve * 0.02; vec2 q = d * 0.5 + 0.5; if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return vec4(0.0, 0.0, 0.0, 1.0);\n  vec3 c = tex(q).rgb; vec2 px = 1.5 / u_res; vec3 bl = (tex(q + vec2(px.x, 0.0)).rgb + tex(q - vec2(px.x, 0.0)).rgb + tex(q + vec2(0.0, px.y)).rgb + tex(q - vec2(0.0, px.y)).rgb) * 0.25;\n  c += max(bl - 0.5, 0.0) * bloom * 0.02; float x = mod(floor(q.x * u_res.x), 3.0); vec3 mk = vec3(x < 1.0 ? 1.0 : 0.35, (x >= 1.0 && x < 2.0) ? 1.0 : 0.35, x >= 2.0 ? 1.0 : 0.35);\n  c *= mix(vec3(1.0), mk * 1.5, mask * 0.01); c *= 1.0 - scan * 0.004 * (0.5 + 0.5 * sin(q.y * u_res.y * 3.14159)); return vec4(c, 1.0); }"
+  },
+  "crtmask_cong": {
+   "name": "CRT cong điểm màu",
+   "cat": "Retro",
+   "icon": "🖥️",
+   "use": "crtmask",
+   "def": {
+    "curve": 60
+   }
+  },
+  "crtmask_manh": {
+   "name": "CRT điểm màu rõ",
+   "cat": "Retro",
+   "icon": "🖥️",
+   "use": "crtmask",
+   "def": {
+    "mask": 95,
+    "scan": 60
+   }
+  },
+  "crtmask_nhe": {
+   "name": "CRT nhẹ",
+   "cat": "Retro",
+   "icon": "🖥️",
+   "use": "crtmask",
+   "def": {
+    "mask": 20,
+    "scan": 15
+   }
+  },
+  "crtmask_tv": {
+   "name": "TV ống đèn cũ",
+   "cat": "Retro",
+   "icon": "🖥️",
+   "use": "crtmask",
+   "def": {
+    "curve": 45,
+    "bloom": 70,
+    "scan": 55
+   }
+  },
+  "crtmask_arcade": {
+   "name": "Máy game điện tử",
+   "cat": "Retro",
+   "icon": "🖥️",
+   "use": "crtmask",
+   "def": {
+    "mask": 80,
+    "scan": 70,
+    "bloom": 60,
+    "curve": 35
+   }
+  },
+  "crtmask_quet": {
+   "name": "Chỉ vạch quét",
+   "cat": "Retro",
+   "icon": "🖥️",
+   "use": "crtmask",
+   "def": {
+    "mask": 0,
+    "scan": 90
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

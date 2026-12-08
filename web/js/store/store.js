@@ -19,6 +19,10 @@ function clean(pack) {
   for (const kind of ['effects', 'transitions']) {
     for (const [k, d] of Object.entries(pack[kind] || {})) {
       if (!ID_RE.test(k)) throw new Error(`${kind}.${k}: id không hợp lệ`);
+      if (d.use) { // biến thể: dùng lại GLSL của mục khác trong cùng gói, chỉ đổi giá trị mặc định
+        if (!pack[kind]?.[d.use]?.glsl) throw new Error(`${kind}.${k}: “use” trỏ tới mục không có GLSL`);
+        continue;
+      }
       if (typeof d.glsl !== 'string' || d.glsl.length > MAX_GLSL) throw new Error(`${kind}.${k}: thiếu / quá dài GLSL`);
       if (kind === 'effects' && !/vec4\s+effect\s*\(/.test(d.glsl)) throw new Error(`${k}: GLSL cần hàm vec4 effect(vec2 uv)`);
       if (kind === 'transitions' && !/vec4\s+transition\s*\(/.test(d.glsl)) throw new Error(`${k}: GLSL cần hàm vec4 transition(vec2 uv)`);
@@ -27,18 +31,28 @@ function clean(pack) {
   return pack;
 }
 
+/** Biến thể (`use` + `def`): mượn GLSL + tham số của mục gốc, đổi giá trị mặc định theo `def` {tênThamSố: giá trị} */
+function resolve(pack, kind, d) {
+  if (!d.use) return d;
+  const base = pack[kind][d.use];
+  const def = d.def || {};
+  return { ...base, ...d, glsl: base.glsl, params: (base.params || []).map((p) => (p.name in def ? { ...p, def: def[p.name] } : p)) };
+}
+
 /** Thêm các mục của gói vào bảng toàn cục; trả về các id đã thêm */
 function register(pack) {
   const pre = (pack.prefix || pack.id) + '_';
   const ids = { effects: [], transitions: [], filters: [] };
-  for (const [k, d] of Object.entries(pack.effects || {})) {
+  for (const [k, d0] of Object.entries(pack.effects || {})) {
+    const d = resolve(pack, 'effects', d0);
     const id = pre + k; if (EFFECTS[id]) continue;
     const cat = d.cat || 'Kho';
     EFFECTS[id] = { name: d.name, icon: d.icon || '✨', cat, params: d.params || [], glsl: d.glsl, pack: pack.id };
     if (!EFFECT_CAT_ORDER.includes(cat)) EFFECT_CAT_ORDER.splice(Math.max(0, EFFECT_CAT_ORDER.indexOf('Pro')), 0, cat);
     ids.effects.push(id);
   }
-  for (const [k, d] of Object.entries(pack.transitions || {})) {
+  for (const [k, d0] of Object.entries(pack.transitions || {})) {
+    const d = resolve(pack, 'transitions', d0);
     const id = pre + k; if (TRANSITIONS[id]) continue;
     const cat = d.cat || 'Kho';
     TRANSITIONS[id] = { name: d.name, icon: d.icon || '✨', cat, glsl: TRANS_LIB + d.glsl, ...(d.params ? { params: d.params } : {}), pack: pack.id };
@@ -61,9 +75,16 @@ function unregister(ids) {
 
 const count = (d) => ({ effects: Object.keys(d.effects || {}).length, transitions: Object.keys(d.transitions || {}).length, filters: Object.keys(d.filters || {}).length });
 
+// Các gói đi kèm có từ bản ≤ 1.8.0: người dùng cũ có thể đã tắt chúng, nên không tự bật lại.
+const LEGACY_BUILTIN = ['glitchretro', 'lightart', 'warpmotion', 'particles', 'framescolor', 'overlays', 'transpack', 'filterpack'];
 async function enabledSet(builtinIds) {
   const saved = await dbGet('kv', 'store:enabled');
-  return saved ? new Set(saved) : new Set(builtinIds); // lần đầu: bật hết gói đi kèm
+  if (!saved) { await dbPut('kv', 'store:seen', builtinIds); return new Set(builtinIds); } // lần đầu: bật hết gói đi kèm
+  const seen = new Set((await dbGet('kv', 'store:seen')) || LEGACY_BUILTIN);
+  const en = new Set(saved);
+  const fresh = builtinIds.filter((id) => !seen.has(id)); // gói mới xuất hiện ở bản cập nhật → bật một lần
+  if (fresh.length) { fresh.forEach((id) => en.add(id)); await dbPut('kv', 'store:enabled', [...en]); await dbPut('kv', 'store:seen', builtinIds); }
+  return en;
 }
 const saveEnabled = () => dbPut('kv', 'store:enabled', [...packs.values()].filter((p) => p.enabled).map((p) => p.meta.id));
 

@@ -1,0 +1,1294 @@
+{
+ "id": "warpmirror",
+ "prefix": "wp",
+ "name": "Méo & Gương",
+ "icon": "🪞",
+ "desc": "Sóng, gợn nước, phình/thót, xoáy, lặp ô gương, vạn hoa, cắt lát, xiên, kéo giãn, bóng vệt.",
+ "effects": {
+  "wavedir": {
+   "name": "Sóng theo hướng",
+   "cat": "Méo",
+   "icon": "🌊",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "amp",
+     "label": "Biên độ",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "freq",
+     "label": "Tần số",
+     "min": 1,
+     "max": 60,
+     "def": 12,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); vec2 nrm = vec2(-dir.y, dir.x); float s = dot(uv, dir) * freq + u_time * speed;\n  return tex(uv + nrm * sin(s) * amp * 0.0006); }"
+  },
+  "wavedir_a0": {
+   "name": "Sóng dọc",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "angle": 0
+   }
+  },
+  "wavedir_a0s": {
+   "name": "Sóng dọc dày",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "angle": 0,
+    "freq": 36,
+    "amp": 22
+   }
+  },
+  "wavedir_a90": {
+   "name": "Sóng ngang",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "angle": 90
+   }
+  },
+  "wavedir_a90s": {
+   "name": "Sóng ngang dày",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "angle": 90,
+    "freq": 36,
+    "amp": 22
+   }
+  },
+  "wavedir_a45": {
+   "name": "Sóng chéo",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "angle": 45
+   }
+  },
+  "wavedir_a45s": {
+   "name": "Sóng chéo dày",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "angle": 45,
+    "freq": 36,
+    "amp": 22
+   }
+  },
+  "wavedir_a135": {
+   "name": "Sóng chéo ngược",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "angle": 135
+   }
+  },
+  "wavedir_a135s": {
+   "name": "Sóng chéo ngược dày",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "angle": 135,
+    "freq": 36,
+    "amp": 22
+   }
+  },
+  "wavedir_manh": {
+   "name": "Sóng mạnh",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "amp": 80,
+    "freq": 8
+   }
+  },
+  "wavedir_nuoc": {
+   "name": "Sóng nước nhẹ",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "amp": 14,
+    "freq": 22,
+    "speed": 6
+   }
+  },
+  "wavedir_co": {
+   "name": "Cờ bay",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "amp": 45,
+    "freq": 7,
+    "speed": 7,
+    "angle": 90
+   }
+  },
+  "wavedir_nhanh": {
+   "name": "Sóng rung nhanh",
+   "cat": "Méo",
+   "icon": "🌊",
+   "use": "wavedir",
+   "def": {
+    "speed": 18,
+    "amp": 18,
+    "freq": 30
+   }
+  },
+  "ripplec": {
+   "name": "Gợn sóng lan",
+   "cat": "Méo",
+   "icon": "💧",
+   "params": [
+    {
+     "name": "cx",
+     "label": "Tâm X",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "cy",
+     "label": "Tâm Y",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "amp",
+     "label": "Biên độ",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 6,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec2 ce = vec2(cx, cy) * 0.01; vec2 d = uv - ce; float r = length(d * vec2(u_res.x / u_res.y, 1.0));\n  return tex(uv + normalize(d + 1e-5) * sin(r * 40.0 - u_time * speed) * amp * 0.0004 * exp(-r * 2.4)); }"
+  },
+  "ripplec_tam": {
+   "name": "Gợn sóng từ giữa",
+   "cat": "Méo",
+   "icon": "💧",
+   "use": "ripplec",
+   "def": {
+    "cx": 50,
+    "cy": 50
+   }
+  },
+  "ripplec_trai": {
+   "name": "Gợn sóng từ trái",
+   "cat": "Méo",
+   "icon": "💧",
+   "use": "ripplec",
+   "def": {
+    "cx": 18,
+    "cy": 50
+   }
+  },
+  "ripplec_phai": {
+   "name": "Gợn sóng từ phải",
+   "cat": "Méo",
+   "icon": "💧",
+   "use": "ripplec",
+   "def": {
+    "cx": 82,
+    "cy": 50
+   }
+  },
+  "ripplec_tren": {
+   "name": "Gợn sóng từ trên",
+   "cat": "Méo",
+   "icon": "💧",
+   "use": "ripplec",
+   "def": {
+    "cx": 50,
+    "cy": 82
+   }
+  },
+  "ripplec_duoi": {
+   "name": "Gợn sóng từ dưới",
+   "cat": "Méo",
+   "icon": "💧",
+   "use": "ripplec",
+   "def": {
+    "cx": 50,
+    "cy": 18
+   }
+  },
+  "ripplec_manh": {
+   "name": "Gợn sóng mạnh",
+   "cat": "Méo",
+   "icon": "💧",
+   "use": "ripplec",
+   "def": {
+    "amp": 95
+   }
+  },
+  "ripplec_cham": {
+   "name": "Gợn sóng chậm",
+   "cat": "Méo",
+   "icon": "💧",
+   "use": "ripplec",
+   "def": {
+    "speed": 2
+   }
+  },
+  "ripplec_nhanh": {
+   "name": "Gợn sóng dồn",
+   "cat": "Méo",
+   "icon": "💧",
+   "use": "ripplec",
+   "def": {
+    "speed": 16,
+    "amp": 55
+   }
+  },
+  "bulgec": {
+   "name": "Phình / thót",
+   "cat": "Méo",
+   "icon": "🔮",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức (âm = thót)",
+     "min": -100,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "radius",
+     "label": "Bán kính",
+     "min": 5,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "cx",
+     "label": "Tâm X",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "cy",
+     "label": "Tâm Y",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 ce = vec2(cx, cy) * 0.01; vec2 nd = (uv - ce) * asp / (radius * 0.01); float rr = length(nd);\n  if (rr >= 1.0) return tex(uv); float k = amount * 0.01; float e = k > 0.0 ? 1.0 + k * 1.2 : 1.0 + k * 0.6; float r2 = pow(max(rr, 1e-4), e);\n  return tex(ce + nd / max(rr, 1e-4) * r2 * (radius * 0.01) / asp); }"
+  },
+  "bulgec_thot": {
+   "name": "Thót giữa",
+   "cat": "Méo",
+   "icon": "🔮",
+   "use": "bulgec",
+   "def": {
+    "amount": -70
+   }
+  },
+  "bulgec_lon": {
+   "name": "Phình to",
+   "cat": "Méo",
+   "icon": "🔮",
+   "use": "bulgec",
+   "def": {
+    "radius": 90,
+    "amount": 70
+   }
+  },
+  "bulgec_manh": {
+   "name": "Phình cực đại",
+   "cat": "Méo",
+   "icon": "🔮",
+   "use": "bulgec",
+   "def": {
+    "amount": 100,
+    "radius": 60
+   }
+  },
+  "bulgec_trai": {
+   "name": "Phình bên trái",
+   "cat": "Méo",
+   "icon": "🔮",
+   "use": "bulgec",
+   "def": {
+    "cx": 25
+   }
+  },
+  "bulgec_phai": {
+   "name": "Phình bên phải",
+   "cat": "Méo",
+   "icon": "🔮",
+   "use": "bulgec",
+   "def": {
+    "cx": 75
+   }
+  },
+  "bulgec_mat": {
+   "name": "Mắt cá nhỏ",
+   "cat": "Méo",
+   "icon": "🔮",
+   "use": "bulgec",
+   "def": {
+    "radius": 30,
+    "amount": 90
+   }
+  },
+  "bulgec_thot2": {
+   "name": "Thót mạnh",
+   "cat": "Méo",
+   "icon": "🔮",
+   "use": "bulgec",
+   "def": {
+    "amount": -100,
+    "radius": 70
+   }
+  },
+  "twirlc": {
+   "name": "Xoáy tâm",
+   "cat": "Méo",
+   "icon": "🌪️",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Lực xoáy",
+     "min": -100,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "radius",
+     "label": "Bán kính",
+     "min": 5,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "cx",
+     "label": "Tâm X",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Quay động (0 = tĩnh)",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }\n\nvec4 effect(vec2 uv){ vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 ce = vec2(cx * 0.01, 0.5); vec2 d = (uv - ce) * asp; float rr = length(d) / (radius * 0.01);\n  if (rr >= 1.0) return tex(uv); float f = 1.0 - rr; float a = amount * 0.06 * f * f * (1.0 + 0.5 * sin(u_time * speed) * step(0.5, speed)); return tex(ce + rot(d, a) / asp); }"
+  },
+  "twirlc_nguoc": {
+   "name": "Xoáy ngược",
+   "cat": "Méo",
+   "icon": "🌪️",
+   "use": "twirlc",
+   "def": {
+    "amount": -60
+   }
+  },
+  "twirlc_lon": {
+   "name": "Xoáy cả khung",
+   "cat": "Méo",
+   "icon": "🌪️",
+   "use": "twirlc",
+   "def": {
+    "radius": 100,
+    "amount": 80
+   }
+  },
+  "twirlc_nhip": {
+   "name": "Xoáy lắc lư",
+   "cat": "Méo",
+   "icon": "🌪️",
+   "use": "twirlc",
+   "def": {
+    "speed": 5
+   }
+  },
+  "twirlc_nho": {
+   "name": "Xoáy nhỏ",
+   "cat": "Méo",
+   "icon": "🌪️",
+   "use": "twirlc",
+   "def": {
+    "radius": 22,
+    "amount": 100
+   }
+  },
+  "twirlc_trai": {
+   "name": "Xoáy lệch trái",
+   "cat": "Méo",
+   "icon": "🌪️",
+   "use": "twirlc",
+   "def": {
+    "cx": 22
+   }
+  },
+  "twirlc_phai": {
+   "name": "Xoáy lệch phải",
+   "cat": "Méo",
+   "icon": "🌪️",
+   "use": "twirlc",
+   "def": {
+    "cx": 78
+   }
+  },
+  "mirrortile": {
+   "name": "Lặp ô gương",
+   "cat": "Méo",
+   "icon": "🪞",
+   "params": [
+    {
+     "name": "nx",
+     "label": "Số cột",
+     "min": 1,
+     "max": 8,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "ny",
+     "label": "Số hàng",
+     "min": 1,
+     "max": 8,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "mirror",
+     "label": "Lật gương (0/1)",
+     "min": 0,
+     "max": 1,
+     "def": 1,
+     "step": 1
+    },
+    {
+     "name": "scroll",
+     "label": "Cuộn ô",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec2 q = uv * vec2(nx, ny) + u_time * scroll * 0.05; vec2 f = fract(q); vec2 id = floor(q);\n  if (mirror > 0.5) f = mix(f, 1.0 - f, mod(id, 2.0)); return tex(f); }"
+  },
+  "mirrortile_g21": {
+   "name": "Lặp ô gương 2 cột",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 2,
+    "ny": 1
+   }
+  },
+  "mirrortile_p21": {
+   "name": "Lát ô 2 cột",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 2,
+    "ny": 1,
+    "mirror": 0
+   }
+  },
+  "mirrortile_g12": {
+   "name": "Lặp ô gương 2 hàng",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 1,
+    "ny": 2
+   }
+  },
+  "mirrortile_p12": {
+   "name": "Lát ô 2 hàng",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 1,
+    "ny": 2,
+    "mirror": 0
+   }
+  },
+  "mirrortile_g22": {
+   "name": "Lặp ô gương 2×2",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 2,
+    "ny": 2
+   }
+  },
+  "mirrortile_p22": {
+   "name": "Lát ô 2×2",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 2,
+    "ny": 2,
+    "mirror": 0
+   }
+  },
+  "mirrortile_g33": {
+   "name": "Lặp ô gương 3×3",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 3,
+    "ny": 3
+   }
+  },
+  "mirrortile_p33": {
+   "name": "Lát ô 3×3",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 3,
+    "ny": 3,
+    "mirror": 0
+   }
+  },
+  "mirrortile_g44": {
+   "name": "Lặp ô gương 4×4",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 4,
+    "ny": 4
+   }
+  },
+  "mirrortile_p44": {
+   "name": "Lát ô 4×4",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 4,
+    "ny": 4,
+    "mirror": 0
+   }
+  },
+  "mirrortile_g31": {
+   "name": "Lặp ô gương 3 cột",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 3,
+    "ny": 1
+   }
+  },
+  "mirrortile_p31": {
+   "name": "Lát ô 3 cột",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 3,
+    "ny": 1,
+    "mirror": 0
+   }
+  },
+  "mirrortile_g13": {
+   "name": "Lặp ô gương 3 hàng",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 1,
+    "ny": 3
+   }
+  },
+  "mirrortile_p13": {
+   "name": "Lát ô 3 hàng",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 1,
+    "ny": 3,
+    "mirror": 0
+   }
+  },
+  "mirrortile_g55": {
+   "name": "Lặp ô gương 5×5",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 5,
+    "ny": 5
+   }
+  },
+  "mirrortile_p55": {
+   "name": "Lát ô 5×5",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 5,
+    "ny": 5,
+    "mirror": 0
+   }
+  },
+  "mirrortile_g66": {
+   "name": "Lặp ô gương 6×6",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 6,
+    "ny": 6
+   }
+  },
+  "mirrortile_p66": {
+   "name": "Lát ô 6×6",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 6,
+    "ny": 6,
+    "mirror": 0
+   }
+  },
+  "mirrortile_g88": {
+   "name": "Lặp ô gương 8×8",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 8,
+    "ny": 8
+   }
+  },
+  "mirrortile_p88": {
+   "name": "Lát ô 8×8",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 8,
+    "ny": 8,
+    "mirror": 0
+   }
+  },
+  "mirrortile_cuon": {
+   "name": "Lát ô cuộn",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 3,
+    "ny": 3,
+    "mirror": 0,
+    "scroll": 6
+   }
+  },
+  "mirrortile_cuon2": {
+   "name": "Gương cuộn",
+   "cat": "Méo",
+   "icon": "🪞",
+   "use": "mirrortile",
+   "def": {
+    "nx": 2,
+    "ny": 2,
+    "scroll": 5
+   }
+  },
+  "kaleidoc": {
+   "name": "Vạn hoa xoay",
+   "cat": "Méo",
+   "icon": "🔯",
+   "params": [
+    {
+     "name": "segments",
+     "label": "Số cánh",
+     "min": 2,
+     "max": 16,
+     "def": 6,
+     "step": 1
+    },
+    {
+     "name": "spin",
+     "label": "Xoay",
+     "min": -20,
+     "max": 20,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "zoom",
+     "label": "Thu phóng (%)",
+     "min": 30,
+     "max": 300,
+     "def": 100,
+     "step": 1
+    },
+    {
+     "name": "blend",
+     "label": "Hoà gốc",
+     "min": 0,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 mirr(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }\n\nvec4 effect(vec2 uv){ vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 p = (uv - 0.5) * asp / (zoom * 0.01); float n = floor(segments + 0.5); float seg = 6.2832 / n;\n  float a = atan(p.y, p.x) + u_time * spin * 0.1; float r = length(p); a = mod(a, seg); a = abs(a - seg * 0.5); vec2 q = r * vec2(cos(a), sin(a)) / asp + 0.5;\n  return mix(tex(mirr(q)), tex(uv), blend * 0.01); }"
+  },
+  "kaleidoc_n2": {
+   "name": "Vạn hoa 2 cánh",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "segments": 2
+   }
+  },
+  "kaleidoc_n3": {
+   "name": "Vạn hoa 3 cánh",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "segments": 3
+   }
+  },
+  "kaleidoc_n4": {
+   "name": "Vạn hoa 4 cánh",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "segments": 4
+   }
+  },
+  "kaleidoc_n5": {
+   "name": "Vạn hoa 5 cánh",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "segments": 5
+   }
+  },
+  "kaleidoc_n6": {
+   "name": "Vạn hoa 6 cánh",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "segments": 6
+   }
+  },
+  "kaleidoc_n8": {
+   "name": "Vạn hoa 8 cánh",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "segments": 8
+   }
+  },
+  "kaleidoc_n10": {
+   "name": "Vạn hoa 10 cánh",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "segments": 10
+   }
+  },
+  "kaleidoc_n12": {
+   "name": "Vạn hoa 12 cánh",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "segments": 12
+   }
+  },
+  "kaleidoc_n16": {
+   "name": "Vạn hoa 16 cánh",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "segments": 16
+   }
+  },
+  "kaleidoc_cham": {
+   "name": "Vạn hoa xoay chậm",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "spin": 1
+   }
+  },
+  "kaleidoc_nhanh": {
+   "name": "Vạn hoa xoay nhanh",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "spin": 14
+   }
+  },
+  "kaleidoc_to": {
+   "name": "Vạn hoa phóng to",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "zoom": 200
+   }
+  },
+  "kaleidoc_nho": {
+   "name": "Vạn hoa thu nhỏ",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "zoom": 55
+   }
+  },
+  "kaleidoc_pha": {
+   "name": "Vạn hoa pha hình gốc",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "blend": 45
+   }
+  },
+  "kaleidoc_tinh": {
+   "name": "Vạn hoa tĩnh",
+   "cat": "Méo",
+   "icon": "🔯",
+   "use": "kaleidoc",
+   "def": {
+    "spin": 0
+   }
+  },
+  "sliceshift": {
+   "name": "Cắt lát lệch",
+   "cat": "Méo",
+   "icon": "🍰",
+   "params": [
+    {
+     "name": "bands",
+     "label": "Số lát",
+     "min": 2,
+     "max": 60,
+     "def": 14,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ lệch",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "rate",
+     "label": "Tần suất",
+     "min": 1,
+     "max": 30,
+     "def": 8,
+     "step": 1
+    },
+    {
+     "name": "vert",
+     "label": "Dọc (0/1)",
+     "min": 0,
+     "max": 1,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float t = floor(u_time * rate); vec2 q = vert > 0.5 ? uv.yx : uv; float id = floor(q.y * bands); float h = rand(vec2(id, t)); float on = step(0.45, rand(vec2(id * 1.7, t + 5.0)));\n  q.x += (h - 0.5) * amount * 0.004 * on; q = vert > 0.5 ? q.yx : q; return tex(q); }"
+  },
+  "sliceshift_dung": {
+   "name": "Cắt lát dọc lệch",
+   "cat": "Méo",
+   "icon": "🍰",
+   "use": "sliceshift",
+   "def": {
+    "vert": 1
+   }
+  },
+  "sliceshift_min": {
+   "name": "Cắt lát mịn",
+   "cat": "Méo",
+   "icon": "🍰",
+   "use": "sliceshift",
+   "def": {
+    "bands": 50,
+    "amount": 25
+   }
+  },
+  "sliceshift_to": {
+   "name": "Cắt lát to",
+   "cat": "Méo",
+   "icon": "🍰",
+   "use": "sliceshift",
+   "def": {
+    "bands": 5,
+    "amount": 70
+   }
+  },
+  "sliceshift_giat": {
+   "name": "Cắt lát giật",
+   "cat": "Méo",
+   "icon": "🍰",
+   "use": "sliceshift",
+   "def": {
+    "rate": 24,
+    "amount": 60
+   }
+  },
+  "sliceshift_cham": {
+   "name": "Cắt lát chậm",
+   "cat": "Méo",
+   "icon": "🍰",
+   "use": "sliceshift",
+   "def": {
+    "rate": 2
+   }
+  },
+  "shearskew": {
+   "name": "Nghiêng xiên",
+   "cat": "Méo",
+   "icon": "📐",
+   "params": [
+    {
+     "name": "sx",
+     "label": "Xiên ngang",
+     "min": -100,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "sy",
+     "label": "Xiên dọc",
+     "min": -100,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "wob",
+     "label": "Lắc lư (0 = tĩnh)",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 mirr(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }\n\nvec4 effect(vec2 uv){ float k = 1.0 + 0.6 * sin(u_time * wob) * step(0.5, wob); vec2 p = uv - 0.5; p.x -= (uv.y - 0.5) * sx * 0.006 * k; p.y -= (uv.x - 0.5) * sy * 0.006 * k; return tex(mirr(p * 1.1 + 0.5)); }"
+  },
+  "shearskew_trai": {
+   "name": "Xiên trái",
+   "cat": "Méo",
+   "icon": "📐",
+   "use": "shearskew",
+   "def": {
+    "sx": -35
+   }
+  },
+  "shearskew_doc": {
+   "name": "Xiên dọc",
+   "cat": "Méo",
+   "icon": "📐",
+   "use": "shearskew",
+   "def": {
+    "sx": 0,
+    "sy": 30
+   }
+  },
+  "shearskew_lac": {
+   "name": "Xiên lắc lư",
+   "cat": "Méo",
+   "icon": "📐",
+   "use": "shearskew",
+   "def": {
+    "wob": 4
+   }
+  },
+  "shearskew_manh": {
+   "name": "Xiên mạnh",
+   "cat": "Méo",
+   "icon": "📐",
+   "use": "shearskew",
+   "def": {
+    "sx": 80
+   }
+  },
+  "shearskew_lacnhanh": {
+   "name": "Xiên lắc nhanh",
+   "cat": "Méo",
+   "icon": "📐",
+   "use": "shearskew",
+   "def": {
+    "wob": 14,
+    "sx": 45
+   }
+  },
+  "stretchc": {
+   "name": "Kéo giãn đàn hồi",
+   "cat": "Méo",
+   "icon": "↔️",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng",
+     "min": 0,
+     "max": 180,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 mirr(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }\n\nvec4 effect(vec2 uv){ float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); vec2 p = uv - 0.5; float al = dot(p, dir); vec2 pe = p - dir * al; float s = 1.0 + amount * 0.008 * sin(u_time * speed);\n  return tex(mirr(pe + dir * al / s + 0.5)); }"
+  },
+  "stretchc_doc": {
+   "name": "Kéo giãn dọc",
+   "cat": "Méo",
+   "icon": "↔️",
+   "use": "stretchc",
+   "def": {
+    "angle": 90
+   }
+  },
+  "stretchc_cheo": {
+   "name": "Kéo giãn chéo",
+   "cat": "Méo",
+   "icon": "↔️",
+   "use": "stretchc",
+   "def": {
+    "angle": 45
+   }
+  },
+  "stretchc_manh": {
+   "name": "Kéo giãn mạnh",
+   "cat": "Méo",
+   "icon": "↔️",
+   "use": "stretchc",
+   "def": {
+    "amount": 75
+   }
+  },
+  "stretchc_nhanh": {
+   "name": "Kéo giãn nhanh",
+   "cat": "Méo",
+   "icon": "↔️",
+   "use": "stretchc",
+   "def": {
+    "speed": 14
+   }
+  },
+  "trailecho": {
+   "name": "Bóng mờ vệt",
+   "cat": "Méo",
+   "icon": "👥",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "dist",
+     "label": "Khoảng cách",
+     "min": 1,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "fade",
+     "label": "Độ đậm",
+     "min": 0,
+     "max": 100,
+     "def": 65,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Nhịp (0 = tĩnh)",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float a = radians(angle); vec2 o = vec2(cos(a), sin(a) * u_res.x / u_res.y) * dist * 0.0012 * (1.0 + 0.5 * sin(u_time * speed) * step(0.5, speed)); vec4 c = tex(uv); vec3 r = c.rgb;\n  for (int i = 1; i < 6; i++) { float fi = float(i); r = max(r, tex(uv - o * fi).rgb * (1.0 - fi / 6.0) * fade * 0.012); } return vec4(r, c.a); }"
+  },
+  "trailecho_a0": {
+   "name": "Bóng mờ →",
+   "cat": "Méo",
+   "icon": "👥",
+   "use": "trailecho",
+   "def": {
+    "angle": 0
+   }
+  },
+  "trailecho_a180": {
+   "name": "Bóng mờ ←",
+   "cat": "Méo",
+   "icon": "👥",
+   "use": "trailecho",
+   "def": {
+    "angle": 180
+   }
+  },
+  "trailecho_a90": {
+   "name": "Bóng mờ ↑",
+   "cat": "Méo",
+   "icon": "👥",
+   "use": "trailecho",
+   "def": {
+    "angle": 90
+   }
+  },
+  "trailecho_a270": {
+   "name": "Bóng mờ ↓",
+   "cat": "Méo",
+   "icon": "👥",
+   "use": "trailecho",
+   "def": {
+    "angle": 270
+   }
+  },
+  "trailecho_a45": {
+   "name": "Bóng mờ ↗",
+   "cat": "Méo",
+   "icon": "👥",
+   "use": "trailecho",
+   "def": {
+    "angle": 45
+   }
+  },
+  "trailecho_a225": {
+   "name": "Bóng mờ ↙",
+   "cat": "Méo",
+   "icon": "👥",
+   "use": "trailecho",
+   "def": {
+    "angle": 225
+   }
+  },
+  "trailecho_dai": {
+   "name": "Bóng mờ vệt dài",
+   "cat": "Méo",
+   "icon": "👥",
+   "use": "trailecho",
+   "def": {
+    "dist": 80,
+    "fade": 90
+   }
+  },
+  "trailecho_nhip": {
+   "name": "Bóng mờ lắc nhịp",
+   "cat": "Méo",
+   "icon": "👥",
+   "use": "trailecho",
+   "def": {
+    "speed": 8
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

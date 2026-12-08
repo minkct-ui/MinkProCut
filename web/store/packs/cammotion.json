@@ -1,0 +1,910 @@
+{
+ "id": "cammotion",
+ "prefix": "cm",
+ "name": "Camera & Nhịp",
+ "icon": "📳",
+ "desc": "Rung máy theo hướng, zoom nảy theo nhịp, lắc xoay, Ken Burns, giật khung, nhịp tim, zoom chớp, xoay zoom, nghiêng 3D.",
+ "effects": {
+  "shakedir": {
+   "name": "Rung máy theo hướng",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng rung",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Biên độ",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 1,
+     "max": 40,
+     "def": 14,
+     "step": 1
+    },
+    {
+     "name": "twist",
+     "label": "Rung xoay",
+     "min": 0,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 mirr(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }\nvec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }\n\nvec4 effect(vec2 uv){ float a = radians(angle); vec2 dir = vec2(cos(a), sin(a)); float t = u_time * speed; float s = sin(t * 6.3) + 0.5 * sin(t * 11.7 + 1.3);\n  vec2 off = dir * s * amount * 0.0006 + (vec2(noise(vec2(t, 1.0)), noise(vec2(t, 7.0))) - 0.5) * amount * 0.0006; float r = (noise(vec2(t * 0.8, 3.0)) - 0.5) * twist * 0.0035;\n  vec2 p = rot((uv - 0.5) / (1.0 + amount * 0.0006), r) + 0.5 + off; return tex(mirr(p)); }"
+  },
+  "shakedir_a0": {
+   "name": "Rung ngang",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "angle": 0
+   }
+  },
+  "shakedir_a90": {
+   "name": "Rung dọc",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "angle": 90
+   }
+  },
+  "shakedir_a45": {
+   "name": "Rung chéo",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "angle": 45
+   }
+  },
+  "shakedir_a135": {
+   "name": "Rung chéo ngược",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "angle": 135
+   }
+  },
+  "shakedir_nhe": {
+   "name": "Rung nhẹ",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "amount": 15,
+    "speed": 10
+   }
+  },
+  "shakedir_manh": {
+   "name": "Rung mạnh",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "amount": 85,
+    "speed": 22
+   }
+  },
+  "shakedir_dongdat": {
+   "name": "Động đất",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "amount": 95,
+    "speed": 30,
+    "twist": 40
+   }
+  },
+  "shakedir_xoay": {
+   "name": "Rung xoay",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "twist": 70,
+    "amount": 30
+   }
+  },
+  "shakedir_tay": {
+   "name": "Cầm tay đi bộ",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "amount": 22,
+    "speed": 5,
+    "twist": 18
+   }
+  },
+  "shakedir_xe": {
+   "name": "Rung trên xe",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "amount": 30,
+    "speed": 26,
+    "angle": 90
+   }
+  },
+  "shakedir_cham": {
+   "name": "Rung chậm",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "speed": 4,
+    "amount": 35
+   }
+  },
+  "shakedir_bom": {
+   "name": "Rung vụ nổ",
+   "cat": "Chuyển động",
+   "icon": "📳",
+   "use": "shakedir",
+   "def": {
+    "amount": 100,
+    "speed": 36,
+    "twist": 60
+   }
+  },
+  "beatzoom": {
+   "name": "Zoom nảy theo nhịp",
+   "cat": "Chuyển động",
+   "icon": "💓",
+   "params": [
+    {
+     "name": "bpm",
+     "label": "Nhịp/phút",
+     "min": 40,
+     "max": 200,
+     "def": 120,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Biên độ",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "sharp",
+     "label": "Độ gắt",
+     "min": 1,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "flash",
+     "label": "Chớp sáng",
+     "min": 0,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float p = fract(u_time * bpm / 60.0); float k = exp(-p * (3.0 + sharp * 0.2)); vec2 q = 0.5 + (uv - 0.5) * (1.0 - amount * 0.003 * k); vec4 c = tex(q);\n  return vec4(c.rgb + k * flash * 0.012, c.a); }"
+  },
+  "beatzoom_b80": {
+   "name": "Zoom nảy 80 nhịp",
+   "cat": "Chuyển động",
+   "icon": "💓",
+   "use": "beatzoom",
+   "def": {
+    "bpm": 80
+   }
+  },
+  "beatzoom_b100": {
+   "name": "Zoom nảy 100 nhịp",
+   "cat": "Chuyển động",
+   "icon": "💓",
+   "use": "beatzoom",
+   "def": {
+    "bpm": 100
+   }
+  },
+  "beatzoom_b128": {
+   "name": "Zoom nảy 128 nhịp",
+   "cat": "Chuyển động",
+   "icon": "💓",
+   "use": "beatzoom",
+   "def": {
+    "bpm": 128
+   }
+  },
+  "beatzoom_b140": {
+   "name": "Zoom nảy 140 nhịp",
+   "cat": "Chuyển động",
+   "icon": "💓",
+   "use": "beatzoom",
+   "def": {
+    "bpm": 140
+   }
+  },
+  "beatzoom_b160": {
+   "name": "Zoom nảy 160 nhịp",
+   "cat": "Chuyển động",
+   "icon": "💓",
+   "use": "beatzoom",
+   "def": {
+    "bpm": 160
+   }
+  },
+  "beatzoom_b180": {
+   "name": "Zoom nảy 180 nhịp",
+   "cat": "Chuyển động",
+   "icon": "💓",
+   "use": "beatzoom",
+   "def": {
+    "bpm": 180
+   }
+  },
+  "beatzoom_chop": {
+   "name": "Zoom nảy + chớp",
+   "cat": "Chuyển động",
+   "icon": "💓",
+   "use": "beatzoom",
+   "def": {
+    "flash": 60
+   }
+  },
+  "beatzoom_manh": {
+   "name": "Zoom nảy mạnh",
+   "cat": "Chuyển động",
+   "icon": "💓",
+   "use": "beatzoom",
+   "def": {
+    "amount": 80
+   }
+  },
+  "beatzoom_em": {
+   "name": "Zoom nảy êm",
+   "cat": "Chuyển động",
+   "icon": "💓",
+   "use": "beatzoom",
+   "def": {
+    "sharp": 10,
+    "amount": 20
+   }
+  },
+  "beatzoom_gat": {
+   "name": "Zoom nảy gắt",
+   "cat": "Chuyển động",
+   "icon": "💓",
+   "use": "beatzoom",
+   "def": {
+    "sharp": 95,
+    "amount": 55
+   }
+  },
+  "wobblerot": {
+   "name": "Lắc xoay",
+   "cat": "Chuyển động",
+   "icon": "🎡",
+   "params": [
+    {
+     "name": "amp",
+     "label": "Góc lắc (độ)",
+     "min": 0,
+     "max": 45,
+     "def": 5,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "zoom",
+     "label": "Phóng bù (%)",
+     "min": 100,
+     "max": 200,
+     "def": 112,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 mirr(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }\nvec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }\n\nvec4 effect(vec2 uv){ float a = sin(u_time * speed) * amp * 0.01745; vec2 p = rot((uv - 0.5) * vec2(u_res.x / u_res.y, 1.0) / (zoom * 0.01), a) / vec2(u_res.x / u_res.y, 1.0) + 0.5; return tex(mirr(p)); }"
+  },
+  "wobblerot_nhe": {
+   "name": "Lắc nhẹ",
+   "cat": "Chuyển động",
+   "icon": "🎡",
+   "use": "wobblerot",
+   "def": {
+    "amp": 2.5
+   }
+  },
+  "wobblerot_manh": {
+   "name": "Lắc mạnh",
+   "cat": "Chuyển động",
+   "icon": "🎡",
+   "use": "wobblerot",
+   "def": {
+    "amp": 18,
+    "zoom": 135
+   }
+  },
+  "wobblerot_chong": {
+   "name": "Chóng mặt",
+   "cat": "Chuyển động",
+   "icon": "🎡",
+   "use": "wobblerot",
+   "def": {
+    "amp": 30,
+    "speed": 6,
+    "zoom": 150
+   }
+  },
+  "wobblerot_tau": {
+   "name": "Tàu lắc",
+   "cat": "Chuyển động",
+   "icon": "🎡",
+   "use": "wobblerot",
+   "def": {
+    "amp": 8,
+    "speed": 1.5
+   }
+  },
+  "wobblerot_nhanh": {
+   "name": "Lắc nhanh",
+   "cat": "Chuyển động",
+   "icon": "🎡",
+   "use": "wobblerot",
+   "def": {
+    "speed": 12,
+    "amp": 4
+   }
+  },
+  "driftkb": {
+   "name": "Trôi Ken Burns",
+   "cat": "Chuyển động",
+   "icon": "🎥",
+   "params": [
+    {
+     "name": "dx",
+     "label": "Trôi ngang",
+     "min": -100,
+     "max": 100,
+     "def": 25,
+     "step": 1
+    },
+    {
+     "name": "dy",
+     "label": "Trôi dọc",
+     "min": -100,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "zoom",
+     "label": "Phóng (%)",
+     "min": 0,
+     "max": 100,
+     "def": 20,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 2,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 mirr(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }\n\nvec4 effect(vec2 uv){ float s = sin(u_time * speed * 0.3); vec2 p = 0.5 + (uv - 0.5) / (1.0 + zoom * 0.01 * (0.5 + 0.5 * s)) + vec2(dx, dy) * 0.001 * s; return tex(mirr(p)); }"
+  },
+  "driftkb_phai": {
+   "name": "Trôi sang phải",
+   "cat": "Chuyển động",
+   "icon": "🎥",
+   "use": "driftkb",
+   "def": {
+    "dx": 45,
+    "dy": 0
+   }
+  },
+  "driftkb_trai": {
+   "name": "Trôi sang trái",
+   "cat": "Chuyển động",
+   "icon": "🎥",
+   "use": "driftkb",
+   "def": {
+    "dx": -45,
+    "dy": 0
+   }
+  },
+  "driftkb_len": {
+   "name": "Trôi lên",
+   "cat": "Chuyển động",
+   "icon": "🎥",
+   "use": "driftkb",
+   "def": {
+    "dx": 0,
+    "dy": 45
+   }
+  },
+  "driftkb_xuong": {
+   "name": "Trôi xuống",
+   "cat": "Chuyển động",
+   "icon": "🎥",
+   "use": "driftkb",
+   "def": {
+    "dx": 0,
+    "dy": -45
+   }
+  },
+  "driftkb_zoom": {
+   "name": "Phóng chậm vào",
+   "cat": "Chuyển động",
+   "icon": "🎥",
+   "use": "driftkb",
+   "def": {
+    "dx": 0,
+    "zoom": 45
+   }
+  },
+  "driftkb_cheo": {
+   "name": "Trôi chéo",
+   "cat": "Chuyển động",
+   "icon": "🎥",
+   "use": "driftkb",
+   "def": {
+    "dx": 30,
+    "dy": 30
+   }
+  },
+  "driftkb_nhanh": {
+   "name": "Trôi nhanh",
+   "cat": "Chuyển động",
+   "icon": "🎥",
+   "use": "driftkb",
+   "def": {
+    "speed": 8
+   }
+  },
+  "jitterlow": {
+   "name": "Giật khung hình",
+   "cat": "Chuyển động",
+   "icon": "🎞️",
+   "params": [
+    {
+     "name": "fps",
+     "label": "Khung / giây",
+     "min": 2,
+     "max": 30,
+     "def": 8,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ lệch",
+     "min": 0,
+     "max": 100,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "twist",
+     "label": "Xoay giật",
+     "min": 0,
+     "max": 100,
+     "def": 20,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 mirr(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }\nvec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }\n\nvec4 effect(vec2 uv){ float t = floor(u_time * fps); vec2 off = (vec2(rand(vec2(t, 1.0)), rand(vec2(t, 2.0))) - 0.5) * amount * 0.0006; float r = (rand(vec2(t, 3.0)) - 0.5) * twist * 0.0025;\n  return tex(mirr(rot((uv - 0.5) / 1.03, r) + 0.5 + off)); }"
+  },
+  "jitterlow_cham": {
+   "name": "Giật khung chậm",
+   "cat": "Chuyển động",
+   "icon": "🎞️",
+   "use": "jitterlow",
+   "def": {
+    "fps": 4
+   }
+  },
+  "jitterlow_nhanh": {
+   "name": "Giật khung nhanh",
+   "cat": "Chuyển động",
+   "icon": "🎞️",
+   "use": "jitterlow",
+   "def": {
+    "fps": 20
+   }
+  },
+  "jitterlow_manh": {
+   "name": "Giật khung mạnh",
+   "cat": "Chuyển động",
+   "icon": "🎞️",
+   "use": "jitterlow",
+   "def": {
+    "amount": 85,
+    "twist": 60
+   }
+  },
+  "jitterlow_stop": {
+   "name": "Stop-motion",
+   "cat": "Chuyển động",
+   "icon": "🎞️",
+   "use": "jitterlow",
+   "def": {
+    "fps": 6,
+    "amount": 20,
+    "twist": 10
+   }
+  },
+  "heartbeat": {
+   "name": "Nhịp tim",
+   "cat": "Chuyển động",
+   "icon": "❤️",
+   "params": [
+    {
+     "name": "bpm",
+     "label": "Nhịp/phút",
+     "min": 40,
+     "max": 160,
+     "def": 80,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Biên độ",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "glow",
+     "label": "Ánh đỏ",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu ánh",
+     "type": "color",
+     "def": "#ff2d4a"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ float p = fract(u_time * bpm / 60.0); float k = exp(-p * 14.0) + 0.7 * exp(-(p - 0.28) * (p - 0.28) * 500.0); vec2 q = 0.5 + (uv - 0.5) * (1.0 - amount * 0.002 * k); vec4 c = tex(q);\n  float v = smoothstep(0.2, 0.9, length((uv - 0.5) * vec2(u_res.x / u_res.y, 1.0))); return vec4(scr(c.rgb, color * v * k * glow * 0.012), c.a); }"
+  },
+  "heartbeat_nhanh": {
+   "name": "Tim đập nhanh",
+   "cat": "Chuyển động",
+   "icon": "❤️",
+   "use": "heartbeat",
+   "def": {
+    "bpm": 130
+   }
+  },
+  "heartbeat_cham": {
+   "name": "Tim đập chậm",
+   "cat": "Chuyển động",
+   "icon": "❤️",
+   "use": "heartbeat",
+   "def": {
+    "bpm": 55
+   }
+  },
+  "heartbeat_xanh": {
+   "name": "Nhịp tim xanh",
+   "cat": "Chuyển động",
+   "icon": "❤️",
+   "use": "heartbeat",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "heartbeat_tim": {
+   "name": "Nhịp tim tím",
+   "cat": "Chuyển động",
+   "icon": "❤️",
+   "use": "heartbeat",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "heartbeat_manh": {
+   "name": "Tim đập dữ dội",
+   "cat": "Chuyển động",
+   "icon": "❤️",
+   "use": "heartbeat",
+   "def": {
+    "amount": 85,
+    "glow": 80,
+    "bpm": 110
+   }
+  },
+  "flashzoom": {
+   "name": "Zoom vào + chớp",
+   "cat": "Chuyển động",
+   "icon": "🔭",
+   "params": [
+    {
+     "name": "rate",
+     "label": "Nhịp/giây",
+     "min": 1,
+     "max": 10,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ zoom",
+     "min": 0,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "flash",
+     "label": "Chớp sáng",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float p = fract(u_time * rate * 0.5); vec2 q = 0.5 + (uv - 0.5) / (1.0 + amount * 0.006 * p); vec4 c = tex(q); return vec4(c.rgb + exp(-p * 9.0) * flash * 0.014, c.a); }"
+  },
+  "flashzoom_nhanh": {
+   "name": "Zoom chớp dồn",
+   "cat": "Chuyển động",
+   "icon": "🔭",
+   "use": "flashzoom",
+   "def": {
+    "rate": 6
+   }
+  },
+  "flashzoom_manh": {
+   "name": "Zoom chớp mạnh",
+   "cat": "Chuyển động",
+   "icon": "🔭",
+   "use": "flashzoom",
+   "def": {
+    "amount": 95,
+    "flash": 90
+   }
+  },
+  "flashzoom_em": {
+   "name": "Zoom vào êm",
+   "cat": "Chuyển động",
+   "icon": "🔭",
+   "use": "flashzoom",
+   "def": {
+    "flash": 0,
+    "rate": 1
+   }
+  },
+  "spinzoom": {
+   "name": "Xoay + zoom",
+   "cat": "Chuyển động",
+   "icon": "🌀",
+   "params": [
+    {
+     "name": "speed",
+     "label": "Tốc độ xoay",
+     "min": -20,
+     "max": 20,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "zoom",
+     "label": "Thu phóng (%)",
+     "min": 100,
+     "max": 300,
+     "def": 150,
+     "step": 1
+    },
+    {
+     "name": "pulse",
+     "label": "Nhịp zoom (0 = tắt)",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 mirr(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }\nvec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }\n\nvec4 effect(vec2 uv){ float z = zoom * 0.01 * (1.0 + 0.25 * sin(u_time * pulse) * step(0.5, pulse)); vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 p = rot((uv - 0.5) * asp / z, u_time * speed * 0.2) / asp + 0.5; return tex(mirr(p)); }"
+  },
+  "spinzoom_nguoc": {
+   "name": "Xoay ngược",
+   "cat": "Chuyển động",
+   "icon": "🌀",
+   "use": "spinzoom",
+   "def": {
+    "speed": -4
+   }
+  },
+  "spinzoom_nhanh": {
+   "name": "Xoay nhanh",
+   "cat": "Chuyển động",
+   "icon": "🌀",
+   "use": "spinzoom",
+   "def": {
+    "speed": 14
+   }
+  },
+  "spinzoom_nhip": {
+   "name": "Xoay + zoom nhịp",
+   "cat": "Chuyển động",
+   "icon": "🌀",
+   "use": "spinzoom",
+   "def": {
+    "pulse": 6
+   }
+  },
+  "spinzoom_cham": {
+   "name": "Xoay chậm",
+   "cat": "Chuyển động",
+   "icon": "🌀",
+   "use": "spinzoom",
+   "def": {
+    "speed": 1
+   }
+  },
+  "tilt3d": {
+   "name": "Nghiêng phối cảnh 3D",
+   "cat": "Chuyển động",
+   "icon": "🧊",
+   "params": [
+    {
+     "name": "tilt",
+     "label": "Độ nghiêng",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ lắc",
+     "min": 0,
+     "max": 20,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "axis",
+     "label": "Trục (0 dọc, 1 ngang)",
+     "min": 0,
+     "max": 1,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 mirr(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }\n\nvec4 effect(vec2 uv){ vec2 q = axis > 0.5 ? uv.yx : uv; vec2 p = q - 0.5; float k = tilt * 0.008 * sin(u_time * speed); p = p / (1.0 + p.x * k) * 1.08; q = p + 0.5; q = axis > 0.5 ? q.yx : q; return tex(mirr(q)); }"
+  },
+  "tilt3d_ngang": {
+   "name": "Nghiêng 3D ngang",
+   "cat": "Chuyển động",
+   "icon": "🧊",
+   "use": "tilt3d",
+   "def": {
+    "axis": 1
+   }
+  },
+  "tilt3d_manh": {
+   "name": "Nghiêng 3D mạnh",
+   "cat": "Chuyển động",
+   "icon": "🧊",
+   "use": "tilt3d",
+   "def": {
+    "tilt": 85
+   }
+  },
+  "tilt3d_cham": {
+   "name": "Nghiêng 3D chậm",
+   "cat": "Chuyển động",
+   "icon": "🧊",
+   "use": "tilt3d",
+   "def": {
+    "speed": 1
+   }
+  },
+  "tilt3d_nhanh": {
+   "name": "Nghiêng 3D nhanh",
+   "cat": "Chuyển động",
+   "icon": "🧊",
+   "use": "tilt3d",
+   "def": {
+    "speed": 9
+   }
+  },
+  "rgbshake": {
+   "name": "Rung tách màu",
+   "cat": "Chuyển động",
+   "icon": "📶",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Biên độ",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 1,
+     "max": 40,
+     "def": 16,
+     "step": 1
+    },
+    {
+     "name": "split",
+     "label": "Tách màu",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float t = u_time * speed; vec2 off = vec2(sin(t * 6.3) + 0.5 * sin(t * 11.7), cos(t * 5.1) + 0.5 * sin(t * 9.3)) * amount * 0.0004; float sp = split * 0.00045;\n  vec2 q = uv + off; return vec4(tex(q + vec2(sp, 0.0)).r, tex(q).g, tex(q - vec2(sp, 0.0)).b, 1.0); }"
+  },
+  "rgbshake_nhe": {
+   "name": "Rung RGB nhẹ",
+   "cat": "Chuyển động",
+   "icon": "📶",
+   "use": "rgbshake",
+   "def": {
+    "amount": 15,
+    "split": 30
+   }
+  },
+  "rgbshake_manh": {
+   "name": "Rung RGB mạnh",
+   "cat": "Chuyển động",
+   "icon": "📶",
+   "use": "rgbshake",
+   "def": {
+    "amount": 85,
+    "split": 90
+   }
+  },
+  "rgbshake_cham": {
+   "name": "Rung RGB chậm",
+   "cat": "Chuyển động",
+   "icon": "📶",
+   "use": "rgbshake",
+   "def": {
+    "speed": 5
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

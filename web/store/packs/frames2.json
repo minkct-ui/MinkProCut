@@ -1,0 +1,1052 @@
+{
+ "id": "frames2",
+ "prefix": "f2",
+ "name": "Khung, Viền & Hình khối",
+ "icon": "🔲",
+ "desc": "Viền màu bo góc, góc ngắm, tỉ lệ khung phim, video bo góc + nền mờ, khung hoạ tiết, khung tim/sao/tròn.",
+ "effects": {
+  "borderc": {
+   "name": "Viền khung màu",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "params": [
+    {
+     "name": "width",
+     "label": "Độ dày",
+     "min": 0,
+     "max": 50,
+     "def": 8,
+     "step": 1
+    },
+    {
+     "name": "rad",
+     "label": "Bo góc",
+     "min": 0,
+     "max": 100,
+     "def": 25,
+     "step": 1
+    },
+    {
+     "name": "glow",
+     "label": "Bóng trong",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu viền",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float asp = u_res.x / u_res.y; vec2 p = (uv - 0.5) * vec2(asp, 1.0); vec2 hb = vec2(asp * 0.5, 0.5) - width * 0.005; float r = rad * 0.003;\n  float d = length(max(abs(p) - (hb - r), 0.0)) - r; vec3 col = c.rgb * (1.0 - glow * 0.01 * exp(min(d, 0.0) * 28.0)); col = mix(col, color, smoothstep(-0.002, 0.002, d)); return vec4(col, c.a); }"
+  },
+  "borderc_do": {
+   "name": "Viền khung đỏ",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "borderc_do_d": {
+   "name": "Viền đỏ dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ff2d4a",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_cam": {
+   "name": "Viền khung cam",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "borderc_cam_d": {
+   "name": "Viền cam dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ff8a1f",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_vang": {
+   "name": "Viền khung vàng",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "borderc_vang_d": {
+   "name": "Viền vàng dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ffd60a",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_la": {
+   "name": "Viền khung xanh lá",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "borderc_la_d": {
+   "name": "Viền xanh lá dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#2ee86b",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_ngoc": {
+   "name": "Viền khung xanh ngọc",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#14e0c4"
+   }
+  },
+  "borderc_ngoc_d": {
+   "name": "Viền xanh ngọc dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#14e0c4",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_lam": {
+   "name": "Viền khung xanh lam",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "borderc_lam_d": {
+   "name": "Viền xanh lam dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#1fa2ff",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_tim": {
+   "name": "Viền khung tím",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "borderc_tim_d": {
+   "name": "Viền tím dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#9b5cff",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_hong": {
+   "name": "Viền khung hồng",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "borderc_hong_d": {
+   "name": "Viền hồng dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ff5fb0",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_trang": {
+   "name": "Viền khung trắng",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "borderc_trang_d": {
+   "name": "Viền trắng dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ffffff",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_kim": {
+   "name": "Viền khung vàng kim",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ffc94a"
+   }
+  },
+  "borderc_kim_d": {
+   "name": "Viền vàng kim dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ffc94a",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_mag": {
+   "name": "Viền khung magenta",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "borderc_mag_d": {
+   "name": "Viền magenta dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#ff2bd6",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_cyan": {
+   "name": "Viền khung cyan",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "borderc_cyan_d": {
+   "name": "Viền cyan dày bo tròn",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#22eaff",
+    "width": 18,
+    "rad": 70
+   }
+  },
+  "borderc_mong": {
+   "name": "Viền mảnh",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "width": 2,
+    "rad": 10
+   }
+  },
+  "borderc_vuong": {
+   "name": "Viền vuông vức",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "rad": 0
+   }
+  },
+  "borderc_den": {
+   "name": "Viền đen điện ảnh",
+   "cat": "Khung & viền",
+   "icon": "🔲",
+   "use": "borderc",
+   "def": {
+    "color": "#000000",
+    "width": 14,
+    "rad": 0
+   }
+  },
+  "cornerbr": {
+   "name": "Góc ngắm máy ảnh",
+   "cat": "Khung & viền",
+   "icon": "📐",
+   "params": [
+    {
+     "name": "len",
+     "label": "Độ dài góc",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "thick",
+     "label": "Độ dày",
+     "min": 0,
+     "max": 100,
+     "def": 25,
+     "step": 1
+    },
+    {
+     "name": "blink",
+     "label": "Nhấp nháy (0 = tắt)",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float asp = u_res.x / u_res.y; vec2 q = abs(uv - 0.5) * vec2(asp, 1.0); vec2 h = vec2(asp * 0.5 - 0.05, 0.45); float t = thick * 0.0006 + 0.002; float L = len * 0.002 + 0.02;\n  float a = step(abs(q.x - h.x), t) * step(h.y - L, q.y) * step(q.y, h.y + t); float b = step(abs(q.y - h.y), t) * step(h.x - L, q.x) * step(q.x, h.x + t); float k = max(a, b) * (blink > 0.5 ? 0.5 + 0.5 * step(0.0, sin(u_time * blink)) : 1.0);\n  return vec4(mix(c.rgb, color, k), c.a); }"
+  },
+  "cornerbr_trang": {
+   "name": "Góc ngắm trắng",
+   "cat": "Khung & viền",
+   "icon": "📐",
+   "use": "cornerbr",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "cornerbr_do": {
+   "name": "Góc ngắm đỏ",
+   "cat": "Khung & viền",
+   "icon": "📐",
+   "use": "cornerbr",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "cornerbr_vang": {
+   "name": "Góc ngắm vàng",
+   "cat": "Khung & viền",
+   "icon": "📐",
+   "use": "cornerbr",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "cornerbr_la": {
+   "name": "Góc ngắm xanh lá",
+   "cat": "Khung & viền",
+   "icon": "📐",
+   "use": "cornerbr",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "cornerbr_cyan": {
+   "name": "Góc ngắm cyan",
+   "cat": "Khung & viền",
+   "icon": "📐",
+   "use": "cornerbr",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "cornerbr_hong": {
+   "name": "Góc ngắm hồng",
+   "cat": "Khung & viền",
+   "icon": "📐",
+   "use": "cornerbr",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "cornerbr_nhay": {
+   "name": "Góc ngắm nhấp nháy",
+   "cat": "Khung & viền",
+   "icon": "📐",
+   "use": "cornerbr",
+   "def": {
+    "blink": 8,
+    "color": "#ff2d4a"
+   }
+  },
+  "cornerbr_dai": {
+   "name": "Góc ngắm dài",
+   "cat": "Khung & viền",
+   "icon": "📐",
+   "use": "cornerbr",
+   "def": {
+    "len": 85
+   }
+  },
+  "cornerbr_day": {
+   "name": "Góc ngắm dày",
+   "cat": "Khung & viền",
+   "icon": "📐",
+   "use": "cornerbr",
+   "def": {
+    "thick": 90
+   }
+  },
+  "letterboxc": {
+   "name": "Thanh viền tỉ lệ phim",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "params": [
+    {
+     "name": "ratio",
+     "label": "Tỉ lệ khung (×100)",
+     "min": 100,
+     "max": 300,
+     "def": 239,
+     "step": 1
+    },
+    {
+     "name": "soft",
+     "label": "Mép mềm",
+     "min": 0,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu thanh",
+     "type": "color",
+     "def": "#000000"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float asp = u_res.x / u_res.y; float tg = ratio * 0.01; float e = 0.0; float w = 0.0015 + soft * 0.0006;\n  if (tg > asp) { float bar = (1.0 - asp / tg) * 0.5; e = smoothstep(bar + w, bar - w, min(uv.y, 1.0 - uv.y)); } else { float bar = (1.0 - tg / asp) * 0.5; e = smoothstep(bar + w, bar - w, min(uv.x, 1.0 - uv.x)); }\n  return vec4(mix(c.rgb, color, e), c.a); }"
+  },
+  "letterboxc_r239": {
+   "name": "Khung 2.39:1 Cinemascope",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "ratio": 239
+   }
+  },
+  "letterboxc_r200": {
+   "name": "Khung 2:1 Univisium",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "ratio": 200
+   }
+  },
+  "letterboxc_r185": {
+   "name": "Khung 1.85:1 Điện ảnh",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "ratio": 185
+   }
+  },
+  "letterboxc_r133": {
+   "name": "Khung 4:3 Phim cũ",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "ratio": 133
+   }
+  },
+  "letterboxc_r100": {
+   "name": "Khung 1:1 Vuông",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "ratio": 100
+   }
+  },
+  "letterboxc_r120": {
+   "name": "Khung 1.2:1 Cổ điển",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "ratio": 120
+   }
+  },
+  "letterboxc_r276": {
+   "name": "Khung 2.76:1 Ultra Panavision",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "ratio": 276
+   }
+  },
+  "letterboxc_r255": {
+   "name": "Khung 2.55:1 Cinemascope 55",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "ratio": 255
+   }
+  },
+  "letterboxc_ctrang": {
+   "name": "Thanh điện ảnh trắng",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "letterboxc_cdo": {
+   "name": "Thanh điện ảnh đỏ",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "letterboxc_ctim": {
+   "name": "Thanh điện ảnh tím",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "letterboxc_clam": {
+   "name": "Thanh điện ảnh xanh lam",
+   "cat": "Khung & viền",
+   "icon": "🎬",
+   "use": "letterboxc",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "roundcorner": {
+   "name": "Video bo góc + nền",
+   "cat": "Khung & viền",
+   "icon": "🔳",
+   "params": [
+    {
+     "name": "rad",
+     "label": "Bo góc",
+     "min": 0,
+     "max": 100,
+     "def": 35,
+     "step": 1
+    },
+    {
+     "name": "inset",
+     "label": "Thu nhỏ video",
+     "min": 0,
+     "max": 30,
+     "def": 6,
+     "step": 1
+    },
+    {
+     "name": "blurbg",
+     "label": "Nền mờ từ video",
+     "min": 0,
+     "max": 100,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu nền",
+     "type": "color",
+     "def": "#111827"
+    }
+   ],
+   "glsl": "vec3 blur8(vec2 uv, float r){ float asp = u_res.x / u_res.y; vec3 s = vec3(0.0); for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; s += tex(uv + vec2(cos(a), sin(a) * asp) * r).rgb + tex(uv + vec2(cos(a), sin(a) * asp) * r * 0.5).rgb; } return s / 16.0; }\n\nvec4 effect(vec2 uv){ float asp = u_res.x / u_res.y; vec2 q = (uv - 0.5) / (1.0 - inset * 0.02) + 0.5; vec2 p = (q - 0.5) * vec2(asp, 1.0); float r = rad * 0.0045; float d = length(max(abs(p) - (vec2(asp, 1.0) * 0.5 - r), 0.0)) - r;\n  vec3 bg = mix(color, blur8(0.5 + (uv - 0.5) * 0.8, 0.02) * 0.8, blurbg * 0.01); float m = smoothstep(0.003, -0.003, d); vec3 v = tex(clamp(q, 0.0, 1.0)).rgb; float sh = exp(-max(d, 0.0) * 22.0) * 0.35; return vec4(mix(bg * (1.0 - sh), v, m), 1.0); }"
+  },
+  "roundcorner_trang": {
+   "name": "Bo góc nền trắng",
+   "cat": "Khung & viền",
+   "icon": "🔳",
+   "use": "roundcorner",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "roundcorner_do": {
+   "name": "Bo góc nền đỏ",
+   "cat": "Khung & viền",
+   "icon": "🔳",
+   "use": "roundcorner",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "roundcorner_lam": {
+   "name": "Bo góc nền xanh lam",
+   "cat": "Khung & viền",
+   "icon": "🔳",
+   "use": "roundcorner",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "roundcorner_hong": {
+   "name": "Bo góc nền hồng",
+   "cat": "Khung & viền",
+   "icon": "🔳",
+   "use": "roundcorner",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "roundcorner_vang": {
+   "name": "Bo góc nền vàng",
+   "cat": "Khung & viền",
+   "icon": "🔳",
+   "use": "roundcorner",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "roundcorner_tim": {
+   "name": "Bo góc nền tím",
+   "cat": "Khung & viền",
+   "icon": "🔳",
+   "use": "roundcorner",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "roundcorner_mo": {
+   "name": "Bo góc nền mờ",
+   "cat": "Khung & viền",
+   "icon": "🔳",
+   "use": "roundcorner",
+   "def": {
+    "blurbg": 100
+   }
+  },
+  "roundcorner_to": {
+   "name": "Bo góc tròn lớn",
+   "cat": "Khung & viền",
+   "icon": "🔳",
+   "use": "roundcorner",
+   "def": {
+    "rad": 100,
+    "inset": 10
+   }
+  },
+  "patternframe": {
+   "name": "Khung hoạ tiết",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "params": [
+    {
+     "name": "pat",
+     "label": "Mẫu (0 sọc,1 caro,2 chấm,3 zigzag)",
+     "min": 0,
+     "max": 3,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "scale",
+     "label": "Cỡ mẫu",
+     "min": 2,
+     "max": 60,
+     "def": 18,
+     "step": 1
+    },
+    {
+     "name": "width",
+     "label": "Độ dày",
+     "min": 1,
+     "max": 40,
+     "def": 8,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu A",
+     "type": "color",
+     "def": "#ff5fb0"
+    },
+    {
+     "name": "color2",
+     "label": "Màu B",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float asp = u_res.x / u_res.y; float dm = min(min(uv.x, 1.0 - uv.x) * asp, min(uv.y, 1.0 - uv.y)); float b = step(dm, width * 0.005); vec2 p = uv * vec2(asp, 1.0) * scale; float m;\n  if (pat < 0.5) m = step(0.5, fract((p.x + p.y) * 0.5)); else if (pat < 1.5) m = mod(floor(p.x) + floor(p.y), 2.0); else if (pat < 2.5) m = step(length(fract(p) - 0.5), 0.3); else m = step(0.5, fract(p.x * 0.5 + abs(fract(p.y) - 0.5)));\n  return vec4(mix(c.rgb, mix(color, color2, m), b), c.a); }"
+  },
+  "patternframe_soc": {
+   "name": "Khung sọc chéo hồng",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 0,
+    "color": "#ff5fb0",
+    "color2": "#ffffff"
+   }
+  },
+  "patternframe_soc2": {
+   "name": "Khung sọc chéo xanh",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 0,
+    "color": "#1fa2ff",
+    "color2": "#ffffff"
+   }
+  },
+  "patternframe_soc3": {
+   "name": "Khung sọc vàng đen",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 0,
+    "color": "#ffd60a",
+    "color2": "#111111"
+   }
+  },
+  "patternframe_caro": {
+   "name": "Khung caro đỏ trắng",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 1,
+    "color": "#ff2d4a",
+    "color2": "#ffffff"
+   }
+  },
+  "patternframe_caro2": {
+   "name": "Khung caro đen trắng",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 1,
+    "color": "#111111",
+    "color2": "#ffffff"
+   }
+  },
+  "patternframe_caro3": {
+   "name": "Khung caro xanh lá",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 1,
+    "color": "#2ee86b",
+    "color2": "#ffffff"
+   }
+  },
+  "patternframe_cham": {
+   "name": "Khung chấm bi hồng",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 2,
+    "color": "#ff5fb0",
+    "color2": "#fff1f8"
+   }
+  },
+  "patternframe_cham2": {
+   "name": "Khung chấm bi vàng",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 2,
+    "color": "#ffd60a",
+    "color2": "#111111"
+   }
+  },
+  "patternframe_cham3": {
+   "name": "Khung chấm bi lam",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 2,
+    "color": "#1fa2ff",
+    "color2": "#e0f2ff"
+   }
+  },
+  "patternframe_zig": {
+   "name": "Khung zigzag tím",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 3,
+    "color": "#9b5cff",
+    "color2": "#ffffff"
+   }
+  },
+  "patternframe_zig2": {
+   "name": "Khung zigzag cam",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 3,
+    "color": "#ff8a1f",
+    "color2": "#fff3d6"
+   }
+  },
+  "patternframe_zig3": {
+   "name": "Khung zigzag ngọc",
+   "cat": "Khung & viền",
+   "icon": "🧵",
+   "use": "patternframe",
+   "def": {
+    "pat": 3,
+    "color": "#14e0c4",
+    "color2": "#ffffff"
+   }
+  },
+  "shapemask": {
+   "name": "Khung hình khối",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "params": [
+    {
+     "name": "shape",
+     "label": "Hình (0 tròn,1 tim,2 sao,3 thoi)",
+     "min": 0,
+     "max": 3,
+     "def": 1,
+     "step": 1
+    },
+    {
+     "name": "size",
+     "label": "Cỡ hình",
+     "min": 10,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "blurbg",
+     "label": "Nền mờ từ video",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "border",
+     "label": "Viền",
+     "min": 0,
+     "max": 100,
+     "def": 25,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu nền",
+     "type": "color",
+     "def": "#ff5fb0"
+    },
+    {
+     "name": "color2",
+     "label": "Màu viền",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "mat2 rr(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }\nfloat shp(vec2 p, float k){\n  if (k < 0.5) return (length(p) - 1.0) * 0.8;\n  if (k < 1.5) { vec2 q = vec2(p.x * 1.15, p.y * 1.15 + 0.12); float a = q.x * q.x + q.y * q.y - 1.0; return (a * a * a - q.x * q.x * q.y * q.y * q.y) * 0.35; }\n  if (k < 2.5) { float an = atan(p.y, p.x); return (length(p) - mix(0.38, 1.05, pow(abs(cos(2.5 * an)), 2.0))) * 0.8; }\n  if (k < 3.5) return (abs(p.x) * 0.8 + abs(p.y) - 1.0) * 0.7;\n  if (k < 4.5) { float d = 9.0; for (int i = 0; i < 3; i++) { vec2 r = rr(float(i) * 1.0472) * p; d = min(d, max(abs(r.x) - 1.0, abs(r.y) - 0.16)); } return d * 0.8; }\n  if (k < 5.5) return (abs(length(p) - 0.82) - 0.13) * 0.8;\n  if (k < 6.5) return (length(vec2(p.x * 0.8, p.y * 1.7)) - 1.0) * 0.5;\n  return max(abs(p.x) - 1.0, abs(p.y) - 0.45) * 0.8;\n}\nvec3 blur8(vec2 uv, float r){ float asp = u_res.x / u_res.y; vec3 s = vec3(0.0); for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; s += tex(uv + vec2(cos(a), sin(a) * asp) * r).rgb + tex(uv + vec2(cos(a), sin(a) * asp) * r * 0.5).rgb; } return s / 16.0; }\n\nvec4 effect(vec2 uv){ float asp = u_res.x / u_res.y; vec2 p = (uv - 0.5) * vec2(asp, 1.0) / (size * 0.005); float d = shp(p, shape); float m = smoothstep(0.02, -0.02, d); float bd = smoothstep(0.02, -0.02, abs(d - border * 0.002) - border * 0.002);\n  vec3 bg = mix(color, blur8(0.5 + (uv - 0.5) * 0.9, 0.025) * 0.75 + color * 0.15, blurbg * 0.01); vec3 v = tex(uv).rgb; vec3 col = mix(bg, v, m); col = mix(col, color2, bd * step(0.5, border)); return vec4(col, 1.0); }"
+  },
+  "shapemask_tim": {
+   "name": "Khung tim hồng",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 1,
+    "color": "#ff5fb0",
+    "color2": "#ffffff"
+   }
+  },
+  "shapemask_timdo": {
+   "name": "Khung tim đỏ",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 1,
+    "color": "#e11d48",
+    "color2": "#ffe4e6"
+   }
+  },
+  "shapemask_timtim": {
+   "name": "Khung tim tím",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 1,
+    "color": "#7c3aed",
+    "color2": "#fbcfe8"
+   }
+  },
+  "shapemask_tron": {
+   "name": "Khung tròn vàng",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 0,
+    "color": "#ffd60a",
+    "color2": "#ffffff"
+   }
+  },
+  "shapemask_tronlam": {
+   "name": "Khung tròn lam",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 0,
+    "color": "#1fa2ff",
+    "color2": "#ffffff"
+   }
+  },
+  "shapemask_tronden": {
+   "name": "Khung tròn đen trắng",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 0,
+    "color": "#111111",
+    "color2": "#ffffff"
+   }
+  },
+  "shapemask_sao": {
+   "name": "Khung sao vàng",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 2,
+    "color": "#ffd60a",
+    "color2": "#ffffff"
+   }
+  },
+  "shapemask_saotim": {
+   "name": "Khung sao tím",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 2,
+    "color": "#6d28d9",
+    "color2": "#fde68a"
+   }
+  },
+  "shapemask_thoi": {
+   "name": "Khung thoi ngọc",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 3,
+    "color": "#14e0c4",
+    "color2": "#ffffff"
+   }
+  },
+  "shapemask_thoihong": {
+   "name": "Khung thoi hồng",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 3,
+    "color": "#ff5fb0",
+    "color2": "#ffffff"
+   }
+  },
+  "shapemask_timlon": {
+   "name": "Khung tim lớn",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 1,
+    "color": "#ff5fb0",
+    "color2": "#ffffff",
+    "size": 95
+   }
+  },
+  "shapemask_saolon": {
+   "name": "Khung sao lớn",
+   "cat": "Khung & viền",
+   "icon": "💟",
+   "use": "shapemask",
+   "def": {
+    "shape": 2,
+    "color": "#ff8a1f",
+    "color2": "#fff3d6",
+    "size": 95
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

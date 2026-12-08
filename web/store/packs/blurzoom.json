@@ -1,0 +1,794 @@
+{
+ "id": "blurzoom",
+ "prefix": "bz",
+ "name": "Mờ & Zoom",
+ "icon": "💨",
+ "desc": "Mờ zoom, mờ chuyển động, mờ xoay, tilt-shift, bokeh, nét mềm, bóng zoom lặp.",
+ "effects": {
+  "radialblur": {
+   "name": "Mờ zoom tâm",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "cx",
+     "label": "Tâm X",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "cy",
+     "label": "Tâm Y",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "pulse",
+     "label": "Nhịp (0 = tắt)",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec2 ce = vec2(cx, cy) * 0.01; vec2 d = uv - ce; float k = amount * 0.004 * (1.0 + 0.5 * sin(u_time * pulse) * step(0.5, pulse));\n  vec3 s = vec3(0.0); for (int i = 0; i < 14; i++) { float t = float(i) / 13.0; s += tex(ce + d * (1.0 - k * t)).rgb; } return vec4(s / 14.0, tex(uv).a); }"
+  },
+  "radialblur_tam": {
+   "name": "Mờ zoom từ giữa",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "cx": 50,
+    "cy": 50
+   }
+  },
+  "radialblur_trai": {
+   "name": "Mờ zoom từ trái",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "cx": 12,
+    "cy": 50
+   }
+  },
+  "radialblur_phai": {
+   "name": "Mờ zoom từ phải",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "cx": 88,
+    "cy": 50
+   }
+  },
+  "radialblur_tren": {
+   "name": "Mờ zoom từ trên",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "cx": 50,
+    "cy": 85
+   }
+  },
+  "radialblur_duoi": {
+   "name": "Mờ zoom từ dưới",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "cx": 50,
+    "cy": 15
+   }
+  },
+  "radialblur_gtt": {
+   "name": "Mờ zoom từ góc trên trái",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "cx": 10,
+    "cy": 85
+   }
+  },
+  "radialblur_gtp": {
+   "name": "Mờ zoom từ góc trên phải",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "cx": 90,
+    "cy": 85
+   }
+  },
+  "radialblur_gdt": {
+   "name": "Mờ zoom từ góc dưới trái",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "cx": 10,
+    "cy": 15
+   }
+  },
+  "radialblur_gdp": {
+   "name": "Mờ zoom từ góc dưới phải",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "cx": 90,
+    "cy": 15
+   }
+  },
+  "radialblur_nhe": {
+   "name": "Mờ zoom nhẹ",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "amount": 15
+   }
+  },
+  "radialblur_manh": {
+   "name": "Mờ zoom mạnh",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "amount": 90
+   }
+  },
+  "radialblur_nhip": {
+   "name": "Mờ zoom theo nhịp",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "pulse": 8,
+    "amount": 55
+   }
+  },
+  "radialblur_nhip2": {
+   "name": "Mờ zoom nhịp nhanh",
+   "cat": "Mờ & Zoom",
+   "icon": "💨",
+   "use": "radialblur",
+   "def": {
+    "pulse": 16,
+    "amount": 70
+   }
+  },
+  "motionblur": {
+   "name": "Mờ chuyển động",
+   "cat": "Mờ & Zoom",
+   "icon": "🏃",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "pulse",
+     "label": "Nhịp (0 = tắt)",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ float a = radians(angle); vec2 o = vec2(cos(a), sin(a) * u_res.x / u_res.y) * amount * 0.0012 * (1.0 + 0.6 * sin(u_time * pulse) * step(0.5, pulse));\n  vec3 s = vec3(0.0); for (int i = 0; i < 14; i++) { float t = float(i) / 13.0 - 0.5; s += tex(uv + o * t).rgb; } return vec4(s / 14.0, tex(uv).a); }"
+  },
+  "motionblur_a0": {
+   "name": "Mờ chuyển động ngang →",
+   "cat": "Mờ & Zoom",
+   "icon": "🏃",
+   "use": "motionblur",
+   "def": {
+    "angle": 0
+   }
+  },
+  "motionblur_a180": {
+   "name": "Mờ chuyển động ngang ←",
+   "cat": "Mờ & Zoom",
+   "icon": "🏃",
+   "use": "motionblur",
+   "def": {
+    "angle": 180
+   }
+  },
+  "motionblur_a90": {
+   "name": "Mờ chuyển động lên ↑",
+   "cat": "Mờ & Zoom",
+   "icon": "🏃",
+   "use": "motionblur",
+   "def": {
+    "angle": 90
+   }
+  },
+  "motionblur_a270": {
+   "name": "Mờ chuyển động xuống ↓",
+   "cat": "Mờ & Zoom",
+   "icon": "🏃",
+   "use": "motionblur",
+   "def": {
+    "angle": 270
+   }
+  },
+  "motionblur_a45": {
+   "name": "Mờ chuyển động chéo ↗",
+   "cat": "Mờ & Zoom",
+   "icon": "🏃",
+   "use": "motionblur",
+   "def": {
+    "angle": 45
+   }
+  },
+  "motionblur_a135": {
+   "name": "Mờ chuyển động chéo ↖",
+   "cat": "Mờ & Zoom",
+   "icon": "🏃",
+   "use": "motionblur",
+   "def": {
+    "angle": 135
+   }
+  },
+  "motionblur_a225": {
+   "name": "Mờ chuyển động chéo ↙",
+   "cat": "Mờ & Zoom",
+   "icon": "🏃",
+   "use": "motionblur",
+   "def": {
+    "angle": 225
+   }
+  },
+  "motionblur_a315": {
+   "name": "Mờ chuyển động chéo ↘",
+   "cat": "Mờ & Zoom",
+   "icon": "🏃",
+   "use": "motionblur",
+   "def": {
+    "angle": 315
+   }
+  },
+  "motionblur_manh": {
+   "name": "Mờ tốc độ cao",
+   "cat": "Mờ & Zoom",
+   "icon": "🏃",
+   "use": "motionblur",
+   "def": {
+    "amount": 95
+   }
+  },
+  "motionblur_nhip": {
+   "name": "Mờ lướt theo nhịp",
+   "cat": "Mờ & Zoom",
+   "icon": "🏃",
+   "use": "motionblur",
+   "def": {
+    "pulse": 10,
+    "amount": 60
+   }
+  },
+  "spinblur": {
+   "name": "Mờ xoay",
+   "cat": "Mờ & Zoom",
+   "icon": "🌀",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "cx",
+     "label": "Tâm X",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "cy",
+     "label": "Tâm Y",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "pulse",
+     "label": "Nhịp (0 = tắt)",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }\n\nvec4 effect(vec2 uv){ vec2 ce = vec2(cx, cy) * 0.01; vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 d = (uv - ce) * asp; float k = amount * 0.004 * (1.0 + 0.5 * sin(u_time * pulse) * step(0.5, pulse));\n  vec3 s = vec3(0.0); for (int i = 0; i < 14; i++) { float t = float(i) / 13.0 - 0.5; s += tex(ce + rot(d, t * k) / asp).rgb; } return vec4(s / 14.0, tex(uv).a); }"
+  },
+  "spinblur_nhe": {
+   "name": "Mờ xoay nhẹ",
+   "cat": "Mờ & Zoom",
+   "icon": "🌀",
+   "use": "spinblur",
+   "def": {
+    "amount": 18
+   }
+  },
+  "spinblur_manh": {
+   "name": "Mờ xoay mạnh",
+   "cat": "Mờ & Zoom",
+   "icon": "🌀",
+   "use": "spinblur",
+   "def": {
+    "amount": 95
+   }
+  },
+  "spinblur_trai": {
+   "name": "Mờ xoay lệch trái",
+   "cat": "Mờ & Zoom",
+   "icon": "🌀",
+   "use": "spinblur",
+   "def": {
+    "cx": 20
+   }
+  },
+  "spinblur_phai": {
+   "name": "Mờ xoay lệch phải",
+   "cat": "Mờ & Zoom",
+   "icon": "🌀",
+   "use": "spinblur",
+   "def": {
+    "cx": 80
+   }
+  },
+  "spinblur_nhip": {
+   "name": "Mờ xoay theo nhịp",
+   "cat": "Mờ & Zoom",
+   "icon": "🌀",
+   "use": "spinblur",
+   "def": {
+    "pulse": 9,
+    "amount": 60
+   }
+  },
+  "tiltshift": {
+   "name": "Nghiêng lấy nét (tilt-shift)",
+   "cat": "Mờ & Zoom",
+   "icon": "🏙️",
+   "params": [
+    {
+     "name": "pos",
+     "label": "Vị trí nét",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "wid",
+     "label": "Vùng nét",
+     "min": 5,
+     "max": 80,
+     "def": 22,
+     "step": 1
+    },
+    {
+     "name": "blur",
+     "label": "Độ mờ",
+     "min": 0,
+     "max": 100,
+     "def": 55,
+     "step": 1
+    },
+    {
+     "name": "angle",
+     "label": "Góc",
+     "min": 0,
+     "max": 180,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec3 disc(vec2 uv, float r, float hl){ float asp = u_res.x / u_res.y; vec3 s = tex(uv).rgb; float w = 1.0;\n  for (int i = 0; i < 16; i++) { float fi = float(i); float a = fi * 2.39996; float rr = sqrt((fi + 0.5) / 16.0); vec2 o = vec2(cos(a), sin(a) * asp) * rr * r;\n    vec3 t = tex(uv + o).rgb; float b = 1.0 + luma(t) * luma(t) * hl; s += t * b; w += b; } return s / w; }\n\nvec4 effect(vec2 uv){ float a = radians(angle); vec2 nrm = vec2(-sin(a), cos(a)); float d = abs(dot(uv - vec2(0.5, pos * 0.01), nrm)); float k = smoothstep(wid * 0.005, wid * 0.005 + 0.28, d);\n  return vec4(disc(uv, k * blur * 0.0007, 0.0), 1.0); }"
+  },
+  "tiltshift_dung": {
+   "name": "Tilt-shift dọc",
+   "cat": "Mờ & Zoom",
+   "icon": "🏙️",
+   "use": "tiltshift",
+   "def": {
+    "angle": 90
+   }
+  },
+  "tiltshift_cao": {
+   "name": "Tilt-shift tiêu điểm cao",
+   "cat": "Mờ & Zoom",
+   "icon": "🏙️",
+   "use": "tiltshift",
+   "def": {
+    "pos": 72
+   }
+  },
+  "tiltshift_thap": {
+   "name": "Tilt-shift tiêu điểm thấp",
+   "cat": "Mờ & Zoom",
+   "icon": "🏙️",
+   "use": "tiltshift",
+   "def": {
+    "pos": 28
+   }
+  },
+  "tiltshift_mini": {
+   "name": "Thành phố mini",
+   "cat": "Mờ & Zoom",
+   "icon": "🏙️",
+   "use": "tiltshift",
+   "def": {
+    "blur": 95,
+    "wid": 12
+   }
+  },
+  "tiltshift_chech": {
+   "name": "Tilt-shift chéo",
+   "cat": "Mờ & Zoom",
+   "icon": "🏙️",
+   "use": "tiltshift",
+   "def": {
+    "angle": 35
+   }
+  },
+  "tiltshift_chech2": {
+   "name": "Tilt-shift chéo ngược",
+   "cat": "Mờ & Zoom",
+   "icon": "🏙️",
+   "use": "tiltshift",
+   "def": {
+    "angle": 145
+   }
+  },
+  "edgeblur": {
+   "name": "Mờ viền khung",
+   "cat": "Mờ & Zoom",
+   "icon": "🔳",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Độ mờ",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "size",
+     "label": "Vùng nét",
+     "min": 5,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "hl",
+     "label": "Làm sáng điểm mờ",
+     "min": 0,
+     "max": 100,
+     "def": 20,
+     "step": 1
+    }
+   ],
+   "glsl": "vec3 disc(vec2 uv, float r, float hl){ float asp = u_res.x / u_res.y; vec3 s = tex(uv).rgb; float w = 1.0;\n  for (int i = 0; i < 16; i++) { float fi = float(i); float a = fi * 2.39996; float rr = sqrt((fi + 0.5) / 16.0); vec2 o = vec2(cos(a), sin(a) * asp) * rr * r;\n    vec3 t = tex(uv + o).rgb; float b = 1.0 + luma(t) * luma(t) * hl; s += t * b; w += b; } return s / w; }\n\nvec4 effect(vec2 uv){ float r = length((uv - 0.5) * vec2(u_res.x / u_res.y, 1.0)); float k = smoothstep(size * 0.008, size * 0.008 + 0.5, r);\n  return vec4(disc(uv, k * amount * 0.0009, hl * 0.1), 1.0); }"
+  },
+  "edgeblur_manh": {
+   "name": "Mờ viền mạnh",
+   "cat": "Mờ & Zoom",
+   "icon": "🔳",
+   "use": "edgeblur",
+   "def": {
+    "amount": 95,
+    "size": 25
+   }
+  },
+  "edgeblur_nhe": {
+   "name": "Mờ viền nhẹ",
+   "cat": "Mờ & Zoom",
+   "icon": "🔳",
+   "use": "edgeblur",
+   "def": {
+    "amount": 30,
+    "size": 55
+   }
+  },
+  "edgeblur_tam": {
+   "name": "Nét tập trung giữa",
+   "cat": "Mờ & Zoom",
+   "icon": "🔳",
+   "use": "edgeblur",
+   "def": {
+    "size": 14,
+    "amount": 80
+   }
+  },
+  "edgeblur_sang": {
+   "name": "Mờ viền sáng bokeh",
+   "cat": "Mờ & Zoom",
+   "icon": "🔳",
+   "use": "edgeblur",
+   "def": {
+    "hl": 90,
+    "amount": 70
+   }
+  },
+  "diskblur": {
+   "name": "Mờ đĩa bokeh",
+   "cat": "Mờ & Zoom",
+   "icon": "🔘",
+   "params": [
+    {
+     "name": "radius",
+     "label": "Bán kính",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "hl",
+     "label": "Làm sáng điểm sáng",
+     "min": 0,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "pulse",
+     "label": "Nhịp thở (0 = tắt)",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec3 disc(vec2 uv, float r, float hl){ float asp = u_res.x / u_res.y; vec3 s = tex(uv).rgb; float w = 1.0;\n  for (int i = 0; i < 16; i++) { float fi = float(i); float a = fi * 2.39996; float rr = sqrt((fi + 0.5) / 16.0); vec2 o = vec2(cos(a), sin(a) * asp) * rr * r;\n    vec3 t = tex(uv + o).rgb; float b = 1.0 + luma(t) * luma(t) * hl; s += t * b; w += b; } return s / w; }\n\nvec4 effect(vec2 uv){ float k = 1.0 + (-0.5 + 0.5 * sin(u_time * pulse)) * step(0.5, pulse); return vec4(disc(uv, radius * 0.0008 * k, hl * 0.12), 1.0); }"
+  },
+  "diskblur_nhe": {
+   "name": "Mờ đĩa nhẹ",
+   "cat": "Mờ & Zoom",
+   "icon": "🔘",
+   "use": "diskblur",
+   "def": {
+    "radius": 15
+   }
+  },
+  "diskblur_manh": {
+   "name": "Mờ đĩa mạnh",
+   "cat": "Mờ & Zoom",
+   "icon": "🔘",
+   "use": "diskblur",
+   "def": {
+    "radius": 90
+   }
+  },
+  "diskblur_tho": {
+   "name": "Mờ thở (nét ↔ mờ)",
+   "cat": "Mờ & Zoom",
+   "icon": "🔘",
+   "use": "diskblur",
+   "def": {
+    "pulse": 3,
+    "radius": 70
+   }
+  },
+  "diskblur_sang": {
+   "name": "Mờ bokeh nổi điểm sáng",
+   "cat": "Mờ & Zoom",
+   "icon": "🔘",
+   "use": "diskblur",
+   "def": {
+    "hl": 100,
+    "radius": 55
+   }
+  },
+  "diskblur_nhip": {
+   "name": "Mờ nhịp nhanh",
+   "cat": "Mờ & Zoom",
+   "icon": "🔘",
+   "use": "diskblur",
+   "def": {
+    "pulse": 9,
+    "radius": 60
+   }
+  },
+  "softfocus": {
+   "name": "Nét mềm mơ màng",
+   "cat": "Ánh sáng",
+   "icon": "☁️",
+   "params": [
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 55,
+     "step": 1
+    },
+    {
+     "name": "radius",
+     "label": "Độ lan",
+     "min": 0,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "glow",
+     "label": "Sáng bừng",
+     "min": 0,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    }
+   ],
+   "glsl": "vec3 disc(vec2 uv, float r, float hl){ float asp = u_res.x / u_res.y; vec3 s = tex(uv).rgb; float w = 1.0;\n  for (int i = 0; i < 16; i++) { float fi = float(i); float a = fi * 2.39996; float rr = sqrt((fi + 0.5) / 16.0); vec2 o = vec2(cos(a), sin(a) * asp) * rr * r;\n    vec3 t = tex(uv + o).rgb; float b = 1.0 + luma(t) * luma(t) * hl; s += t * b; w += b; } return s / w; }\nvec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 b = disc(uv, radius * 0.0007, 0.0); vec3 s = scr(c.rgb, b * glow * 0.012); return vec4(mix(c.rgb, mix(b, s, 0.6) + 0.0, amount * 0.01), c.a); }"
+  },
+  "softfocus_mo": {
+   "name": "Mơ màng",
+   "cat": "Ánh sáng",
+   "icon": "☁️",
+   "use": "softfocus",
+   "def": {
+    "amount": 70,
+    "radius": 60,
+    "glow": 50
+   }
+  },
+  "softfocus_diu": {
+   "name": "Dịu nhẹ",
+   "cat": "Ánh sáng",
+   "icon": "☁️",
+   "use": "softfocus",
+   "def": {
+    "amount": 35,
+    "radius": 30
+   }
+  },
+  "softfocus_rucro": {
+   "name": "Ánh sáng rực mơ",
+   "cat": "Ánh sáng",
+   "icon": "☁️",
+   "use": "softfocus",
+   "def": {
+    "amount": 80,
+    "glow": 95
+   }
+  },
+  "softfocus_phim": {
+   "name": "Mềm kiểu phim cũ",
+   "cat": "Ánh sáng",
+   "icon": "☁️",
+   "use": "softfocus",
+   "def": {
+    "amount": 55,
+    "radius": 35,
+    "glow": 10
+   }
+  },
+  "softfocus_chup": {
+   "name": "Chụp ảnh chân dung mềm",
+   "cat": "Ánh sáng",
+   "icon": "☁️",
+   "use": "softfocus",
+   "def": {
+    "amount": 45,
+    "radius": 22,
+    "glow": 20
+   }
+  },
+  "zoomecho": {
+   "name": "Bóng zoom lặp",
+   "cat": "Mờ & Zoom",
+   "icon": "🔁",
+   "params": [
+    {
+     "name": "gap",
+     "label": "Khoảng zoom",
+     "min": 1,
+     "max": 100,
+     "def": 20,
+     "step": 1
+    },
+    {
+     "name": "fade",
+     "label": "Độ đậm bóng",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Nhịp (0 = tĩnh)",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 o = c.rgb; float st = gap * 0.003 * (1.0 + 0.5 * sin(u_time * speed) * smoothstep(0.0, 1.0, speed));\n  for (int i = 1; i < 6; i++) { float fi = float(i); vec3 t = tex(0.5 + (uv - 0.5) * (1.0 + st * fi)).rgb; o = max(o, t * (1.0 - fi / 6.0) * fade * 0.012); }\n  return vec4(o, c.a); }"
+  },
+  "zoomecho_nhe": {
+   "name": "Bóng zoom nhẹ",
+   "cat": "Mờ & Zoom",
+   "icon": "🔁",
+   "use": "zoomecho",
+   "def": {
+    "gap": 8,
+    "fade": 40
+   }
+  },
+  "zoomecho_dai": {
+   "name": "Bóng zoom dài",
+   "cat": "Mờ & Zoom",
+   "icon": "🔁",
+   "use": "zoomecho",
+   "def": {
+    "gap": 60,
+    "fade": 85
+   }
+  },
+  "zoomecho_nhip": {
+   "name": "Bóng zoom theo nhịp",
+   "cat": "Mờ & Zoom",
+   "icon": "🔁",
+   "use": "zoomecho",
+   "def": {
+    "speed": 8,
+    "gap": 35
+   }
+  },
+  "zoomecho_ao": {
+   "name": "Bóng ảo ảnh",
+   "cat": "Mờ & Zoom",
+   "icon": "🔁",
+   "use": "zoomecho",
+   "def": {
+    "gap": 30,
+    "fade": 100
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}
