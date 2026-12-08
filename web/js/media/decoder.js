@@ -702,7 +702,13 @@ export class ReverseFrameReader {
   }
   get restarts() { return this.inner.restarts; }
   get decoded() { return this.inner.decoded; }
-  clear() { for (const w of this.win) w.frame.close(); this.win = []; }
+  clear() { for (const w of this.win) w.frame.close(); this.win = []; this.after?.close(); this.after = null; this._cur = null; }
+  /** Khung ngay SAU khung hiện tại theo thời gian nguồn (không phải theo hướng phát) — để nội suy khung cả khi phát ngược. Hợp lệ đến lần frameAt kế tiếp. */
+  peekNext() {
+    const i = this._cur ? this.win.findIndex((w) => w.frame === this._cur) : -1;
+    if (i < 0) return null;
+    return i + 1 < this.win.length ? this.win[i + 1].frame : this.after || null;
+  }
   lookup(t) {
     const us = Math.round(t * 1e6) + 500;
     let r = null;
@@ -710,7 +716,7 @@ export class ReverseFrameReader {
     return r;
   }
   async frameAt(t) {
-    if (this.win.length && t >= this.lo && t <= this.hi) { const w = this.lookup(t); if (w) return w.frame; }
+    if (this.win.length && t >= this.lo && t <= this.hi) { const w = this.lookup(t); if (w) { this._cur = w.frame; return w.frame; } }
     // dựng lại cửa sổ [t - N·step, t]
     this.clear();
     const lo = Math.max(0, t - this.N * this.step);
@@ -723,9 +729,12 @@ export class ReverseFrameReader {
     }
     const f = await this.inner.frameAt(t);
     if (f.timestamp !== last) this.win.push({ ts: f.timestamp, frame: new VideoFrame(f) });
+    const nx = this.inner.peekNext(); // khung sau t (đã giải mã sẵn): giữ một bản cho nội suy
+    this.after?.close(); this.after = nx ? new VideoFrame(nx) : null;
     this.lo = this.win.length ? Math.min(lo, this.win[0].ts / 1e6) : lo;
     this.hi = t;
     const w = this.lookup(t) || this.win[this.win.length - 1];
+    this._cur = w.frame;
     return w.frame;
   }
   close() { this.clear(); this.inner.close(); }

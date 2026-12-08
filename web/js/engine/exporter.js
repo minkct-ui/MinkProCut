@@ -280,7 +280,7 @@ class ExportProvider {
   async prepareNext(c, rd, cur, want) {
     const id = c.id;
     this.nextInfo.delete(id);
-    if (!c.interp || c.interp === 'off' || c.reverse || !rd.peekNext) return;
+    if (!c.interp || c.interp === 'off' || !rd.peekNext) return;
     const nxt = rd.peekNext();
     if (!nxt) return;
     const f = mixFactor(want, cur.timestamp / 1e6, nxt.timestamp / 1e6, 0.25);

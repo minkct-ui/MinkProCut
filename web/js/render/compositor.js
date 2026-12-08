@@ -323,7 +323,7 @@ export class Compositor {
 
   /** Vẽ khung trung gian vào FBO của clip và trả về texture nguồn thay cho khung gốc; null → dùng khung gốc */
   interpTexture(clip, txA, provider) {
-    if (!clip.interp || clip.interp === 'off' || clip.reverse || !txA?.w) return null;
+    if (!clip.interp || clip.interp === 'off' || !txA?.w) return null;
     // tạo FBO / vẽ nội suy làm đổi framebuffer đang dựng (hàm tạo FBO trả về mặc định) → luôn khôi phục khi ra
     const gl = this.gl, fb = gl.getParameter(gl.FRAMEBUFFER_BINDING);
     try { return this._interpTexture(clip, txA, provider); }
@@ -331,7 +331,7 @@ export class Compositor {
   }
 
   _interpTexture(clip, txA, provider) {
-    if (!clip.interp || clip.interp === 'off' || clip.reverse || !txA?.w) return null;
+    if (!clip.interp || clip.interp === 'off' || !txA?.w) return null;
     const gl = this.gl;
     let ta, tb, f, flow = null;
     const nx = provider.frameNext?.(clip);
@@ -351,6 +351,7 @@ export class Compositor {
         this.textures.set(key, out);
       }
       out.used = this.frameNo;
+      out.hist ||= { prev: null, cur: null, stamp: null, dt: 0.04, ok: false }; // cùng khoá 'i:' được dùng cả cho đường có khung kế tiếp thật (xuất / tạm dừng) → có thể chưa có bản lưu
       // khung THẬT đổi khi nào: requestVideoFrameCallback báo mediaTime của khung vừa được trình chiếu
       // (khoá texture của <video> dựa vào currentTime nên đổi ở mọi lần dựng, không dùng được để biết khung mới)
       if (!el.__rvfc) {
@@ -390,7 +391,7 @@ export class Compositor {
     return this.drawInterp(clip, out, ta, tb, f, flow);
   }
 
-  /** Texture RG32F chứa vector chuyển động (lấy mẫu gần nhất). Không có flow → texture 1×1 rỗng (sampler luôn phải trỏ vào texture hợp lệ). */
+  /** Texture RGBA32F chứa vector chuyển động + độ tin cậy (lấy mẫu gần nhất). Không có flow → texture 1×1 rỗng (sampler luôn phải trỏ vào texture hợp lệ). */
   flowTexture(clip, flow) {
     const gl = this.gl, key = 'if:' + clip.id;
     let t = this.textures.get(key);
@@ -404,8 +405,8 @@ export class Compositor {
     if (t.stamp !== stamp) {
       gl.bindTexture(gl.TEXTURE_2D, t.tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      if (flow) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, flow.gx, flow.gy, 0, gl.RG, gl.FLOAT, flow.arr);
-      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, 1, 1, 0, gl.RG, gl.FLOAT, new Float32Array(2));
+      if (flow) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, flow.gx, flow.gy, 0, gl.RGBA, gl.FLOAT, flow.arr);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array(4));
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       t.stamp = stamp; t.w = flow ? flow.gx : 1; t.h = flow ? flow.gy : 1;
     }

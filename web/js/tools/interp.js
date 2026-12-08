@@ -16,14 +16,14 @@ export const FLOW_BS = 4;                // cạnh khối (pixel ảnh xám) →
  */
 export function blockFlow(a, b, w, h, { bs = FLOW_BS, R = 14, cutResidual = 22 } = {}) {
   const gx = Math.floor(w / bs), gy = Math.floor(h / bs);
-  const vx = new Float32Array(gx * gy), vy = new Float32Array(gx * gy), conf = new Float32Array(gx * gy), valid = new Uint8Array(gx * gy);
+  const vx = new Float32Array(gx * gy), vy = new Float32Array(gx * gy), conf = new Float32Array(gx * gy), valid = new Uint8Array(gx * gy), fit = new Float32Array(gx * gy);
   let tot = 0;
   for (let i = 0; i < w * h; i++) tot += Math.abs(a[i] - b[i]);
   const mad = tot / (w * h);
   let resid = 0; // sai số còn lại (mỗi pixel) SAU khi khớp khối tốt nhất, trung bình các khối: cắt cảnh → không khối nào khớp nổi
   for (let by = 0; by < gy; by++) for (let bx = 0; bx < gx; bx++) {
     const x0 = bx * bs, y0 = by * bs;
-    let best = Infinity, bvx = 0, bvy = 0, zero = 0, sum = 0, cnt = 0, texv = 0;
+    let best = Infinity, bvx = 0, bvy = 0, bsad = 0, zero = 0, sum = 0, cnt = 0, texv = 0;
     // độ lệch chuẩn của khối trong A: khối phẳng thì không tin
     let s1 = 0, s2 = 0; for (let y = 0; y < bs; y++) for (let x = 0; x < bs; x++) { const v = a[(y0 + y) * w + x0 + x]; s1 += v; s2 += v * v; }
     texv = s2 / (bs * bs) - (s1 / (bs * bs)) ** 2;
@@ -36,14 +36,23 @@ export function blockFlow(a, b, w, h, { bs = FLOW_BS, R = 14, cutResidual = 22 }
       if (dx === 0 && dy === 0) zero = sad;
       // ưu tiên vector nhỏ khi ngang bằng (tránh nhảy lung tung trên vùng ít hoa văn)
       const e = sad + 0.6 * (Math.abs(dx) + Math.abs(dy));
-      if (e < best) { best = e; bvx = dx; bvy = dy; }
+      if (e < best) { best = e; bvx = dx; bvy = dy; bsad = sad; }
     }
     resid += best / (bs * bs);
     const k = by * gx + bx;
     // khớp tốt = đáy rõ so với trung bình, và có hoa văn; không hơn hẳn vị trí 0 thì giữ 0
     const ok = texv > 30 && cnt > 0 && best < 0.55 * (sum / cnt) && best / (bs * bs) < 14;
     valid[k] = ok ? 1 : 0;
-    if (ok && best < zero * 0.85) { vx[k] = bvx; vy[k] = bvy; conf[k] = Math.min(1, 1 - best / (0.55 * (sum / cnt))); }
+    // độ khớp tuyệt đối của vector được dùng (1 = giống hệt, 0 = lệch ≥ 25 mức xám mỗi điểm): shader dùng để quyết định có nên tin việc trộn hai khung đã dịch
+    fit[k] = 1 - Math.min(1, (ok && best < zero * 0.85 ? bsad : zero) / (bs * bs) / 25);
+    if (ok && best < zero * 0.85) {
+      // tinh chỉnh dưới pixel: parabol qua SAD của 3 điểm quanh đáy theo từng trục (ảnh xám nhỏ → 1 pixel = nhiều pixel thật, vector nguyên bị giật bậc)
+      const sadAt = (dx, dy) => { const sx0 = x0 + dx, sy0 = y0 + dy; if (sx0 < 0 || sy0 < 0 || sx0 + bs > w || sy0 + bs > h) return Infinity; let q = 0;
+        for (let y = 0; y < bs; y++) { const ra = (y0 + y) * w + x0, rb = (sy0 + y) * w + sx0; for (let x = 0; x < bs; x++) q += Math.abs(a[ra + x] - b[rb + x]); } return q; };
+      const sub = (l, c, r) => { if (!isFinite(l) || !isFinite(r)) return 0; const den = l - 2 * c + r; return den > 1e-6 ? Math.max(-0.5, Math.min(0.5, (l - r) / (2 * den))) : 0; };
+      vx[k] = bvx + sub(sadAt(bvx - 1, bvy), bsad, sadAt(bvx + 1, bvy)); vy[k] = bvy + sub(sadAt(bvx, bvy - 1), bsad, sadAt(bvx, bvy + 1));
+      conf[k] = Math.min(1, 1 - best / (0.55 * (sum / cnt)));
+    }
     else { vx[k] = 0; vy[k] = 0; conf[k] = ok ? 0.5 : 0; }
   }
   resid /= gx * gy;
@@ -57,13 +66,13 @@ export function blockFlow(a, b, w, h, { bs = FLOW_BS, R = 14, cutResidual = 22 }
       for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const xx = x + i, yy = y + j; if (xx < 0 || yy < 0 || xx >= gx || yy >= gy || !valid[yy * gx + xx]) continue; xs.push(vx[yy * gx + xx]); ys.push(vy[yy * gx + xx]); }
       if (xs.length >= 3) { xs.sort((p, q) => p - q); ys.sort((p, q) => p - q); add.push([y * gx + x, xs[xs.length >> 1], ys[ys.length >> 1]]); }
     }
-    for (const [k, ax, ay] of add) { vx[k] = ax; vy[k] = ay; valid[k] = 1; conf[k] = 0.3; }
+    for (const [k, ax, ay] of add) { vx[k] = ax; vy[k] = ay; valid[k] = 1; conf[k] = 0.3; fit[k] = 0.6; }
   }
   // làm mượt trung vị 3×3 để loại vector lạc
   const med = (arr, x, y) => { const v = []; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const xx = Math.min(gx - 1, Math.max(0, x + i)), yy = Math.min(gy - 1, Math.max(0, y + j)); v.push(arr[yy * gx + xx]); } v.sort((p, q) => p - q); return v[4]; };
   const mx = new Float32Array(vx.length), my = new Float32Array(vy.length);
   for (let y = 0; y < gy; y++) for (let x = 0; x < gx; x++) { mx[y * gx + x] = med(vx, x, y); my[y * gx + x] = med(vy, x, y); }
-  return { gx, gy, vx: mx, vy: my, conf, mad, resid, cut: false };
+  return { gx, gy, vx: mx, vy: my, conf, fit, mad, resid, cut: false };
 }
 
 /**
@@ -114,9 +123,9 @@ export async function grayOf(entry, tw = FLOW_W, th = FLOW_H) {
   return out;
 }
 
-/** Gói vector cho shader: texture RG32F gx×gy (hàng 0 ở TRÊN ảnh), vx / vy CHUẨN HOÁ (phần của bề rộng / chiều cao ảnh) */
+/** Gói vector cho shader: texture RGBA32F gx×gy (hàng 0 ở TRÊN ảnh), R,G = vx / vy CHUẨN HOÁ (phần của bề rộng / chiều cao ảnh), B = độ khớp 0..1 (`fit`) */
 export function packFlow(flow, w = FLOW_W, h = FLOW_H) {
-  const arr = new Float32Array(flow.gx * flow.gy * 2);
-  for (let k = 0; k < flow.gx * flow.gy; k++) { arr[2 * k] = flow.vx[k] / w; arr[2 * k + 1] = flow.vy[k] / h; }
+  const arr = new Float32Array(flow.gx * flow.gy * 4);
+  for (let k = 0; k < flow.gx * flow.gy; k++) { arr[4 * k] = flow.vx[k] / w; arr[4 * k + 1] = flow.vy[k] / h; arr[4 * k + 2] = flow.fit ? flow.fit[k] : 1; arr[4 * k + 3] = 1; } // alpha = 1: bối cảnh WebGL bật nhân trước alpha khi tải texture, alpha 0 sẽ xoá sạch RGB
   return { arr, gx: flow.gx, gy: flow.gy };
 }

@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 1.16.0 — Nâng cấp slow-motion / rolling-shutter / tracking, các việc còn lại của lộ trình
+- **🐌 Slow-motion (nâng cấp):**
+  - **Clip phát ngược** nay được nội suy khung (xuất file): `ReverseFrameReader.peekNext()` trả khung kế tiếp theo thời gian nguồn; kiểm thử: hộp chạy ngược với bước đều.
+  - **Xem trước khi tạm dừng / tua** dùng khung kế tiếp THẬT + chuyển động (giống xuất file), cả clip xuôi lẫn ngược: `tools/interp_still.js` (`StillInterp`, giải mã bất đồng bộ rồi dựng lại khung). Lúc đang phát vẫn là bản gần đúng (trộn khung trước–hiện tại, trễ một khung nguồn); clip phát ngược đang phát chưa được nội suy.
+  - **Giảm bóng mờ:** vector chuyển động có độ chính xác dưới pixel (parabol quanh đáy SAD) và shader tự rơi về khung gần hơn ở chỗ che khuất / vector sai (khối khớp kém VÀ hai mẫu đã dịch vẫn khác hẳn nhau); độ khớp từng khối (`fit`) truyền sang shader qua texture RGBA32F.
+  - **Sửa lỗi:** đường xem trước dùng chung khoá texture `i:` với đường xuất / tạm dừng nên có thể hỏng nếu xuất xong rồi mới phát; đã tự tạo bản lưu khung khi thiếu.
+
 ## 1.15.0 — RGB parade, tracking xoay / phóng to, bù rolling-shutter, mô hình mặt đóng gói sẵn, làm mượt slow-motion
 - **📊 RGB parade** trên khung xem trước: nhấp vào biểu đồ để quay vòng histogram → waveform → **parade** → vectorscope. Ba cột R / G / B cạnh nhau theo vị trí ngang của ảnh.
 - **🎯 Tracking xoay + phóng to:** ngoài X/Y, bám thêm góc xoay và tỉ lệ từ **hai điểm neo** (phép biến đổi đồng dạng), ghi thành keyframe. Chọn điểm neo ưu tiên vùng nhiều vân và còn chỗ trong khung; điểm trượt ra mép khung thì báo mất dấu. Chưa bám mặt nạ / phối cảnh.

@@ -8,6 +8,7 @@ import { clamp } from '../core/util.js';
 import { ensureAudio } from '../media/library.js';
 import { reversedBuffer } from '../media/reverse.js';
 import { onSegState } from '../render/segment.js';
+import { StillInterp } from '../tools/interp_still.js';
 import { previewFpsCap, noteFrame, perf } from '../core/perf.js';
 
 // Số phần tử video/audio giải mã tối đa giữ cùng lúc (mỗi phần tử giữ bộ giải mã + bộ đệm khung)
@@ -82,12 +83,16 @@ class Player {
   init(compositor) {
     this.comp = compositor;
     this.pool = new MediaPool({ onSeeked: () => this.requestRender() });
-    this.provider = { get project() { return state.project; }, videoFor: (clip) => this.pool.get(clip)?.el };
+    this.still = new StillInterp(() => this.requestRender());
+    // Làm mượt slow-motion khi xem trước: lúc tạm dừng / tua dùng khung kế tiếp THẬT (giống xuất file, kể cả clip phát ngược); lúc đang phát xuôi compositor tự trộn khung trước–hiện tại
+    this.provider = { get project() { return state.project; }, videoFor: (clip) => this.pool.get(clip)?.el,
+      frameNext: (clip) => { if (state.playing || !clip.interp || clip.interp === 'off' || clip.type !== 'video') return undefined; const r = this.still.get(clip, sourceTime(clip, state.time)); return r === undefined ? { pending: true } : r || { none: true }; } };
     this.pending = false;
     this.lastScopes = 0;
     this.rev = new Map(); // clipId → nguồn âm thanh phát ngược {src, gain, endT, tStart}
     bus.on('project', () => {
       this.pool.prune(state.project);
+      { const ids = new Set(); for (const t of engineProject(state.project).tracks) for (const c of t.clips) ids.add(c.id); this.still.prune(ids); }
       const live = new Set();
       for (const t of engineProject(state.project).tracks) for (const c of t.clips) if (c.reverse) live.add(c.id);
       for (const id of [...this.rev.keys()]) if (!live.has(id)) this.stopRev(id);

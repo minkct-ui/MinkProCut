@@ -160,22 +160,30 @@ void main(){
 export const INTERP_FS = HEAD + `
 uniform sampler2D u_a; uniform sampler2D u_b; uniform sampler2D u_flow; uniform float u_f; uniform float u_useFlow; uniform vec2 u_grid;
 // vector chuyển động (hệ toạ độ uv) của khối chứa điểm p, định nghĩa trong toạ độ của khung A
-vec2 flowAt(vec2 p){
+vec3 flowAt(vec2 p){
   ivec2 g = ivec2(u_grid + 0.5);
   ivec2 ix = clamp(ivec2(int(p.x * u_grid.x), int((1.0 - p.y) * u_grid.y)), ivec2(0), g - 1);
-  vec2 t = texelFetch(u_flow, ix, 0).rg;
-  return vec2(t.x, -t.y); // trục y của ảnh hướng xuống, của uv hướng lên
+  vec3 t = texelFetch(u_flow, ix, 0).rgb;
+  return vec3(t.x, -t.y, t.z); // trục y của ảnh hướng xuống, của uv hướng lên; z = độ tin cậy
 }
 void main(){
-  vec2 p = v_uv, v = vec2(0.0);
+  vec2 p = v_uv, v = vec2(0.0); float conf = 1.0;
   if (u_useFlow > 0.5) {
     // tìm điểm p của khung A sao cho p + f·v(p) = v_uv (lặp điểm bất động; vật chuyển động nên vector phải tra ở chỗ vật ĐANG Ở trong A)
-    for (int i = 0; i < 3; i++) { v = flowAt(p); p = v_uv - u_f * v; }
-    v = flowAt(p);
+    for (int i = 0; i < 3; i++) { v = flowAt(p).xy; p = v_uv - u_f * v; }
+    vec3 t = flowAt(p); v = t.xy; conf = t.z;
   }
   vec4 A = texture(u_a, p);
   vec4 B = texture(u_b, p + v);
-  outColor = mix(A, B, u_f);
+  vec4 o = mix(A, B, u_f);
+  if (u_useFlow > 0.5) {
+    // che khuất / vector sai: hai mẫu đã dịch theo chuyển động vẫn khác hẳn nhau VÀ khối khớp kém → không trộn (gây bóng mờ), lấy khung gần hơn tại chỗ không dịch
+    float d = length(A.rgb - B.rgb);
+    float bad = smoothstep(0.4, 0.8, d) * (1.0 - smoothstep(0.15, 0.4, conf));
+    vec4 near = u_f < 0.5 ? texture(u_a, v_uv) : texture(u_b, v_uv);
+    o = mix(o, near, bad);
+  }
+  outColor = o;
 }`;
 
 export const COPY_FS = HEAD + `
