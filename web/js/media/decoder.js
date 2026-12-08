@@ -646,6 +646,9 @@ export class FrameReader {
     if (!this.cur && this.out.length) this.cur = this.out.shift(); // t trước khung đầu tiên
   }
 
+  /** Khung ngay sau khung hiện tại (đã giải mã trước), hoặc null — dùng để nội suy khung khi làm chậm. Hợp lệ đến lần frameAt kế tiếp. */
+  peekNext() { return this.cur && this.out.length ? this.out[0] : null; }
+
   async frameAt(t) {
     if (this.err) throw this.err;
     const us = Math.round(t * 1e6) + 500;

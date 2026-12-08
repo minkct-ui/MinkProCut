@@ -156,6 +156,28 @@ void main(){
   outColor = vec4(clamp(c.rgb, 0.0, 1.0) * c.a, c.a);
 }`;
 
+/** Nội suy khung (slow-motion): trộn A và B tại f, tuỳ chọn kéo theo vector chuyển động theo khối (u_flow: texture RG32F gx×gy, hàng 0 ở TRÊN ảnh, vx / vy chuẩn hoá) */
+export const INTERP_FS = HEAD + `
+uniform sampler2D u_a; uniform sampler2D u_b; uniform sampler2D u_flow; uniform float u_f; uniform float u_useFlow; uniform vec2 u_grid;
+// vector chuyển động (hệ toạ độ uv) của khối chứa điểm p, định nghĩa trong toạ độ của khung A
+vec2 flowAt(vec2 p){
+  ivec2 g = ivec2(u_grid + 0.5);
+  ivec2 ix = clamp(ivec2(int(p.x * u_grid.x), int((1.0 - p.y) * u_grid.y)), ivec2(0), g - 1);
+  vec2 t = texelFetch(u_flow, ix, 0).rg;
+  return vec2(t.x, -t.y); // trục y của ảnh hướng xuống, của uv hướng lên
+}
+void main(){
+  vec2 p = v_uv, v = vec2(0.0);
+  if (u_useFlow > 0.5) {
+    // tìm điểm p của khung A sao cho p + f·v(p) = v_uv (lặp điểm bất động; vật chuyển động nên vector phải tra ở chỗ vật ĐANG Ở trong A)
+    for (int i = 0; i < 3; i++) { v = flowAt(p); p = v_uv - u_f * v; }
+    v = flowAt(p);
+  }
+  vec4 A = texture(u_a, p);
+  vec4 B = texture(u_b, p + v);
+  outColor = mix(A, B, u_f);
+}`;
+
 export const COPY_FS = HEAD + `
 uniform sampler2D u_tex; uniform float u_opacity;
 void main(){ outColor = texture(u_tex, v_uv) * u_opacity; }`;

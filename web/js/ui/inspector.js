@@ -419,6 +419,8 @@ export class Inspector {
       h('div', { class: 'grid sm' }, [0.25, 0.5, 1, 1.5, 2, 4].map((s) => h('div', { class: 'tile' + (clip.speed === s ? ' active' : ''), onclick: () => {
         const srcDur = srcSpan(clip); clip.speed = s; clip.duration = srcDur / effSpeed(clip); commit('Tốc độ');
       } }, s + '×')))),
+      sel({ label: 'Làm mượt slow-motion', options: { off: 'Tắt', blend: 'Pha khung (nhanh)', flow: 'Theo chuyển động (đẹp nhất)' }, value: clip.interp || 'off', set: (v) => { if (v === 'off') delete clip.interp; else clip.interp = v; } }),
+      clip.interp ? h('div', { class: 'hint' }, 'Khi chạy chậm (hoặc xuất ở số khung/giây cao hơn nguồn), sinh khung trung gian giữa hai khung nguồn thay vì lặp khung → bớt giật. “Theo chuyển động” kéo vật theo chuyển động ước lượng nên ít bóng mờ hơn “Pha khung”; cảnh bị cắt cứng được tự bỏ qua. Xuất file dùng khung kế tiếp thật; xem trước chỉ xấp xỉ (trễ một khung nguồn) và chưa bù chuyển động. Chưa hỗ trợ clip phát ngược.') : null,
       this.curveSection(clip));
   }
 

@@ -9,6 +9,7 @@ import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, Aud
 import { engineProject, sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration, rateAt } from '../core/model.js';
 import { clamp, waitEvent, sleep } from '../core/util.js';
 import { reversedBuffer, reverseArray } from '../media/reverse.js';
+import { mixFactor, blockFlow, grayOf, packFlow, FLOW_W, FLOW_H } from '../tools/interp.js';
 
 const SR = 48000;
 
@@ -227,8 +228,11 @@ class ExportProvider {
     this.frames = new Map(); // clip.id -> VideoFrame hoặc { data (RGBA), w, h, stamp } của khung hiện tại
     this.rgba = new Map();   // clip.id -> bộ đệm RGBA tái sử dụng
     this.copyOk = true;
-    this.stats = { fast: 0, fallback: 0 };
+    this.stats = { fast: 0, fallback: 0, interp: 0, cuts: 0 };
+    this.nextInfo = new Map(); // clip.id -> { entry, f, cut, flow } khung kế tiếp để nội suy (clip.interp)
+    this.rgbaNext = new Map(); this.grayMemo = new Map(); this.pairMemo = new Map();
   }
+  frameNext(clip) { return this.nextInfo.get(clip.id); }
   videoFor(clip) { return this.pool.items.get(clip.id)?.el; }
   frameFor(clip) { return this.frames.get(clip.id); }
 
@@ -269,7 +273,46 @@ class ExportProvider {
     }
   }
 
+  /**
+   * Nội suy khung (clip.interp): khung ngay sau khung hiện tại + vị trí f giữa hai khung; 'flow' thêm vector chuyển động theo khối.
+   * Cắt cảnh cứng giữa hai khung → không nội suy.
+   */
+  async prepareNext(c, rd, cur, want) {
+    const id = c.id;
+    this.nextInfo.delete(id);
+    if (!c.interp || c.interp === 'off' || c.reverse || !rd.peekNext) return;
+    const nxt = rd.peekNext();
+    if (!nxt) return;
+    const f = mixFactor(want, cur.timestamp / 1e6, nxt.timestamp / 1e6, 0.25);
+    if (!(f > 0.002)) return;
+    // khung kế tiếp: RGBA (giải mã CPU) hoặc chính VideoFrame
+    let entry = nxt;
+    if (rd.software && this.copyOk) {
+      const vr = nxt.visibleRect, w = vr.width, h = vr.height;
+      let buf = this.rgbaNext.get(id);
+      if (!buf || buf.length !== w * h * 4) { buf = new Uint8Array(w * h * 4); this.rgbaNext.set(id, buf); }
+      try { await nxt.copyTo(buf, { format: 'RGBA', colorSpace: 'srgb' }); entry = { data: buf, w, h, stamp: nxt.timestamp }; } catch { return; }
+    }
+    // chuyển động / phát hiện cắt: tính một lần cho mỗi cặp khung nguồn
+    const pk = cur.timestamp + '|' + nxt.timestamp;
+    let pair = this.pairMemo.get(id);
+    if (!pair || pair.key !== pk) {
+      const g = this.grayMemo.get(id);
+      const curEntry = this.frames.get(id);
+      const gA = g && g.ts === cur.timestamp ? g.gray : await grayOf(curEntry && (curEntry.data || curEntry.displayWidth) ? curEntry : cur);
+      const gB = await grayOf(entry);
+      this.grayMemo.set(id, { ts: nxt.timestamp, gray: gB });
+      const fl = blockFlow(gA, gB, FLOW_W, FLOW_H);
+      pair = { key: pk, cut: fl.cut, flow: c.interp === 'flow' && !fl.cut ? packFlow(fl) : null };
+      this.pairMemo.set(id, pair);
+      if (fl.cut) this.stats.cuts++;
+    }
+    this.stats.interp++;
+    this.nextInfo.set(id, { entry, f, cut: pair.cut, flow: pair.flow });
+  }
+
   dropClip(id) {
+    this.nextInfo.delete(id); this.rgbaNext.delete(id); this.grayMemo.delete(id); this.pairMemo.delete(id);
     this.rgba.delete(id);
     const rd = this.readers.get(id);
     if (rd) rd.close();
@@ -314,7 +357,7 @@ class ExportProvider {
         const rd = this.readers.get(c.id);
         if (rd) {
           const want = clamp(sourceTime(c, t), 0, Math.max(0, (mdur || 1e9) - 0.001));
-          waits.push(rd.frameAt(want).then((f) => this.present(c.id, rd, f), (err) => {
+          waits.push(rd.frameAt(want).then(async (f) => { await this.present(c.id, rd, f); await this.prepareNext(c, rd, f, want); }, (err) => {
             // giải mã lỗi giữa chừng → chuyển clip này sang đường dự phòng
             console.warn('decoder → fallback', err);
             rd.close(); this.readers.set(c.id, null); this.frames.delete(c.id);

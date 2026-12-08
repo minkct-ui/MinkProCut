@@ -2,7 +2,7 @@
 import { traceMask } from '../core/maskpath.js';
 import { Program, FBO, VERT_QUAD, VERT_FULL, createTexture, quadMatrix } from './gl.js';
 import {
-  LAYER_FS, COPY_FS, BLUR_FS, LUT_FS, GRADE_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
+  LAYER_FS, COPY_FS, INTERP_FS, BLUR_FS, LUT_FS, GRADE_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
   buildEffectSource, effectUniforms, gradeUniforms, buildTransitionSource, transitionUniforms,
 } from './shaders.js';
 import { rasterizeText } from './text.js';
@@ -142,7 +142,7 @@ export class Compositor {
           tx.stamp = 'r' + vf.stamp;
         }
         tx.w = vf.w; tx.h = vf.h; tx.src = null; tx.rgba = vf;
-        return tx;
+        return this.interpTexture(clip, tx, provider) || tx;
       }
       if (vf) {
         el = vf; w = vf.displayWidth; h = vf.displayHeight; stamp = 'f' + vf.timestamp;
@@ -170,6 +170,7 @@ export class Compositor {
       } catch (e) { console.warn('upload', e); }
     }
     tx.w = w; tx.h = h; tx.src = el; tx.rgba = null;
+    if (clip.type === 'video' && clip.interp) return this.interpTexture(clip, tx, provider) || tx;
     return tx;
   }
 
@@ -245,7 +246,13 @@ export class Compositor {
     return m.stamp != null ? m : null;
   }
 
-  dropTexture(key) { const t = this.textures.get(key); if (t) { this.gl.deleteTexture(t.tex); this.textures.delete(key); } }
+  dropTexture(key) {
+    const t = this.textures.get(key);
+    if (!t) return;
+    if (t.fbo) t.fbo.dispose(); else this.gl.deleteTexture(t.tex);
+    t.hist?.prev?.dispose(); t.hist?.cur?.dispose();
+    this.textures.delete(key);
+  }
 
   /** Giải phóng texture không dùng trong `idle` khung gần nhất → VRAM luôn thấp dù dự án dài */
   gc(idle = 90) {
@@ -297,6 +304,132 @@ export class Compositor {
   }
 
   /** Clip lồng: dựng các track con (đã đặt theo thời gian tuyệt đối) vào một ảnh trong suốt, trả về như một texture nguồn */
+  // ---------- nội suy khung cho slow-motion (clip.interp = 'blend' | 'flow') ----------
+  /** Tải một khung (RGBA đã chép hoặc VideoFrame) vào texture khoá `key` */
+  entryTexture(key, e) {
+    const gl = this.gl;
+    let tx = this.textures.get(key);
+    if (!tx) { tx = { tex: createTexture(gl), stamp: null, w: 0, h: 0 }; this.textures.set(key, tx); }
+    tx.used = this.frameNo;
+    const stamp = e.data ? 'r' + e.stamp : 'f' + e.timestamp;
+    if (tx.stamp !== stamp) {
+      gl.bindTexture(gl.TEXTURE_2D, tx.tex);
+      if (e.data) { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, e.w, e.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, e.data); tx.w = e.w; tx.h = e.h; }
+      else { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, e); tx.w = e.displayWidth; tx.h = e.displayHeight; }
+      tx.stamp = stamp;
+    }
+    return tx;
+  }
+
+  /** Vẽ khung trung gian vào FBO của clip và trả về texture nguồn thay cho khung gốc; null → dùng khung gốc */
+  interpTexture(clip, txA, provider) {
+    if (!clip.interp || clip.interp === 'off' || clip.reverse || !txA?.w) return null;
+    // tạo FBO / vẽ nội suy làm đổi framebuffer đang dựng (hàm tạo FBO trả về mặc định) → luôn khôi phục khi ra
+    const gl = this.gl, fb = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    try { return this._interpTexture(clip, txA, provider); }
+    finally { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, this.rw, this.rh); }
+  }
+
+  _interpTexture(clip, txA, provider) {
+    if (!clip.interp || clip.interp === 'off' || clip.reverse || !txA?.w) return null;
+    const gl = this.gl;
+    let ta, tb, f, flow = null;
+    const nx = provider.frameNext?.(clip);
+    if (nx) { // xuất file: có khung kế tiếp thật từ bộ giải mã
+      if (!(nx.f > 0.002) || nx.cut || !nx.entry) return null;
+      ta = txA; tb = this.entryTexture('vb:' + clip.id, nx.entry); f = nx.f;
+      if (clip.interp === 'flow' && nx.flow) flow = nx.flow;
+    } else { // xem trước: không có khung kế tiếp → trộn khung trước với khung hiện tại (trễ một khung nguồn), chỉ khi đang phát
+      const el = provider.videoFor?.(clip);
+      if (!el || el.paused || el.seeking) { const k = this.textures.get('i:' + clip.id); if (k?.hist) k.hist.ok = false; return null; }
+      const key = 'i:' + clip.id;
+      let out = this.textures.get(key);
+      if (!out || out.fbo.w !== txA.w || out.fbo.h !== txA.h) {
+        if (out) this.dropTexture(key);
+        const fbo = new FBO(gl, txA.w, txA.h);
+        out = { tex: fbo.tex, fbo, w: txA.w, h: txA.h, stamp: null, hist: { prev: null, cur: null, stamp: null, dt: 0.04, ok: false }, src: null, rgba: null };
+        this.textures.set(key, out);
+      }
+      out.used = this.frameNo;
+      // khung THẬT đổi khi nào: requestVideoFrameCallback báo mediaTime của khung vừa được trình chiếu
+      // (khoá texture của <video> dựa vào currentTime nên đổi ở mọi lần dựng, không dùng được để biết khung mới)
+      if (!el.__rvfc) {
+        if (typeof el.requestVideoFrameCallback !== 'function') return null;
+        el.__rvfc = { t: -1 };
+        const cb = (now, m) => { el.__rvfc.t = m.mediaTime; el.requestVideoFrameCallback(cb); };
+        el.requestVideoFrameCallback(cb);
+      }
+      const hs = out.hist, tNow = el.currentTime, mt = el.__rvfc.t;
+      if (mt < 0) return null;
+      if (hs.stamp !== mt) {
+        const fine = hs.cur && hs.stamp != null && mt > hs.stamp && mt - hs.stamp < 0.25;
+        if (fine) { const t = hs.prev; hs.prev = hs.cur; hs.cur = t; hs.dt = Math.max(1 / 120, mt - hs.stamp); hs.ok = true; } else { hs.ok = false; }
+        hs.cur ||= new FBO(gl, txA.w, txA.h);
+        // chép khung hiện tại vào bản lưu (để lần đổi khung sau dùng làm "khung trước")
+        const keep = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+        this.fullPass(this.prog('copy', () => COPY_FS), { u_tex: { i: 0 }, u_opacity: 1 }, [txA.tex], hs.cur);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, keep); gl.viewport(0, 0, this.rw, this.rh);
+        hs.stamp = mt;
+        if (!hs.prev) hs.prev = new FBO(gl, txA.w, txA.h);
+      }
+      if (!hs.ok) return null;
+      f = Math.max(0, Math.min(1, (tNow - mt) / hs.dt));
+      if (f >= 0.999) return null;
+      ta = { tex: hs.prev.tex }; tb = { tex: hs.cur.tex };
+      return this.drawInterp(clip, out, ta, tb, f, null);
+    }
+    const key = 'i:' + clip.id;
+    let out = this.textures.get(key);
+    if (!out || out.fbo.w !== txA.w || out.fbo.h !== txA.h) {
+      if (out) this.dropTexture(key);
+      const fbo = new FBO(gl, txA.w, txA.h);
+      out = { tex: fbo.tex, fbo, w: txA.w, h: txA.h, stamp: null, src: null, rgba: null };
+      this.textures.set(key, out);
+    }
+    out.used = this.frameNo;
+    return this.drawInterp(clip, out, ta, tb, f, flow);
+  }
+
+  /** Texture RG32F chứa vector chuyển động (lấy mẫu gần nhất). Không có flow → texture 1×1 rỗng (sampler luôn phải trỏ vào texture hợp lệ). */
+  flowTexture(clip, flow) {
+    const gl = this.gl, key = 'if:' + clip.id;
+    let t = this.textures.get(key);
+    if (!t) {
+      const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+      for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+      t = { tex, w: 0, h: 0, stamp: null }; this.textures.set(key, t);
+    }
+    t.used = this.frameNo;
+    const stamp = flow ? flow.arr : 'none';
+    if (t.stamp !== stamp) {
+      gl.bindTexture(gl.TEXTURE_2D, t.tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      if (flow) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, flow.gx, flow.gy, 0, gl.RG, gl.FLOAT, flow.arr);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, 1, 1, 0, gl.RG, gl.FLOAT, new Float32Array(2));
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      t.stamp = stamp; t.w = flow ? flow.gx : 1; t.h = flow ? flow.gy : 1;
+    }
+    return t.tex;
+  }
+
+  drawInterp(clip, out, ta, tb, f, flow) {
+    const gl = this.gl;
+    const prog = this.prog('interp', () => INTERP_FS);
+    if (!prog) return null;
+    const keep = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    out.fbo.bind(false);
+    prog.use().set({ u_res: [out.w, out.h], u_a: { i: 0 }, u_b: { i: 1 }, u_flow: { i: 2 }, u_f: f, u_useFlow: flow ? 1 : 0, u_grid: flow ? [flow.gx, flow.gy] : [1, 1] });
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ta.tex);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tb.tex);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.flowTexture(clip, flow));
+    gl.disable(gl.BLEND);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, keep); gl.viewport(0, 0, this.rw, this.rh);
+    out.w = out.fbo.w; out.h = out.fbo.h;
+    return out;
+  }
+
   compoundTexture(clip, t, provider) {
     const gl = this.gl, project = this.curProject;
     const tracks = project?.compoundTracks?.get(clip.id);
