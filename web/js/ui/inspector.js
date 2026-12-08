@@ -44,7 +44,7 @@ function variantPicker(tbl, id, onPick) {
   return h('div', { class: 'fx-variant' }, row(`Biến thể (${sib.length})`, s));
 }
 const facePrefs = { eyes: 35, slim: 30, upright: true, size: true, center: true, targetY: 0.42, whiten: true, redeye: true };
-const motionPrefs = { level: 'medium', follow: 0.6, rotate: true, faces: true, rs: false, readout: 0.5 };
+const motionPrefs = { level: 'medium', follow: 0.6, rotate: true, faces: true, rs: false, jello: false, readout: 0.5 };
 
 const TABS = {
   video: [['basic', 'Cơ bản'], ['audio', 'Âm thanh'], ['color', 'Màu'], ['fx', 'Hiệu ứng'], ['anim', 'Hoạt ảnh'], ['trans', 'Chuyển cảnh'], ['mask', 'Mặt nạ & Tách nền']],
@@ -273,13 +273,14 @@ export class Inspector {
       all.forEach((x) => { x.disabled = false; }); btn.textContent = label; bar.style.display = 'none';
     };
     const b1 = h('button', { class: 'btn block motion-btn' }, '🎥 Ổn định hình');
-    b1.onclick = run(b1, '🎥 Ổn định hình', (onProgress) => stabilizeClip(clip.id, { level: st.level, rotate: st.rotate, rollingShutter: st.rs, readout: st.readout, onProgress }));
+    b1.onclick = run(b1, '🎥 Ổn định hình', (onProgress) => stabilizeClip(clip.id, { level: st.level, rotate: st.rotate, rollingShutter: st.rs, jello: st.jello, readout: st.readout, onProgress }));
     const b2 = h('button', { class: 'btn block motion-btn' }, '📐 Tự động đổi khung theo chủ thể');
     b2.onclick = run(b2, '📐 Tự động đổi khung theo chủ thể', (onProgress) => autoReframeClip(clip.id, { follow: st.follow, faces: st.faces, onProgress }));
     b.append(section('Ổn định & đổi khung',
       seg({ label: 'Mức ổn định', options: Object.fromEntries(Object.entries(STAB_LEVELS).map(([k, v]) => [k, v.label.split(' (')[0]])), value: st.level, set: (v) => { st.level = v; } }),
       prefCheck('Bù xoay', 'Bù cả nghiêng ngang (xoay) — phóng thêm vài % để che góc', st.rotate, (v) => { st.rotate = v; }),
       prefCheck('Bù méo thạch', 'Bù rolling-shutter: khung bị xiên / lắc như thạch khi quay nhanh (thêm hiệu ứng “Bù rolling-shutter” có keyframe)', st.rs, (v) => { st.rs = v; }),
+      prefCheck('Bù rung thạch', 'Bù rung nhanh làm MỖI dải hàng lệch khác nhau trong một khung (3 sóng ngang + 3 sóng dọc, thêm hiệu ứng “Bù rung thạch theo hàng” có keyframe); phân tích thêm vài giây', st.jello, (v) => { st.jello = v; }),
       slider({ label: 'Hệ số đọc cảm biến (%)', min: 10, max: 100, scale: 100, value: st.readout, set: (v) => { st.readout = v; } }),
       b1, clip.stabZoom ? h('button', { class: 'btn small', onclick: () => removeStabilize(clip.id) }, '↺ Gỡ ổn định') : null,
       slider({ label: 'Độ bám chủ thể (%)', min: 10, max: 100, scale: 100, value: st.follow, set: (v) => { st.follow = v; } }),

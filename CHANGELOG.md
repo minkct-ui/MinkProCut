@@ -6,6 +6,8 @@
   - **Xem trước khi tạm dừng / tua** dùng khung kế tiếp THẬT + chuyển động (giống xuất file), cả clip xuôi lẫn ngược: `tools/interp_still.js` (`StillInterp`, giải mã bất đồng bộ rồi dựng lại khung). Lúc đang phát vẫn là bản gần đúng (trộn khung trước–hiện tại, trễ một khung nguồn); clip phát ngược đang phát chưa được nội suy.
   - **Giảm bóng mờ:** vector chuyển động có độ chính xác dưới pixel (parabol quanh đáy SAD) và shader tự rơi về khung gần hơn ở chỗ che khuất / vector sai (khối khớp kém VÀ hai mẫu đã dịch vẫn khác hẳn nhau); độ khớp từng khối (`fit`) truyền sang shader qua texture RGBA32F.
   - **Sửa lỗi:** đường xem trước dùng chung khoá texture `i:` với đường xuất / tạm dừng nên có thể hỏng nếu xuất xong rồi mới phát; đã tự tạo bản lưu khung khi thiếu.
+- **🫧 Bù rung thạch theo hàng (jello):** Ổn định hình → ô “Bù rung thạch” thêm hiệu ứng mới `jellofix` (6 tham số = 3 sóng cos ngang + 3 dọc theo vị trí hàng, keyframe từng khung). Ước lượng (`tools/jello.js`): đo dịch chuyển 8 dải ngang giữa các khung bằng blockFlow, trừ dịch chuyển chung, tích phân có rò rồi chiếu lên 3 sóng. Lia đều / xiên tuyến tính không bị tính nhầm (đó là việc của `rsfix`). Giới hạn: chỉ xấp xỉ 3 sóng thấp theo hàng; rung rất nhanh trong một khung hoặc cảnh ít vân sẽ bù không hết.
+
 
 ## 1.15.0 — RGB parade, tracking xoay / phóng to, bù rolling-shutter, mô hình mặt đóng gói sẵn, làm mượt slow-motion
 - **📊 RGB parade** trên khung xem trước: nhấp vào biểu đồ để quay vòng histogram → waveform → **parade** → vectorscope. Ba cột R / G / B cạnh nhau theo vị trí ngang của ảnh.

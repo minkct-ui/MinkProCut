@@ -401,6 +401,13 @@ vec4 effect(vec2 uv){ if (cx < 0.0 || cy < 0.0) return tex(uv); float ey1 = 1.0 
   float wy = smoothstep(0.25, 0.75, t) * (1.0 - smoothstep(1.0, 1.35, t)); float dx = (uv.x - cx) * asp; float hw = L * 1.0;
   float wx = 1.0 - smoothstep(hw * 0.7, hw * 1.12, abs(dx)); float k = amount * 0.0036 * wy * wx;
   vec2 u = vec2(cx + (uv.x - cx) * (1.0 + k * (0.6 + abs(dx) / hw)), uv.y); return tex(u); }` },
+  jellofix: { name: 'Bù rung thạch theo hàng (jello)', cat: 'Méo', icon: '🫧', params: [P('ax1', 'Lệch ngang, sóng 1 (% bề rộng)', -10, 10, 0, 0.01), P('ax2', 'Lệch ngang, sóng 2', -10, 10, 0, 0.01), P('ax3', 'Lệch ngang, sóng 3', -10, 10, 0, 0.01), P('ay1', 'Lệch dọc, sóng 1 (% chiều cao)', -10, 10, 0, 0.01), P('ay2', 'Lệch dọc, sóng 2', -10, 10, 0, 0.01), P('ay3', 'Lệch dọc, sóng 3', -10, 10, 0, 0.01)], glsl: `
+// Rung nhanh làm MỖI dải hàng lệch khác nhau trong một khung (thạch). Độ lệch theo hàng được xấp xỉ bằng 3 sóng cos(kπs), s = vị trí hàng từ trên xuống.
+// Bù ngược: lấy mẫu tại vị trí cộng thêm độ lệch của chính hàng đó (nội dung bị đẩy sang phải W thì điểm cần hiển thị nằm ở x + W). Hệ số do Ổn định hình ghi thành keyframe.
+vec4 effect(vec2 uv){ float s = 1.0 - uv.y; float pi = 3.14159265;
+  float wx = ax1 * cos(pi * s) + ax2 * cos(2.0 * pi * s) + ax3 * cos(3.0 * pi * s);
+  float wy = ay1 * cos(pi * s) + ay2 * cos(2.0 * pi * s) + ay3 * cos(3.0 * pi * s);
+  return tex(vec2(uv.x + wx * 0.01, uv.y - wy * 0.01)); }` },
   rsfix: { name: 'Bù rolling-shutter (méo thạch)', cat: 'Méo', icon: '🍮', params: [P('sx', 'Xiên ngang (% bề rộng / cả chiều cao)', -30, 30, 0, 0.01), P('sy', 'Co giãn dọc (% chiều cao)', -30, 30, 0, 0.01)], glsl: `
 // Cảm biến đọc từng hàng nên khi máy quay / vật chuyển động, hàng dưới bị lệch so với hàng trên (khung bị xiên / co giãn).
 // Bù ngược: dịch mỗi hàng theo vị trí của nó so với hàng giữa. sx > 0: nội dung đang chuyển sang PHẢI nên hàng dưới bị đẩy sang phải.

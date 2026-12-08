@@ -8,6 +8,7 @@
 // Đổi khung: ưu tiên khuôn mặt (MediaPipe Face Landmarker đóng gói sẵn trong web/vendor/mediapipe/, chạy trên máy; nếu không nạp được thì thử
 // FaceDetector của trình duyệt), nếu không có gì thì dùng chuyển động / vùng nổi bật.
 import { state, commit, toast, select } from '../core/store.js';
+import { jelloKeys as estimateJello } from './jello.js';
 import { findClip, clipEnd, sourceTime, timelineTime, propValue } from '../core/model.js';
 import { newEffect } from '../core/actions.js';
 import { EFFECTS } from '../render/shaders.js';
@@ -339,7 +340,7 @@ const writeKeys = (clip, prop, pts, key, round = 2) => {
 export const STAB_LEVELS = { light: { label: 'Cắt ít nhất', sigma: 0.35 }, medium: { label: 'Khuyên dùng', sigma: 0.9 }, strong: { label: 'Ổn định nhất', sigma: 1.8 }, tripod: { label: 'Cố định (như chân máy)', sigma: 8 } };
 
 /** Ổn định hình cho clip video: ghi keyframe x/y (bù rung) và phóng to vừa đủ che viền */
-export async function stabilizeClip(id, { level = 'medium', rotate = true, rollingShutter = false, readout = 0.5, onProgress, signal } = {}) {
+export async function stabilizeClip(id, { level = 'medium', rotate = true, rollingShutter = false, readout = 0.5, jello = false, onProgress, signal } = {}) {
   const clip = checkClip(id); if (!clip) return null;
   const P = state.project, W = P.width, H = P.height;
   const { frames, mw, mh, srcFps } = await grabGrays(clip, { signal, onProgress, p1: 0.5 });
@@ -383,12 +384,25 @@ export async function stabilizeClip(id, { level = 'medium', rotate = true, rolli
     for (const [name, key] of [['sx', 'sx'], ['sy', 'sy']]) fx.keyframes[name] = simplifySeries(ts, rs.map((q) => q[key]), 0.03).map((k) => ({ t: k.t, v: +k.v.toFixed(3), e: 'linear' }));
     rsKeys = fx.keyframes.sx.length + fx.keyframes.sy.length; clip.stabRS = true;
   } else if (clip.stabRS) { clip.effects = (clip.effects || []).filter((e) => e.type !== 'rsfix'); delete clip.stabRS; }
+  // bù rung thạch theo hàng (không tuyến tính): hiệu ứng jellofix, 6 hệ số sóng cos là keyframe theo thời gian; đứng sau rsfix (nếu có)
+  let jelKeys = 0;
+  if (jello) {
+    const jk = estimateJello(frames, { signal });
+    const ts = jk.map((q) => Math.max(0, +q.t.toFixed(3)));
+    clip.effects ||= [];
+    let fx = clip.effects.find((e) => e.type === 'jellofix');
+    if (!fx) { fx = newEffect('jellofix', EFFECTS.jellofix); const at = clip.effects.findIndex((e) => e.type === 'rsfix'); clip.effects.splice(at >= 0 ? at + 1 : 0, 0, fx); }
+    fx.enabled = true; fx.keyframes ||= {};
+    for (const name of ['ax1', 'ax2', 'ax3', 'ay1', 'ay2', 'ay3']) { fx.params[name] = 0; const kind = name[1] === 'x' ? 'ax' : 'ay', idx = +name[2] - 1;
+      fx.keyframes[name] = simplifySeries(ts, jk.map((q) => q[kind][idx]), 0.02).map((k) => ({ t: k.t, v: +k.v.toFixed(3), e: 'linear' })); jelKeys += fx.keyframes[name].length; }
+    clip.stabJello = true;
+  } else if (clip.stabJello) { clip.effects = (clip.effects || []).filter((e) => e.type !== 'jellofix'); delete clip.stabJello; }
   commit('Ổn định hình');
   select([clip.id]);
   const rms = Math.sqrt(raw.reduce((s, p) => s + p.x * p.x + p.y * p.y, 0) / raw.length);
   toast(`Đã ổn định: bù trung bình ${rms.toFixed(1)} px${maxRot > 0.02 ? `, xoay tối đa ${maxRot.toFixed(2)}°` : ''}, phóng ${((zoom - 1) * 100).toFixed(1)}% để che viền, ${keys.length + rotKeys} keyframe${rsKeys ? `, bù rolling-shutter ${rsKeys} keyframe` : ''}`, 'ok');
   onProgress?.(1);
-  return { keys: keys.length, zoom, rms, maxRot, rotKeys, rsKeys };
+  return { keys: keys.length, zoom, rms, maxRot, rotKeys, rsKeys, jelKeys };
 }
 
 /** Gỡ ổn định: xoá keyframe x/y và trả tỉ lệ phóng về như cũ */
@@ -397,6 +411,7 @@ export function removeStabilize(id) {
   if (clip.keyframes) { delete clip.keyframes.x; delete clip.keyframes.y; if (clip.stabRot) delete clip.keyframes.rotation; }
   delete clip.stabRot;
   if (clip.stabRS) { clip.effects = (clip.effects || []).filter((e) => e.type !== 'rsfix'); delete clip.stabRS; }
+  if (clip.stabJello) { clip.effects = (clip.effects || []).filter((e) => e.type !== 'jellofix'); delete clip.stabJello; }
   if (clip.stabZoom) { clip.transform.scale = +((clip.transform.scale ?? 1) / clip.stabZoom).toFixed(4); delete clip.stabZoom; }
   commit('Gỡ ổn định');
 }
