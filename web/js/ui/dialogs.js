@@ -12,6 +12,7 @@ import { player } from '../engine/playback.js';
 import { THEMES, ACCENTS, appearance, setAppearance } from './theme.js';
 import { perf, setPerf } from '../core/perf.js';
 import { mascot, icon } from './icons.js';
+import { SHORTCUT_DEFS, keysOf, comboOf, setKeys, resetKeys, prettyCombo, isCustomized } from './shortcuts.js';
 
 const dlg = () => document.getElementById('dlg');
 
@@ -269,10 +270,7 @@ export function appearanceDialog() {
 
 // ---------- Trợ giúp ----------
 export function helpDialog() {
-  const sc = [['Space', 'Phát / dừng'], ['← / →', 'Lùi / tiến 1 khung'], ['Shift + ← / →', 'Lùi / tiến 1 giây'], ['Home / End', 'Về đầu / cuối'],
-    ['S hoặc Ctrl+B', 'Tách clip'], ['Delete', 'Xoá'], ['Shift+Delete', 'Xoá & dồn'], ['Ctrl+D', 'Nhân bản'], ['Ctrl+C / Ctrl+V', 'Sao chép / dán'],
-    ['Ctrl+Z / Ctrl+Shift+Z', 'Hoàn tác / làm lại'], ['Ctrl+A', 'Chọn tất cả'], ['M', 'Thêm mốc'], ['I / O', 'Điểm In / Out'], ['N', 'Bật/tắt hít dính'],
-    ['+ / -', 'Phóng to / thu nhỏ timeline'], ['Shift+Z', 'Vừa khung timeline'], ['Ctrl+E', 'Xuất video'], ['Ctrl+S', 'Lưu file dự án'], ['J / K / L', 'Lùi 5s / dừng / tiến 5s'], ['? hoặc F1', 'Trợ giúp']];
+  const sc = SHORTCUT_DEFS.map((d) => [keysOf(d.id).map(prettyCombo).join(' hoặc ') || '—', d.label]);
   const pro = ['79 hiệu ứng video chia nhóm (Glitch, Retro, Ánh sáng, Nghệ thuật, Méo, Thời tiết…) + 135 chuyển cảnh (9 nhóm: Glitch & TV, Biến dạng, Ánh sáng & màu, Thiên nhiên…), có ô tìm kiếm', '58 mẫu chữ theo nhóm + 31 hoạt ảnh chữ theo từng ký tự (20 vào/ra + 11 lặp), chữ cong, khối 3D, viền kép, glitch RGB', 'Giọng đọc tiếng Việt AI miễn phí, chạy offline, không giới hạn ký tự', 'Phụ đề tự động khớp từng câu + karaoke sáng theo lời',
     'Kịch bản → video tự động (giọng + hình nền + phụ đề + chuyển cảnh)', 'Tự giảm nhạc nền khi có giọng nói (ducking)', 'Xoá khoảng lặng tự động (jump cut)',
     'Dò nhịp & cắt clip theo nhịp nhạc', 'Tự viết hiệu ứng bằng GLSL', 'Lớp điều chỉnh, 12 chế độ hoà trộn, mặt nạ, chroma key', 'Biểu đồ màu RGB, vùng an toàn TikTok',
@@ -286,5 +284,49 @@ export function helpDialog() {
     h('h4', {}, 'Phím tắt'),
     h('div', { class: 'shortcuts' }, sc.map(([k, d]) => h('div', {}, h('span', {}, d), h('span', { class: 'kbd' }, k)))),
     h('h4', {}, 'Tính năng Pro (miễn phí)'),
-    h('ul', { class: 'feature-list' }, pro.map((x) => h('li', {}, x)))), [h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Đã hiểu')]);
+    h('ul', { class: 'feature-list' }, pro.map((x) => h('li', {}, x)))), [h('button', { class: 'btn', onclick: () => shortcutDialog() }, '⌨ Tuỳ chỉnh phím tắt…'), h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Đã hiểu')]);
+}
+
+/** Hộp thoại đổi phím tắt: bấm vào một phím để thay, “＋” để thêm phím, “×” để gỡ */
+export function shortcutDialog() {
+  const list = h('div', { class: 'shortcuts edit' });
+  let capturing = null;
+  const stop = () => { capturing?.off(); capturing = null; };
+  const capture = (id, idx, chip) => {
+    stop();
+    chip.textContent = 'Nhấn phím… (Esc: huỷ)';
+    chip.classList.add('cap');
+    const onKey = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (e.key === 'Escape') { stop(); render(); return; }
+      const c = comboOf(e);
+      if (!c) return; // mới nhấn phím bổ trợ
+      const cur = [...keysOf(id)];
+      if (idx == null) cur.push(c); else cur[idx] = c;
+      const other = SHORTCUT_DEFS.find((d) => d.id !== id && keysOf(d.id).includes(c));
+      setKeys(id, [...new Set(cur)]);
+      if (other) toast(`“${prettyCombo(c)}” đã chuyển từ “${other.label}” sang đây`, 'warn');
+      stop(); render();
+    };
+    addEventListener('keydown', onKey, true);
+    capturing = { off: () => removeEventListener('keydown', onKey, true) };
+  };
+  const render = () => {
+    list.replaceChildren(...SHORTCUT_DEFS.map((d) => {
+      const keys = keysOf(d.id);
+      const chips = keys.map((k, i) => {
+        const chip = h('button', { class: 'kbd chip', title: 'Bấm để đổi phím này' }, prettyCombo(k));
+        chip.onclick = () => capture(d.id, i, chip);
+        const x = h('button', { class: 'kbd-x', title: 'Gỡ phím này', onclick: () => { setKeys(d.id, keys.filter((_, j) => j !== i)); render(); } }, '×');
+        return h('span', { class: 'chipwrap' }, chip, x);
+      });
+      const add = h('button', { class: 'kbd chip add', title: 'Thêm phím' }, '＋');
+      add.onclick = () => capture(d.id, null, add);
+      return h('div', {}, h('span', {}, d.label), h('span', { class: 'keys' }, ...chips, add));
+    }));
+  };
+  render();
+  openDialog('Tuỳ chỉnh phím tắt', h('div', {}, h('div', { class: 'hint', style: { marginBottom: '8px' } }, 'Bấm vào phím cần đổi rồi nhấn tổ hợp mới. Phím trùng sẽ được chuyển từ chức năng cũ sang chức năng này. Lưu tự động trên máy này.'), list),
+    [h('button', { class: 'btn', onclick: () => { resetKeys(); render(); toast('Đã khôi phục phím tắt mặc định', 'ok'); } }, 'Khôi phục mặc định'),
+      h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Xong')], { onClose: stop, width: '560px' });
 }

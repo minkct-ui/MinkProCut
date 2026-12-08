@@ -390,3 +390,12 @@ label.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; c
 .hover-preview { position: fixed; display: none; z-index: 9998; pointer-events: none; padding: 6px; border-radius: 12px; background: #0b1220f2; border: 1px solid var(--line2, #334155); box-shadow: 0 10px 30px #000b; }
 .hover-preview canvas { display: block; width: 256px; height: 144px; border-radius: 8px; background: #000; }
 .hover-preview .pv-label { font-size: 12px; text-align: center; margin-top: 5px; color: #e2e8f0; max-width: 256px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shortcuts.edit { grid-template-columns: 1fr; }
+.shortcuts.edit .keys { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.chipwrap { display: inline-flex; align-items: stretch; }
+.kbd.chip { cursor: pointer; padding: 1px 8px; }
+.kbd.chip:hover { border-color: var(--accent, #4cc9f0); }
+.kbd.chip.cap { background: var(--accent, #4cc9f0); color: #04121a; }
+.chipwrap .kbd.chip { border-radius: 5px 0 0 5px; }
+.kbd-x { border: 1px solid var(--line2); border-left: 0; background: var(--bg2); color: var(--muted, #8a93a6); border-radius: 0 5px 5px 0; cursor: pointer; font-size: 11px; padding: 0 5px; }
+.kbd-x:hover { color: #f87171; }

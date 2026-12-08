@@ -8,6 +8,7 @@ import { attachHover } from './hoverpreview.js';
 import { segState, onSegState, loadSegmenter } from '../render/segment.js';
 import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS, CUSTOM_GLSL_TEMPLATE } from '../render/shaders.js';
 import { FONTS } from '../render/text.js';
+import { importFont } from '../media/fonts.js';
 import { h, clamp, debounce, EASING_LABELS } from '../core/util.js';
 import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row } from './controls.js';
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
@@ -539,6 +540,11 @@ export class Inspector {
     const fonts = FONTS.map((f) => [f, f]);
     b.append(section('Phông chữ',
       sel({ label: 'Font', options: fonts, value: s.fontFamily, set: (v) => { s.fontFamily = v; document.fonts?.load(`700 40px "${v}"`).then(() => player.requestRender()); } }),
+      h('button', { class: 'btn small block', title: 'Nhập file .ttf / .otf / .woff2 từ máy', onclick: () => {
+        const inp = h('input', { type: 'file', accept: '.ttf,.otf,.woff,.woff2,font/*', style: { display: 'none' } });
+        inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const n = await importFont(f); if (n) { s.fontFamily = n; commit('Đổi phông'); } };
+        document.body.append(inp); inp.click(); setTimeout(() => inp.remove(), 60000);
+      } }, '＋ Nhập phông riêng (.ttf / .otf)…'),
       slider({ label: 'Cỡ chữ', min: 8, max: 600, value: s.fontSize, set: (v) => { s.fontSize = v; } }),
       color({ label: 'Màu chữ', value: s.color, set: (v) => { s.color = v; } }),
       row('Kiểu', ...[['bold', 'B'], ['italic', 'I'], ['uppercase', 'AA']].map(([k, l]) => h('button', { class: 'btn small' + (s[k] ? ' primary' : ''), onclick: () => { s[k] = !s[k]; commit('Kiểu chữ'); } }, l))),
