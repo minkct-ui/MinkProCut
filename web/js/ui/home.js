@@ -2,6 +2,7 @@
 import { dbGet, dbPut, dbDel, dbKeys } from '../core/db.js';
 import { h, fmtTime } from '../core/util.js';
 import { mascot } from './icons.js';
+import { startTour, tourDone } from './tour.js';
 import { templateGrid } from './tplcards.js';
 import { projectDuration } from '../core/model.js';
 
@@ -93,6 +94,7 @@ async function renderHome() {
       nav('🛒  Kho hiệu ứng', false, () => go(ctx.store)),
       nav('📂  Mở file dự án', false, () => go(ctx.openFile)),
       h('div', { class: 'grow' }),
+      nav('🧭  Hướng dẫn nhanh' + (tourDone() ? '' : '  •'), false, () => { closeHome(); setTimeout(() => startTour(), 250); }),
       cur ? nav('↩  Quay lại dự án đang mở', false, () => closeHome()) : null),
     h('main', { class: 'hm-main' },
       h('button', { class: 'hm-create', onclick: () => go(ctx.newProject) }, h('span', { class: 'hm-plus' }, '+'), h('span', {}, 'Tạo dự án'), h('span', { class: 'hm-mink' }, mascot('mung', 150))),

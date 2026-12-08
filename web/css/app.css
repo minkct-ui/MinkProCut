@@ -557,3 +557,14 @@ body.dragging-fx .clip { transition: box-shadow .12s, outline-color .12s; }
 
 /* Trục xem trước */
 .skim-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid rgba(255,255,255,.55); pointer-events: none; z-index: 4; }
+.tile.thumbtile { position: relative; }
+.tile.thumbtile .ovl-del { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 10px; cursor: pointer; opacity: 0; z-index: 2; }
+.tile.thumbtile:hover .ovl-del { opacity: 1; }
+/* Hướng dẫn nhanh */
+.tour-veil { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.62); }
+.tour-hole { position: fixed; z-index: 9000; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,.62), 0 0 0 2px var(--accent); pointer-events: none; transition: all .2s ease; }
+.tour-card { position: fixed; z-index: 9001; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 8px; }
+.tour-title { font-size: 14px; }
+.tour-text { font-size: 12.5px; line-height: 1.5; color: var(--dim); }
+.tour-foot { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.tour-foot .grow { flex: 1; }

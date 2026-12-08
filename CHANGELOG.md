@@ -1,5 +1,14 @@
 # Nhật ký thay đổi
 
+## 1.6.0 — Dùng như CapCut: thao tác nhanh, làm đẹp, LUT, hướng dẫn
+- **Phím tắt kiểu CapCut:** `Q` xoá phần bên trái đầu phát, `W` xoá phần bên phải (track chính tự dồn khít); `Ctrl+C` rồi `Ctrl+Alt+V` dán RIÊNG thuộc tính (bộ lọc, chỉnh màu, hiệu ứng, hoạt ảnh, hoà trộn, mặt nạ, chroma, tách nền, độ mờ; chữ → chữ thì kèm kiểu chữ). Đổi được ở Trợ giúp → Phím tắt.
+- **Trục xem trước (skimming):** rê chuột trên timeline để lướt khung hình mà không đổi đầu phát thật; nút 👁 hoặc `Shift+S` để bật/tắt.
+- **Làm đẹp:** nhóm hiệu ứng mới “Làm đẹp” (Da mịn — làm mịn chỉ vùng da, giữ nét mắt/môi; Da rạng rỡ — mịn + toả sáng; Nét mặt rõ).
+- **✨ Tự động chỉnh màu** (tab Màu): phân tích khung hình rồi cân sáng, tương phản, bão hoà, cân bằng trắng; vẫn chỉnh tiếp được bằng các thanh bên dưới, hoàn tác 1 bước.
+- **LUT của tôi:** thư viện LUT `.cube` lưu lâu dài trong trình duyệt, nhập nhiều file một lần (LUT ARRI LogC, LUT phim…), ảnh xem trước thật trên cảnh mẫu, nhấp hoặc kéo thả lên clip / timeline; LUT được chép vào dự án khi dùng nên file `.mink` vẫn tự đủ.
+- **Hướng dẫn nhanh** (9 bước: nhập → kéo thả → timeline → xem trước → cắt → chi tiết → khung xem → xuất → phím tắt) mở từ Trang chủ hoặc Trợ giúp.
+- Kiểm thử mới: `capcut_ops.cjs`, `autocolor.cjs`, `lutlib.cjs`, `tour.cjs`.
+
 ## 1.5.0 — Mẫu dựng sẵn, lớp phủ, nhãn dán động
 - **Mẫu dự án dựng sẵn** (8 mẫu: Intro kênh, Vlog dọc, Bản tin nóng, Giới thiệu sản phẩm, Karaoke, Cảm ơn đã xem, Phim điện ảnh, Chúc mừng sinh nhật) hiện ở **trang chủ** và hộp thoại Mẫu, mỗi mẫu có **ảnh xem trước chuyển động** đúng khung hình (ngang / dọc / vuông). Bấm “Dùng mẫu” → dự án mới có nền gradient, chữ có hoạt ảnh, nhãn dán, lớp hiệu ứng; clip của bạn thả vào track “Video chính” (nằm giữa chữ và nền).
 - **Gói “Lớp phủ”** trong Kho hiệu ứng: 20 lớp phủ dựng bằng thuật toán (rò sáng ấm / lạnh / cầu vồng, cháy phim, chói ống kính quét, tia nắng xuyên, tia sáng xoay, pháo hoa, pháo giấy, lấp lánh 4 cánh, bay xuyên sao, bong bóng, cánh hoa rơi, cực quang, sương sớm, sấm sét, mưa mã Matrix, quét công nghệ HUD, lửa dưới đáy) — thay cho video phủ quay thật.

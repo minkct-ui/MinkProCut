@@ -6,6 +6,7 @@ import { runtime } from '../media/library.js';
 import { TEXT_PRESETS } from '../core/textpresets.js';
 import { TEXT_ANIM_LOOP } from '../core/textanim.js';
 import { newEffect } from '../core/actions.js';
+import { EFFECTS } from '../render/shaders.js';
 import { h } from '../core/util.js';
 import { buildTemplate, drawBackground } from '../tools/builtin_templates.js';
 
@@ -96,6 +97,11 @@ function build(kind, id, def) {
     if (id !== 'custom' && def) c.effects = [newEffect(id, def)];
     tr.clips = [c];
     mapT = (e) => e % 3;
+  } else if (kind === 'lut') { // LUT trong thư viện: ảnh mẫu qua LUT, đứng yên (cường độ 100%)
+    const c = img('__pv_a', 0, 4);
+    c.effects = [{ ...newEffect('lut', EFFECTS.lut), lutId: 'lutlib:' + id }];
+    tr.clips = [c];
+    mapT = () => 1;
   } else if (kind === 'filter') {
     const c = img('__pv_a', 0, 4);
     tr.clips = [c];
@@ -204,7 +210,7 @@ export function attachHover(root) {
 // Dựng đúng hiệu ứng lên cảnh mẫu chung bằng cùng bộ dựng WebGL, chụp N khung rải đều một vòng lặp rồi ghép thành dải ảnh (sprite);
 // ô hiển thị dải ảnh đó bằng CSS steps() nên chạy liên tục mà gần như không tốn GPU. Làm lười (chỉ khi ô hiện ra), mỗi lần một ô.
 const THUMB_N = 8, TW = 192, TH = 120;
-const LOOP = { fx: 3, filter: 2.4, tr: 2.2, text: 3.2, textanim: 3.2, textfx: 3.2, vanim: 3, sticker: 3 }; // độ dài vòng lặp mô phỏng (giây)
+const LOOP = { fx: 3, filter: 2.4, tr: 2.2, text: 3.2, textanim: 3.2, textfx: 3.2, vanim: 3, sticker: 3, lut: 2 }; // độ dài vòng lặp mô phỏng (giây)
 const thumbCache = new Map(), thumbPending = new Map();
 const THUMB_VER = 'v1';
 let sampleTag = 'mink'; // đổi khi người dùng đổi ảnh mẫu → bỏ ảnh đã lưu
@@ -224,6 +230,7 @@ function pumpThumbs() {
     try {
       if (ensure()) {
         if (!runtime.get('__pv_a')) { runtime.set('__pv_a', { img: scene('a') }); runtime.set('__pv_b', { img: scene('b') }); }
+        if (job.def?.prepare) await job.def.prepare();
         const b = build(job.kind, job.id, job.def);
         if (b.fonts) await Promise.all(b.fonts.map((f) => document.fonts?.load(`700 40px "${f}"`).catch(() => {})));
         const fw = b.size ? b.size[0] : TW, fh = b.size ? b.size[1] : TH; // mẫu dự án có khung hình riêng (dọc / vuông / ngang)

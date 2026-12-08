@@ -5,12 +5,13 @@ import { EFFECTS, FILTERS, TRANSITIONS } from '../render/shaders.js';
 import { newEffect, addAdjustLayer, addTextClip, addSticker } from '../core/actions.js';
 import { dragState } from './thumbtile.js';
 import { addOverlayClip } from '../store/overlays.js';
+import { lutEffect } from '../store/lutlib.js';
 import { TEXT_FX_PACKS } from '../core/textpresets.js';
 
 export const FX_MIME = 'application/x-mink-fx';
 export const isFxDrag = (e) => e.dataTransfer?.types?.includes(FX_MIME);
 const NEEDS_CLIP = new Set(['tr']);
-const KIND_LABEL = { fx: 'hiệu ứng', filter: 'bộ lọc', tr: 'chuyển cảnh', text: 'chữ', sticker: 'nhãn dán', textanim: 'hoạt ảnh chữ', vanim: 'hoạt ảnh', textfx: 'hiệu ứng chữ', overlay: 'video phủ' };
+const KIND_LABEL = { fx: 'hiệu ứng', filter: 'bộ lọc', tr: 'chuyển cảnh', text: 'chữ', sticker: 'nhãn dán', textanim: 'hoạt ảnh chữ', vanim: 'hoạt ảnh', textfx: 'hiệu ứng chữ', overlay: 'video phủ', lut: 'LUT' };
 
 /** Gợi ý ngắn khi đang kéo qua vùng thả */
 export function dropHint(payload, overClip) {
@@ -65,6 +66,15 @@ export function applyDrop(payload, target = {}) {
     if (!clip || clip.type !== 'text') { toast('Hãy thả hiệu ứng chữ lên một clip chữ', 'warn'); return false; }
     const fx = TEXT_FX_PACKS[id]; if (!fx) return false;
     Object.assign(clip.style, fx.style); commit('Hiệu ứng chữ'); select(clip.id); toast(`Đã áp “${fx.name}”`, 'ok'); return true;
+  }
+  if (kind === 'lut') {
+    if (clip && (!visual || clip.type === 'text')) { toast('LUT áp được cho video, ảnh hoặc lớp điều chỉnh', 'warn'); return false; }
+    lutEffect(id).then((r) => {
+      if (!r) return;
+      if (clip) { clip.effects.push({ ...r.effect, id: r.effect.id + clip.id }); commit('Áp LUT'); select(clip.id); toast(`Đã áp ${r.name.slice(2)}`, 'ok'); }
+      else addAdjustLayer({ effect: r.effect, name: r.name, start: time });
+    });
+    return true;
   }
   if (kind === 'overlay') { addOverlayClip(id, { start: time }); return true; }
   if (kind === 'text') { addTextClip(id, { start: time }); return true; }

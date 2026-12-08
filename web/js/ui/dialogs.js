@@ -16,6 +16,7 @@ import { listTemplates, saveTemplate, deleteTemplate, instantiateTemplate } from
 import { THEMES, ACCENTS, appearance, setAppearance } from './theme.js';
 import { perf, setPerf } from '../core/perf.js';
 import { mascot, icon } from './icons.js';
+import { startTour } from './tour.js';
 import { SHORTCUT_DEFS, keysOf, comboOf, setKeys, resetKeys, prettyCombo, isCustomized } from './shortcuts.js';
 
 const dlg = () => document.getElementById('dlg');
@@ -362,7 +363,7 @@ export function helpDialog() {
     h('h4', {}, 'Phím tắt'),
     h('div', { class: 'shortcuts' }, sc.map(([k, d]) => h('div', {}, h('span', {}, d), h('span', { class: 'kbd' }, k)))),
     h('h4', {}, 'Tính năng Pro (miễn phí)'),
-    h('ul', { class: 'feature-list' }, pro.map((x) => h('li', {}, x)))), [h('button', { class: 'btn', onclick: () => shortcutDialog() }, '⌨ Tuỳ chỉnh phím tắt…'), h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Đã hiểu')]);
+    h('ul', { class: 'feature-list' }, pro.map((x) => h('li', {}, x)))), [h('button', { class: 'btn', onclick: () => { dlg().close(); startTour(); } }, '🧭 Hướng dẫn nhanh'), h('button', { class: 'btn', onclick: () => shortcutDialog() }, '⌨ Tuỳ chỉnh phím tắt…'), h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Đã hiểu')]);
 }
 
 /** Hộp thoại đổi phím tắt: bấm vào một phím để thay, “＋” để thêm phím, “×” để gỡ */

@@ -26,6 +26,10 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `dragfx.cjs` | Ảnh thu nhỏ thật + kéo thả hiệu ứng / chuyển cảnh / bộ lọc / chữ / hoạt ảnh chữ / hiệu ứng chữ / hoạt ảnh clip lên clip, chỗ trống timeline, khung xem trước |
 | `templates.cjs` | Trang chủ hiện 8 mẫu dựng sẵn có ảnh động; bấm từng mẫu → đúng khung hình, đủ track / chữ / hiệu ứng / nền, khung dựng không trống |
 | `overlays.cjs` | Nhập ảnh + webm phủ, nhấp / kéo thả lên timeline → lớp trên cùng, blend Screen, tắt tiếng; còn sau khi tải lại |
+| `capcut_ops.cjs` | Q / W cắt trái / phải đầu phát (dồn khít), Ctrl+C + Ctrl+Alt+V dán thuộc tính, skimming không đổi đầu phát thật |
+| `autocolor.cjs` | 3 hiệu ứng “Làm đẹp” biên dịch + đổi hình; `suggestAdjust` sửa ảnh tối / ngả xanh |
+| `lutlib.cjs` | Thư viện “LUT của tôi”: nhập nhiều .cube (kể cả 65³), ảnh xem trước, nhấp / thả để áp, còn sau tải lại, xoá |
+| `tour.cjs` | Hướng dẫn nhanh: 9 bước, thẻ luôn nằm trong màn hình, phím → ← Esc, ghi nhớ đã xem |
 | `anim_all.cjs` | Mọi ô (hiệu ứng, chuyển cảnh, bộ lọc, chữ, hoạt ảnh) là ảnh động; bấm “Tải tất cả” trong Kho, kiểm tra bộ nhớ đệm `th:*` và tải lại hiện ngay |
 | `slide.cjs` | Slide (Alt+Shift+kéo thân) bằng chuột thật |
 | `maskcurve.cjs` | Mặt nạ vẽ tay: cạnh cong so với cạnh thẳng |

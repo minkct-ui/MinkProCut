@@ -26,6 +26,7 @@ import { icon, mascot, MASCOT } from './icons.js';
 import { toggleRecording, recordSupport, isRecording } from './recorder.js';
 import { EMOJI_GROUPS } from '../core/emojis.js';
 import { listOverlays, importOverlays, removeOverlay, addOverlayClip } from '../store/overlays.js';
+import { listLuts, importLutFiles, removeLut, ensureLut, lutEffect } from '../store/lutlib.js';
 import { WHISPER_MODELS, WHISPER_LANGS, autoSubtitles, stopTranscribe } from '../tools/transcribe.js';
 
 // Các tab chia nhóm theo luồng làm việc: nhập → thêm nội dung → hiệu chỉnh → công cụ
@@ -500,6 +501,7 @@ export class Panels {
         : thumbTile({ kind: 'fx', id: k, def: d, name: d.name, icon: d.icon, onclick: () => this.applyEffect(k, d) })),
     });
     this.overlaySection(el);
+    this.lutSection(el);
     const luts = Object.values(state.project.media).filter((m) => m.type === 'lut');
     if (luts.length) {
       el.append(h('h4', {}, 'LUT đã nhập'));
@@ -523,6 +525,33 @@ export class Panels {
     pick.addEventListener('change', async () => { const a = await importOverlays([...pick.files]); pick.value = ''; if (a.length) toast(`Đã nhập ${a.length} video / ảnh phủ`, 'ok'); draw(); });
     el.append(h('h4', {}, 'Video phủ của tôi'), pick, grid, h('button', { class: 'btn small block', onclick: () => pick.click() }, '＋ Nhập video / ảnh phủ…'));
     draw();
+  }
+
+  /** “LUT của tôi”: thư viện LUT lưu lâu dài, ảnh xem trước thật, nhấp hoặc kéo thả để áp */
+  lutSection(el) {
+    const grid = h('div', { class: 'grid lut-grid' });
+    const pick = h('input', { type: 'file', accept: '.cube', multiple: true, hidden: true });
+    const draw = async () => {
+      const list = await listLuts();
+      grid.replaceChildren(...(list.length ? list.map((o) => {
+        const nm = o.title || o.name;
+        const t = thumbTile({ kind: 'lut', id: o.id, def: { prepare: () => ensureLut(o.id) }, name: nm, icon: '🎨', title: `${nm} · ${o.size}³ — nhấp để áp cho clip đang chọn, hoặc kéo thả lên clip / timeline`, onclick: () => this.applyLibLut(o.id) });
+        t.append(h('button', { class: 'ovl-del', title: 'Xoá khỏi thư viện', onclick: async (e) => { e.stopPropagation(); if (confirm(`Xoá LUT “${nm}” khỏi thư viện?`)) { await removeLut(o.id); draw(); } } }, '✕'));
+        return t;
+      }) : [h('div', { class: 'hint' }, 'Chưa có LUT nào. Nhập nhiều file .cube một lần (LUT log→rec709 của ARRI, LUT phim, LUT Resolve…). LUT được lưu trong trình duyệt, lần sau mở lại vẫn còn.')]));
+    };
+    pick.addEventListener('change', async () => { const a = await importLutFiles([...pick.files]); pick.value = ''; if (a.length) toast(`Đã nhập ${a.length} LUT vào thư viện`, 'ok'); draw(); });
+    el.append(h('h4', {}, 'LUT của tôi'), pick, grid, h('button', { class: 'btn small block', onclick: () => pick.click() }, '＋ Nhập LUT (.cube, chọn nhiều file)…'));
+    draw();
+  }
+
+  async applyLibLut(id) {
+    const r = await lutEffect(id); if (!r) return;
+    const vis = selectedClips((c) => c.type !== 'audio');
+    if (vis.length) {
+      for (const { clip } of vis) clip.effects.push({ ...r.effect, id: r.effect.id + clip.id });
+      commit('Áp LUT'); toast(`Đã áp ${r.name.slice(2)} cho ${vis.length} clip`, 'ok'); bus.emit('selection');
+    } else addAdjustLayer({ effect: r.effect, name: r.name });
   }
 
   /** Nhập LUT .cube rồi áp ngay cho clip đang chọn (hoặc tạo lớp điều chỉnh) */

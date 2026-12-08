@@ -14,7 +14,7 @@ Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào 
 
 | | |
 |---|---|
-| **Bộ cài** | `MinkProCut_1.5.0_x64-setup.exe` **3,5 MB**, hoặc `MinkProCut_1.5.0_x64_en-US.msi` 4,0 MB *(số đo thật từ bản build CI, đã gồm 27 phông chữ)* |
+| **Bộ cài** | `MinkProCut_1.6.0_x64-setup.exe` **3,5 MB**, hoặc `MinkProCut_1.6.0_x64_en-US.msi` 4,0 MB *(số đo thật từ bản build CI, đã gồm 27 phông chữ)* |
 | **Yêu cầu** | Windows 10 / 11 64-bit. Dùng **WebView2** có sẵn trong Windows (máy thiếu sẽ được tự cài) |
 | **Quyền** | Cài cho người dùng hiện tại, **không cần quyền Admin** |
 | **Tải về** | Tab **Actions → Build Windows app → Artifacts** (mỗi lần đẩy code), hoặc **Releases** khi gắn tag `v*` |

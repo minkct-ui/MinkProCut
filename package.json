@@ -1,7 +1,7 @@
 {
   "name": "minkprocut",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "MinkProCut – trình biên tập video miễn phí, nhẹ, có giọng đọc AI tiếng Việt",
   "scripts": {
     "serve": "npx --yes serve web -l 8080",
