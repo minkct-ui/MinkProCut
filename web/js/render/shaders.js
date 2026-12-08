@@ -1,3 +1,4 @@
+import { bakeCurves } from '../core/curves.js';
 // Thư viện shader: lớp (layer), chỉnh màu, bộ lọc, hiệu ứng, chuyển cảnh, hoà trộn
 import { EXTRA_EFFECTS, EXTRA_TRANSITIONS, EFFECT_CAT_OVERRIDE } from './fxlib.js';
 import { MORE_TRANSITIONS, TRANSITION_CATS, POPULAR_TRANSITIONS } from './fxtrans.js';
@@ -30,6 +31,9 @@ export const GRADE = `
 uniform float u_g[16];
 uniform vec3 u_shadowTint;
 uniform vec3 u_highTint;
+uniform vec4 u_cv[65];
+uniform float u_cvOn;
+vec4 cvAt(float x){ float f = clamp(x, 0.0, 1.0) * 64.0; int i = int(floor(f)); int j = min(i + 1, 64); return mix(u_cv[i], u_cv[j], f - float(i)); }
 vec3 grade(vec3 c, vec2 uv){
   c *= pow(2.0, u_g[0] * 1.5);
   c += u_g[1] * 0.25;
@@ -46,6 +50,11 @@ vec3 grade(vec3 c, vec2 uv){
   l = clamp(luma(c), 0.0, 1.0);
   c += (u_shadowTint - 0.5) * u_g[14] * (1.0 - l) * 0.8;
   c += (u_highTint - 0.5) * u_g[15] * l * 0.8;
+  if (u_cvOn > 0.5) { // đường cong màu: từng kênh rồi đường cong sáng chung
+    vec3 cc = clamp(c, 0.0, 1.0);
+    vec3 t = vec3(cvAt(cc.r).r, cvAt(cc.g).g, cvAt(cc.b).b);
+    c = vec3(cvAt(t.r).a, cvAt(t.g).a, cvAt(t.b).a);
+  }
   c = c * (1.0 - u_g[10] * 0.35) + u_g[10] * 0.12;
   float v = smoothstep(0.25, 0.95, length((uv - 0.5) * vec2(1.25, 1.0)) * 1.3);
   c = u_g[11] >= 0.0 ? c * (1.0 - u_g[11] * v) : mix(c, vec3(1.0), -u_g[11] * v);
@@ -246,7 +255,9 @@ export function gradeUniforms(adjust, filter) {
   let st = [0.5, 0.5, 0.5], ht = [0.5, 0.5, 0.5];
   if (f.st) { st = hx(f.st[0]); g[14] = (f.st[1] / 100) * k; any = true; }
   if (f.ht) { ht = hx(f.ht[0]); g[15] = (f.ht[1] / 100) * k; any = true; }
-  return { any, u: { u_g: { fv: g }, u_shadowTint: st, u_highTint: ht } };
+  const cv = bakeCurves(adjust?.curves);
+  if (cv) any = true;
+  return { any, u: { u_g: { fv: g }, u_shadowTint: st, u_highTint: ht, u_cvOn: cv ? 1 : 0, ...(cv ? { u_cv: { fv4: cv } } : {}) } };
 }
 
 // ================== HIỆU ỨNG ==================

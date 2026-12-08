@@ -10,7 +10,8 @@ import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS,
 import { FONTS } from '../render/text.js';
 import { importFont } from '../media/fonts.js';
 import { h, clamp, debounce, EASING_LABELS, easeFn } from '../core/util.js';
-import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row } from './controls.js';
+import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row, curveEditor } from './controls.js';
+import { defaultCurves } from '../core/curves.js';
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
 import { setProp } from './preview.js';
 import { selectedClips, deleteSelection, breakCompound } from '../core/actions.js';
@@ -474,6 +475,9 @@ export class Inspector {
     b.append(section('Chỉnh màu',
       ...ADJUST_KEYS.map((k) => slider({ label: ADJUST_LABELS[k], min: -100, max: 100, value: clip.adjust?.[k] || 0, set: (v) => { clip.adjust[k] = v; } })),
       h('button', { class: 'btn small', onclick: () => { clip.adjust = DEFAULT_ADJUST(); commit('Đặt lại màu'); } }, '↺ Đặt lại màu')));
+    b.append(section('Đường cong màu (curves)',
+      curveEditor({ get: () => (clip.adjust.curves ||= defaultCurves()), onChange: () => touch(), onCommit: () => commit('Đường cong màu') }),
+      h('div', { class: 'hint' }, 'Chọn kênh Sáng / Đỏ / Lục / Lam. Kéo điểm để uốn đường cong, nhấp vào đường để thêm điểm, nhấp đúp để xoá. Kéo giữa lên = sáng hơn; đường chữ S = tăng tương phản.')));
   }
 
   tab_fx(b, clip) {

@@ -144,6 +144,7 @@ Bản Windows có thêm:
 | 📏 **Độ to chuẩn LUFS (EBU R128 / BS.1770-4)** | Đo Integrated, Short-term, True Peak, LRA (khớp ffmpeg). Khi xuất tự chuẩn hoá về -14 LUFS (YouTube/TikTok/Spotify), -16 (podcast) hoặc -23 (truyền hình), giới hạn đỉnh -1 dBTP. Cân bằng nhiều clip về cùng độ to |
 | 🎧 **Khử ồn AI ngay trên máy** | Hai mạng nơ-ron chạy bằng WASM, không cần mạng: **RNNoise** (nhanh ~47× thời gian thực) và **GTCRN** (2024, cho giọng nói rất ồn). Có mức khử để giữ lại không khí tự nhiên. Xử lý theo đoạn 20 giây nên RAM không tăng theo độ dài clip |
 | 〰 **Đường cong tốc độ (speed ramp)** | 8 mẫu (Anh hùng, Viên đạn, Lướt nhanh, Dựng nhịp…) hoặc tự kéo điểm. Hình và **âm thanh** đều theo đường cong, khớp đến ~1 ms; tách clip vẫn giữ đường cong |
+| 📈 **Đường cong màu (curves)** | Tab *Màu* → *Đường cong màu*: bốn đường Sáng / Đỏ / Lục / Lam, kéo điểm, nhấp để thêm, nhấp đúp để xoá; nội suy mượt không gợn sóng, chạy trên GPU, dùng được cho clip lẫn lớp điều chỉnh và khi xuất |
 | 🎨 **LUT màu .cube** | Nhập LUT 3D chuẩn ngành (DaVinci Resolve, Premiere, máy quay LOG), nội suy ba chiều trên GPU, chỉnh cường độ, dùng cho clip hoặc lớp điều chỉnh |
 | ✂️ **Tách cảnh tự động** | Phát hiện điểm chuyển cảnh trong video dài và tự cắt thành từng clip (bỏ qua chuyển động nhanh và chớp sáng) |
 | 📱 **Preset nền tảng khi xuất** | TikTok/Reels, YouTube 1080p/4K, Facebook, Zalo, lưu trữ, web; cảnh báo sai khung hình và đổi sang 9:16 một chạm |
