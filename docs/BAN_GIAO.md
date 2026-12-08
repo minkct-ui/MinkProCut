@@ -4,7 +4,7 @@ Tài liệu này dành cho người (hoặc phiên Claude) tiếp tục dự án
 
 ## Trạng thái
 - Phiên bản hiện tại: **1.14.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
-- **Nhánh chính là `main`** (tạo từ nhánh mặc định cũ `ccr-f034d71e-c7kexc` tại commit `1d9586e` rồi làm tiếp trực tiếp trên `main`). Các nhánh `ccr-*` cũ đều đã nằm trọn trong `main` và chỉ còn tồn tại vì môi trường phiên không có quyền xoá nhánh / đổi nhánh mặc định. **Việc cần chủ repo làm một lần trên GitHub:** Settings → Branches → đổi *Default branch* sang `main`, rồi xoá các nhánh `ccr-*`. Làm vậy thì `pages.yml` (chỉ chạy khi đẩy lên `main`) cũng bắt đầu hoạt động.
+- **Nhánh chính và nhánh mặc định là `main`** (chủ repo đã đổi nhánh mặc định và xoá các nhánh `ccr-*` cũ; `pages.yml` chạy mỗi lần đẩy lên `main`). Phiên mới tạo nhánh riêng từ `origin/main`, gộp vào `main` khi CI xanh.
 - Đợt 1, 2, 3 của lộ trình (`docs/BANG_DOI_CHIEU.md`, mục “Đề xuất lộ trình”) đã xong phần chính. Những gì chưa làm xem mục “Việc còn lại” dưới đây.
 
 ## Kiến trúc nhanh (thư mục `web/`)
@@ -31,6 +31,11 @@ Quy ước cần nhớ:
 
 ## Kiểm thử
 Xem `tests/README.md`. Kịch bản chạy Chromium không giao diện, in JSON; so tay với kỳ vọng. Nhớ `.mjs` phải trả MIME `text/javascript` khi tự phục vụ file, và phải dùng `http://localhost` (secure context) để WebCodecs hoạt động — nếu không, xuất sẽ lặng lẽ rơi về MediaRecorder và test cho kết quả sai.
+
+## Lượt kiểm cuối (bàn giao 08/12/2026, commit `ca059b1`)
+- CI trên `main`: `Build Windows app` và `deploy` (Pages) đều xanh.
+- Chạy lại `smoke`, `joincut` (15/15), `audiofile` (13/13), `transport`, `keys`: đạt, 0 lỗi trang.
+- Ưu tiên tiếp theo: (1) thêm `LICENSE` + `THIRD_PARTY_NOTICES` (kho công khai, có lamejs LGPL-3.0, gl-transitions MIT, mô hình AI bên thứ ba); (2) cài bộ Windows từ CI và đo trên GPU thật; (3) tự đồng bộ âm thanh / đa camera.
 
 ## Chưa được kiểm chứng (rủi ro thật)
 Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa trên Windows / WebView2 / GPU thật**:
@@ -61,7 +66,7 @@ Làm được bằng mã:
 - FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
 
 Không làm / cần quyết định của chủ dự án:
-- MP3 (giấy phép bộ mã hoá), kho nhạc / mẫu dựng sẵn (cần nội dung có bản quyền), đăng thẳng lên mạng xã hội (cần khoá API từng nền tảng), làm việc nhóm / đám mây (trái hướng offline).
+- Kho nhạc / mẫu dựng sẵn (cần nội dung có bản quyền), đăng thẳng lên mạng xã hội (cần khoá API từng nền tảng), làm việc nhóm / đám mây (trái hướng offline).
 - Làm mượt slow-motion, tăng độ phân giải / xoá vật thể bằng AI: nặng, chưa có mô hình chạy được trong trình duyệt đã kiểm chứng.
 
 ## Quy trình đề xuất cho phiên mới
