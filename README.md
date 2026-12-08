@@ -3,7 +3,7 @@
 ![MinkProCut](docs/screenshots/01_tong_quan.jpg)
 
 MinkProCut là trình biên tập video kiểu CapCut: **miễn phí 100%**, **không watermark**, **không cần tài khoản**, có **giọng đọc AI tiếng Việt**.
-Ứng dụng chạy trên **Windows 10 / 11** (bộ cài chỉ **~4 MB**, đã gồm 27 phông chữ), và cũng chạy được ngay trên trình duyệt Chrome / Edge.
+Ứng dụng chạy trên **Windows 10 / 11** (bộ cài chỉ **3,5 MB**, đã gồm 27 phông chữ), và cũng chạy được ngay trên trình duyệt Chrome / Edge.
 Mọi xử lý (dựng hình, hiệu ứng, giọng đọc, xuất file) đều diễn ra **trên máy bạn**: video không bị tải lên máy chủ nào.
 
 Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào khi mở app, đọc tài liệu khi xuất video, ăn mừng khi xong, và báo lỗi khi có sự cố.
@@ -14,7 +14,7 @@ Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào 
 
 | | |
 |---|---|
-| **Bộ cài** | `MinkProCut_1.0.0_x64-setup.exe` **~4 MB**, hoặc `MinkProCut_1.0.0_x64_en-US.msi` ~4,5 MB *(ước tính sau khi thêm 27 phông chữ, 1,3 MB; số thực xem ở bước “Kích thước bộ cài” của CI)* |
+| **Bộ cài** | `MinkProCut_1.0.0_x64-setup.exe` **3,5 MB**, hoặc `MinkProCut_1.0.0_x64_en-US.msi` 4,0 MB *(số đo thật từ bản build CI, đã gồm 27 phông chữ)* |
 | **Yêu cầu** | Windows 10 / 11 64-bit. Dùng **WebView2** có sẵn trong Windows (máy thiếu sẽ được tự cài) |
 | **Quyền** | Cài cho người dùng hiện tại, **không cần quyền Admin** |
 | **Tải về** | Tab **Actions → Build Windows app → Artifacts** (mỗi lần đẩy code), hoặc **Releases** khi gắn tag `v*` |
@@ -32,7 +32,7 @@ Bản Windows có thêm:
 
 | Tối ưu | Cách làm |
 |---|---|
-| 📦 **Bộ cài ~4 MB** (đã gồm 2 mô hình khử ồn AI + 27 phông chữ) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
+| 📦 **Bộ cài 3,5 MB** (đã gồm 2 mô hình khử ồn AI + 27 phông chữ) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
 | 🚀 **Giải mã tuần tự WebCodecs khi xuất** | Không "tua" từng khung như thẻ `<video>`: bộ giải mã đọc MP4/MOV/WebM theo từng cửa sổ nhỏ (256 KB–4 MB) và giải mã liên tục, nhanh hơn tua 14–70×. Khung hình được chép sang bộ đệm RGBA dùng lại, không để Chromium giữ bản sao ~500 MB trong GPU. **Xuất nhanh ≈ 2×, RAM khi xuất ~1,1 GB → ~600 MB và không tăng theo độ dài video** |
 | 🎮 **Mã hoá phần cứng (GPU)** | Thử encoder GPU trước (NVENC / Quick Sync / AMF qua Media Foundation của Windows), kiểm tra bằng một khung thật, không được thì chuyển sang CPU. Hỗ trợ H.264, **HEVC (H.265)**, **AV1**, VP9 |
 | 🪶 **Proxy Mode** | Video ≥ 720p tự (hoặc theo yêu cầu) tạo bản nháp 540p, keyframe dày, để xem trước và tua **nhanh 3,5–6×**. Khi xuất luôn dùng file gốc. Tạo lần lượt từng file nên máy không bị đơ |

@@ -27,7 +27,7 @@ Ký hiệu: ✅ có · 🟡 có một phần / tuỳ gói · ❌ không có · �
 | Tiêu chí | **MinkProCut** | CapCut | DaVinci Resolve | Shotcut / Kdenlive | Clipchamp | Filmora |
 |---|---|---|---|---|---|---|
 | Giá | Miễn phí, không watermark | Miễn phí + gói trả phí (nhiều hiệu ứng / xuất 4K bị khoá theo gói) | Bản miễn phí rất mạnh; Studio trả phí | Miễn phí, mã nguồn mở | Miễn phí có giới hạn + trả phí | Trả phí (bản dùng thử có watermark) |
-| Dung lượng cài | **~4 MB** (Tauri + WebView2) | Hàng trăm MB | Rất lớn (vài GB) | Vài trăm MB | Chạy trên web | Vài trăm MB – GB |
+| Dung lượng cài | **3,5 MB** (Tauri + WebView2, đo thật trên CI) | Hàng trăm MB | Rất lớn (vài GB) | Vài trăm MB | Chạy trên web | Vài trăm MB – GB |
 | Riêng tư (xử lý trên máy) | ✅ không upload | 🟡 nhiều tính năng AI dùng đám mây | ✅ | ✅ | 🟡 | 🟡 |
 | Giọng đọc tiếng Việt AI | ✅ offline | ✅ (đám mây) | ❌ | ❌ | 🟡 | 🟡 |
 | Hiệu ứng / chuyển cảnh dựng sẵn | 79 + 134, có nhóm & tìm kiếm | Hàng nghìn, cập nhật liên tục, có xem trước động | Nhiều, chất lượng điện ảnh (Fusion) | Vừa phải | Vừa phải | Rất nhiều (kho trả phí) |
@@ -91,7 +91,7 @@ Ký hiệu: ✅ có · 🟡 có một phần / tuỳ gói · ❌ không có · �
 ### Đã kiểm tra thế nào
 - Cả **212 shader** (78 hiệu ứng có GLSL + 134 chuyển cảnh) biên dịch thành công trong Chromium (WebGL2); chạy thử từng hiệu ứng trên ảnh mẫu, không cái nào ra ảnh đen / trong suốt bất thường. Với chuyển cảnh: kiểm tra tự động **tiến độ 0 = đúng cảnh trước, tiến độ 1 = đúng cảnh sau** cho cả 134 kiểu (phát hiện và sửa 3 kiểu cũ không phủ kín ở cuối: trái tim, ngôi sao, cháy phim), và xem ảnh chụp 5 mốc tiến độ của hầu hết kiểu mới trên ảnh mẫu (sửa viền đen ở datamosh, mắt cá, vạn hoa, lóe cầu vồng…).
 - Chạy ứng dụng thật ở Chromium headless: thêm chữ / hiệu ứng / chuyển cảnh qua giao diện, hoạt ảnh chữ dựng đúng (chụp ảnh từng kiểu), **xuất thử WebM VP9** kèm hiệu ứng + chữ động thành công, không lỗi console.
-- **Chưa làm được:** build bản Windows (cần CI), đo kích thước bộ cài thật, thử trên GPU thật (môi trường chỉ có SwiftShader — phần mềm), xem từng chuyển cảnh trên video thật có chuyển động (mới xem trên ảnh mẫu tĩnh), thử MP4 H.264 (Chromium dùng để test không có codec này).
+- **Chưa làm được:** build bản Windows (cần CI), thử trên GPU thật (môi trường chỉ có SwiftShader — phần mềm), xem từng chuyển cảnh trên video thật có chuyển động (mới xem trên ảnh mẫu tĩnh), thử MP4 H.264 (Chromium dùng để test không có codec này).
 
 ---
 
