@@ -12,8 +12,10 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mink-hdr-'));
 const files = {};
 const mk = (name, trc, prim, cs, geq) => {
   const f = path.join(TMP, name + '.webm');
-  cp.execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `color=c=black:s=320x90:r=25:d=2,format=yuv420p10le,geq=${geq}`, '-c:v', 'libvpx-vp9', '-profile:v', '2', '-pix_fmt', 'yuv420p10le', '-b:v', '4M', '-g', '5',
+  cp.execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `color=c=black:s=320x90:r=25:d=2,format=yuv420p10le,geq=${geq},setparams=color_primaries=${prim}:color_trc=${trc}:colorspace=${cs}:range=tv`, '-c:v', 'libvpx-vp9', '-profile:v', '2', '-pix_fmt', 'yuv420p10le', '-b:v', '4M', '-g', '5',
     '-color_primaries', prim, '-color_trc', trc, '-colorspace', cs, '-color_range', 'tv', '-t', '2', f]);
+  const tag = cp.execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=color_transfer', '-of', 'default=nw=1:nk=1', f]).toString().trim();
+  if (tag !== trc) { console.log(`SKIP ffmpeg (${cp.execFileSync('ffmpeg', ['-version']).toString().split('\n')[0]}) không ghi được thẻ màu ${trc} vào WebM (đọc lại: ${tag})`); process.exit(0); }
   files[name] = fs.readFileSync(f).toString('base64');
 };
 const RAMP = "lum='64+X/W*876':cb=512:cr=512";
