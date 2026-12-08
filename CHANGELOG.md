@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## 1.2.0
+- **Slide** (Alt+Shift+kéo thân clip): đổi chỗ clip, clip kề hai bên co / dãn theo, tổng độ dài giữ nguyên.
+- **Mặt nạ vẽ tay có cạnh cong** (thanh “Độ cong cạnh”, spline Catmull-Rom → Bezier).
+- **Tách giọng AI 4 nguồn**: giọng, trống, bass, nhạc cụ khác (clip tối đa 8 phút).
+- Thêm thư mục `tests/` (kịch bản Chromium không giao diện) và `docs/BAN_GIAO.md`.
+
 ## 1.1.0
 
 Tất cả tính năng dưới đây đã được kiểm thử trong Chromium không giao diện (WebGL qua SwiftShader). **Chưa thử trên Windows / WebView2 thật, GPU thật hay bằng tai nghe** — xem cột “Ghi chú” của `docs/BANG_DOI_CHIEU.md` cho từng mục.

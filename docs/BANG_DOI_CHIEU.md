@@ -14,9 +14,9 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **83 có**, **9 một phần**, **18 chưa có** (còn 3 dòng là thông tin, không phải có/không).
-- Chỗ thiếu: **2 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 8 trung bình, 16 thấp.
-- **Khoảng 75% số dòng so sánh được đã có** (83 / 110, chưa tính 9 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **84 có**, **8 một phần**, **18 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Chỗ thiếu: **2 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 8 trung bình, 15 thấp.
+- **Khoảng 76% số dòng so sánh được đã có** (84 / 110, chưa tính 8 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
@@ -29,7 +29,7 @@
 | Hít dính (snap), chọn khung nhiều clip | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Tách, xoá, nhân bản, sao chép–dán | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Xoá & dồn khoảng trống (ripple delete) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
-| Cắt ripple / roll / slip / slide | 🟡 | 🟡 | ✅ | ✅ | 🟡 | ✅ | Thấp | Ripple (Shift+kéo mép), roll (Alt+kéo mép), slip (Alt+kéo thân). Chưa có slide |
+| Cắt ripple / roll / slip / slide | ✅ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Thấp | Ripple (Shift+kéo mép), roll (Alt+kéo mép), slip (Alt+kéo thân), slide (Alt+Shift+kéo thân: clip đổi chỗ, clip kề hai bên co / dãn theo, tổng độ dài giữ nguyên). Đã thử slide bằng chuột thật trong Chromium |
 | Liên kết / nhóm clip (link, group) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | | Nhóm bằng Ctrl+G; chọn / di chuyển / tách / nhân bản cùng nhau |
 | Clip lồng nhau (nested / compound) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Đã làm (Đợt 3): gom nhiều clip / track thành một lớp, lồng nhiều tầng, hiệu ứng / hoà trộn / biến đổi áp lên cả khối, mở ra giữ nguyên bố cục. Kiểm thử WebGL: ảnh dựng khớp từng điểm ảnh với bản không lồng; xuất WebM đúng. Âm lượng và mờ vào / ra của clip lồng đã áp. Chưa có sửa nội dung ngay bên trong (phải mở ra, sửa, gom lại), đường cong âm lượng của clip lồng chưa áp |
 | Dựng đa camera (multicam) | ❌ | 🟡 | ✅ | ✅ | 🟡 | 🟡 | Thấp |  |
@@ -66,7 +66,7 @@
 | Ổn định hình | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình |  |
 | Theo dõi chuyển động (tracking) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Có bám điểm cho chữ / nhãn dán / ảnh phủ (vị trí X/Y → keyframe). Chưa bám xoay–phóng to, chưa bám mặt nạ / làm mờ khuôn mặt |
 | Mặt nạ hình học (chữ nhật, elip, đường, dải) + làm mềm | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 4 hình |
-| Mặt nạ vẽ tự do (pen / Bezier) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Thấp | Mặt nạ đa giác vẽ trong Inspector (chưa có đường cong Bezier, chưa keyframe điểm) |
+| Mặt nạ vẽ tự do (pen / Bezier) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Thấp | Mặt nạ đa giác vẽ trong Inspector, có thanh “Độ cong cạnh” bo cạnh bằng spline Catmull-Rom → Bezier (đã thử dựng WebGL). Chưa kéo tay cầm Bezier riêng từng điểm, chưa keyframe điểm |
 | Chroma key (phông xanh) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Có khử viền màu |
 | Tách nền bằng AI (không cần phông xanh) | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | Cao | Đã làm một phần (Đợt 2): MediaPipe Selfie Segmenter chạy trên máy, tách NGƯỜI khỏi nền cho ảnh và video, có ngưỡng / độ mềm / đảo ngược. Chưa tách được vật thể bất kỳ; viền còn thô ở tóc, kính, vật nhỏ |
 | Xoá vật thể bằng AI | ❌ | ✅ | ✅ | 🟡 | ✅ | ❌ | Thấp |  |
@@ -185,8 +185,7 @@
 - Windows / macOS / Linux — macOS / Linux chỉ chạy qua trình duyệt
 
 ### Thấp
-- Cắt ripple / roll / slip / slide — Đã có ripple, roll, slip; còn thiếu slide
-- Mặt nạ vẽ tự do (pen / Bezier) — Đã có mặt nạ đa giác; còn thiếu cạnh cong Bezier và keyframe cho điểm
+- Mặt nạ vẽ tự do (pen / Bezier) — Đã có mặt nạ đa giác + độ cong cạnh chung; còn thiếu tay cầm Bezier từng điểm và keyframe cho điểm
 - Dựng đa camera (multicam)
 - Làm việc nhóm / đám mây — Trái hướng “riêng tư, offline”
 - Xoá vật thể bằng AI
@@ -214,11 +213,11 @@
 **Đợt 2 — AI chạy trên máy (mô hình tải khi cần, giữ bộ cài nhẹ)**
 6. ✅ **Phụ đề tự động bằng Whisper offline** (đã xong), dịch phụ đề và chỉnh video bằng văn bản cũng đã xong.
 7. ✅ **Tách nền AI** (MediaPipe, chỉ người) và ✅ **bám vật thể** (ghép mẫu, không cần AI).
-8. ✅ Tách giọng / nhạc nền bằng AI (HTDemucs ONNX, tải ~180 MB từ HuggingFace khi dùng). Còn thiếu: chạy đa luồng / WebGPU để nhanh hơn, xuất riêng từng nguồn (trống, bass).
+8. ✅ Tách giọng / nhạc nền bằng AI (HTDemucs ONNX, tải ~180 MB từ HuggingFace khi dùng). Đã có chế độ 4 nguồn (giọng, trống, bass, nhạc cụ khác; clip tối đa 8 phút). Còn thiếu: chạy đa luồng / WebGPU để nhanh hơn.
 
 **Đợt 3 — dựng nâng cao — ✅ phần lớn đã xong**
-9. ✅ Nhóm clip, cắt ripple–roll–slip, phím tắt tuỳ chỉnh. ✅ Clip lồng nhau (nested) đã xong. Còn thiếu: slide, sửa trực tiếp bên trong clip lồng.
-10. ✅ Đường cong keyframe Bezier, mặt nạ vẽ tự do (đa giác), EQ / nén / chặn đỉnh, nhập phông riêng. ✅ Reverb đã xong. Còn thiếu: mặt nạ cong.
+9. ✅ Nhóm clip, cắt ripple–roll–slip, phím tắt tuỳ chỉnh. ✅ Clip lồng nhau (nested) đã xong. ✅ Slide đã xong. Còn thiếu: sửa trực tiếp bên trong clip lồng.
+10. ✅ Đường cong keyframe Bezier, mặt nạ vẽ tự do (đa giác), EQ / nén / chặn đỉnh, nhập phông riêng. ✅ Reverb đã xong. ✅ Mặt nạ cong (độ cong cạnh chung) đã xong.
 11. ✅ Xuất GIF / chuỗi PNG, hàng đợi xuất. Chưa làm: FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
 
 **Cần nguồn nội dung, không chỉ viết mã:** kho nhạc / hiệu ứng âm thanh có giấy phép rõ ràng, mẫu dự án, hiệu ứng cộng đồng.

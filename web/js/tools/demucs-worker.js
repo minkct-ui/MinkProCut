@@ -59,9 +59,9 @@ self.onmessage = async (e) => {
       const o = await sess.run({ input: new ort.Tensor('float32', input, [1, 2, SEG]), x: new ort.Tensor('float32', spec, [1, 4, 2048, 336]) });
       return { freq: o.output.data, time: o.add_67.data };
     };
-    const r = await separate([m.left, m.right], runModel, { signal: ac.signal, onProgress: (p) => postMessage({ type: 'progress', id: m.id, phase: 'run', p }) });
-    const out = [...r.vocals, ...r.other];
-    postMessage({ type: 'result', id: m.id, vocals: r.vocals, other: r.other }, out.map((a) => a.buffer));
+    const r = await separate([m.left, m.right], runModel, { signal: ac.signal, stems: !!m.stems, onProgress: (p) => postMessage({ type: 'progress', id: m.id, phase: 'run', p }) });
+    const out = Object.values(r).flat();
+    postMessage({ type: 'result', id: m.id, ...r }, out.map((a) => a.buffer));
   } catch (err) {
     postMessage({ type: 'error', id: m.id, aborted: err?.name === 'AbortError', message: String(err?.message || err) });
   } finally { aborts.delete(m.id); }

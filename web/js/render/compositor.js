@@ -1,4 +1,5 @@
 // Bộ dựng khung hình bằng WebGL2: ghép lớp, hiệu ứng, chuyển cảnh, chế độ hoà trộn
+import { traceMask } from '../core/maskpath.js';
 import { Program, FBO, VERT_QUAD, VERT_FULL, createTexture, quadMatrix } from './gl.js';
 import {
   LAYER_FS, COPY_FS, BLUR_FS, LUT_FS, GRADE_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
@@ -192,7 +193,7 @@ export class Compositor {
     if (mk?.type !== 'poly' || !pts || pts.length < 3) return null;
     const gl = this.gl;
     const key = 'pm:' + clip.id;
-    const stamp = JSON.stringify(pts) + '|' + (mk.feather ?? 0.02);
+    const stamp = JSON.stringify(pts) + '|' + (mk.feather ?? 0.02) + '|' + (mk.curve || 0);
     let m = this.textures.get(key);
     if (!m) { m = { tex: createTexture(gl), stamp: null, w: 256, h: 256 }; this.textures.set(key, m); }
     m.used = this.frameNo;
@@ -206,8 +207,8 @@ export class Compositor {
       g.filter = f > 0.3 ? `blur(${f.toFixed(1)}px)` : 'none';
       g.fillStyle = '#fff';
       g.beginPath();
-      pts.forEach(([x, y], i) => (i ? g.lineTo(x * N, y * N) : g.moveTo(x * N, y * N)));
-      g.closePath(); g.fill();
+      traceMask(g, pts, N, N, mk.curve || 0);
+      g.fill();
       g.filter = 'none';
       const d = g.getImageData(0, 0, N, N).data;
       const out = new Uint8Array(N * N);

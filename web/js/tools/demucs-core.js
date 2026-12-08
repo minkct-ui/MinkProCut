@@ -98,7 +98,7 @@ export function specToWave(spec, srcs) {
  * Tách cả bản nhạc. pcm = [L, R] @44,1 kHz (mono thì truyền hai lần cùng một mảng).
  * runModel(mix:[Float32Array,Float32Array](SEG mẫu), spec:Float32Array) → { freq: Float32Array[1,4,4,BINS,FRAMES], time: Float32Array[1,4,2,SEG] }
  * Các đoạn chồng 25 % và cộng bằng trọng số tam giác như demucs.apply_model.
- * Trả về { vocals:[L,R], other:[L,R] } (other = trống + bass + còn lại).
+ * Trả về { vocals:[L,R], other:[L,R] } (other = trống + bass + còn lại); với opts.stems = true trả về cả 4 nguồn { drums, bass, other, vocals } (other = nhạc cụ còn lại).
  */
 export async function separate(pcm, runModel, opts = {}) {
   // đệm phản xạ hai đầu bài: mép đoạn demucs tái tạo kém hơn một chút và đầu / cuối bài không có đoạn chồng để bù
@@ -111,14 +111,18 @@ export async function separate(pcm, runModel, opts = {}) {
     return o;
   });
   const r = await separateRaw(padded, runModel, opts);
-  return { vocals: r.vocals.map((x) => x.slice(EDGE, EDGE + n0)), other: r.other.map((x) => x.slice(EDGE, EDGE + n0)) };
+  const out = {};
+  for (const k of Object.keys(r)) out[k] = r[k].map((x) => x.slice(EDGE, EDGE + n0));
+  return out;
 }
 
-async function separateRaw(pcm, runModel, { onProgress, signal } = {}) {
+async function separateRaw(pcm, runModel, { onProgress, signal, stems = false } = {}) {
   const N = pcm[0].length;
   const stride = Math.floor(SEG * (1 - OVERLAP));
   const nSeg = Math.max(1, Math.ceil(Math.max(0, N - SEG) / stride) + 1);
-  const voc = [new Float32Array(N), new Float32Array(N)], oth = [new Float32Array(N), new Float32Array(N)], sw = new Float32Array(N);
+  const mk2 = () => [new Float32Array(N), new Float32Array(N)];
+  const acc = stems ? { drums: mk2(), bass: mk2(), other: mk2(), vocals: mk2() } : { vocals: mk2(), other: mk2() };
+  const sw = new Float32Array(N);
   const tri = new Float32Array(SEG);
   for (let i = 0; i < SEG; i++) tri[i] = Math.min(i + 1, SEG - i) / (SEG >> 1);
   for (let k = 0; k < nSeg; k++) {
@@ -127,17 +131,22 @@ async function separateRaw(pcm, runModel, { onProgress, signal } = {}) {
     const mix = [new Float32Array(SEG), new Float32Array(SEG)];
     for (let c = 0; c < 2; c++) mix[c].set(pcm[c].subarray(off, off + len));
     const { freq, time } = await runModel(mix, specInput(mix));
-    const v = specToWave(freq, [3]), o = specToWave(freq, [0, 1, 2]);
-    for (let c = 0; c < 2; c++) {
-      for (let i = 0; i < len; i++) {
-        const w = tri[i];
-        voc[c][off + i] += w * (v[c][i] + time[(3 * 2 + c) * SEG + i]);
-        oth[c][off + i] += w * (o[c][i] + time[(0 * 2 + c) * SEG + i] + time[(1 * 2 + c) * SEG + i] + time[(2 * 2 + c) * SEG + i]);
+    // nguồn trong mô hình: 0 drums, 1 bass, 2 other, 3 vocals
+    const groups = stems ? { drums: [0], bass: [1], other: [2], vocals: [3] } : { vocals: [3], other: [0, 1, 2] };
+    for (const [name, idx] of Object.entries(groups)) {
+      const wv = specToWave(freq, idx);
+      for (let c = 0; c < 2; c++) {
+        const dst = acc[name][c];
+        for (let i = 0; i < len; i++) {
+          let t = 0;
+          for (const j of idx) t += time[(j * 2 + c) * SEG + i];
+          dst[off + i] += tri[i] * (wv[c][i] + t);
+        }
       }
     }
     for (let i = 0; i < len; i++) sw[off + i] += tri[i];
     onProgress?.((k + 1) / nSeg);
   }
-  for (let c = 0; c < 2; c++) for (let i = 0; i < N; i++) { const w = sw[i] || 1; voc[c][i] /= w; oth[c][i] /= w; }
-  return { vocals: voc, other: oth };
+  for (const arr of Object.values(acc)) for (let c = 0; c < 2; c++) for (let i = 0; i < N; i++) arr[c][i] /= sw[i] || 1;
+  return acc;
 }

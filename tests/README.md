@@ -1,0 +1,31 @@
+# Kiểm thử
+
+Không có khung test chung: mỗi file là một kịch bản chạy trong **Chromium không giao diện** (Playwright), tự phục vụ thư mục `web/` qua `page.route` tại `http://localhost:8123` (localhost là secure context nên WebCodecs hoạt động). WebGL chạy bằng SwiftShader (cờ `--use-gl=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`). Mỗi kịch bản in một dòng JSON kết quả — **đọc kết quả và so với kỳ vọng ghi trong file**, không có assert tự động.
+
+## Chạy
+```bash
+npm i -g playwright          # Chromium + Playwright dùng sẵn trong môi trường cloud nếu có
+NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đủ, báo lỗi console
+```
+Đặt `WEB=/đường/dẫn/web` nếu không chạy từ repo. Trên môi trường cloud Claude Code, Chromium và Playwright đã cài sẵn (`require('playwright')` chạy được).
+
+| File | Kiểm tra |
+|---|---|
+| `smoke.cjs` | App đầy đủ khởi động không lỗi, hộp thoại Mẫu, tab Nhãn dán / Văn bản |
+| `curves_test.cjs`, `curve_ui.cjs` | Đường cong màu (shader) và trình chỉnh kéo điểm |
+| `hsl_test.cjs`, `color_ui.cjs` | Cân bằng màu 3 vùng + HSL theo dải (shader, giá trị điểm ảnh) và giao diện Inspector |
+| `nest_test.cjs`, `nest_ops.cjs`, `nest_export.cjs` | Clip lồng nhau: dựng khớp từng điểm ảnh, tạo / mở / hoàn tác, xuất WebM (đường WebCodecs) |
+| `audio_export.cjs` | Xuất âm thanh riêng (Opus / AAC nếu có) |
+| `textedit.cjs` | Chỉnh video bằng văn bản: cắt đoạn theo dòng phụ đề, dồn lại, marker, hoàn tác |
+| `translate_ui.cjs` | Dịch phụ đề Việt → Anh bằng OPUS-MT thật (cần Internet lần đầu để tải mô hình) |
+| `gif_anim.cjs` | GIF động: đúng khung theo thời gian, lặp lại |
+| `shapes.cjs` | 15 hình vector dựng đúng |
+| `tpl.cjs` | Mẫu dự án: lưu → tạo → xoá |
+| `slide.cjs` | Slide (Alt+Shift+kéo thân) bằng chuột thật |
+| `maskcurve.cjs` | Mặt nạ vẽ tay: cạnh cong so với cạnh thẳng |
+
+## Demucs (Python tham chiếu + Node)
+`tests/demucs/core_test.mjs` so bản JS (STFT/iSTFT + ghép đoạn) với bản Python tham chiếu. Cần dựng tài nguyên riêng (không đưa vào repo vì nặng):
+1. Tải `htdemucs_embedded.onnx` từ HF `timcsy/demucs-web-onnx` vào `$DEMUCS_DIR/models/`.
+2. Dùng `demucs_proto.py` (cần `onnxruntime`, `numpy`, `ffmpeg`) để sinh `ref_in.f32` / `ref_vocals.f32` từ một đoạn nhạc ngắn (đủ 343 980 mẫu stereo) rồi chạy `DEMUCS_DIR=... node tests/demucs/core_test.mjs` (cần `onnxruntime-node`).
+Kết quả đã đo: sai khác JS vs Python −27,5 dB, tái tạo (giọng + còn lại so với bản trộn) −33 dB, 4 nguồn cộng lại −33 dB.

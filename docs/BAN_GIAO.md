@@ -1,0 +1,57 @@
+# Bàn giao cho phiên làm việc tiếp theo
+
+Tài liệu này dành cho người (hoặc phiên Claude) tiếp tục dự án trên tài khoản khác, khi phiên cũ đã bị xoá. **Đọc file này trước, rồi `docs/BANG_DOI_CHIEU.md` (bảng so sánh tính năng và những gì còn thiếu).**
+
+## Trạng thái
+- Phiên bản hiện tại: **1.2.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
+- Nhánh mặc định của repo là **`ccr-f034d71e-c7kexc`** (không có nhánh tên `main`). Mọi thứ đã gộp vào đó; phiên mới nên tạo nhánh riêng rồi mở PR vào nhánh này.
+- Đợt 1, 2, 3 của lộ trình (`docs/BANG_DOI_CHIEU.md`, mục “Đề xuất lộ trình”) đã xong phần chính. Những gì chưa làm xem mục “Việc còn lại” dưới đây.
+
+## Kiến trúc nhanh (thư mục `web/`)
+Ứng dụng ES module thuần, không bundler. `src-tauri/` chỉ là vỏ Tauri 2 bọc `web/` cho Windows (CI: `.github/workflows/windows.yml` build bộ cài, `pages.yml` đưa bản web lên GitHub Pages).
+
+| Phần | File chính |
+|---|---|
+| Mô hình dữ liệu, dự án, clip, `engineProject` (mở rộng clip lồng thành track ảo cho engine) | `js/core/model.js`, `js/core/store.js` (commit / undo / bus) |
+| Thao tác (tách, xoá, gom / mở clip lồng, …) | `js/core/actions.js` |
+| Dựng hình WebGL2 (lớp, hiệu ứng, chuyển cảnh, màu, mặt nạ, clip lồng qua FBO) | `js/render/compositor.js`, `shaders.js`, `gl.js` |
+| Phát, trộn âm thanh, xuất | `js/engine/playback.js`, `audiofx.js`, `exporter.js`, `exportqueue.js` |
+| Media, ảnh động, proxy | `js/media/library.js`, `proxy.js`, `decoder.js` |
+| Công cụ AI / pro | `js/tools/` — `transcribe.js` + `whisper-worker.js` (Whisper), `demucs*.js` (tách nguồn), `translate*.js` (dịch), `textedit.js`, `templates.js`, `pro.js`, `denoise.js`, `tracker.js` |
+| Giao diện | `js/ui/` — `inspector.js` (bảng phải, theo tab), `timeline.js`, `panels.js` (bảng trái), `dialogs.js`, `controls.js` |
+
+Quy ước cần nhớ:
+- **Sửa dự án phải qua `commit('nhãn')`** (hoàn tác / lưu / bump revision) hoặc `touch()` cho thay đổi tạm khi đang kéo. Quên là cache `engineProject` (khoá theo `bumpProjectRev`) giữ dữ liệu cũ.
+- **Clip lồng nhau**: người dùng thấy 1 clip `type:'compound'` với `inner.tracks`; engine luôn dùng `engineProject(project)` (track ảo `engineOnly`, giờ tuyệt đối, `win`, `gainMul`, `cfade`). Mọi chỗ duyệt clip để phát / xuất phải đi qua nó; `projectDuration` bỏ qua track `engineOnly`.
+- **GL**: `UNPACK_FLIP_Y` + alpha nhân sẵn, nên không lật thêm ở shader.
+- Chuỗi giao diện bằng **tiếng Việt**; giữ giọng văn hiện có.
+- Mô hình AI tải từ CDN / Hugging Face lúc dùng (transformers.js 3.8.1 từ jsdelivr, onnxruntime-web 1.18.0), lưu cache trình duyệt; không đóng gói vào bộ cài.
+
+## Kiểm thử
+Xem `tests/README.md`. Kịch bản chạy Chromium không giao diện, in JSON; so tay với kỳ vọng. Nhớ `.mjs` phải trả MIME `text/javascript` khi tự phục vụ file, và phải dùng `http://localhost` (secure context) để WebCodecs hoạt động — nếu không, xuất sẽ lặng lẽ rơi về MediaRecorder và test cho kết quả sai.
+
+## Chưa được kiểm chứng (rủi ro thật)
+Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa trên Windows / WebView2 / GPU thật**:
+1. Hiệu năng dự án dài nhiều lớp 4K — rủi ro lớn nhất của kiến trúc web.
+2. Bộ mã hoá AAC (Chromium thử nghiệm không có; mới thử đường rơi về Opus).
+3. Demucs trên nhạc thật (mới thử đoạn tổng hợp và một đoạn giọng; tốc độ ~2× thời gian thực, WASM đơn luồng, mô hình từ repo HF của bên thứ ba `timcsy/demucs-web-onnx`).
+4. Phát lại **video** nằm trong clip lồng (ảnh dựng và xuất đã khớp; đường phát preview chưa thử với video thật).
+5. Nghe thử bằng tai: vang, nén, tách giọng.
+6. Cài bộ Windows từ CI và chạy thật.
+
+## Việc còn lại (đã cân nhắc, chưa làm)
+Làm được bằng mã:
+- Sửa trực tiếp bên trong clip lồng (hiện: mở ra → sửa → gom lại).
+- Mặt nạ: tay cầm Bezier riêng từng điểm + keyframe điểm; Demucs đa luồng / WebGPU (cần COOP/COEP trong Tauri, chưa đổi).
+- Scopes (waveform / vectorscope), tự khớp màu, tracking xoay / phóng to, tự đổi khung theo chủ thể, ô thay nội dung cho mẫu dự án.
+- FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
+
+Không làm / cần quyết định của chủ dự án:
+- MP3 (giấy phép bộ mã hoá), kho nhạc / mẫu dựng sẵn (cần nội dung có bản quyền), đăng thẳng lên mạng xã hội (cần khoá API từng nền tảng), làm việc nhóm / đám mây (trái hướng offline).
+- Làm mượt slow-motion, ổn định hình, tăng độ phân giải / xoá vật thể bằng AI: nặng, chưa có mô hình chạy được trong trình duyệt đã kiểm chứng.
+
+## Quy trình đề xuất cho phiên mới
+1. `git fetch` rồi `git switch -c <nhánh-mới> origin/ccr-f034d71e-c7kexc`.
+2. Chạy `tests/browser/smoke.cjs` để chắc nền tảng vẫn sạch.
+3. Làm từng tính năng nhỏ, tự kiểm thử trong trình duyệt, cập nhật `docs/BANG_DOI_CHIEU.md` (số đếm đầu file + dòng tính năng) và `CHANGELOG.md`.
+4. Đẩy nhánh, mở PR (nháp) vào nhánh mặc định, chờ CI `Build Windows app` xanh rồi gộp.

@@ -14,7 +14,7 @@ Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào 
 
 | | |
 |---|---|
-| **Bộ cài** | `MinkProCut_1.1.0_x64-setup.exe` **3,5 MB**, hoặc `MinkProCut_1.1.0_x64_en-US.msi` 4,0 MB *(số đo thật từ bản build CI, đã gồm 27 phông chữ)* |
+| **Bộ cài** | `MinkProCut_1.2.0_x64-setup.exe` **3,5 MB**, hoặc `MinkProCut_1.2.0_x64_en-US.msi` 4,0 MB *(số đo thật từ bản build CI, đã gồm 27 phông chữ)* |
 | **Yêu cầu** | Windows 10 / 11 64-bit. Dùng **WebView2** có sẵn trong Windows (máy thiếu sẽ được tự cài) |
 | **Quyền** | Cài cho người dùng hiện tại, **không cần quyền Admin** |
 | **Tải về** | Tab **Actions → Build Windows app → Artifacts** (mỗi lần đẩy code), hoặc **Releases** khi gắn tag `v*` |
@@ -130,7 +130,7 @@ Bản Windows có thêm:
 | 🧠 **Tách giọng / nhạc bằng AI (Demucs)** | Clip âm thanh / video → tab **Công cụ Pro** → *Tách giọng / nhạc bằng AI*: mô hình **HTDemucs** (Meta) chạy ngay trên máy, ra 2 clip *Giọng* và *Nhạc nền*, dùng được cả nguồn mono, có nút huỷ. Tải mô hình ~180 MB lần đầu rồi dùng offline. Chạy bằng WASM một luồng nên chậm: ~2× thời lượng bài trên CPU 4 nhân (bài 3 phút ≈ 8 phút) |
 | 🎼 **Bỏ giọng / chỉ giữ giọng nhanh** | Clip âm thanh → tab **Công cụ Pro** → *Tách giọng / nhạc nhanh*: trừ hoặc giữ phần chính giữa của bản stereo (giữ nguyên bass). Không phải AI nên không sạch như tách bằng Demucs ở trên; chỉ dùng cho bài stereo thật |
 | 🧩 **Clip lồng nhau (nested)** | Chọn nhiều clip (cả chữ, ảnh, video, âm thanh, nhiều track) → **Ctrl+Alt+G** gom thành một clip lồng: di chuyển, cắt, nhân bản, đổi độ mờ đục / hoà trộn / hiệu ứng / màu / hoạt ảnh / chuyển cảnh như **một lớp duy nhất**, âm lượng chung. Lồng được nhiều tầng. **Ctrl+Alt+Shift+G** mở ra, trả đúng track và thứ tự lớp. Muốn sửa bên trong thì mở ra, chỉnh rồi gom lại |
-| 🧩 **Dựng nâng cao** | **Nhóm clip** (Ctrl+G) · **cắt ripple** (Shift+kéo mép), **roll** (Alt+kéo mép), **slip** (Alt+kéo thân) · **phím tắt đổi được** (Trợ giúp → Tuỳ chỉnh phím tắt) · **nhập phông riêng** .ttf/.otf (tự đóng gói theo file .mink) |
+| 🧩 **Dựng nâng cao** | **Nhóm clip** (Ctrl+G) · **cắt ripple** (Shift+kéo mép), **roll** (Alt+kéo mép), **slip** (Alt+kéo thân), **slide** (Alt+Shift+kéo thân) · **phím tắt đổi được** (Trợ giúp → Tuỳ chỉnh phím tắt) · **nhập phông riêng** .ttf/.otf (tự đóng gói theo file .mink) |
 | 📈 **Đường cong & mặt nạ** | Keyframe có **đường cong Bezier** kéo tay (có mẫu sẵn) · **mặt nạ vẽ tự do** (đa giác, làm mềm, đảo ngược) dùng được cả khi xuất |
 | 🎚 **Chỉnh âm EQ, vang & nén** | Tab *Âm thanh* của clip: EQ 3 dải, **vang (reverb)** chỉnh lượng / độ dài / độ tối / trễ trước, nén, chặn đỉnh, 7 mẫu nhanh (có *Hội trường*); nghe ngay và giữ nguyên khi xuất |
 | 🖼 **Xuất GIF / chuỗi ảnh · hàng đợi** | Hộp thoại xuất: **GIF động** (bảng màu chung, chỉ ghi vùng thay đổi nên nhẹ), **chuỗi PNG .zip**, và **hàng đợi** để xếp nhiều cấu hình xuất rồi chạy lần lượt |

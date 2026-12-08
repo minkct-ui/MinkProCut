@@ -11,6 +11,7 @@ import { FONTS } from '../render/text.js';
 import { importFont } from '../media/fonts.js';
 import { h, clamp, debounce, EASING_LABELS, easeFn } from '../core/util.js';
 import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row, curveEditor } from './controls.js';
+import { traceMask } from '../core/maskpath.js';
 import { defaultCurves, defaultHsl, defaultWheels, HSL_BANDS, WHEEL_ZONES } from '../core/curves.js';
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
 import { setProp } from './preview.js';
@@ -444,6 +445,7 @@ export class Inspector {
       h('div', { class: 'hint' }, 'Sau đó vào tab “Công cụ Pro” bên trái → “Khớp clip theo nhịp”.')));
     {
       const ctl = { ac: null };
+      const dst = (this.demucsStems ||= { n: 2 });
       const dbar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
       const dbtn = h('button', { class: 'btn block primary', onclick: async () => {
         if (ctl.ac) { ctl.ac.abort(); return; }
@@ -451,15 +453,16 @@ export class Inspector {
         const label = h('div', { class: 'hint' }, '');
         dbtn.after(label);
         try {
-          await demucsSplit(clip.id, { signal: ctl.ac.signal, onProgress: (m) => {
+          await demucsSplit(clip.id, { signal: ctl.ac.signal, stems: dst.n, onProgress: (m) => {
             dbar.firstChild.style.width = (m.p * 100).toFixed(1) + '%';
             label.textContent = m.phase === 'download' ? `Đang tải mô hình… ${(m.loaded / 1e6).toFixed(0)} / ${(m.total / 1e6).toFixed(0)} MB (chỉ lần đầu)` : `Đang tách… ${Math.round(m.p * 100)}%`;
           } });
         } finally { ctl.ac = null; dbar.style.display = 'none'; dbtn.textContent = '🧠 Tách giọng / nhạc bằng AI'; label.remove(); }
       } }, '🧠 Tách giọng / nhạc bằng AI');
       b.append(section('Tách giọng / nhạc nền bằng AI (Demucs) · Pro',
+        seg({ label: 'Số nguồn', options: { 2: '2: giọng + nhạc', 4: '4: giọng, trống, bass, khác' }, value: String(dst.n), set: (v) => { dst.n = +v; } }),
         dbtn, dbar,
-        h('div', { class: 'hint' }, `Mô hình HTDemucs của Meta chạy ngay trên máy (${DEMUCS_MODEL_SIZE}, tải lần đầu rồi dùng offline). Tạo 2 clip: giọng và nhạc nền, sạch hơn nhiều so với tách nhanh, dùng được cả nguồn mono. Chậm hơn thời gian thực trên CPU (bài 3 phút khoảng 8 phút trên CPU 4 nhân), có nút huỷ. Clip gốc chỉ bị tắt tiếng.`)));
+        h('div', { class: 'hint' }, `Mô hình HTDemucs của Meta chạy ngay trên máy (${DEMUCS_MODEL_SIZE}, tải lần đầu rồi dùng offline). Tạo clip giọng và nhạc nền (hoặc 4 clip: giọng, trống, bass, nhạc cụ khác; clip tối đa 8 phút), sạch hơn nhiều so với tách nhanh, dùng được cả nguồn mono. Chậm hơn thời gian thực trên CPU (bài 3 phút khoảng 8 phút trên CPU 4 nhân), có nút huỷ. Clip gốc chỉ bị tắt tiếng.`)));
     }
     b.append(section('Tách giọng / nhạc nhanh · không AI',
       h('button', { class: 'btn block', onclick: async (e) => { const t = e.currentTarget; t.disabled = true; await stemSplit(clip.id, 'removeVoice'); t.disabled = false; } }, '🎼 Bỏ giọng (karaoke) – giữ phần nhạc'),
@@ -671,8 +674,9 @@ export class Inspector {
       for (let y = 0; y < hh; y += 16) for (let x = 0; x < w; x += 16) { g.fillStyle = ((x + y) / 16) % 2 ? '#2b3040' : '#232836'; g.fillRect(x, y, 16, 16); }
       if (thumb) g.drawImage(thumb, 0, 0, w, hh);
       if (pts.length) {
-        g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * hh) : g.moveTo(x * w, y * hh)));
-        if (pts.length > 2) g.closePath();
+        g.beginPath();
+        if (pts.length > 2) traceMask(g, pts, w, hh, m.curve || 0);
+        else pts.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * hh) : g.moveTo(x * w, y * hh)));
         g.fillStyle = 'rgba(76,201,240,.22)'; if (pts.length > 2) g.fill();
         g.strokeStyle = '#4cc9f0'; g.lineWidth = 3; g.stroke();
         pts.forEach(([x, y], i) => { g.beginPath(); g.arc(x * w, y * hh, 8, 0, 7); g.fillStyle = i === 0 ? '#f472b6' : '#fff'; g.fill(); g.strokeStyle = '#0b1020'; g.lineWidth = 2; g.stroke(); });
@@ -709,6 +713,7 @@ export class Inspector {
     return [
       h('div', { class: 'hint' }, pts.length < 3 ? `Bấm vào khung để đặt điểm (cần ≥ 3 điểm, đang có ${pts.length}).` : 'Kéo điểm để chỉnh · bấm lên cạnh để thêm điểm · nhấp đúp hoặc chuột phải vào điểm để xoá.'),
       cv,
+      slider({ label: 'Độ cong cạnh (%)', min: 0, max: 100, scale: 100, value: m.curve || 0, set: (v) => { m.curve = v; } }),
       slider({ label: 'Làm mềm (%)', min: 0, max: 50, scale: 100, value: m.feather, set: (v) => { m.feather = v; } }),
       check({ label: 'Đảo ngược', value: m.invert, set: (v) => { m.invert = v; } }),
       row('', h('button', { class: 'btn small', onclick: () => { m.points = [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]; commit('Mặt nạ mẫu'); } }, '▭ Hình mẫu'),
