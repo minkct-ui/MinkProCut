@@ -15,6 +15,7 @@ import {
 import { joinSelection, closeGaps, removeRange, smoothAudioJoins, appendUnusedMedia } from './core/joincut.js';
 import { audioToolDialog } from './ui/audiotool.js';
 import { openCutMenu } from './ui/cutmenu.js';
+import { multicamDialog } from './ui/multicam.js';
 import { packProject, unpackProject } from './core/projectfile.js';
 import { matchAction } from './ui/shortcuts.js';
 import { adoptFont, restoreFonts } from './media/fonts.js';
@@ -215,7 +216,7 @@ $('#tDup').onclick = duplicateSelection;
 const cutRemove = () => { const t = removeRange(); if (t != null) player.seek(t); };
 $('#tCutMenu').onclick = (e) => openCutMenu(e.currentTarget, {
   split: splitAtPlayhead, splitAll: splitAllTracks, trimLeft: () => trimToPlayhead('left'), trimRight: () => trimToPlayhead('right'),
-  join: joinSelection, closeGaps, removeRange: cutRemove, rippleDelete: () => deleteSelection(true), detachAudio, smooth: () => smoothAudioJoins(), appendAll: appendUnusedMedia, audioTool: audioToolDialog, syncAudio: () => syncByAudio(),
+  join: joinSelection, closeGaps, removeRange: cutRemove, rippleDelete: () => deleteSelection(true), detachAudio, smooth: () => smoothAudioJoins(), appendAll: appendUnusedMedia, audioTool: audioToolDialog, syncAudio: () => syncByAudio(), multicam: () => multicamDialog(),
 });
 $('#tFreeze').onclick = () => freezeFrame((c) => player.pool.get(c)?.el);
 $('#tDetach').onclick = detachAudio;
@@ -322,7 +323,7 @@ const RUN = {
   snap: () => $('#tSnap').click(), skim: () => $('#tSkim').click(), zoomIn: () => timeline.setZoom(state.zoom * 1.3), zoomOut: () => timeline.setZoom(state.zoom / 1.3),
   fit: () => timeline.fit(), export: exportDialog, save: () => $('#btnSave').click(), help: helpDialog,
   // bảng phím CapCut
-  joinClips: joinSelection, closeGaps, removeRange: cutRemove, syncAudio: () => syncByAudio(),
+  joinClips: joinSelection, closeGaps, removeRange: cutRemove, syncAudio: () => syncByAudio(), multicam: () => multicamDialog(),
   cut: cutSelection, toggleOff: toggleClipOff, lockTrack: toggleLockTrack, splitAll: splitAllTracks, detachAudio,
   volUp: () => nudgeVolume(0.1), volDn: () => nudgeVolume(-0.1),
   prevCut: () => jumpCut(-1, (t) => player.seek(t)), nextCut: () => jumpCut(1, (t) => player.seek(t)),

@@ -24,6 +24,7 @@ import { denoiseClip, DENOISE_MODELS } from '../tools/denoise.js';
 import { demucsSplit, DEMUCS_MODEL_SIZE } from '../tools/demucs.js';
 import { matchClipColor, autoEnhanceClip } from '../tools/colormatch.js';
 import { mascot, icon } from './icons.js';
+import { multicamDialog } from './multicam.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget, trackMask, removeMaskTrack } from '../tools/tracker.js';
 import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS } from '../tools/reframe.js';
@@ -192,6 +193,11 @@ export class Inspector {
         h('button', { class: 'btn block primary', onclick: () => enterCompound(clip.id) }, '✏ Sửa bên trong (nhấp đúp / Ctrl+Alt+Enter)'),
         h('button', { class: 'btn block', onclick: () => breakCompound() }, '🧩 Mở clip lồng (trả các clip về timeline)'),
         h('div', { class: 'hint' }, '“Sửa bên trong” mở timeline của riêng clip lồng, có hoàn tác riêng; “Mở clip lồng” trả các clip về dự án (gom lại bằng Alt+G).')));
+    }
+    if (clip.mcam?.id && !clip.mcam.audio) {
+      b.append(section('Đa camera',
+        h('div', { class: 'hint' }, `Đoạn này là góc ${clip.mcam.angle + 1} của một lần dựng đa camera. Đoạn đang tắt (mờ) là lúc chương trình ở góc khác — bật / tắt từng đoạn bằng phím V, hoặc cắt lại toàn bộ.`),
+        h('button', { class: 'btn block primary', onclick: () => multicamDialog({ restore: clip.mcam.id }) }, '🎥 Sửa lại điểm cắt đa camera')));
     }
     if (clip.type !== 'adjust') {
       b.append(section('Biến đổi',

@@ -118,6 +118,9 @@ function restore(snap) {
   bus.emit('history');
 }
 
+/** Bỏ mọi thay đổi chưa ghi lịch sử (quay về trạng thái của lần commit gần nhất) */
+export function discardChanges() { restore(lastSnap); }
+
 export const canUndo = () => undoStack.length > 0;
 export const canRedo = () => redoStack.length > 0;
 

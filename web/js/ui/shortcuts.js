@@ -25,6 +25,7 @@ export const SHORTCUT_DEFS = [
   { id: 'removeRange', label: 'Cắt bỏ đoạn In–Out và dồn lại', keys: ['Ctrl+Shift+X'] },
   { id: 'toggleOff', label: 'Bật / tắt clip (ẩn tạm)', keys: ['V'] },
   { id: 'syncAudio', label: 'Đồng bộ clip đã chọn theo âm thanh (clip đầu = chuẩn)', keys: ['Ctrl+Alt+Y'] },
+  { id: 'multicam', label: 'Dựng đa camera (các clip video đã chọn là các góc máy)', keys: ['Ctrl+Alt+M'] },
   { id: 'duplicate', label: 'Nhân bản', keys: ['Ctrl+Alt+D'] },
   { id: 'copy', label: 'Sao chép', keys: ['Ctrl+C'] },
   { id: 'cut', label: 'Cắt (sao chép + xoá)', keys: ['Ctrl+X'] },
