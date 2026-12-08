@@ -146,7 +146,7 @@ Bản Windows có thêm:
 | 〰 **Đường cong tốc độ (speed ramp)** | 8 mẫu (Anh hùng, Viên đạn, Lướt nhanh, Dựng nhịp…) hoặc tự kéo điểm. Hình và **âm thanh** đều theo đường cong, khớp đến ~1 ms; tách clip vẫn giữ đường cong |
 | 📈 **Đường cong màu (curves)** | Tab *Màu* → *Đường cong màu*: bốn đường Sáng / Đỏ / Lục / Lam, kéo điểm, nhấp để thêm, nhấp đúp để xoá; nội suy mượt không gợn sóng, chạy trên GPU, dùng được cho clip lẫn lớp điều chỉnh và khi xuất |
 | 🎚 **Cân bằng màu 3 vùng & HSL theo dải** | Tab *Màu*: pha màu riêng cho vùng tối / giữa / sáng (kiểu “teal & orange”) và chỉnh sắc / bão hoà / độ sáng cho từng nhóm màu (đỏ, cam, vàng, lục, lơ, lam, tím, hồng) — màu khác và vùng xám không đổi; chạy trên GPU và dùng được khi xuất |
-| 📊 **Scopes & khớp màu** | Biểu đồ RGB / waveform / vectorscope trên khung xem trước (nhấp để đổi kiểu); chọn 2 clip để đưa màu clip này về clip kia, ghi thành đường cong màu chỉnh tiếp được |
+| 📊 **Scopes & khớp màu** | Biểu đồ RGB / waveform / RGB parade / vectorscope trên khung xem trước (nhấp để đổi kiểu); chọn 2 clip để đưa màu clip này về clip kia, ghi thành đường cong màu chỉnh tiếp được |
 | 📑 **Mẫu dự án** | Nút *Mẫu* trên thanh trên: lưu khung (kích thước, fps, chữ, nhãn dán, hình vẽ, lớp điều chỉnh, hiệu ứng) và tạo dự án mới từ mẫu bất cứ lúc nào; video / âm thanh / ảnh nhập không nằm trong mẫu |
 | 🔷 **Hình vẽ vector** | Tab *Nhãn dán* → 15 hình (chữ nhật, tròn, sao, tim, mũi tên, khung thoại, khung viền…) với màu nền / viền / độ dày tuỳ chọn; là ảnh SVG nên kéo to vẫn nét |
 | 🖼 **GIF / WebP / APNG động** | Nhập ảnh động như một clip ảnh: các khung phát lặp theo thời gian clip, kéo dài tuỳ ý, áp được hiệu ứng / chuyển động / xuất file |
