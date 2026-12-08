@@ -42,7 +42,7 @@
 | Làm việc nhóm / đám mây | ❌ | 🟡 | ✅ | ✅ | 🟡 | ❌ | Thấp | Trái hướng “riêng tư, offline” |
 | Phím tắt tuỳ chỉnh | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | | Hộp thoại đổi / thêm / gỡ phím, lưu trên máy |
 | Nhiều tỉ lệ khung (16:9, 9:16, 1:1, 4:5, 21:9…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 7 tỉ lệ + tuỳ chỉnh |
-| Tự đổi khung theo chủ thể (auto reframe) | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Có từ 1.7.0 (theo chuyển động / vùng nổi bật, chưa nhận diện mặt) |
+| Tự đổi khung theo chủ thể (auto reframe) | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Có từ 1.7.0 (chuyển động / vùng nổi bật); từ 1.8.0 bám khuôn mặt nếu trình duyệt có FaceDetector |
 | Ghi âm lồng tiếng bằng micro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Ghi màn hình | ✅ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Đã làm (Đợt 1): tab Media, chọn màn hình/cửa sổ/thẻ, kèm tiếng hệ thống và micro |
 | Ghi webcam | ✅ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Đã làm (Đợt 1): kèm micro, có thanh nổi hiện thời gian |
@@ -63,7 +63,7 @@
 | Phát ngược clip (reverse) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | Đã làm (Đợt 1): hình + tiếng, xem trước và xuất; xuất clip GOP dài chậm hơn xuất xuôi |
 | Đóng băng khung hình | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Làm mượt slow-motion (nội suy khung / optical flow) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Chuyển động chậm bị giật nếu quay 30 fps |
-| Ổn định hình | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình |  |
+| Ổn định hình | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | Có từ 1.7.0, bù xoay từ 1.8.0 (chưa bù rolling-shutter) |
 | Theo dõi chuyển động (tracking) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Có bám điểm cho chữ / nhãn dán / ảnh phủ (vị trí X/Y → keyframe). Chưa bám xoay–phóng to, chưa bám mặt nạ / làm mờ khuôn mặt |
 | Mặt nạ hình học (chữ nhật, elip, đường, dải) + làm mềm | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 4 hình |
 | Mặt nạ vẽ tự do (pen / Bezier) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Thấp | Mặt nạ đa giác vẽ trong Inspector, có thanh “Độ cong cạnh” bo cạnh bằng spline Catmull-Rom → Bezier (đã thử dựng WebGL). Chưa kéo tay cầm Bezier riêng từng điểm, chưa keyframe điểm |
@@ -163,7 +163,7 @@
 | Dung lượng cài | 3,5 MB | ~hàng trăm MB | vài GB | vài GB | ~vài trăm MB | ~vài trăm MB |  | MinkProCut đo thật trên CI; còn lại là ước tính |
 | Giá | Miễn phí | Miễn phí + gói | Miễn phí + Studio | Thuê bao | Trả phí | Miễn phí |  | Chưa kiểm chứng giá hiện tại |
 | Windows / macOS / Linux | Windows + trình duyệt | Win, Mac, web, mobile | Win, Mac, Linux | Win, Mac | Win, Mac, mobile | Win, Mac, Linux | Trung bình | macOS / Linux chỉ chạy qua trình duyệt |
-| Ứng dụng điện thoại | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Thấp | Bản web chạy được trên điện thoại nhưng chưa tối ưu cảm ứng (chưa kiểm chứng) |
+| Ứng dụng điện thoại | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Thấp | Từ 1.8.0 có bố cục điện thoại (một cột, thanh dưới, bảng trượt) — mới kiểm bằng giả lập, chưa thử máy thật |
 | Dự án nhiều giờ, nhiều lớp 4K | 🟡 | ✅ | ✅ | ✅ | 🟡 | 🟡 | Cao | Chưa đo trên máy thật; là rủi ro lớn nhất của kiến trúc web |
 | Giao diện tiếng Việt | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ |  |  |
 | Chủ đề giao diện (sáng / tối / tuỳ chỉnh) | ✅ | 🟡 | 🟡 | 🟡 | 🟡 | 🟡 |  |  |

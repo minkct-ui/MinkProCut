@@ -3,7 +3,7 @@
 Tài liệu này dành cho người (hoặc phiên Claude) tiếp tục dự án trên tài khoản khác, khi phiên cũ đã bị xoá. **Đọc file này trước, rồi `docs/BANG_DOI_CHIEU.md` (bảng so sánh tính năng và những gì còn thiếu).**
 
 ## Trạng thái
-- Phiên bản hiện tại: **1.7.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
+- Phiên bản hiện tại: **1.8.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
 - **Nhánh chính là `main`** (tạo từ nhánh mặc định cũ `ccr-f034d71e-c7kexc` tại commit `1d9586e` rồi làm tiếp trực tiếp trên `main`). Các nhánh `ccr-*` cũ đều đã nằm trọn trong `main` và chỉ còn tồn tại vì môi trường phiên không có quyền xoá nhánh / đổi nhánh mặc định. **Việc cần chủ repo làm một lần trên GitHub:** Settings → Branches → đổi *Default branch* sang `main`, rồi xoá các nhánh `ccr-*`. Làm vậy thì `pages.yml` (chỉ chạy khi đẩy lên `main`) cũng bắt đầu hoạt động.
 - Đợt 1, 2, 3 của lộ trình (`docs/BANG_DOI_CHIEU.md`, mục “Đề xuất lộ trình”) đã xong phần chính. Những gì chưa làm xem mục “Việc còn lại” dưới đây.
 
@@ -41,6 +41,7 @@ Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa
 5. Nghe thử bằng tai: vang, nén, tách giọng.
 6. Cài bộ Windows từ CI và chạy thật.
 7. Ảnh động mọi ô + “Tải tất cả” + mẫu dựng sẵn + lớp phủ (1.4.0–1.6.0) mới kiểm bằng Chromium/SwiftShader (`anim_all.cjs`); tốc độ dựng trên GPU thật / WebView2 chưa đo. Chế độ tiết kiệm (eco) tắt hoạt hình CSS của ô.
+7d. Phiên bản 1.8.0 (phím CapCut, Kho tài nguyên, điện thoại, theo từng từ, bù xoay): chỉ kiểm bằng Chromium/SwiftShader. CHƯA thử: giao diện điện thoại trên máy thật (cảm ứng kéo clip, bàn phím ảo, thanh địa chỉ co giãn); phím `Ctrl+N` / `Ctrl+R` bị trình duyệt chiếm ở bản web; bù xoay trên video quay thật (rolling-shutter); `FaceDetector` chỉ thử bằng bản giả lập — trên máy thật thường KHÔNG có (cần cờ trình duyệt) nên đổi khung sẽ rơi về chuyển động / vùng nổi bật; chỉnh theo từng từ chưa thử với Whisper thật (mốc từ do Whisper sinh có thể lệch ~0,1–0,3 s). Kho tài nguyên: nội dung trong hai thư mục Drive của bên thứ ba KHÔNG nằm trong repo; một số file trông như lấy từ kho trả phí / YouTube nên bản quyền chưa rõ — dùng luyện tập, kiểm tra trước khi đăng công khai hay kiếm tiền.
 7c. Phiên bản 1.7.0 (Ổn định hình, Tự động đổi khung, Cài đặt chung, chọn dòng thừa): lõi ổn định đo chính xác trên ảnh tổng hợp (rung dọc 2,7 → 0,02 px) và chạy được trên webm quay từ canvas, nhưng CHƯA thử trên video quay thật bằng điện thoại / máy ảnh (rolling-shutter, xoay, chủ thể lớn che nền sẽ làm kém đi). Đổi khung theo chuyển động + vùng nổi bật, không nhận diện mặt/người.
 7b. Phiên bản 1.6.0 (Q/W, dán thuộc tính, skimming, Làm đẹp, Tự động chỉnh màu, LUT của tôi, Hướng dẫn nhanh): chỉ kiểm bằng Chromium/SwiftShader (`capcut_ops`, `autocolor`, `lutlib`, `tour`); chất lượng làm mịn da / hệ số tự chỉnh màu chưa xem trên video người thật — cần chỉnh theo mắt. Tài liệu / LUT / video luyện tập trong thư mục Drive của khoá CapCut KHÔNG được chép vào repo (bản quyền bên thứ ba); người dùng tự nhập bằng “LUT của tôi” và “Video phủ của tôi”.
 8. Giao diện 1.3.0 (ảnh thu nhỏ, kéo thả) mới thử bằng Chromium + chuột/DragEvent giả lập (`tests/browser/dragfx.cjs`); chưa thử kéo thật bằng tay trong WebView2. Lỗi “cắt nút Xuất video khi toàn màn hình” chưa tái hiện được chính xác — đã sửa theo phân tích tràn thanh tiêu đề ở độ rộng 860–1920.
@@ -49,7 +50,8 @@ Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa
 Làm được bằng mã:
 - Sửa trực tiếp bên trong clip lồng (hiện: mở ra → sửa → gom lại).
 - Mặt nạ: tay cầm Bezier riêng từng điểm + keyframe điểm; Demucs đa luồng / WebGPU (cần COOP/COEP trong Tauri, chưa đổi).
-- RGB parade, tracking xoay / phóng to, nhận diện mặt cho đổi khung / làm đẹp, ổn định cả xoay + rolling-shutter, ô thay nội dung cho mẫu dự án.
+- RGB parade, tracking xoay / phóng to, mô hình nhận diện mặt đóng gói sẵn (hiện chỉ dùng `FaceDetector` của trình duyệt nếu có), ổn định rolling-shutter, ô thay nội dung cho mẫu dự án.
+- Phím CapCut còn thiếu: `A` / `B` (chế độ chọn / cắt), `P` (hút track chính), `~` (liên kết hình + tiếng), `Enter` / `Ctrl+Enter` trên phụ đề; thay clip (Replace).
 - FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
 
 Không làm / cần quyết định của chủ dự án:

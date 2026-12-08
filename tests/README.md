@@ -32,6 +32,12 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `autocolor.cjs` | 3 hiệu ứng “Làm đẹp” biên dịch + đổi hình; `suggestAdjust` sửa ảnh tối / ngả xanh |
 | `lutlib.cjs` | Thư viện “LUT của tôi”: nhập nhiều .cube (kể cả 65³), ảnh xem trước, nhấp / thả để áp, còn sau tải lại, xoá |
 | `tour.cjs` | Hướng dẫn nhanh: 9 bước, thẻ luôn nằm trong màn hình, phím → ← Esc, ghi nhớ đã xem |
+| `kho.cjs` | Kho tài nguyên: nhập .zip có thư mục (xếp nhóm), bỏ file trùng, nghe thử, nhấp / thả lên timeline, LUT vào “LUT của tôi”, còn sau khi tải lại |
+| `keys.cjs` | Bảng phím CapCut: Ctrl+B / Ctrl+Shift+B / Ctrl+X / V / Ctrl+L / ↑↓ / Shift+X / Alt+X / mốc / Ctrl+D / S / Alt+G, bộ phím cũ ↔ CapCut |
+| `favs.cjs` | ★ Yêu thích + 🕘 Gần đây trong tab Hiệu ứng, còn sau khi tải lại |
+| `mobile.cjs` | Điện thoại 390×800 cảm ứng: không tràn ngang, thanh dưới, bảng trượt lên / đóng, nút Thêm; máy tính không đổi |
+| `textedit_words.cjs` | Chỉnh theo từng từ: bấm từ → cắt đúng đoạn, dòng tách thành mảnh đúng chữ, tách clip phụ đề chia chữ theo từ |
+| `reframe_rot.cjs` | Bù xoay (đo 0,5° / 1,5° / −2°, rung xoay giảm), webm thật có xoay + keyframe rotation, đổi khung theo khuôn mặt bằng FaceDetector giả lập |
 | `anim_all.cjs` | Mọi ô (hiệu ứng, chuyển cảnh, bộ lọc, chữ, hoạt ảnh) là ảnh động; bấm “Tải tất cả” trong Kho, kiểm tra bộ nhớ đệm `th:*` và tải lại hiện ngay |
 | `slide.cjs` | Slide (Alt+Shift+kéo thân) bằng chuột thật |
 | `maskcurve.cjs` | Mặt nạ vẽ tay: cạnh cong so với cạnh thẳng |
