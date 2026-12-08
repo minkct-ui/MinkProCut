@@ -114,6 +114,7 @@ initHome({
   current: () => state.project,
   openFile: () => $('#projInput').click(),
   templates: () => templatesDialog(replaceProject),
+  useTemplate: async (p, tpl) => { await replaceProject(p); toast(`Đã tạo dự án từ mẫu “${tpl.name}” — thả clip của bạn vào track “Video chính”, sửa chữ ở khung xem trước`, 'ok', 6500); },
   store: () => storeDialog(),
   goTab: (id) => panels.show(id),
 });

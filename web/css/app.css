@@ -411,7 +411,7 @@ label.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; c
 .tile.thumbtile { padding: 0; overflow: hidden; display: flex; flex-direction: column; text-align: left; border-radius: 11px; background: var(--panel2); cursor: grab; }
 .tile.thumbtile:active { cursor: grabbing; }
 .thumbtile .th { aspect-ratio: 16 / 10; width: 100%; display: grid; place-items: center; background: linear-gradient(110deg, #1c212c 30%, #272e3d 50%, #1c212c 70%) 0 0 / 220% 100%; background-position: 100% 0; position: relative; transition: transform .25s; animation: shimmer 1.3s linear infinite; }
-.thumbtile .th.ready { background-size: calc(var(--n, 8) * 100%) 100%; background-position: 0 0; background-repeat: no-repeat; animation: thumbstrip 1.8s steps(7, jump-none) infinite; }
+.thumbtile .th.ready { background-size: calc(var(--n, 8) * 100%) 100%; background-position: 0 0; background-repeat: no-repeat; animation: thumbstrip 1.8s steps(8, jump-none) infinite; }
 @keyframes thumbstrip { to { background-position: 100% 0; } }
 [data-eco="1"] .thumbtile .th.ready { animation: none; background-position: 50% 0; }
 .thumbtile .th .ic { font-size: 22px; margin: 0; opacity: .75; }
@@ -522,3 +522,27 @@ body.dragging-fx .clip { transition: box-shadow .12s, outline-color .12s; }
 .hm-proj:hover .hm-del { opacity: 1; }
 .hm-empty { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 20px; border: 1px dashed var(--line2); border-radius: 12px; }
 @media (max-width: 900px) { .home { grid-template-columns: 1fr; } .hm-side { display: none; } }
+
+/* Nhãn dán: ô emoji ảnh động nhỏ gọn; nhãn Mink nhún nhảy */
+.grid.stk-grid:has(.thumbtile) { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+.thumbtile.stk .nm { display: none; }
+.thumbtile.stk .th { aspect-ratio: 16 / 10; }
+.mink-stickers .tile img { animation: stk-bob 1.7s ease-in-out infinite; transform-origin: 50% 90%; }
+.mink-stickers .tile:nth-child(2n) img { animation-delay: -.5s; }
+.mink-stickers .tile:nth-child(3n) img { animation-delay: -1s; }
+@keyframes stk-bob { 0%, 100% { transform: translateY(0) rotate(-3deg) scale(1); } 50% { transform: translateY(-4px) rotate(3deg) scale(1.06); } }
+[data-eco="1"] .mink-stickers .tile img { animation: none; }
+
+/* Mẫu dự án dựng sẵn (ảnh xem trước động) */
+.tpl-grid { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.tplcard { --h: 170px; display: flex; flex-direction: column; gap: 4px; text-align: left; background: transparent; border: 0; padding: 0; color: inherit; cursor: pointer; width: max(130px, calc(var(--r, 1.78) * var(--h))); }
+.tplcard .tp-box { width: fit-content; max-width: 100%; position: relative; border-radius: 10px; overflow: hidden; background: #161a24; display: flex; justify-content: center; height: var(--h); }
+.tplcard .th { height: var(--h); background-color: #161a24; display: grid; place-items: center; }
+.tplcard .th.ready { background-size: calc(var(--n, 8) * 100%) 100%; background-position: 0 0; background-repeat: no-repeat; animation: thumbstrip 3s steps(8, jump-none) infinite; }
+.tplcard .th.ready .ic { display: none; }
+[data-eco="1"] .tplcard .th.ready { animation: none; }
+.tplcard .tp-use { position: absolute; inset: auto 8px 8px auto; padding: 4px 10px; border-radius: 999px; background: var(--accent, #22d3ee); color: #06202b; font-size: 12px; font-weight: 600; opacity: 0; transform: translateY(4px); transition: .15s; }
+.tplcard:hover .tp-use, .tplcard:focus-visible .tp-use { opacity: 1; transform: none; }
+.tplcard:hover .tp-box { outline: 2px solid var(--accent, #22d3ee); }
+.tplcard .small { max-width: 100%; }
+.hm-tpl { margin-bottom: 18px; }

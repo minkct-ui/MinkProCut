@@ -24,7 +24,7 @@ import { SHAPES, shapeSVG } from '../core/shapes.js';
 import { TRANSLATE_LANGS, translateSubtitles, stopTranslate } from '../tools/translate.js';
 import { icon, mascot, MASCOT } from './icons.js';
 import { toggleRecording, recordSupport, isRecording } from './recorder.js';
-import { attachHover } from './hoverpreview.js';
+import { EMOJI_GROUPS } from '../core/emojis.js';
 import { WHISPER_MODELS, WHISPER_LANGS, autoSubtitles, stopTranscribe } from '../tools/transcribe.js';
 
 // Các tab chia nhóm theo luồng làm việc: nhập → thêm nội dung → hiệu chỉnh → công cụ
@@ -312,16 +312,9 @@ export class Panels {
       h('img', { src: MASCOT[k], alt: l, draggable: false }), l))));
     el.append(h('h4', {}, 'Hình vẽ vector'));
     el.append(this.shapeBox());
-    const groups = {
-      'Cảm xúc': '😀 😂 🥰 😍 😎 🤩 😭 😡 🤯 🥳 😱 🤔 😴 🤗 😇 🙄 😏 🤫'.split(' '),
-      'Biểu tượng': '❤️ 💖 🔥 ⭐ ✨ 💯 ✅ ❌ ⚡ 💥 💫 🎉 🎊 👑 💎 🎁 🏆 📌'.split(' '),
-      'Cử chỉ': '👍 👎 👏 🙌 🙏 💪 👉 👈 👆 👇 ✌️ 🤞 👌 🫶 🤝 👋'.split(' '),
-      'Việt Nam': '🇻🇳 🏮 🧧 🎋 🍜 🥢 ☕ 🛵 🌾 🪷 🐉 🎆 🎑 🥮 🍉 🌸'.split(' '),
-      'Mạng xã hội': '▶️ 🔔 💬 📢 📸 🎬 🎵 🎧 📱 💻 🔗 🆕 🆓 🔝'.split(' '),
-    };
-    for (const [g, list] of Object.entries(groups)) {
+    for (const [g, list] of Object.entries(EMOJI_GROUPS)) {
       el.append(h('h4', {}, g));
-      el.append(h('div', { class: 'grid sm' }, list.map((e) => makeDraggable(h('div', { class: 'tile emoji', onclick: () => addSticker(e) }, e), { kind: 'sticker', id: e, name: e }))));
+      el.append(h('div', { class: 'grid sm stk-grid' }, list.map((e) => thumbTile({ kind: 'sticker', id: e, def: {}, name: e, icon: e, title: `Thêm nhãn dán ${e}`, onclick: () => addSticker(e) }))));
     }
   }
 

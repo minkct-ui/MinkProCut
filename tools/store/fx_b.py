@@ -71,11 +71,16 @@ vec4 effect(vec2 uv){ vec4 c = tex(uv); float acc = 0.0;
   for (int L = 0; L < 3; L++) { float fl = float(L); float sc = 6.0 + fl * 6.0; vec2 p = uv * vec2(sc * u_res.x / u_res.y, sc); p += vec2(sin(u_time * speed * 0.2 + fl), u_time * speed * 0.05 * (1.0 + fl)); vec2 id = floor(p); vec2 f = fract(p) - 0.5;
     float on = step(1.0 - amount * 0.008, rand(id + fl * 5.0)); float tw = 0.5 + 0.5 * sin(u_time * 2.0 + rand(id) * 20.0); acc += on * smoothstep(0.2, 0.0, length(f - (vec2(rand(id + 3.0), rand(id + 6.0)) - 0.5) * 0.5)) * tw; }
   return vec4(c.rgb + vec3(1.0, 0.85, 0.5) * acc * 0.9, c.a); }''')
-FX['meteor'] = E('Mưa sao băng', 'Thời tiết', '☄️', [P('amount', 'Mật độ', 0, 100, 50), P('speed', 'Tốc độ', 1, 20, 6)], '''
-vec4 effect(vec2 uv){ vec4 c = tex(uv); float acc = 0.0;
-  for (int L = 0; L < 3; L++) { float fl = float(L); vec2 p = vec2(uv.x + uv.y * 0.6, uv.y) * vec2(8.0 + fl * 4.0, 1.0); float t = u_time * speed * 0.35 + fl * 3.0; vec2 id = vec2(floor(p.x), floor(t + fl)); float on = step(1.0 - amount * 0.006, rand(id));
-    float ph = fract(t + fl); float head = ph * 1.4 - 0.2 - uv.y; float tail = clamp(1.0 - head * 4.0, 0.0, 1.0) * step(0.0, head); float lane = smoothstep(0.03, 0.0, abs(fract(p.x) - rand(id + 4.0))); acc += on * tail * lane * smoothstep(0.0, 0.2, head + 0.3); }
-  return vec4(c.rgb + vec3(0.8, 0.9, 1.0) * acc * 1.3, c.a); }''')
+FX['meteor'] = E('Mưa sao băng', 'Thời tiết', '☄️', [P('amount', 'Mật độ', 0, 100, 60), P('speed', 'Tốc độ', 1, 20, 6)], '''
+vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 p = uv * asp; float acc = 0.0;
+  vec2 dir = normalize(vec2(-0.75, 0.55)); vec2 prp = vec2(-dir.y, dir.x);
+  for (int L = 0; L < 3; L++) { float fl = float(L); float freq = 5.0 + fl * 3.0; float q = dot(p, prp) * freq + fl * 7.1; float id = floor(q); float lat = (fract(q) - 0.5) / freq;
+    float r = rand(vec2(id, fl)); float on = step(1.0 - amount * 0.0085, rand(vec2(id + 11.0, fl)));
+    float per = 0.9 + r * 1.4; float t = fract(u_time * speed * 0.07 / per + r * 3.0); float s = dot(p, dir); float head = mix(-0.6, 2.2, t) * 0.0 + (0.9 - t * 2.4);
+    float dd = s - head; float len = 0.45 + 0.25 * r; float tail = step(0.0, dd) * smoothstep(len, 0.0, dd); float w = (0.0035 + 0.003 * (1.0 - dd / len)) * (1.0 + fl * 0.3);
+    float line = smoothstep(w, 0.0, abs(lat)); float headGlow = smoothstep(0.035, 0.0, length(vec2(dd, lat)));
+    acc += on * (tail * tail * line * 1.3 + headGlow * 1.2); }
+  return vec4(c.rgb * (1.0 - min(acc, 1.0) * 0.15) + vec3(0.85, 0.93, 1.0) * acc, c.a); }''')
 FX['smokedrift'] = E('Khói trôi', 'Thời tiết', '💨', [P('amount', 'Mức', 0, 100, 45), P('speed', 'Tốc độ', 1, 20, 4)], '''
 float fb(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.02 + 7.3; a *= 0.5; } return s; }
 vec4 effect(vec2 uv){ vec4 c = tex(uv); float n = fb(uv * vec2(3.0 * u_res.x / u_res.y, 3.0) + vec2(u_time * speed * 0.05, -u_time * speed * 0.03)); n = smoothstep(0.35, 0.85, n);
@@ -104,10 +109,16 @@ vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 d = abs(uv - 0.5); vec2 e = 0.5 - d
   float corner = (step(e.x, 0.03) * step(e.y, 0.1) + step(e.y, 0.03) * step(e.x, 0.1)) ; vec3 col = c.rgb + corner * 0.9;
   vec2 rp = (uv - vec2(0.09, 0.1)) * vec2(u_res.x / u_res.y, 1.0); float dot_ = smoothstep(0.022, 0.018, length(rp)) * step(0.5, fract(u_time * 0.8)); col = mix(col, vec3(1.0, 0.1, 0.1), dot_);
   col *= 1.0 - dot(uv - 0.5, uv - 0.5) * 1.0; col += (rand(uv * u_res + u_time) - 0.5) * 0.05 * amount * 0.02; return vec4(col, c.a); }''')
-FX['viewfinder'] = E('Ống ngắm máy ảnh', 'Khung & viền', '🎯', [P('amount', 'Độ sáng', 0, 100, 80)], '''
-vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 e = min(uv, 1.0 - uv); float corner = step(min(e.x, e.y), 0.004) * step(max(e.x, e.y), 0.0) ; vec2 f = vec2(min(abs(uv.x - 0.5), 1.0), min(abs(uv.y - 0.5), 1.0));
-  float br = (step(e.x, 0.06) * step(abs(e.y - 0.06), 0.0035)) + (step(e.y, 0.06) * step(abs(e.x - 0.06), 0.0035)); float cr = step(f.x, 0.0025) * step(f.y, 0.03) + step(f.y, 0.0025) * step(f.x, 0.03);
-  float box = step(abs(max(f.x, f.y) - 0.1), 0.0025) * step(max(f.x, f.y), 0.1025) ; return vec4(c.rgb + (br + cr + box * 0.6) * amount * 0.012, c.a); }''')
+FX['viewfinder'] = E('Ống ngắm máy ảnh', 'Khung & viền', '🎯', [P('amount', 'Độ sáng', 0, 100, 90)], '''
+vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 p = (uv - 0.5) * asp; vec2 hs = 0.5 * asp; float th = 0.012; float acc = 0.0;
+  vec2 m = hs - abs(p) - vec2(0.11); /* khoảng cách tới khung góc */
+  float brx = step(0.0, m.x) * step(0.0, m.y); float br = 0.0;
+  vec2 a = abs(p); vec2 box = hs - vec2(0.11); br += step(abs(a.x - box.x), th) * step(a.y, box.y) * step(box.y - 0.16, a.y) + step(abs(a.y - box.y), th) * step(a.x, box.x) * step(box.x - 0.16, a.x);
+  float cr = step(abs(p.x), th * 0.8) * step(abs(p.y), 0.04) + step(abs(p.y), th * 0.8) * step(abs(p.x), 0.04);
+  float fb = max(abs(p.x), abs(p.y)); float fbox = step(abs(fb - 0.11), th * 0.8) * (0.5 + 0.5 * step(0.5, fract(u_time * 1.2)));
+  float rec = smoothstep(0.016, 0.012, length(p - vec2(-box.x + 0.03, box.y - 0.03))) * step(0.5, fract(u_time * 0.9));
+  vec3 col = c.rgb * (1.0 - 0.12 * smoothstep(0.3, 0.8, length(p))) + vec3(1.0) * clamp(br + cr + fbox * 0.8, 0.0, 1.0) * amount * 0.01;
+  col = mix(col, vec3(1.0, 0.15, 0.15), rec); return vec4(col, c.a); }''')
 
 # ---------------- MÀU ĐỘNG ----------------
 FX['rainbowsweep'] = E('Cầu vồng quét', 'Màu động', '🌈', [P('amount', 'Mức', 0, 100, 50), P('speed', 'Tốc độ', 0, 20, 4)], '''

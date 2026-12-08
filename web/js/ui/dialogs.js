@@ -11,6 +11,7 @@ import { audioBufferToWav } from '../media/library.js';
 import { changeAspect } from '../core/actions.js';
 import { player } from '../engine/playback.js';
 import { captionLines, deleteCaptionLines } from '../tools/textedit.js';
+import { templateGrid } from './tplcards.js';
 import { listTemplates, saveTemplate, deleteTemplate, instantiateTemplate } from '../tools/templates.js';
 import { THEMES, ACCENTS, appearance, setAppearance } from './theme.js';
 import { perf, setPerf } from '../core/perf.js';
@@ -470,7 +471,9 @@ export async function templatesDialog(onUse) {
   });
   await draw();
   return openDialog('📑 Mẫu dự án',
-    h('div', {}, h('div', { class: 'hint' }, 'Mẫu giữ khung hình, tốc độ khung, chữ, nhãn dán, hình vẽ, lớp điều chỉnh và hiệu ứng. Video, âm thanh và ảnh bạn nhập không nằm trong mẫu (bạn thêm lại cho từng video). Phông chữ tự cài không đi kèm mẫu.'),
+    h('div', {}, h('h4', { style: { margin: '0 0 8px' } }, 'Mẫu dựng sẵn'),
+      templateGrid(async (p, tpl) => { dlg().close(); await onUse(p); toast(`Đã tạo dự án từ mẫu “${tpl.name}” — thả clip của bạn vào track “Video chính”`, 'ok', 6000); }),
+      h('h4', { style: { margin: '16px 0 6px' } }, 'Mẫu của bạn'), h('div', { class: 'hint' }, 'Mẫu giữ khung hình, tốc độ khung, chữ, nhãn dán, hình vẽ, lớp điều chỉnh và hiệu ứng. Video, âm thanh và ảnh bạn nhập không nằm trong mẫu (bạn thêm lại cho từng video). Phông chữ tự cài không đi kèm mẫu.'),
       h('div', { style: { display: 'flex', gap: '8px', margin: '10px 0' } }, nameIn, saveBtn), list),
-    [h('button', { class: 'btn', onclick: () => dlg().close() }, 'Đóng')], { width: '560px' });
+    [h('button', { class: 'btn', onclick: () => dlg().close() }, 'Đóng')], { width: 'min(760px, 94vw)' });
 }

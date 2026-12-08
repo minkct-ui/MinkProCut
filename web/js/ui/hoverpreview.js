@@ -7,6 +7,7 @@ import { TEXT_PRESETS } from '../core/textpresets.js';
 import { TEXT_ANIM_LOOP } from '../core/textanim.js';
 import { newEffect } from '../core/actions.js';
 import { h } from '../core/util.js';
+import { buildTemplate, drawBackground } from '../tools/builtin_templates.js';
 
 const W = 1280, H = 720, RW = 256, RH = 144;
 let comp = null, box = null, canvas = null, label = null, raf = 0, timer = 0, cur = null, failed = false;
@@ -73,8 +74,19 @@ function ensure() {
 
 const img = (id, start, dur, extra = {}) => Object.assign(createClip('image', { mediaId: id }), { start, duration: dur, fit: 'cover' }, extra);
 
+/** Mẫu dự án dựng sẵn: dựng đúng dự án (khung hình riêng), phát từ đầu đến hết rồi lặp */
+function buildProjectPreview(tpl) {
+  const mid = '__tpl_' + tpl.id;
+  if (!runtime.get(mid)) runtime.set(mid, { img: drawBackground(tpl, 640, Math.round(640 * ({ '16:9': 9 / 16, '9:16': 16 / 9, '1:1': 1 }[tpl.aspect] || 9 / 16))) });
+  const p = buildTemplate(tpl, mid); p.fps = 30;
+  const fh = 200, fw = Math.round(fh * p.width / p.height);
+  const fonts = new Set(); for (const t of p.tracks) for (const c of t.clips) if (c.type === 'text' && c.style.fontFamily) fonts.add(c.style.fontFamily);
+  return { p, mapT: (e) => e, size: [fw, fh], len: tpl.dur, fonts: [...fonts] };
+}
+
 /** Dựng dự án mẫu + hàm thời gian cho từng loại ô */
 function build(kind, id, def) {
+  if (kind === 'project') return buildProjectPreview(def);
   const p = createProject({ width: W, height: H });
   p.fps = 30;
   const tr = p.tracks[0];
@@ -117,6 +129,14 @@ function build(kind, id, def) {
     t.transform.y = 0;
     p.tracks.splice(0, 0, { id: 'trk_pv', kind: 'visual', name: 't', muted: false, hidden: false, locked: false, clips: [t] });
     tr.clips = [bg];
+  } else if (kind === 'sticker') { // nhãn dán emoji: bật ra (pop) rồi lơ lửng như khi thêm vào dự án
+    const bg = img('__pv_a', 0, 5);
+    bg.adjust.brightness = -40; bg.adjust.saturation = -25;
+    const t = createClip('text', { text: id, duration: 3, style: { fontSize: 230, bold: false, strokeWidth: 0 } });
+    t.sticker = true; t.start = 0; t.animIn = { type: 'pop', duration: 0.45 }; t.animLoop = { type: 'float', speed: 1 };
+    p.tracks.splice(0, 0, { id: 'trk_pv', kind: 'visual', name: 't', muted: false, hidden: false, locked: false, clips: [t] });
+    tr.clips = [bg];
+    mapT = (e) => e % 3;
   } else if (kind === 'vanim') { // hoạt ảnh vào/ra/lặp của video–ảnh
     const { slot } = def;
     const c = img('__pv_a', 0, 2.6, { fit: 'contain' });
@@ -184,14 +204,14 @@ export function attachHover(root) {
 // Dựng đúng hiệu ứng lên cảnh mẫu chung bằng cùng bộ dựng WebGL, chụp N khung rải đều một vòng lặp rồi ghép thành dải ảnh (sprite);
 // ô hiển thị dải ảnh đó bằng CSS steps() nên chạy liên tục mà gần như không tốn GPU. Làm lười (chỉ khi ô hiện ra), mỗi lần một ô.
 const THUMB_N = 8, TW = 192, TH = 120;
-const LOOP = { fx: 3, filter: 2.4, tr: 2.2, text: 3.2, textanim: 3.2, textfx: 3.2, vanim: 3 }; // độ dài vòng lặp mô phỏng (giây)
+const LOOP = { fx: 3, filter: 2.4, tr: 2.2, text: 3.2, textanim: 3.2, textfx: 3.2, vanim: 3, sticker: 3 }; // độ dài vòng lặp mô phỏng (giây)
 const thumbCache = new Map(), thumbPending = new Map();
 const THUMB_VER = 'v1';
 let sampleTag = 'mink'; // đổi khi người dùng đổi ảnh mẫu → bỏ ảnh đã lưu
 const thumbQueue = [];
 let thumbBusy = false;
 
-function thumbKey(kind, id, def) { return `${kind}:${id}:${def?.slot || ''}`; }
+function thumbKey(kind, id, def) { return `${kind}:${id}:${kind === 'project' ? JSON.stringify(def.layers).length : def?.slot || ''}`; }
 
 function pumpThumbs() {
   if (thumbBusy) return;
@@ -205,16 +225,20 @@ function pumpThumbs() {
       if (ensure()) {
         if (!runtime.get('__pv_a')) { runtime.set('__pv_a', { img: scene('a') }); runtime.set('__pv_b', { img: scene('b') }); }
         const b = build(job.kind, job.id, job.def);
-        const sheet = document.createElement('canvas'); sheet.width = TW * THUMB_N; sheet.height = TH;
+        if (b.fonts) await Promise.all(b.fonts.map((f) => document.fonts?.load(`700 40px "${f}"`).catch(() => {})));
+        const fw = b.size ? b.size[0] : TW, fh = b.size ? b.size[1] : TH; // mẫu dự án có khung hình riêng (dọc / vuông / ngang)
+        if (b.size) comp.resize(fw, fh);
+        const sheet = document.createElement('canvas'); sheet.width = fw * THUMB_N; sheet.height = fh;
         const g = sheet.getContext('2d');
-        const len = LOOP[job.kind] ?? 3;
+        const len = b.len ?? LOOP[job.kind] ?? 3;
         const sw = RH * (TW / TH); // cắt hai bên để vừa tỉ lệ 16:10 của ô
         for (let i = 0; i < THUMB_N; i++) {
-          const t = b.mapT(len * i / (THUMB_N - 1) * 0.97);
+          const t = b.mapT(len * i / (THUMB_N - 1) * (job.kind === 'project' ? 0.88 : 0.97));
           comp.render(b.p, t, { project: b.p, videoFor: () => null });
-          g.drawImage(canvas, (RW - sw) / 2, 0, sw, RH, i * TW, 0, TW, TH);
+          if (b.size) g.drawImage(canvas, i * fw, 0, fw, fh); else g.drawImage(canvas, (RW - sw) / 2, 0, sw, RH, i * TW, 0, TW, TH);
         }
-        res = { url: sheet.toDataURL('image/jpeg', 0.78), n: THUMB_N, dur: Math.max(1.2, len * 0.6) };
+        if (b.size) comp.resize(RW, RH);
+        res = { url: sheet.toDataURL('image/jpeg', 0.8), n: THUMB_N, dur: Math.max(1.2, len * 0.6) };
       }
     } catch (e) { console.warn('ảnh thu nhỏ:', e.message); }
     thumbCache.set(job.key, res);

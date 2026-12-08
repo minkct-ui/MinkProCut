@@ -2,6 +2,7 @@
 import { dbGet, dbPut, dbDel, dbKeys } from '../core/db.js';
 import { h, fmtTime } from '../core/util.js';
 import { mascot } from './icons.js';
+import { templateGrid } from './tplcards.js';
 import { projectDuration } from '../core/model.js';
 
 const MAX_RECENT = 8;
@@ -100,6 +101,8 @@ async function renderHome() {
         card('🎙', 'Giọng đọc AI', 'Văn bản → giọng tiếng Việt', () => ctx.goTab('tts')),
         card('✨', 'Kho hiệu ứng', 'Hiệu ứng, chuyển cảnh, bộ lọc', ctx.store),
         card('🖥', 'Ghi màn hình', 'Ghi màn hình / webcam', () => ctx.goTab('media'))),
+      h('h3', { class: 'hm-h' }, 'Mẫu'),
+      h('div', { class: 'hm-tpl' }, templateGrid((p, tpl) => go(() => ctx.useTemplate(p, tpl)))),
       h('h3', { class: 'hm-h' }, 'Dự án'),
       h('div', { class: 'hm-grid' }, continueCard, ...others.map(projCard),
         !continueCard && !others.length ? h('div', { class: 'hm-empty' }, mascot('nghi', 90), h('span', { class: 'dim' }, 'Chưa có dự án nào. Bấm “Tạo dự án” để bắt đầu nhé!')) : null)));

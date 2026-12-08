@@ -15,7 +15,7 @@ function observer() {
         t.th.style.backgroundImage = `url(${r.url})`;
         t.th.style.setProperty('--n', r.n);
         t.th.style.animationDuration = r.dur + 's';
-        t.th.style.animationTimingFunction = `steps(${r.n - 1}, jump-none)`;
+        t.th.style.animationTimingFunction = `steps(${r.n}, jump-none)`;
         t.th.classList.add('ready');
       });
     }
@@ -31,12 +31,12 @@ export const dragState = { payload: null };
  */
 export function thumbTile(o) {
   const th = h('div', { class: 'th' }, h('span', { class: 'ic' }, o.icon || '✨'));
-  const tile = h('div', { class: 'tile thumbtile', title: o.title || o.name, draggable: 'true', onclick: o.onclick },
+  const tile = h('div', { class: 'tile thumbtile' + (o.kind === 'sticker' ? ' stk' : ''), title: o.title || o.name, draggable: 'true', onclick: o.onclick },
     th, h('span', { class: 'nm' }, o.name), o.badge || null, h('span', { class: 'add', 'aria-hidden': 'true' }, '+'));
   tile._pv = o.preview === false ? null : [o.kind, o.id, o.def, o.name];
   tile._thumb = { kind: o.kind, id: o.id, def: o.def, th };
   makeDraggable(tile, { kind: o.kind, id: o.id, slot: o.def?.slot, name: o.name }, th);
-  if (o.kind !== 'sticker' && o.kind !== 'raw') observer().observe(tile);
+  if (o.kind !== 'raw') observer().observe(tile);
   return tile;
 }
 
