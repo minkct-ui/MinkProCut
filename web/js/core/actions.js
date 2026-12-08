@@ -1,6 +1,6 @@
 // Các thao tác chỉnh sửa (có hoàn tác)
 import { prefs } from './prefs.js';
-import { state, commit, select, toast, bus } from './store.js';
+import { state, commit, select, toast, bus, enterScope, leaveScope, scopeDepth, scopeClip, scopeOpenEnd, setTime } from './store.js';
 import {
   createClip, createTrack, findClip, clipEnd, isFree, sortTrack, mainTrack, visualTracks, audioTracks,
   cloneClip, trackAcceptsClip, projectDuration, propValue, sourceTime, subCurve, evalKeys } from './model.js';
@@ -456,6 +456,44 @@ export function breakCompound() {
   commit('Mở clip lồng');
   toast(`Đã mở clip lồng: ${placed.length} clip trở về timeline`, 'ok');
 }
+
+/** Chiều dài nội dung bên trong một clip lồng */
+const innerEnd = (k) => { let e = 0; for (const t of k.inner?.tracks || []) for (const c of t.clips) e = Math.max(e, clipEnd(c)); return e; };
+
+/** Mở clip lồng ra sửa NGAY BÊN TRONG (timeline hiện các track bên trong; Hoàn tác riêng; thoát bằng exitCompound). Không dùng id → clip lồng đang chọn */
+export function enterCompound(id) {
+  const f = id ? findClip(P(), id) : selectedClips((c) => c.type === 'compound')[0];
+  if (!f || f.clip.type !== 'compound') return toast('Chọn một clip lồng để sửa bên trong', 'warn');
+  const k = f.clip;
+  if (f.track.locked) return toast('Track đang khoá', 'warn');
+  k.inner ||= { tracks: [] };
+  if (!k.inner.tracks.length) k.inner.tracks.push(createTrack('visual', 'Lớp 1'), createTrack('audio', 'Âm thanh'));
+  const local = Math.max(0, Math.min(k.duration, state.time - k.start)) + (k.in || 0); // thời gian bên trong tại đầu phát
+  enterScope(k, innerEnd(k));
+  setTime(local);
+  toast(`Đang sửa bên trong “${k.name || 'Clip lồng'}” – bấm “Thoát” (hoặc Ctrl+Alt+Enter) để quay lại dự án`, 'info');
+}
+
+/** Thoát khỏi clip lồng đang sửa; clip lồng tự dài / ngắn theo nội dung nếu nó đang hiển thị trọn nội dung */
+export function exitCompound() {
+  if (!scopeDepth()) return false;
+  const k = scopeClip(), open = scopeOpenEnd();
+  const wasFull = !(k.in > 0) && Math.abs(k.duration - open) < 0.011;
+  const end = innerEnd(k);
+  const r = leaveScope();
+  let note = '';
+  if (wasFull && end > 0.05 && Math.abs(end - k.duration) > 0.011) {
+    const f = findClip(P(), k.id);
+    if (end < k.duration || (f && isFree(f.track, k.start, end, k.id))) { k.duration = +end.toFixed(4); note = ` · clip lồng ${end > open ? 'dài ra' : 'ngắn lại'} còn ${end.toFixed(2)}s`; }
+    else note = ' · nội dung mới dài hơn nhưng phía sau clip lồng đã có clip khác nên chưa kéo dài (kéo mép clip lồng sau khi dời clip kia)';
+  }
+  commit('Sửa bên trong clip lồng');
+  setTime(Math.max(k.start, Math.min(k.start + k.duration, k.start + r.time - (k.in || 0))));
+  toast('Đã quay lại dự án' + note, 'ok');
+  return true;
+}
+
+export const toggleCompoundEdit = () => (scopeDepth() ? exitCompound() : enterCompound());
 
 // ---------- Thao tác thêm theo bảng phím CapCut ----------
 /** Ctrl+X: cắt = sao chép + xoá */

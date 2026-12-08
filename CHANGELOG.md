@@ -13,6 +13,7 @@
 - **Sửa lỗi có từ trước — mặt nạ vẽ tay bị lật dọc:** điểm mặt nạ (y xuống, khớp ảnh trong ô vẽ) bị lấy mẫu ngược chiều do texture nạp với UNPACK_FLIP_Y; nay nạp đúng chiều. Trước đây mặt nạ chỉ đối xứng theo trục dọc (hình vuông giữa khung) mới không lộ lỗi. Có kiểm thử riêng (D) trong `tracker_adv.cjs`.
 - **Bộ bám điểm:** mẫu thích nghi nhanh hơn và biên kẹp hẹp hơn khi bám phối cảnh (mất dấu 65% → 0% trên cảnh thử).
 
+- **🧩 Sửa trực tiếp bên trong clip lồng:** nhấp đúp clip lồng (hoặc nút ✏ ở nhóm Clip, hoặc **Ctrl+Alt+Enter**) → timeline / inspector / xem trước chuyển vào bên trong (thời gian tính từ 0 của clip lồng, đầu phát tự đổi theo), có thanh “Đang sửa bên trong” + nút Thoát; vào được nhiều tầng. Cách làm: `state.project` thành dự án-nhìn dùng chung media / cỡ khung nhưng `tracks` = `inner.tracks` của clip lồng nên **mọi thao tác sẵn có (tách, dời, hiệu ứng, keyframe, thêm media…) chạy y nguyên**; lịch sử hoàn tác tách riêng và khi thoát gộp thành MỘT bước hoàn tác của dự án gốc; lưu tự động / lưu file dùng `rootProject()`, mở hộp thoại Xuất tự thoát về dự án gốc, mở dự án khác gỡ phạm vi. Thoát: nếu clip lồng đang hiện trọn nội dung thì tự dài / ngắn theo nội dung mới (nếu phía sau đã có clip khác thì báo và giữ nguyên). Kiểm thử `nest_edit.cjs`.
 
 ## 1.15.0 — RGB parade, tracking xoay / phóng to, bù rolling-shutter, mô hình mặt đóng gói sẵn, làm mượt slow-motion
 - **📊 RGB parade** trên khung xem trước: nhấp vào biểu đồ để quay vòng histogram → waveform → **parade** → vectorscope. Ba cột R / G / B cạnh nhau theo vị trí ngang của ảnh.

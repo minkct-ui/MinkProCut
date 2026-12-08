@@ -30,9 +30,49 @@ const MAX_HISTORY = 120;
 const HISTORY_BYTES = 24 * 1024 * 1024; // ký tự
 let histBytes = 0;
 
+// ---------- Phạm vi sửa bên trong clip lồng ----------
+// Khi "mở" một clip lồng để sửa, state.project là một dự án-nhìn (shallow copy: chung media / cỡ khung / fps) mà tracks = chính inner.tracks của clip lồng,
+// nên timeline / inspector / xem trước / mọi thao tác đều chạy y như trên một dự án thường, thời gian = thời gian bên trong clip lồng.
+// Lịch sử hoàn tác được tách riêng (ngăn xếp riêng) và gỡ ra khi thoát để thành MỘT bước hoàn tác của dự án gốc.
+const scopes = [];
+export const scopeDepth = () => scopes.length;
+/** Dự án gốc (kể cả khi đang sửa bên trong clip lồng) — dùng cho lưu / xuất */
+export const rootProject = () => { relink(); return scopes.length ? scopes[0].outer : state.project; };
+/** Chuỗi clip lồng đang mở (ngoài → trong) */
+export const scopeTrail = () => scopes.map((s) => ({ id: s.clip.id, name: s.clip.name || 'Clip lồng' }));
+export const scopeClip = () => scopes.at(-1)?.clip || null;
+/** Chiều dài (giây) nội dung bên trong lúc vừa mở, để biết lúc đóng có nên kéo dài clip lồng */
+export const scopeOpenEnd = () => scopes.at(-1)?.openEnd ?? 0;
+const relink = () => { if (scopes.length) scopes.at(-1).clip.inner.tracks = state.project.tracks; };
+
+export function enterScope(clip, openEnd = 0) {
+  const outer = state.project;
+  const view = { ...outer, tracks: clip.inner.tracks, markers: [], inPoint: null, outPoint: null, _scope: clip.id };
+  scopes.push({ outer, clip, openEnd, hist: { undo: undoStack.splice(0), redo: redoStack.splice(0), lastSnap, histBytes }, selection: state.selection, time: state.time });
+  bumpProjectRev();
+  state.project = view; state.selection = []; histBytes = 0; lastSnap = JSON.stringify(view);
+  bus.emit('project', { label: 'scope' }); bus.emit('selection'); bus.emit('history'); bus.emit('scope');
+}
+
+/** Thoát một tầng; trả về { clip, time } (clip lồng vừa rời, thời gian bên trong tại lúc thoát) */
+export function leaveScope() {
+  const sc = scopes.pop(); if (!sc) return null;
+  const time = state.time;
+  bumpProjectRev();
+  sc.clip.inner.tracks = state.project.tracks;
+  for (const k of ['name', 'width', 'height', 'fps', 'background', 'ducking']) sc.outer[k] = state.project[k]; // cài đặt dự án đổi trong lúc sửa → trả về dự án cha
+  state.project = sc.outer;
+  undoStack.length = 0; redoStack.length = 0;
+  undoStack.push(...sc.hist.undo); redoStack.push(...sc.hist.redo); lastSnap = sc.hist.lastSnap; histBytes = sc.hist.histBytes;
+  state.selection = [sc.clip.id];
+  bus.emit('project', { label: 'scope' }); bus.emit('selection'); bus.emit('history'); bus.emit('scope');
+  return { clip: sc.clip, time };
+}
+
 /** Ghi lại thay đổi vào lịch sử rồi phát sự kiện cập nhật */
 export function commit(label = '') {
   bumpProjectRev();
+  relink();
   const snap = JSON.stringify(state.project);
   if (snap === lastSnap) { bus.emit('project', { label }); return; }
   undoStack.push(lastSnap);
@@ -46,7 +86,7 @@ export function commit(label = '') {
 }
 
 /** Cập nhật tạm (khi đang kéo thanh trượt) – không ghi lịch sử */
-export function touch() { bumpProjectRev(); bus.emit('project', { live: true }); }
+export function touch() { relink(); bumpProjectRev(); bus.emit('project', { live: true }); }
 
 export function undo() {
   if (!undoStack.length) return false;
@@ -69,6 +109,7 @@ export function redo() {
 function restore(snap) {
   bumpProjectRev();
   state.project = JSON.parse(snap);
+  relink();
   state.selection = state.selection.filter((id) => state.project.tracks.some((t) => t.clips.some((c) => c.id === id)));
   bus.emit('project', { label: 'history' });
   bus.emit('selection');
@@ -79,6 +120,7 @@ export const canUndo = () => undoStack.length > 0;
 export const canRedo = () => redoStack.length > 0;
 
 export function loadProject(p) {
+  scopes.length = 0;
   bumpProjectRev();
   state.project = p;
   state.selection = [];

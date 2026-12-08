@@ -1,7 +1,7 @@
 // Timeline đa track: kéo thả, cắt tỉa, hít dính, chọn vùng, thumbnail & dạng sóng
 import { state, bus, commit, touch, select, toast } from '../core/store.js';
 import { displayTracks, mainTrack, clipEnd, projectDuration, findClip, isFree, sortTrack, effSpeed, sourceTime, rateAt, srcDir, srcAvail } from '../core/model.js';
-import { moveClip, addMediaClip, removeEmptyTracks } from '../core/actions.js';
+import { moveClip, addMediaClip, removeEmptyTracks, enterCompound } from '../core/actions.js';
 import { runtime, importFiles } from '../media/library.js';
 import { player } from '../engine/playback.js';
 import { h, clamp, fmtTime } from '../core/util.js';
@@ -248,7 +248,7 @@ export class Timeline {
     for (const t of kts) el.append(h('div', { class: 'kfdot', style: { left: t * z + 'px' } }));
     el.append(h('div', { class: 'trim l' }), h('div', { class: 'trim r' }));
     el.addEventListener('pointerdown', (e) => this.clipDown(e, clip));
-    el.addEventListener('dblclick', () => { select(clip.id); bus.emit('focus-inspector'); });
+    el.addEventListener('dblclick', () => { select(clip.id); if (clip.type === 'compound') return enterCompound(clip.id); bus.emit('focus-inspector'); });
     return el;
   }
 

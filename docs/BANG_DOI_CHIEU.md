@@ -31,7 +31,7 @@
 | Xoá & dồn khoảng trống (ripple delete) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Cắt ripple / roll / slip / slide | ✅ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Thấp | Ripple (Shift+kéo mép), roll (Alt+kéo mép), slip (Alt+kéo thân), slide (Alt+Shift+kéo thân: clip đổi chỗ, clip kề hai bên co / dãn theo, tổng độ dài giữ nguyên). Đã thử slide bằng chuột thật trong Chromium |
 | Liên kết / nhóm clip (link, group) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | | Nhóm bằng Ctrl+G; chọn / di chuyển / tách / nhân bản cùng nhau |
-| Clip lồng nhau (nested / compound) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Đã làm (Đợt 3): gom nhiều clip / track thành một lớp, lồng nhiều tầng, hiệu ứng / hoà trộn / biến đổi áp lên cả khối, mở ra giữ nguyên bố cục. Kiểm thử WebGL: ảnh dựng khớp từng điểm ảnh với bản không lồng; xuất WebM đúng. Âm lượng và mờ vào / ra của clip lồng đã áp. Chưa có sửa nội dung ngay bên trong (phải mở ra, sửa, gom lại), đường cong âm lượng của clip lồng chưa áp |
+| Clip lồng nhau (nested / compound) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Đã làm (Đợt 3): gom nhiều clip / track thành một lớp, lồng nhiều tầng, hiệu ứng / hoà trộn / biến đổi áp lên cả khối, mở ra giữ nguyên bố cục. Kiểm thử WebGL: ảnh dựng khớp từng điểm ảnh với bản không lồng; xuất WebM đúng. Âm lượng và mờ vào / ra của clip lồng đã áp. Sửa trực tiếp bên trong (nhấp đúp clip lồng hoặc Ctrl+Alt+Enter; hoàn tác riêng, thoát = một bước hoàn tác; kiểm thử `nest_edit`). Đường cong âm lượng của clip lồng chưa áp |
 | Dựng đa camera (multicam) | ❌ | 🟡 | ✅ | ✅ | 🟡 | 🟡 | Thấp |  |
 | Mốc / chương, vùng In–Out | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Mốc xuất ra chương YouTube |
 | Hoàn tác nhiều bước | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 120 bước |
@@ -220,7 +220,7 @@
 8. ✅ Tách giọng / nhạc nền bằng AI (HTDemucs ONNX, tải ~180 MB từ HuggingFace khi dùng). Đã có chế độ 4 nguồn (giọng, trống, bass, nhạc cụ khác; clip tối đa 8 phút). Còn thiếu: chạy đa luồng / WebGPU để nhanh hơn.
 
 **Đợt 3 — dựng nâng cao — ✅ phần lớn đã xong**
-9. ✅ Nhóm clip, cắt ripple–roll–slip, phím tắt tuỳ chỉnh. ✅ Clip lồng nhau (nested) đã xong. ✅ Slide đã xong. Còn thiếu: sửa trực tiếp bên trong clip lồng.
+9. ✅ Nhóm clip, cắt ripple–roll–slip, phím tắt tuỳ chỉnh. ✅ Clip lồng nhau (nested) đã xong. ✅ Slide đã xong. ✅ Sửa trực tiếp bên trong clip lồng đã xong (1.16.0).
 10. ✅ Đường cong keyframe Bezier, mặt nạ vẽ tự do (đa giác), EQ / nén / chặn đỉnh, nhập phông riêng. ✅ Reverb đã xong. ✅ Mặt nạ cong (độ cong cạnh chung) đã xong.
 11. ✅ Xuất GIF / chuỗi PNG, hàng đợi xuất. Chưa làm: FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
 

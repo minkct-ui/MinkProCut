@@ -36,6 +36,7 @@ export const SHORTCUT_DEFS = [
   { id: 'ungroup', label: 'Bỏ nhóm', keys: ['Ctrl+Shift+G'] },
   { id: 'compound', label: 'Tạo clip ghép (lồng)', keys: ['Alt+G', 'Ctrl+Alt+G'] },
   { id: 'uncompound', label: 'Hoàn tác clip ghép', keys: ['Alt+Shift+G', 'Ctrl+Alt+Shift+G'] },
+  { id: 'editCompound', label: 'Vào / thoát sửa bên trong clip lồng', keys: ['Ctrl+Alt+Enter'] },
   { id: 'detachAudio', label: 'Tách âm thanh khỏi video', keys: ['Ctrl+Shift+S'] },
   { id: 'volUp', label: 'Tăng âm lượng 0,1 dB', keys: ['Ctrl+.'] },
   { id: 'volDn', label: 'Giảm âm lượng 0,1 dB', keys: ['Ctrl+,'] },

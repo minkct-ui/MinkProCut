@@ -1,5 +1,5 @@
 // Khởi động MinkProCut
-import { state, bus, commit, undo, redo, canUndo, canRedo, loadProject, select, toast } from './core/store.js';
+import { state, bus, commit, undo, redo, canUndo, canRedo, loadProject, select, toast, rootProject, scopeDepth, scopeTrail } from './core/store.js';
 import { createProject, migrateProject, projectDuration, ASPECTS } from './core/model.js';
 import { dbGet, dbPut, dbDel } from './core/db.js';
 import { debounce, $, h, fmtTime } from './core/util.js';
@@ -8,7 +8,7 @@ import { importFiles, restoreMedia, runtime, unloadMedia, releaseAudio } from '.
 import { requestProxy, restoreProxies, proxyWorthy, removeProxy } from './media/proxy.js';
 import {
   splitAtPlayhead, trimToPlayhead, pasteAttributes, deleteSelection, duplicateSelection, copySelection, paste, detachAudio, freezeFrame, addMarker,
-  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound,
+  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound, enterCompound, exitCompound, toggleCompoundEdit,
   cutSelection, toggleClipOff, toggleLockTrack, splitAllTracks, nudgeVolume, jumpCut, jumpMarker, addColorMarker, rangeFromSelection,
 } from './core/actions.js';
 import { joinSelection, closeGaps, removeRange, smoothAudioJoins, appendUnusedMedia } from './core/joincut.js';
@@ -74,7 +74,7 @@ aspectSel.addEventListener('change', () => {
   changeAspect(w, hh);
 });
 const projName = $('#projName');
-projName.addEventListener('change', () => { state.project.name = projName.value.trim() || 'Dự án mới'; commit('Đổi tên'); });
+projName.addEventListener('change', () => { rootProject().name = projName.value.trim() || 'Dự án mới'; state.project.name = projName.value.trim() || 'Dự án mới'; commit('Đổi tên'); });
 projName.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') projName.blur(); });
 
 function syncTop() {
@@ -130,8 +130,9 @@ initHome({
 $('#btnOpen').onclick = () => $('#projInput').click();
 $('#btnSave').onclick = async () => {
   toast('Đang đóng gói dự án…');
-  const blob = await packProject(state.project);
-  const r = await saveBlob(blob, state.project.name, 'mink');
+  const root = rootProject(); // đang sửa bên trong clip lồng vẫn lưu cả dự án
+  const blob = await packProject(root);
+  const r = await saveBlob(blob, root.name, 'mink');
   if (r) toast(`Đã lưu ${r.name} · ${(blob.size / 1048576).toFixed(1)} MB (dự án + media)`, 'ok');
 };
 $('#projInput').addEventListener('change', async (e) => {
@@ -221,6 +222,23 @@ $('#tGroup').onclick = groupSelection;
 $('#tUngroup').onclick = ungroupSelection;
 $('#tCompound').onclick = makeCompound;
 $('#tUncompound').onclick = breakCompound;
+$('#tEditCompound').onclick = toggleCompoundEdit;
+// thanh “đang sửa bên trong clip lồng”
+const scopeBar = $('#scopeBar');
+function syncScope() {
+  const tr = scopeTrail();
+  scopeBar.hidden = !tr.length;
+  document.body.classList.toggle('in-scope', tr.length > 0);
+  if (!tr.length) { scopeBar.textContent = ''; return; }
+  scopeBar.replaceChildren(
+    h('span', { class: 'sc-ic' }, '🧩'), h('b', {}, 'Đang sửa bên trong:'),
+    h('span', { class: 'sc-trail' }, ['Dự án', ...tr.map((x) => x.name)].join('  ›  ')),
+    h('span', { class: 'dim small' }, 'Hoàn tác / làm lại chỉ tác động bên trong · Lưu / xuất vẫn là cả dự án'),
+    h('button', { class: 'btn small primary', onclick: () => exitCompound() }, '↩ Thoát (Ctrl+Alt+Enter)'),
+  );
+}
+bus.on('scope', () => { player.pause(); syncScope(); });
+syncScope();
 $('#tMarker').onclick = () => addMarker();
 $('#tIn').onclick = () => setInOut('in');
 $('#tOut').onclick = () => setInOut('out');
@@ -289,7 +307,7 @@ const RUN = {
   stop: () => player.stop(), home: () => { player.seek(0); tlHome(); }, end: () => player.seek(projectDuration(state.project)),
   split: splitAtPlayhead, delete: () => deleteSelection(false), rippleDelete: () => deleteSelection(true),
   duplicate: duplicateSelection, copy: copySelection, paste, pasteAttr: pasteAttributes, trimLeft: () => trimToPlayhead('left'), trimRight: () => trimToPlayhead('right'), selectAll, deselect: () => select([]),
-  group: groupSelection, ungroup: ungroupSelection, compound: makeCompound, uncompound: breakCompound, undo, redo,
+  group: groupSelection, ungroup: ungroupSelection, compound: makeCompound, uncompound: breakCompound, editCompound: toggleCompoundEdit, undo, redo,
   marker: () => addMarker(), markIn: () => setInOut('in'), markOut: () => setInOut('out'),
   snap: () => $('#tSnap').click(), skim: () => $('#tSkim').click(), zoomIn: () => timeline.setZoom(state.zoom * 1.3), zoomOut: () => timeline.setZoom(state.zoom / 1.3),
   fit: () => timeline.fit(), export: exportDialog, save: () => $('#btnSave').click(), help: helpDialog,
@@ -317,7 +335,7 @@ addEventListener('keydown', (e) => {
 
 // ---------- Tự động lưu ----------
 let autosaveTimer = 0;
-const autosave = () => { clearTimeout(autosaveTimer); autosaveTimer = setTimeout(() => { dbPut('projects', 'current', state.project); saveRecent(state.project); }, prefs.autosaveMs); };
+const autosave = () => { clearTimeout(autosaveTimer); autosaveTimer = setTimeout(() => { const root = rootProject(); dbPut('projects', 'current', root); saveRecent(root); }, prefs.autosaveMs); };
 bus.on('project', (e) => { if (!e?.live) autosave(); });
 bus.on('media', autosave);
 // Proxy tự động: video ≥ 1080p được tạo bản nháp 540p chạy nền (bật sẵn trên máy yếu)

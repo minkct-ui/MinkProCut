@@ -1,6 +1,6 @@
 // Hộp thoại: xuất video, cài đặt dự án, giao diện (theme), trợ giúp
 import { toSRT } from '../tools/subtitles.js';
-import { state, commit, toast, bus } from '../core/store.js';
+import { state, commit, toast, bus, scopeDepth } from '../core/store.js';
 import { h, fmtTime } from '../core/util.js';
 import { pickSaveTarget, saveBlob, revealFile, isDesktop } from '../core/native.js';
 import { projectDuration, ASPECTS } from '../core/model.js';
@@ -9,7 +9,7 @@ import { queue, addJob, removeJob, clearFinished, runQueue, stopQueue, isRunning
 import { LOUDNESS_TARGETS, measureProject, gainForTarget } from '../tools/loudness.js';
 import { audioBufferToWav } from '../media/library.js';
 import { encodeMp3 } from '../tools/audiofile.js';
-import { changeAspect } from '../core/actions.js';
+import { changeAspect, exitCompound } from '../core/actions.js';
 import { player } from '../engine/playback.js';
 import { captionLines, cutCaptions, suggestRemovable, suggestFillerWords } from '../tools/textedit.js';
 import { templateGrid } from './tplcards.js';
@@ -51,6 +51,7 @@ const PRESETS = {
 };
 
 export function exportDialog() {
+  while (scopeDepth()) exitCompound(); // luôn xuất cả dự án, không phải riêng bên trong clip lồng
   const p = state.project;
   const dur = projectDuration(p);
   if (dur <= 0) return toast('Timeline trống – hãy thêm media trước', 'warn');
