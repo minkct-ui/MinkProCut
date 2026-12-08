@@ -165,7 +165,7 @@
 | Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Xử lý hoàn toàn trên máy (không upload) | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ |  |  |
-| Dung lượng cài | ~9 MB (ước tính 1.15.0; 1.14.0 đo thật 3,5 MB) | ~hàng trăm MB | vài GB | vài GB | ~vài trăm MB | ~vài trăm MB |  | MinkProCut: 1.14.0 đo thật trên CI, 1.15.0 là ước tính chưa đo; còn lại là ước tính |
+| Dung lượng cài | 9,6 MB (1.15.0; 1.14.0 là 3,5 MB) | ~hàng trăm MB | vài GB | vài GB | ~vài trăm MB | ~vài trăm MB |  | MinkProCut đo thật trên CI; còn lại là ước tính |
 | Giá | Miễn phí | Miễn phí + gói | Miễn phí + Studio | Thuê bao | Trả phí | Miễn phí |  | Chưa kiểm chứng giá hiện tại |
 | Windows / macOS / Linux | Windows + trình duyệt | Win, Mac, web, mobile | Win, Mac, Linux | Win, Mac | Win, Mac, mobile | Win, Mac, Linux | Trung bình | macOS / Linux chỉ chạy qua trình duyệt |
 | Ứng dụng điện thoại | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Thấp | Từ 1.8.0 có bố cục điện thoại (một cột, thanh dưới, bảng trượt) — mới kiểm bằng giả lập, chưa thử máy thật |

@@ -69,7 +69,7 @@ Làm được bằng mã:
 Không làm / cần quyết định của chủ dự án:
 - Kho nhạc / mẫu dựng sẵn (cần nội dung có bản quyền), đăng thẳng lên mạng xã hội (cần khoá API từng nền tảng), làm việc nhóm / đám mây (trái hướng offline).
 - Tăng độ phân giải / xoá vật thể bằng AI: nặng, chưa có mô hình chạy được trong trình duyệt đã kiểm chứng.
-- **Rủi ro mới của 1.15.0 (đều chưa thử trên GPU / video máy thật, chỉ Chromium + SwiftShader):** nội suy khung — xem trước chỉ gần đúng, không hỗ trợ clip phát ngược, chuyển động nhanh có bóng mờ; bù rolling-shutter — chỉ bù méo nghiêng, thời gian đọc cảm biến do người dùng chọn; tracking xoay / phóng to — phụ thuộc có đủ hai điểm đủ texture; **dung lượng bộ cài tăng** do đóng gói MediaPipe (xem README).
+- **Rủi ro mới của 1.15.0 (đều chưa thử trên GPU / video máy thật, chỉ Chromium + SwiftShader):** nội suy khung — xem trước chỉ gần đúng, không hỗ trợ clip phát ngược, chuyển động nhanh có bóng mờ; bù rolling-shutter — chỉ bù méo nghiêng, thời gian đọc cảm biến do người dùng chọn; tracking xoay / phóng to — phụ thuộc có đủ hai điểm đủ texture; **dung lượng bộ cài tăng 3,5 → 9,6 MB** do đóng gói MediaPipe (đo từ CI).
 - **Quyết định pháp lý còn treo của chủ dự án:** espeak-ng (GPL-3.0) nằm trong `piper_phonemize.js` so với giấy phép “All rights reserved”; giấy phép từng giọng Piper. Chỉ mới ghi ở `THIRD_PARTY_NOTICES.md`, chưa ai xử lý.
 
 ## Quy trình đề xuất cho phiên mới

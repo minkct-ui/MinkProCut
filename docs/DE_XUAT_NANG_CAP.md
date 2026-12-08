@@ -29,7 +29,7 @@ Ký hiệu: ✅ có · 🟡 có một phần / tuỳ gói · ❌ không có · �
 | Tiêu chí | **MinkProCut** | CapCut | DaVinci Resolve | Shotcut / Kdenlive | Clipchamp | Filmora |
 |---|---|---|---|---|---|---|
 | Giá | Miễn phí, không watermark | Miễn phí + gói trả phí (nhiều hiệu ứng / xuất 4K bị khoá theo gói) | Bản miễn phí rất mạnh; Studio trả phí | Miễn phí, mã nguồn mở | Miễn phí có giới hạn + trả phí | Trả phí (bản dùng thử có watermark) |
-| Dung lượng cài | **~3,5 MB ở 1.14.0, ~9 MB ước tính ở 1.15.0** (Tauri + WebView2) | Hàng trăm MB | Rất lớn (vài GB) | Vài trăm MB | Chạy trên web | Vài trăm MB – GB |
+| Dung lượng cài | **3,5 MB ở 1.14.0, 9,6 MB ở 1.15.0** (Tauri + WebView2) | Hàng trăm MB | Rất lớn (vài GB) | Vài trăm MB | Chạy trên web | Vài trăm MB – GB |
 | Riêng tư (xử lý trên máy) | ✅ không upload | 🟡 nhiều tính năng AI dùng đám mây | ✅ | ✅ | 🟡 | 🟡 |
 | Giọng đọc tiếng Việt AI | ✅ offline | ✅ (đám mây) | ❌ | ❌ | 🟡 | 🟡 |
 | Hiệu ứng / chuyển cảnh dựng sẵn | 79 + 135 lõi (nay thêm Kho ~2000 hiệu ứng / ~470 chuyển cảnh), có nhóm & tìm kiếm | Hàng nghìn, cập nhật liên tục, có xem trước động | Nhiều, chất lượng điện ảnh (Fusion) | Vừa phải | Vừa phải | Rất nhiều (kho trả phí) |
