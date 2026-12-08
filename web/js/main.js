@@ -7,7 +7,7 @@ import { saveBlob, isDesktop } from './core/native.js';
 import { importFiles, restoreMedia, runtime, unloadMedia, releaseAudio } from './media/library.js';
 import { requestProxy, restoreProxies, proxyWorthy, removeProxy } from './media/proxy.js';
 import {
-  splitAtPlayhead, deleteSelection, duplicateSelection, copySelection, paste, detachAudio, freezeFrame, addMarker,
+  splitAtPlayhead, trimToPlayhead, pasteAttributes, deleteSelection, duplicateSelection, copySelection, paste, detachAudio, freezeFrame, addMarker,
   setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound,
 } from './core/actions.js';
 import { packProject, unpackProject } from './core/projectfile.js';
@@ -200,6 +200,7 @@ $('#tMarker').onclick = () => addMarker();
 $('#tIn').onclick = () => setInOut('in');
 $('#tOut').onclick = () => setInOut('out');
 $('#tClearIO').onclick = () => setInOut('clear');
+$('#tSkim').onclick = (e) => { state.skim = !state.skim; e.currentTarget.classList.toggle('on', state.skim); timeline.endSkim?.(); toast(state.skim ? 'Trục xem trước: BẬT — rê chuột trên timeline để xem khung hình' : 'Trục xem trước: TẮT'); };
 $('#tSnap').onclick = (e) => { state.snap = !state.snap; e.currentTarget.classList.toggle('on', state.snap); };
 const zoomEl = $('#tZoom');
 zoomEl.oninput = () => timeline.setZoom(+zoomEl.value);
@@ -245,10 +246,10 @@ const RUN = {
   back5: () => player.seek(state.time - 5), fwd5: () => player.seek(state.time + 5),
   home: () => player.seek(0), end: () => player.seek(projectDuration(state.project)),
   split: splitAtPlayhead, delete: () => deleteSelection(false), rippleDelete: () => deleteSelection(true),
-  duplicate: duplicateSelection, copy: copySelection, paste, selectAll, deselect: () => select([]),
+  duplicate: duplicateSelection, copy: copySelection, paste, pasteAttr: pasteAttributes, trimLeft: () => trimToPlayhead('left'), trimRight: () => trimToPlayhead('right'), selectAll, deselect: () => select([]),
   group: groupSelection, ungroup: ungroupSelection, compound: makeCompound, uncompound: breakCompound, undo, redo,
   marker: () => addMarker(), markIn: () => setInOut('in'), markOut: () => setInOut('out'),
-  snap: () => $('#tSnap').click(), zoomIn: () => timeline.setZoom(state.zoom * 1.3), zoomOut: () => timeline.setZoom(state.zoom / 1.3),
+  snap: () => $('#tSnap').click(), skim: () => $('#tSkim').click(), zoomIn: () => timeline.setZoom(state.zoom * 1.3), zoomOut: () => timeline.setZoom(state.zoom / 1.3),
   fit: () => timeline.fit(), export: exportDialog, save: () => $('#btnSave').click(), help: helpDialog,
 };
 addEventListener('keydown', (e) => {

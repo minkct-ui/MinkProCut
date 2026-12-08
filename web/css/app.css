@@ -554,3 +554,6 @@ body.dragging-fx .clip { transition: box-shadow .12s, outline-color .12s; }
 .tile.ovl .nm { font-size: 11px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile.ovl .ovl-del { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 10px; cursor: pointer; opacity: 0; }
 .tile.ovl:hover .ovl-del { opacity: 1; }
+
+/* Trục xem trước */
+.skim-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid rgba(255,255,255,.55); pointer-events: none; z-index: 4; }

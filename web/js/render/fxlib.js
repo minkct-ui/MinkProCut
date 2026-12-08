@@ -338,6 +338,27 @@ vec4 effect(vec2 uv){
   vec4 c = tex(uv); vec3 u = unpremul(c).rgb; vec3 hv = rgb2hsv(u); hv.x = fract(hv.x + u_time * speed * 0.05);
   return premul(vec4(mix(u, hsv2rgb(hv), amount / 100.0), c.a));
 }` },
+  // ================= LÀM ĐẸP =================
+  // Mặt nạ da theo YCbCr (không cần nhận diện khuôn mặt): làm mịn giữ cạnh (bilateral), sáng da, hồng hào, làm nét phần không phải da.
+  beauty: { name: 'Làm đẹp da', cat: 'Làm đẹp', icon: '💆', params: [P('soft', 'Mịn da', 0, 100, 55), P('whiten', 'Sáng da', 0, 100, 25), P('rosy', 'Hồng hào', 0, 100, 18), P('sharp', 'Làm nét', 0, 100, 20)], glsl: `
+float skinMask(vec3 c){ float cb = 0.5 + dot(c, vec3(-0.168736, -0.331264, 0.5)); float cr = 0.5 + dot(c, vec3(0.5, -0.418688, -0.081312));
+  return smoothstep(0.28, 0.33, cb) * smoothstep(0.52, 0.47, cb) * smoothstep(0.49, 0.53, cr) * smoothstep(0.72, 0.67, cr); }
+vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 px = 1.0 / u_res; float rad = (1.2 + soft * 0.05) * (u_res.y / 720.0); vec3 acc = c.rgb; float ws = 1.0;
+  for (int i = 0; i < 16; i++) { float a = float(i) * 0.3927; float r = rad * (i % 2 == 0 ? 1.0 : 0.55); vec3 s = tex(uv + vec2(cos(a), sin(a)) * px * r).rgb; float d = length(s - c.rgb); float w = exp(-d * d * 70.0); acc += s * w; ws += w; }
+  vec3 sm = acc / ws; float sk = skinMask(c.rgb); vec3 col = mix(c.rgb, sm, sk * soft * 0.01);
+  col += (vec3(1.0) - col) * 0.32 * whiten * 0.01 * sk; col += vec3(0.06, -0.015, 0.0) * rosy * 0.01 * sk * (1.0 - col.r * 0.4);
+  col += (c.rgb - sm) * sharp * 0.03 * (1.0 - sk * 0.8); return vec4(clamp(col, 0.0, 1.0), c.a); }` },
+  beautyglow: { name: 'Da rạng rỡ (mịn + bloom)', cat: 'Làm đẹp', icon: '🌟', params: [P('soft', 'Mịn da', 0, 100, 65), P('glowv', 'Toả sáng', 0, 100, 45)], glsl: `
+float skinMask(vec3 c){ float cb = 0.5 + dot(c, vec3(-0.168736, -0.331264, 0.5)); float cr = 0.5 + dot(c, vec3(0.5, -0.418688, -0.081312));
+  return smoothstep(0.28, 0.33, cb) * smoothstep(0.52, 0.47, cb) * smoothstep(0.49, 0.53, cr) * smoothstep(0.72, 0.67, cr); }
+vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 px = 1.0 / u_res; float rad = (1.5 + soft * 0.05) * (u_res.y / 720.0); vec3 acc = c.rgb; float ws = 1.0;
+  for (int i = 0; i < 16; i++) { float a = float(i) * 0.3927; float r = rad * (i % 2 == 0 ? 1.0 : 0.55); vec3 s = tex(uv + vec2(cos(a), sin(a)) * px * r).rgb; float d = length(s - c.rgb); float w = exp(-d * d * 60.0); acc += s * w; ws += w; }
+  vec3 sm = acc / ws; float sk = skinMask(c.rgb); vec3 col = mix(c.rgb, sm, sk * soft * 0.01);
+  vec3 g = vec3(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; g += tex(uv + vec2(cos(a), sin(a)) * px * 14.0 * (u_res.y / 720.0)).rgb; } g /= 12.0;
+  col += max(g - 0.45, 0.0) * glowv * 0.0045 * (0.4 + sk); col = mix(col, col * vec3(1.04, 1.0, 0.98) + 0.015, 0.5); return vec4(clamp(col, 0.0, 1.0), c.a); }` },
+  faceclear: { name: 'Nét mặt rõ (làm nét da + tương phản)', cat: 'Làm đẹp', icon: '🔍', params: [P('amount', 'Mức', 0, 100, 50)], glsl: `
+vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 px = 1.0 / u_res * (u_res.y / 720.0); vec3 b = (tex(uv + vec2(px.x, 0.0)).rgb + tex(uv - vec2(px.x, 0.0)).rgb + tex(uv + vec2(0.0, px.y)).rgb + tex(uv - vec2(0.0, px.y)).rgb) * 0.25;
+  vec3 col = c.rgb + (c.rgb - b) * amount * 0.04; col = (col - 0.5) * (1.0 + amount * 0.0014) + 0.5; return vec4(clamp(col, 0.0, 1.0), c.a); }` },
 };
 
 // Nhóm hiệu ứng cũ → nhóm mới (kiểu CapCut). Hiệu ứng không có trong bảng giữ nguyên nhóm.
@@ -351,7 +372,7 @@ export const EFFECT_CAT_OVERRIDE = {
 export const POPULAR_EFFECTS = ['glitch', 'vhs', 'rgbsplit', 'glow', 'zoompulse', 'shake', 'lightleak', 'crt', 'dreamy', 'sparkle', 'filmburn', 'strobe', 'zoomblur', 'neonedge', 'letterbox', 'dvcam', 'sakura', 'confetti'];
 
 // Thứ tự hiển thị các nhóm
-export const EFFECT_CAT_ORDER = ['Phổ biến', 'Glitch', 'Retro', 'Ánh sáng', 'Nghệ thuật', 'Méo', 'Chuyển động', 'Thời tiết', 'Khung & viền', 'Màu động', 'Cơ bản', 'Pro'];
+export const EFFECT_CAT_ORDER = ['Phổ biến', 'Làm đẹp', 'Glitch', 'Retro', 'Ánh sáng', 'Nghệ thuật', 'Méo', 'Chuyển động', 'Thời tiết', 'Khung & viền', 'Màu động', 'Cơ bản', 'Pro'];
 
 // ================= CHUYỂN CẢNH MỚI =================
 export const EXTRA_TRANSITIONS = {

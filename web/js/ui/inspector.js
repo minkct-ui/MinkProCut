@@ -21,7 +21,7 @@ import { removeSilence, beatMarkers, normalizeClips, voiceChange, stemSplit, tra
 import { VOICE_FX } from '../tools/audio-tools.js';
 import { denoiseClip, DENOISE_MODELS } from '../tools/denoise.js';
 import { demucsSplit, DEMUCS_MODEL_SIZE } from '../tools/demucs.js';
-import { matchClipColor } from '../tools/colormatch.js';
+import { matchClipColor, autoEnhanceClip } from '../tools/colormatch.js';
 import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget } from '../tools/tracker.js';
@@ -501,6 +501,7 @@ export class Inspector {
       sel({ label: 'Bộ lọc', options: Object.entries(FILTERS).map(([k, x]) => [k, x.name]), value: f.id, set: (v) => { clip.filter = { id: v, intensity: f.intensity ?? 1 }; } }),
       f.id !== 'none' ? slider({ label: 'Cường độ (%)', min: 0, max: 100, scale: 100, value: f.intensity ?? 1, set: (v) => { clip.filter.intensity = v; } }) : null));
     b.append(section('Chỉnh màu',
+      h('button', { class: 'btn block', title: 'Phân tích khung hình rồi cân sáng, tương phản, bão hoà, cân bằng trắng', onclick: () => autoEnhanceClip(clip.id) }, '✨ Tự động chỉnh màu'),
       ...ADJUST_KEYS.map((k) => slider({ label: ADJUST_LABELS[k], min: -100, max: 100, value: clip.adjust?.[k] || 0, set: (v) => { clip.adjust[k] = v; } })),
       h('button', { class: 'btn small', onclick: () => { clip.adjust = DEFAULT_ADJUST(); commit('Đặt lại màu'); } }, '↺ Đặt lại màu')));
     b.append(section('Đường cong màu (curves)',

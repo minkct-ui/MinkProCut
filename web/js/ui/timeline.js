@@ -33,7 +33,31 @@ export class Timeline {
       }
     }, { passive: false });
     this.bindFxDrop();
+    this.bindSkim();
     this.render();
+  }
+
+  /** Trục xem trước (skimming) kiểu CapCut: rê chuột trên timeline → khung xem trước hiện khung hình tại vị trí đó, đầu phát thật giữ nguyên. */
+  bindSkim() {
+    let real = null, raf = 0, line = null, lastX = 0;
+    const end = () => { raf && cancelAnimationFrame(raf); raf = 0; if (real == null) return; state.time = real; real = null; line?.remove(); line = null; player.requestRender(); };
+    this.endSkim = end;
+    const apply = () => {
+      raf = 0;
+      if (!state.skim || state.playing) return;
+      const r = this.el.getBoundingClientRect();
+      if (lastX < r.left + HEAD) { end(); return; }
+      const t = clamp(this.x2t(lastX), 0, Math.max(0, projectDuration(state.project)));
+      if (real == null) real = state.time;
+      state.time = t; player.frame();
+      if (!line || !line.isConnected) { line = h('div', { class: 'skim-line' }); this.inner?.append(line); }
+      line.style.left = HEAD + t * state.zoom + 'px';
+    };
+    this.el.addEventListener('mousemove', (e) => { if (e.buttons || !state.skim || state.playing) { if (e.buttons) end(); return; } lastX = e.clientX; if (!raf) raf = requestAnimationFrame(apply); });
+    this.el.addEventListener('mouseleave', end);
+    for (const ev of ['pointerdown', 'wheel']) this.el.addEventListener(ev, end, true);
+    addEventListener('keydown', end, true);
+    bus.on('project', () => { if (real != null) end(); });
   }
 
   /** Kéo hiệu ứng / bộ lọc / chuyển cảnh / chữ từ bảng trái thả lên timeline (lên clip: áp cho clip; lên chỗ trống: tạo lớp / thêm chữ tại điểm thả) */

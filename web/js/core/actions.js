@@ -161,6 +161,27 @@ export function splitAtPlayhead() {
   if (n) { commit('Tách clip'); select(newSel); } else toast('Đặt đầu phát nằm giữa một clip để tách', 'warn');
 }
 
+/** Q / W kiểu CapCut: cắt bỏ phần bên trái / bên phải đầu phát của clip đang chọn (hoặc mọi clip dưới đầu phát). Trên track chính, phần còn lại dồn khít. */
+export function trimToPlayhead(side) {
+  const t = state.time, p = P(), main = mainTrack(p);
+  let targets = selectedClips();
+  if (!targets.length) for (const track of p.tracks) if (!track.locked) for (const clip of track.clips) if (t > clip.start && t < clipEnd(clip)) targets.push({ clip, track });
+  targets = targets.filter(({ clip, track }) => !track.locked && t > clip.start + 0.02 && t < clipEnd(clip) - 0.02);
+  if (!targets.length) { toast('Đặt đầu phát nằm giữa một clip để cắt', 'warn'); return; }
+  const newSel = [];
+  for (const { clip, track } of targets) {
+    const r = splitAt(clip, track, t, null); if (!r) continue;
+    const dropped = side === 'left' ? clip : r, kept = side === 'left' ? r : clip;
+    track.clips = track.clips.filter((c) => c !== dropped);
+    if (track === main) { // dồn khít như nam châm của CapCut: mọi clip nằm sau phần bị cắt tiến lên
+      const gap = dropped.duration, edge = dropped.start + dropped.duration - 1e-6;
+      for (const c of track.clips) if (c.start >= edge) c.start = Math.max(0, c.start - gap);
+    }
+    newSel.push(kept.id);
+  }
+  commit(side === 'left' ? 'Cắt bỏ bên trái' : 'Cắt bỏ bên phải'); select(newSel);
+}
+
 export function deleteSelection(ripple = false) {
   const items = selectedClips();
   if (!items.length) return;
@@ -208,6 +229,23 @@ export function paste() {
     ids.push(c.id);
   }
   commit('Dán'); select(ids);
+}
+
+/** Dán thuộc tính (Ctrl+Alt+V): chép hiệu ứng, bộ lọc, chỉnh màu, hoạt ảnh, hoà trộn, mặt nạ, xoá phông… từ clip đã sao chép sang các clip đang chọn */
+const ATTRS = ['effects', 'filter', 'adjust', 'animIn', 'animOut', 'animLoop', 'blend', 'mask', 'chroma', 'bgremove'];
+export function pasteAttributes() {
+  const src = clipboard[0]?.clip;
+  if (!src) { toast('Hãy sao chép (Ctrl+C) một clip trước', 'warn'); return; }
+  const targets = selectedClips((c) => c.type !== 'audio' && c.id !== src.id);
+  if (!targets.length) { toast('Chọn clip cần dán thuộc tính', 'warn'); return; }
+  for (const { clip } of targets) {
+    for (const k of ATTRS) if (src[k] !== undefined) clip[k] = deepClone(src[k]);
+    if (Array.isArray(clip.effects)) clip.effects = clip.effects.map((e) => ({ ...e, id: uid('fx') }));
+    clip.transform.opacity = src.transform.opacity;
+    if (src.type === 'text' && clip.type === 'text') clip.style = deepClone(src.style);
+  }
+  commit('Dán thuộc tính'); bus.emit('selection');
+  toast(`Đã dán thuộc tính cho ${targets.length} clip`, 'ok');
 }
 
 /** Di chuyển clip sang track/thời điểm mới, tránh chồng lấn */

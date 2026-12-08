@@ -14,6 +14,7 @@ export const state = {
   playing: false,
   zoom: 60,               // px mỗi giây trên timeline
   snap: true,
+  skim: true,             // trục xem trước: rê chuột trên timeline để xem khung hình tại đó
   previewQuality: 0.5,    // tỉ lệ độ phân giải xem trước
   guides: 'none',
   scopes: false,
