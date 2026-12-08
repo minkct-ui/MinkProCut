@@ -15,6 +15,8 @@ Cột "Nơi" cho biết thành phần **nằm trong repo** (đi kèm bản cài)
 | **web-noise-suppressor 0.4.2** © 2022 翠 / green (sapphi-red) | `web/vendor/noise-suppressor/` | MIT | Có vá cục bộ (gửi `"ready"` khi WASM nạp xong), xem `README.md` cùng thư mục. Gồm RNNoise (Xiph, BSD-3-Clause), GTCRN (Xiaobin-Rong, MIT, qua sapphi-red/gtcrn-wasm, MIT) và pffft (giấy phép FFTPACK/UCAR) |
 | **piper-phonemize** (build Emscripten, gồm **espeak-ng**) từ gói `@diffusionstudio/vits-web@1.0.3` © Diffusion Studio | `web/vendor/piper/piper_phonemize.js` | MIT (gói); espeak-ng: **GPL-3.0** | Xem mục "Cần xác minh" bên dưới |
 | **gl-transitions** (120 shader chuyển cảnh, nhiều tác giả) | `tools/store/gl/`, gói `web/store/packs/gltrans.json` | MIT (1 tệp BSD 2 điều khoản, 1 tệp BSD 3 điều khoản) | Giữ nguyên dòng `Author` / `License` trong tệp gốc. Danh sách tác giả từng shader: `docs/CREDITS_GL_TRANSITIONS.md` |
+| **MediaPipe Tasks Vision 0.10.21** (Google): `vision_bundle.mjs` + `wasm/` | `web/vendor/mediapipe/` | Apache-2.0 | Nhận diện khuôn mặt, tách người khỏi nền; đóng gói từ 1.15.0 để chạy offline. Gói npm không kèm file LICENSE nên giấy phép lấy theo trường `license` của gói; ghi chú ở `NOTICE.md` cùng thư mục. Nếu không nạp được bản này, ứng dụng quay về tải từ jsDelivr |
+| Mô hình **Face Landmarker** (`face_landmarker.task`), **Selfie Segmenter** (`selfie_segmenter.tflite`) (Google) | `web/vendor/mediapipe/` | Apache-2.0 (theo model card của MediaPipe) | Khuôn mặt AI, tự đổi khung theo mặt, xoá phông; đóng gói từ 1.15.0. Nếu thiếu file, tải từ storage.googleapis.com/mediapipe-models |
 | **Phông chữ Google Fonts** (Anton, Baloo 2, Bangers, Barlow Condensed, Be Vietnam Pro, Chakra Petch, Cormorant Garamond, Dancing Script, Itim, Josefin Sans, Kanit, Lexend, Lobster, Mali, Montserrat, Nunito, Oswald, Pacifico, Patrick Hand, Pattaya, Playfair Display, Quicksand, Roboto, Saira Stencil One, Sriracha) | `web/fonts/` (chỉ bộ ký tự Latin + Tiếng Việt) | SIL OFL 1.1 (Roboto có thể là Apache-2.0 tuỳ bản) | Bản quyền thuộc từng tác giả phông, xem trang từng phông trên fonts.google.com |
 
 ## 2. Thư viện khi chạy bản cài Windows
@@ -30,8 +32,6 @@ Cột "Nơi" cho biết thành phần **nằm trong repo** (đi kèm bản cài)
 |---|---|---|---|
 | **transformers.js 3.8.1** (Hugging Face) | jsDelivr | Apache-2.0 | Chạy Whisper và OPUS-MT trong trình duyệt |
 | **onnxruntime-web 1.18.0** (Microsoft) | jsDelivr | MIT | Chạy mô hình ONNX (Demucs, Piper) |
-| **MediaPipe Tasks Vision 0.10.21** (Google) | jsDelivr | Apache-2.0 | Nhận diện khuôn mặt, tách người khỏi nền |
-| Mô hình **Face Landmarker**, **Selfie Segmenter** (Google) | storage.googleapis.com/mediapipe-models | Apache-2.0 (theo model card của MediaPipe) | Khuôn mặt AI, xoá phông |
 | **Whisper** tiny / base / small (OpenAI, bản `Xenova/whisper-*`) | Hugging Face | MIT | Phụ đề tự động |
 | **OPUS-MT** (Helsinki-NLP, bản `Xenova/opus-mt-*`) | Hugging Face | CC-BY-4.0 | Dịch phụ đề |
 | **Demucs** (Meta) — `htdemucs_embedded.onnx` từ `timcsy/demucs-web-onnx` | Hugging Face | MIT (Demucs); bản chuyển ONNX do bên thứ ba | Tách giọng / nhạc |

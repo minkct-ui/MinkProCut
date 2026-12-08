@@ -1,5 +1,15 @@
 # Nhật ký thay đổi
 
+## 1.15.0 — RGB parade, tracking xoay / phóng to, bù rolling-shutter, mô hình mặt đóng gói sẵn, làm mượt slow-motion
+- **📊 RGB parade** trên khung xem trước: nhấp vào biểu đồ để quay vòng histogram → waveform → **parade** → vectorscope. Ba cột R / G / B cạnh nhau theo vị trí ngang của ảnh.
+- **🎯 Tracking xoay + phóng to:** ngoài X/Y, bám thêm góc xoay và tỉ lệ từ **hai điểm neo** (phép biến đổi đồng dạng), ghi thành keyframe. Chọn điểm neo ưu tiên vùng nhiều vân và còn chỗ trong khung; điểm trượt ra mép khung thì báo mất dấu. Chưa bám mặt nạ / phối cảnh.
+- **🎞 Bù rolling-shutter** (Ổn định hình → ô “Bù méo thạch”, chọn thời gian đọc cảm biến): hiệu ứng mới `rsfix` làm nghiêng ảnh tỉ lệ theo hàng quét, hệ số lấy từ vận tốc cảnh từng khung. Chỉ bù méo nghiêng, chưa bù “jello”.
+- **🧠 Mô hình nhận diện mặt đóng gói sẵn:** MediaPipe Tasks Vision 0.10.21 (thư viện + wasm), Face Landmarker và Selfie Segmenter nay nằm trong `web/vendor/mediapipe/` (~14 MB chưa nén) nên chạy **offline**; nếu thiếu file thì tự quay về tải từ mạng như trước. Tự đổi khung theo mặt dùng Face Landmarker, **không còn phụ thuộc `FaceDetector` của trình duyệt** (máy thật thường không có). Giấy phép: `THIRD_PARTY_NOTICES.md`.
+- **🐌 Làm mượt slow-motion:** thêm lựa chọn nội suy khung cho clip chậm (Inspector → “Làm mượt slow-motion”: Tắt / Pha khung / Theo chuyển động): ước lượng chuyển động theo khối 4 px trên ảnh xám 128×72, tìm ±14 px, tự phát hiện cảnh cắt, dịch khung bằng shader. Khi xuất dùng đúng khung kế tiếp; khi xem trước là bản gần đúng.
+- **✅ Bộ kiểm thử tổng hợp** `tests/run_all.cjs` (phân loại assert / chỉ-lỗi / hỏng / bỏ qua, thoát mã ≠ 0 nếu hỏng) và **CI chạy cho mọi pull request** (`.github/workflows/test.yml`). Kiểm thử mới: `face_local`, `tracker`, `rollingshutter`, `interp`; `scopes` và `reframe_rot` có assert.
+- **Sửa tài liệu:** `BANG_DOI_CHIEU.md` hết mâu thuẫn về số hoạt ảnh clip (đếm lại từ mã: 39 vào / 39 ra / 26 lặp) và đếm lại số dòng có / một phần / chưa có; `DE_XUAT_NANG_CAP.md` có biển báo “tài liệu lịch sử” và sửa các dòng sai rõ nhất.
+- **Giới hạn nói thẳng:** mọi thứ mới chỉ thử trên Chromium + SwiftShader, chưa thử GPU thật hay video quay thật. Nội suy: xem trước chỉ gần đúng, chưa hỗ trợ clip phát ngược, chuyển động nhanh / che khuất vẫn bóng mờ. Chỉ 8 / 46 bài kiểm thử có assert. **Dung lượng bộ cài tăng** (ước ~9 MB, chưa đo từ CI; 1.14.0 là 3,5 MB). Hai vấn đề giấy phép chờ chủ dự án quyết định (espeak-ng GPL-3.0 trong `piper_phonemize.js`; giấy phép từng giọng Piper).
+
 ## 1.14.0 — Công cụ file âm thanh, xuất MP3, bài so sánh
 - **🎵 Công cụ file âm thanh** (menu Cắt/nối → “Gộp / chia file âm thanh, lưu MP3…”): hai thẻ.
   - **Gộp nhiều file → 1:** thêm file từ máy hoặc từ thư viện dự án, sắp thứ tự bằng ↑ ↓, chọn khoảng lặng giữa các file và/hoặc chồng mờ (crossfade), lưu thành **MP3 / WAV / M4A** hoặc thêm thẳng vào timeline. Khác tần số lấy mẫu hay mono / stereo vẫn ghép được (tự quy về 44,1 kHz stereo).

@@ -14,10 +14,10 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **118 dòng** chia 7 nhóm (cập nhật 1.14.0). MinkProCut: **96 có**, **6 một phần**, **13 chưa có** (còn 3 dòng là thông tin, không phải có/không).
-- Chỗ thiếu còn lại: dựng đa camera, làm việc nhóm / đám mây, nội suy khung cho slow-motion, xoá vật thể / tăng độ phân giải bằng AI, HDR / 10-bit / ProRes, chỉnh màu theo node, thư viện nhạc bản quyền, âm thanh vòm, tự đồng bộ âm thanh, đăng thẳng lên mạng xã hội, ứng dụng điện thoại. Bài so sánh đọc được: `docs/SO_SANH.md`.
-- **Khoảng 83% số dòng so sánh được đã có** (96 / 115, chưa tính 6 dòng làm được một phần). Cột các phần mềm khác chưa kiểm chứng trên bản hiện hành.
-- **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
+- Tổng **118 dòng** chia 7 nhóm (cập nhật 1.15.0, đếm lại từ cột MinkProCut của bảng). MinkProCut: **96 có**, **7 một phần**, **12 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Chỗ thiếu còn lại: dựng đa camera, làm việc nhóm / đám mây, xoá vật thể / tăng độ phân giải bằng AI, HDR / 10-bit / ProRes, chỉnh màu theo node, thư viện nhạc bản quyền, âm thanh vòm, tự đồng bộ âm thanh, đăng thẳng lên mạng xã hội, ứng dụng điện thoại. Bài so sánh đọc được: `docs/SO_SANH.md`.
+- **Khoảng 83% số dòng so sánh được đã có** (96 / 115, chưa tính 7 dòng làm được một phần). Cột các phần mềm khác chưa kiểm chứng trên bản hiện hành.
+- **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** lúc rà soát; đã làm ở Đợt 1, hiện 39 vào, 39 ra, 26 lặp (đếm lại từ `core/clipanim.js`).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
 ## A. Dựng & timeline
@@ -42,7 +42,7 @@
 | Làm việc nhóm / đám mây | ❌ | 🟡 | ✅ | ✅ | 🟡 | ❌ | Thấp | Trái hướng “riêng tư, offline” |
 | Phím tắt tuỳ chỉnh | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | | Hộp thoại đổi / thêm / gỡ phím, lưu trên máy |
 | Nhiều tỉ lệ khung (16:9, 9:16, 1:1, 4:5, 21:9…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 7 tỉ lệ + tuỳ chỉnh |
-| Tự đổi khung theo chủ thể (auto reframe) | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Có từ 1.7.0 (chuyển động / vùng nổi bật); từ 1.8.0 bám khuôn mặt nếu trình duyệt có FaceDetector |
+| Tự đổi khung theo chủ thể (auto reframe) | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Có từ 1.7.0 (chuyển động / vùng nổi bật); từ 1.8.0 bám khuôn mặt; từ 1.15.0 dùng mô hình MediaPipe đóng gói sẵn nên không còn phụ thuộc FaceDetector của trình duyệt (vẫn dùng FaceDetector nếu mô hình không nạp được) |
 | Ghi âm lồng tiếng bằng micro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Ghi màn hình | ✅ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Đã làm (Đợt 1): tab Media, chọn màn hình/cửa sổ/thẻ, kèm tiếng hệ thống và micro |
 | Ghi webcam | ✅ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Đã làm (Đợt 1): kèm micro, có thanh nổi hiện thời gian |
@@ -62,9 +62,9 @@
 | Đường cong tốc độ (speed ramp) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  |  |
 | Phát ngược clip (reverse) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | Đã làm (Đợt 1): hình + tiếng, xem trước và xuất; xuất clip GOP dài chậm hơn xuất xuôi |
 | Đóng băng khung hình | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
-| Làm mượt slow-motion (nội suy khung / optical flow) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Chuyển động chậm bị giật nếu quay 30 fps |
-| Ổn định hình | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | Có từ 1.7.0, bù xoay từ 1.8.0 (chưa bù rolling-shutter) |
-| Theo dõi chuyển động (tracking) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Có bám điểm cho chữ / nhãn dán / ảnh phủ (vị trí X/Y → keyframe). Chưa bám xoay–phóng to, chưa bám mặt nạ / làm mờ khuôn mặt |
+| Làm mượt slow-motion (nội suy khung / optical flow) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Có từ 1.15.0: chọn “Làm mượt” (hoà khung / ước lượng chuyển động theo khối 4 px, tìm ±14 px trên ảnh xám 128×72, tự phát hiện cảnh cắt). Khi xuất dùng đúng khung kế tiếp; khi xem trước chỉ là bản gần đúng (trễ một khung nguồn, chỉ hoà). Chưa hỗ trợ clip phát ngược; chuyển động nhanh / che khuất vẫn có bóng mờ, không bằng optical flow học sâu. Mới thử trên Chromium + SwiftShader, chưa thử GPU thật |
+| Ổn định hình | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | Có từ 1.7.0, bù xoay từ 1.8.0, bù rolling-shutter từ 1.15.0 (hiệu ứng `rsfix`: nghiêng theo hàng quét từ vận tốc cảnh từng khung, chọn thời gian đọc cảm biến; chỉ bù méo nghiêng, chưa bù “jello” dao động, chưa hiệu chỉnh theo từng máy quay) |
+| Theo dõi chuyển động (tracking) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Bám điểm cho chữ / nhãn dán / ảnh phủ (vị trí X/Y → keyframe); từ 1.15.0 bám thêm xoay và phóng to từ hai điểm neo (phép biến đổi đồng dạng). Chưa bám mặt nạ / làm mờ khuôn mặt, chưa bám phối cảnh |
 | Mặt nạ hình học (chữ nhật, elip, đường, dải) + làm mềm | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 4 hình |
 | Mặt nạ vẽ tự do (pen / Bezier) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Thấp | Mặt nạ đa giác vẽ trong Inspector, có thanh “Độ cong cạnh” bo cạnh bằng spline Catmull-Rom → Bezier (đã thử dựng WebGL). Chưa kéo tay cầm Bezier riêng từng điểm, chưa keyframe điểm |
 | Chroma key (phông xanh) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Có khử viền màu |
@@ -97,7 +97,7 @@
 | Chỉnh màu cơ bản (sáng, tương phản, nhiệt…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 14 thông số |
 | Chỉnh màu nâng cao (bánh xe màu, curves, HSL) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Đường cong RGB + sáng chung (kéo điểm, nội suy đơn điệu), cân bằng màu 3 vùng tối / giữa / sáng (chọn sắc + độ mạnh + sáng tối, dạng thanh trượt chứ chưa phải bánh xe vẽ), HSL theo 8 dải màu (sắc / bão hoà / sáng). Kiểm thử WebGL ra đúng giá trị (đỏ→cam, xanh và xám không đổi…). Chưa keyframe được các thông số này |
 | Nạp LUT .cube | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Nội suy 3D trên GPU |
-| Biểu đồ màu / scopes | ✅ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Thấp | Biểu đồ RGB, waveform (độ sáng) và vectorscope (màu) trên khung xem trước, nhấp vào biểu đồ để đổi kiểu; lấy mẫu 160×90 nên là bản xem nhanh, không thay máy đo chuẩn. Chưa có RGB parade. Đã thử với clip đỏ thuần: waveform đúng hàng độ sáng, vectorscope đúng hướng đỏ |
+| Biểu đồ màu / scopes | ✅ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Thấp | Biểu đồ RGB, waveform (độ sáng) và vectorscope (màu) trên khung xem trước, nhấp vào biểu đồ để đổi kiểu; lấy mẫu 160×90 nên là bản xem nhanh, không thay máy đo chuẩn. Có RGB parade từ 1.15.0 (nhấp để quay vòng biểu đồ → waveform → parade → vectorscope). Đã thử với clip đỏ thuần: waveform đúng hàng độ sáng, vectorscope đúng hướng đỏ |
 | Tự cân màu / khớp màu giữa các clip | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | Thấp | Chọn 2 clip ảnh / video → “Đưa clip này về màu clip kia”: chuyển trung bình và độ tương phản từng kênh RGB (kiểu Reinhard), ghi thành đường cong R/G/B chỉnh tiếp được. Đã thử 2 ảnh ấm / lạnh: màu trung bình khớp trong ~9/255. Lấy mẫu từ ảnh xem nhanh nên chỉ đại diện một khung; chưa có tự cân trắng / tự cân màu một clip |
 | HDR, 10-bit, quản lý màu | ❌ | 🟡 | ✅ | ✅ | 🟡 | 🟡 | Thấp | Phụ thuộc WebView2 và codec của hệ điều hành |
 | Chỉnh màu theo node | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | Thấp | Không nên đặt làm mục tiêu |
@@ -165,7 +165,7 @@
 | Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Xử lý hoàn toàn trên máy (không upload) | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ |  |  |
-| Dung lượng cài | 3,5 MB | ~hàng trăm MB | vài GB | vài GB | ~vài trăm MB | ~vài trăm MB |  | MinkProCut đo thật trên CI; còn lại là ước tính |
+| Dung lượng cài | ~9 MB (ước tính 1.15.0; 1.14.0 đo thật 3,5 MB) | ~hàng trăm MB | vài GB | vài GB | ~vài trăm MB | ~vài trăm MB |  | MinkProCut: 1.14.0 đo thật trên CI, 1.15.0 là ước tính chưa đo; còn lại là ước tính |
 | Giá | Miễn phí | Miễn phí + gói | Miễn phí + Studio | Thuê bao | Trả phí | Miễn phí |  | Chưa kiểm chứng giá hiện tại |
 | Windows / macOS / Linux | Windows + trình duyệt | Win, Mac, web, mobile | Win, Mac, Linux | Win, Mac | Win, Mac, mobile | Win, Mac, Linux | Trung bình | macOS / Linux chỉ chạy qua trình duyệt |
 | Ứng dụng điện thoại | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Thấp | Từ 1.8.0 có bố cục điện thoại (một cột, thanh dưới, bảng trượt) — mới kiểm bằng giả lập, chưa thử máy thật |
@@ -181,9 +181,9 @@
 
 ### Trung bình
 - Mẫu dự án / template — Đã có lưu / dùng lại khung; còn thiếu ô thay nội dung và mẫu dựng sẵn
-- Theo dõi chuyển động (tracking) — Đã có bám điểm; còn thiếu bám xoay / phóng to và bám mặt nạ
+- Theo dõi chuyển động (tracking) — Đã có bám điểm, xoay, phóng to (1.15.0); còn thiếu bám mặt nạ / phối cảnh
 - Tự đổi khung theo chủ thể (auto reframe) — Mới có đổi khung + nền mờ, chưa bám chủ thể
-- Làm mượt slow-motion (nội suy khung / optical flow) — Chuyển động chậm bị giật nếu quay 30 fps
+- Làm mượt slow-motion — Đã có nội suy khung theo khối (1.15.0); còn thiếu phát ngược và optical flow chất lượng cao, xem trước chỉ gần đúng
 - Ổn định hình
 - Kho hiệu ứng tải thêm / plugin — Có GLSL tự viết nhưng chưa có cách chia sẻ
 - ProRes / DNxHD / alpha / 10-bit — Qua FFmpeg tải riêng, giữ bộ cài nhẹ
