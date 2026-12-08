@@ -8,7 +8,7 @@ import {
 import { rasterizeText } from './text.js';
 import { segment, loadSegmenter, segmenterReady, SEG } from './segment.js';
 import { runtime } from '../media/library.js';
-import { propValue, animModifiers, clipEnd, fxResolve, engineProject } from '../core/model.js';
+import { propValue, animModifiers, clipEnd, fxResolve, engineProject, evalKeys } from '../core/model.js';
 import { hexToRgb, clamp } from '../core/util.js';
 
 /** Khoảng thời gian clip cần hiển thị (gồm phần chồng lấn chuyển cảnh) */
@@ -216,7 +216,9 @@ export class Compositor {
       for (let i = 0; i < out.length; i++) out[i] = d[i * 4];
       gl.bindTexture(gl.TEXTURE_2D, m.tex);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); // hàng 0 = đỉnh ảnh, khớp toạ độ y-xuống của điểm mặt nạ
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, N, N, 0, gl.RED, gl.UNSIGNED_BYTE, out);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       m.stamp = stamp; m.w = N; m.h = N;
     }
@@ -464,7 +466,15 @@ export class Compositor {
     const p = this.prog('layer', () => LAYER_FS, VERT_QUAD).use();
     const gu = gradeUniforms(clip.adjust, clip.filter);
     const ck = clip.chroma || {};
-    const mk = clip.mask || { type: 'none' };
+    let mk = clip.mask || { type: 'none' };
+    // bám mặt nạ: giá trị theo thời gian (clip.maskKeys) thay cho giá trị tĩnh; mặt nạ vẽ tay: dịch / xoay / phóng quanh trọng tâm
+    const mkk = clip.maskKeys; let pmt = [0, 0, 0, 1], pmc = [0.5, 0.5];
+    if (mkk && mk.type !== 'none') {
+      if (mk.type === 'poly') {
+        if (mk.points?.length) pmc = [mk.points.reduce((a, q) => a + q[0], 0) / mk.points.length, mk.points.reduce((a, q) => a + q[1], 0) / mk.points.length];
+        pmt = [evalKeys(mkk.dx, local, 0), evalKeys(mkk.dy, local, 0), (evalKeys(mkk.rot, local, 0) * Math.PI) / 180, evalKeys(mkk.scale, local, 1)];
+      } else mk = { ...mk, x: evalKeys(mkk.x, local, mk.x ?? 0.5), y: evalKeys(mkk.y, local, mk.y ?? 0.5), w: evalKeys(mkk.w, local, mk.w ?? 0.5), h: evalKeys(mkk.h, local, mk.h ?? 0.5), rotation: evalKeys(mkk.rotation, local, mk.rotation || 0) };
+    }
     const mtypes = { none: 0, rect: 1, ellipse: 2, linear: 3, band: 4 };
     p.set({
       u_mat: { m3: quadMatrix(g.cx, g.cy, g.w, g.h, g.rot, W, H) },
@@ -475,7 +485,7 @@ export class Compositor {
       u_maskType: mtypes[mk.type] || 0, u_mask: [mk.x ?? 0.5, mk.y ?? 0.5, mk.w ?? 0.5, mk.h ?? 0.5],
       u_maskRot: mk.rotation || 0, u_maskFeather: mk.feather ?? 0.02, u_maskRound: mk.roundness || 0, u_maskInv: mk.invert ? 1 : 0,
       u_size: [g.w, g.h],
-      u_pm: { i: 2 }, u_pmp: [pm ? 1 : 0, clip.mask?.invert ? 1 : 0],
+      u_pm: { i: 2 }, u_pmp: [pm ? 1 : 0, clip.mask?.invert ? 1 : 0], u_pmt: pmt, u_pmc: pmc,
       u_bg: { i: 1 }, u_bgp: [br ? 1 : 0, bgThr - bgSoft / 2, bgThr + bgSoft / 2], u_bgInv: clip.bgremove?.invert ? 1 : 0,
     });
     gl.activeTexture(gl.TEXTURE1);

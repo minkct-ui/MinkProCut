@@ -401,6 +401,14 @@ vec4 effect(vec2 uv){ if (cx < 0.0 || cy < 0.0) return tex(uv); float ey1 = 1.0 
   float wy = smoothstep(0.25, 0.75, t) * (1.0 - smoothstep(1.0, 1.35, t)); float dx = (uv.x - cx) * asp; float hw = L * 1.0;
   float wx = 1.0 - smoothstep(hw * 0.7, hw * 1.12, abs(dx)); float k = amount * 0.0036 * wy * wx;
   vec2 u = vec2(cx + (uv.x - cx) * (1.0 + k * (0.6 + abs(dx) / hw)), uv.y); return tex(u); }` },
+  perspwarp: { name: 'Phối cảnh mặt phẳng (bám phối cảnh)', cat: 'Méo', icon: '📐', params: [P('a', 'Co giãn lệch (ln tỉ lệ ngang/dọc)', -1, 1, 0, 0.001), P('b', 'Xiên', -2, 2, 0, 0.001), P('hx', 'Phối cảnh ngang (1/chiều cao khung)', -5, 5, 0, 0.0005), P('hy', 'Phối cảnh dọc (1/chiều cao khung)', -5, 5, 0, 0.0005), P('cx', 'Tâm X (% bề rộng khung)', -100, 200, 50, 0.01), P('cy', 'Tâm Y (% chiều cao khung)', -100, 200, 50, 0.01)], glsl: `
+// Làm méo lớp (đã đặt đúng vị trí / xoay / phóng) theo phối cảnh của mặt phẳng nghiêng quanh tâm (cx, cy): lấy mẫu p = N·q / (1 + h·q),
+// N = [[eᵃ, b],[0, e⁻ᵃ]], q = vị trí điểm xuất ra so với tâm (trục y hướng xuống, đơn vị = chiều cao khung). Do "Bám vật thể → phối cảnh" ghi keyframe.
+vec4 effect(vec2 uv){ float asp = u_res.x / u_res.y; vec2 c = vec2(cx * 0.01, cy * 0.01);
+  vec2 q = vec2((uv.x - c.x) * asp, (1.0 - uv.y) - c.y);
+  float den = 1.0 + hx * q.x + hy * q.y; if (abs(den) < 0.05) return vec4(0.0);
+  vec2 p = vec2(exp(a) * q.x + b * q.y, exp(-a) * q.y) / den;
+  return tex(vec2(c.x + p.x / asp, 1.0 - (c.y + p.y))); }` },
   jellofix: { name: 'Bù rung thạch theo hàng (jello)', cat: 'Méo', icon: '🫧', params: [P('ax1', 'Lệch ngang, sóng 1 (% bề rộng)', -10, 10, 0, 0.01), P('ax2', 'Lệch ngang, sóng 2', -10, 10, 0, 0.01), P('ax3', 'Lệch ngang, sóng 3', -10, 10, 0, 0.01), P('ay1', 'Lệch dọc, sóng 1 (% chiều cao)', -10, 10, 0, 0.01), P('ay2', 'Lệch dọc, sóng 2', -10, 10, 0, 0.01), P('ay3', 'Lệch dọc, sóng 3', -10, 10, 0, 0.01)], glsl: `
 // Rung nhanh làm MỖI dải hàng lệch khác nhau trong một khung (thạch). Độ lệch theo hàng được xấp xỉ bằng 3 sóng cos(kπs), s = vị trí hàng từ trên xuống.
 // Bù ngược: lấy mẫu tại vị trí cộng thêm độ lệch của chính hàng đó (nội dung bị đẩy sang phải W thì điểm cần hiển thị nằm ở x + W). Hệ số do Ổn định hình ghi thành keyframe.

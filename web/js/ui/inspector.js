@@ -24,13 +24,13 @@ import { demucsSplit, DEMUCS_MODEL_SIZE } from '../tools/demucs.js';
 import { matchClipColor, autoEnhanceClip } from '../tools/colormatch.js';
 import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
-import { trackOverlay, findTarget } from '../tools/tracker.js';
+import { trackOverlay, findTarget, trackMask, removeMaskTrack } from '../tools/tracker.js';
 import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS } from '../tools/reframe.js';
 import { runtime } from '../media/library.js';
 import { autoBeautify, removeRedEye, alignFace, removeFaceAlign, reshapeFace } from '../tools/facetools.js';
 import { faceState, onFaceState, loadFace } from '../tools/face.js';
 import { defaultAudioFx, defaultReverb, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
-const trackPrefs = { size: 0.14, rotate: false, zoom: false };
+const trackPrefs = { size: 0.14, rotate: false, zoom: false, perspective: false, spread: 0.15, maskRotate: true, maskZoom: true };
 
 /** Họ biến thể: mục có `fam` thuộc họ đó; mục không có `fam` tự là một họ. */
 const famOf = (tbl, id) => tbl[id]?.fam || id;
@@ -298,7 +298,7 @@ export class Inspector {
     const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
     const btn = h('button', { class: 'btn block', disabled: !tgt, onclick: async () => {
       btn.disabled = true; bar.style.display = '';
-      try { await trackOverlay(clip.id, { size: st.size, rotate: st.rotate, zoom: st.zoom, onProgress: (p) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ Đang bám… ${Math.round(p * 100)}%`; } }); }
+      try { await trackOverlay(clip.id, { size: st.size, rotate: st.rotate, zoom: st.zoom, perspective: st.perspective, spread: st.spread, onProgress: (p) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ Đang bám… ${Math.round(p * 100)}%`; } }); }
       catch (e) { console.error(e); toast('Bám vật thể thất bại: ' + (e.message || e), 'error'); }
       btn.disabled = false; btn.textContent = '🎯 Bám vật thể'; bar.style.display = 'none';
     } }, '🎯 Bám vật thể');
@@ -306,9 +306,11 @@ export class Inspector {
       slider({ label: 'Vùng bám (% khung)', min: 4, max: 40, scale: 100, value: st.size, set: (v) => { st.size = v; } }),
       checkRow('Bám xoay', 'Xoay theo vật (dùng thêm một điểm neo phụ)', st.rotate, (v) => { st.rotate = v; }),
       checkRow('Bám phóng to', 'Phóng to / thu nhỏ theo vật khi nó lại gần / ra xa', st.zoom, (v) => { st.zoom = v; }),
+      checkRow('Bám phối cảnh', 'Bám 4 vùng quanh clip để clip nghiêng theo mặt phẳng (bảng hiệu, màn hình, tường…); tự bao gồm xoay + phóng', st.perspective, (v) => { st.perspective = v; }),
+      st.perspective ? slider({ label: 'Khoảng cách 4 điểm (% khung)', min: 6, max: 35, scale: 100, value: st.spread, set: (v) => { st.spread = v; } }) : null,
       btn, bar,
       h('div', { class: 'hint' }, tgt
-        ? 'Đặt tâm clip này lên đúng điểm cần bám trên video (ở khung đầu của clip). “Vùng bám” nên nằm GỌN trong vật, không lấn ra nền (vật có hoa văn/tương phản rõ thì bám tốt nhất). Bấm → clip đi theo suốt đoạn chồng lên video, ghi thành keyframe X/Y (sửa được). Bật “Bám xoay” / “Bám phóng to” để clip nghiêng và to nhỏ theo vật (cần thêm một chỗ có hoa văn trong khoảng ~24% bề rộng khung quanh điểm bám; vật xoay quá nhanh hoặc đổi góc nhìn mạnh sẽ kém chính xác). Vật bị che hoặc ra khỏi khung sẽ mất dấu.'
+        ? (st.perspective ? 'Bám phối cảnh: 4 vùng bám nằm quanh clip, nên cùng nằm trên MỘT mặt phẳng phẳng có hoa văn (vật thể 3D cong hoặc có người đi qua sẽ cho kết quả sai). ' : '') + 'Đặt tâm clip này lên đúng điểm cần bám trên video (ở khung đầu của clip). “Vùng bám” nên nằm GỌN trong vật, không lấn ra nền (vật có hoa văn/tương phản rõ thì bám tốt nhất). Bấm → clip đi theo suốt đoạn chồng lên video, ghi thành keyframe X/Y (sửa được). Bật “Bám xoay” / “Bám phóng to” để clip nghiêng và to nhỏ theo vật (cần thêm một chỗ có hoa văn trong khoảng ~24% bề rộng khung quanh điểm bám; vật xoay quá nhanh hoặc đổi góc nhìn mạnh sẽ kém chính xác). Vật bị che hoặc ra khỏi khung sẽ mất dấu.'
         : 'Đặt clip này chồng lên một clip video ở track bên dưới để dùng chức năng này.')));
   }
 
@@ -865,6 +867,7 @@ export class Inspector {
         m.type === 'rect' ? slider({ label: 'Bo góc (%)', min: 0, max: 100, scale: 100, value: m.roundness, set: (v) => { m.roundness = v; } }) : null,
         check({ label: 'Đảo ngược', value: m.invert, set: (v) => { m.invert = v; } }),
       ])));
+    if (clip.type === 'video' && m.type !== 'none') this.maskTrackSection(b, clip);
     if (clip.type === 'video' || clip.type === 'image') this.bgRemoveSection(b, clip);
     const c = clip.chroma;
     b.append(section('Tách nền xanh (Chroma key)',
@@ -876,6 +879,27 @@ export class Inspector {
         slider({ label: 'Độ mềm cạnh', min: 0, max: 50, scale: 100, value: c.smoothness, set: (v) => { c.smoothness = v; } }),
         slider({ label: 'Khử viền màu', min: 0, max: 100, scale: 100, value: c.spill, set: (v) => { c.spill = v; } }),
       ] : [])));
+  }
+
+  /** Bám mặt nạ: mặt nạ đi theo vật trong chính video (vd. làm mờ biển số xe đang chạy) */
+  maskTrackSection(b, clip) {
+    const st = trackPrefs;
+    const has = !!clip.maskKeys;
+    const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
+    const chk = (text, value, set) => { const c = h('input', { type: 'checkbox', checked: !!value }); c.addEventListener('change', () => set(c.checked)); return row('', h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, c, text)); };
+    const btn = h('button', { class: 'btn block', onclick: async () => {
+      btn.disabled = true; bar.style.display = '';
+      try { await trackMask(clip.id, { size: st.size, rotate: st.maskRotate, zoom: st.maskZoom, onProgress: (p) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ Đang bám… ${Math.round(p * 100)}%`; } }); }
+      catch (e) { console.error(e); toast('Bám mặt nạ thất bại: ' + (e.message || e), 'error'); }
+      btn.disabled = false; btn.textContent = '🎯 Bám mặt nạ theo vật'; bar.style.display = 'none';
+    } }, '🎯 Bám mặt nạ theo vật');
+    b.append(section('Bám mặt nạ',
+      slider({ label: 'Vùng bám (% khung)', min: 4, max: 40, scale: 100, value: st.size, set: (v) => { st.size = v; } }),
+      chk('Xoay mặt nạ theo vật (dùng thêm một điểm neo phụ)', st.maskRotate, (v) => { st.maskRotate = v; }),
+      chk('Phóng to / thu nhỏ mặt nạ theo vật', st.maskZoom, (v) => { st.maskZoom = v; }),
+      btn, bar,
+      has ? h('button', { class: 'btn small danger', onclick: () => { removeMaskTrack(clip.id); } }, 'Gỡ bám mặt nạ') : null,
+      h('div', { class: 'hint' }, 'Đặt mặt nạ lên đúng vật ở khung ĐẦU của clip, rồi bấm. Tâm mặt nạ là điểm bắt đầu bám; vùng bám nên nằm gọn trong vật. Kết quả ghi thành keyframe (x, y, rộng, cao, xoay hoặc dịch / xoay / phóng của mặt nạ vẽ tay). Xoay / phóng chỉ đúng khi điểm neo phụ nằm trên cùng vật.' + (has ? ' — Đang có dữ liệu bám.' : ''))));
   }
 
   /** Tách nền AI (người ↔ nền) chạy trên máy, không cần phông xanh */

@@ -105,6 +105,7 @@ uniform float u_maskRot, u_maskFeather, u_maskRound, u_maskInv;
 uniform vec2 u_size;
 uniform sampler2D u_bg; uniform vec3 u_bgp; uniform float u_bgInv;
 uniform sampler2D u_pm; uniform vec2 u_pmp; // mặt nạ vẽ tay: x = bật, y = đảo ngược
+uniform vec4 u_pmt; uniform vec2 u_pmc; // bám mặt nạ vẽ tay: (dịch x, dịch y, xoay rad theo chiều kim đồng hồ, phóng) quanh trọng tâm u_pmc (toạ độ 0..1, y xuống)
 vec2 chromaVec(vec3 c){ return vec2(-0.1687*c.r - 0.3313*c.g + 0.5*c.b, 0.5*c.r - 0.4187*c.g - 0.0813*c.b); }
 float maskAlpha(vec2 uv){
   if (u_maskType < 0.5) return 1.0;
@@ -149,7 +150,13 @@ void main(){
   }
   if (u_doGrade > 0.5) c.rgb = grade(c.rgb, v_uv);
   if (u_pmp.x > 0.5) {
-    float pm = texture(u_pm, vec2(v_uv.x, 1.0 - v_uv.y)).r;
+    vec2 pq = vec2(v_uv.x, 1.0 - v_uv.y);
+    if (u_pmt.x != 0.0 || u_pmt.y != 0.0 || u_pmt.z != 0.0 || u_pmt.w != 1.0) { // mặt nạ đã bị dời: lấy mẫu ngược
+      float asp = u_size.x / max(u_size.y, 1.0); vec2 r = (pq - u_pmc - u_pmt.xy) * vec2(asp, 1.0);
+      float cs = cos(-u_pmt.z), sn = sin(-u_pmt.z); r = vec2(r.x * cs - r.y * sn, r.x * sn + r.y * cs) / max(u_pmt.w, 1e-3);
+      pq = u_pmc + r / vec2(asp, 1.0);
+    }
+    float pm = pq.x < 0.0 || pq.x > 1.0 || pq.y < 0.0 || pq.y > 1.0 ? 0.0 : texture(u_pm, pq).r;
     c.a *= u_pmp.y > 0.5 ? 1.0 - pm : pm;
   }
   c.a *= maskAlpha(v_uv) * u_opacity;
