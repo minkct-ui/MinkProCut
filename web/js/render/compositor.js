@@ -11,6 +11,7 @@ import { runtime } from '../media/library.js';
 import { propValue, animModifiers, clipEnd, fxResolve, engineProject, evalKeys } from '../core/model.js';
 import { hexToRgb, clamp } from '../core/util.js';
 import { compileGraph } from '../core/nodes.js';
+import { hdrParams, hdrKey, sharedConverter } from './hdr.js';
 
 /** Khoảng thời gian clip cần hiển thị (gồm phần chồng lấn chuyển cảnh) */
 export function clipWindow(track, idx) {
@@ -157,6 +158,8 @@ export class Compositor {
         const ready = el.readyState >= 2 && !el.seeking && w > 0;
         stamp = ready ? `${el.currentTime}|${w}` : null;
         if (!ready) { const ex = this.textures.get(key); if (ex) ex.used = this.frameNo; return ex && ex.w ? ex : null; }
+        const hp = hdrParams(clip, meta);
+        if (hp) { const r = this.hdrVideoTexture(key, el, w, h, stamp, hp); if (r !== undefined) return r; }
       }
     } else return null;
     let tx = this.textures.get(key);
@@ -173,6 +176,34 @@ export class Compositor {
     tx.w = w; tx.h = h; tx.src = el; tx.rgba = null;
     if (clip.type === 'video' && clip.interp) return this.interpTexture(clip, tx, provider) || tx;
     return tx;
+  }
+
+  /**
+   * Video HDR trong khung xem trước: chuyển bất đồng bộ (VideoFrame → YUV thô → tone-map) rồi tải lên texture; trong lúc chờ giữ khung cũ.
+   * Trả về texture, null (chưa có khung nào → chưa vẽ clip), hoặc undefined (không chuyển được → dùng đường thường).
+   */
+  hdrVideoTexture(key, el, w, h, stamp, hp) {
+    if (this.syncOnly) return undefined; // xuất file: không chờ bất đồng bộ (đường nhanh đã chuyển HDR ở bộ cấp khung)
+    const gl = this.gl;
+    let tx = this.textures.get(key);
+    if (tx?.hdrFail) return undefined;
+    if (!tx) { tx = { tex: createTexture(gl), stamp: null, w: 0, h: 0 }; this.textures.set(key, tx); }
+    tx.used = this.frameNo;
+    const want = stamp + '|' + hdrKey(hp);
+    if (tx.stamp !== want && !tx.busy) {
+      const cv = sharedConverter();
+      let vf = null;
+      try { if (!cv) throw new Error('không có bộ chuyển HDR'); vf = new VideoFrame(el, { timestamp: 0 }); } catch (e) { tx.hdrFail = true; console.warn('HDR xem trước:', e); return undefined; }
+      tx.busy = true;
+      cv.toCanvas(vf, hp).then((canvas) => {
+        gl.bindTexture(gl.TEXTURE_2D, tx.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+        tx.stamp = want; tx.w = w; tx.h = h; tx.src = el; tx.rgba = null;
+      }).catch((e) => { tx.hdrFail = true; console.warn('HDR xem trước:', e); })
+        .finally(() => { try { vf.close(); } catch {} tx.busy = false; this.onAsync?.(); });
+    }
+    tx.src = el; tx.rgba = null;
+    return tx.w ? tx : null;
   }
 
   /** Texture 1×1 trắng gắn vào unit 1 khi không có mặt nạ (sampler luôn phải trỏ vào texture hợp lệ) */

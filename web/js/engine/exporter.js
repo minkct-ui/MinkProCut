@@ -9,6 +9,7 @@ import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, Aud
 import { engineProject, sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration, rateAt } from '../core/model.js';
 import { clamp, waitEvent, sleep } from '../core/util.js';
 import { reversedBuffer, reverseArray } from '../media/reverse.js';
+import { hdrKind, hdrParams, sharedConverter, hdrSupported } from '../render/hdr.js';
 import { mixFactor, blockFlow, grayOf, packFlow, FLOW_W, FLOW_H } from '../tools/interp.js';
 
 const SR = 48000;
@@ -258,7 +259,23 @@ class ExportProvider {
    * Khung giải mã bằng CPU: chép sang RGBA vào bộ đệm dùng lại rồi tải lên GPU.
    * (texImage2D(VideoFrame) của Chromium tạo bản đệm ẩn ~500 MB khi xuất 1080p – cách này chỉ ~8 MB/clip)
    */
-  async present(id, rd, f) {
+  async present(id, rd, f, clip) {
+    // video HDR (HLG / PQ): tự chuyển về SDR bằng dữ liệu YUV thô (Chromium tự đổi sẽ cắt vùng sáng)
+    const kind = this.project.media?.[clip?.mediaId]?.hdr || hdrKind(f.colorSpace); // khung của VideoDecoder không mang colorSpace của container → dựa vào nhận diện lúc nhập
+    const hp = clip && kind ? hdrParams(clip, { hdr: kind }) : null;
+    if (hp && this.hdrOk !== false && hdrSupported(f)) {
+      const prev = this.frames.get(id);
+      if (prev && prev.stamp === f.timestamp) return;
+      const vr = f.visibleRect, w = vr.width, h = vr.height;
+      let buf = this.rgba.get(id);
+      if (!buf || buf.length !== w * h * 4) { buf = new Uint8Array(w * h * 4); this.rgba.set(id, buf); }
+      try {
+        const cv = sharedConverter(); if (!cv) throw new Error('không có bộ chuyển HDR');
+        await cv.toRgba(f, hp, buf);
+        this.frames.set(id, { data: buf, w, h, stamp: f.timestamp }); this.stats.hdr = (this.stats.hdr || 0) + 1;
+        return;
+      } catch (e) { console.warn('HDR → SDR lỗi, dùng chuyển đổi của trình duyệt', e); this.hdrOk = false; }
+    }
     if (!rd.software || !this.copyOk) { this.frames.set(id, f); return; }
     const prev = this.frames.get(id);
     if (prev && prev.stamp === f.timestamp) return;
@@ -357,7 +374,7 @@ class ExportProvider {
         const rd = this.readers.get(c.id);
         if (rd) {
           const want = clamp(sourceTime(c, t), 0, Math.max(0, (mdur || 1e9) - 0.001));
-          waits.push(rd.frameAt(want).then(async (f) => { await this.present(c.id, rd, f); await this.prepareNext(c, rd, f, want); }, (err) => {
+          waits.push(rd.frameAt(want).then(async (f) => { await this.present(c.id, rd, f, c); await this.prepareNext(c, rd, f, want); }, (err) => {
             // giải mã lỗi giữa chừng → chuyển clip này sang đường dự phòng
             console.warn('decoder → fallback', err);
             rd.close(); this.readers.set(c.id, null); this.frames.delete(c.id);
@@ -465,7 +482,7 @@ export async function exportVideo(project, opts) {
 
   // ----- hình ảnh -----
   const canvas = document.createElement('canvas');
-  const comp = new Compositor(canvas);
+  const comp = new Compositor(canvas); comp.syncOnly = true;
   comp.resize(w, h);
   const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });
   await document.fonts?.ready;
@@ -528,7 +545,7 @@ async function exportRealtime(project, opts) {
   project = engineProject(project);
   const { width: w, height: h, fps, t0, t1 } = opts;
   const canvas = document.createElement('canvas');
-  const comp = new Compositor(canvas);
+  const comp = new Compositor(canvas); comp.syncOnly = true;
   comp.resize(w, h);
   const prov = new ExportProvider(project);
   await prov.preload(t0);
@@ -619,7 +636,7 @@ export async function exportImages(project, opts) {
   const total = Math.max(1, Math.round((t1 - t0) * fps));
   if (kind === 'gif' && total > 1500) throw new Error(`GIF quá dài (${total} khung). Hãy rút ngắn, giảm khung hình/giây hoặc dùng vùng In/Out`);
   const canvas = document.createElement('canvas');
-  const comp = new Compositor(canvas);
+  const comp = new Compositor(canvas); comp.syncOnly = true;
   comp.resize(w, h);
   const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });
   await document.fonts?.ready;

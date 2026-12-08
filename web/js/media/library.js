@@ -4,6 +4,7 @@ import { state, bus, toast } from '../core/store.js';
 import { dbPut, dbGet, dbDel } from '../core/db.js';
 import { perf, audioBudget, stats } from '../core/perf.js';
 import { parseCube } from '../render/shaders.js';
+import { hdrKind } from '../render/hdr.js';
 import { openVideoSource, openAudioSource, hasAudioTrack, decodeAudio, keyframeThumbs, frameToCanvas } from './decoder.js';
 
 export const runtime = new Map(); // id -> { blob, url, img, thumbs, peaks, audioBuffer }
@@ -137,6 +138,7 @@ async function loadImage(url) {
 async function postProcess(meta, rt) {
   if (meta.type === 'lut') return;
   if (meta.type === 'video') {
+    detectHdr(meta, rt).catch(() => {});
     genThumbs(meta, rt).then(() => bus.emit('thumbs', meta.id)).catch(() => {});
   }
   if (meta.type === 'image') {
@@ -177,6 +179,19 @@ async function loadWave(meta, rt) {
   bus.emit('thumbs', meta.id);
 }
 
+/** HDR (PQ / HLG)? colorSpace của khung giải mã qua WebCodecs không mang thông tin của container, nên hỏi chính <video> (nó đọc được cả hai). */
+async function detectHdr(meta, rt) {
+  if (typeof VideoFrame !== 'function' || meta.hdr !== undefined) return;
+  const v = document.createElement('video');
+  v.muted = true; v.preload = 'auto'; v.src = rt.url;
+  try {
+    await waitEvent(v, 'loadeddata', 15000);
+    const f = new VideoFrame(v, { timestamp: 0 });
+    const k = hdrKind(f.colorSpace); f.close();
+    if (k && meta.hdr === undefined) { meta.hdr = k; bus.emit('media'); }
+  } finally { v.removeAttribute('src'); v.load(); }
+}
+
 async function genThumbs(meta, rt) {
   const n = Math.min(perf.eco ? 16 : 32, Math.max(2, Math.ceil(meta.duration / 2)));
   const h = 64, w = Math.max(1, Math.round((h * meta.width) / Math.max(1, meta.height)));
@@ -192,7 +207,7 @@ async function genThumbs(meta, rt) {
   // đường nhanh: chỉ giải mã keyframe (không tạo <video>, không đệm cả file)
   const vsrc = await openVideoSource(rt.blob);
   if (vsrc) {
-    try { await keyframeThumbs(vsrc, times, async (f, t) => add(null, t, await frameToCanvas(f, w, h))); if (thumbs.length) return; }
+    try { await keyframeThumbs(vsrc, times, async (f, t) => { if (meta.hdr === undefined) { const k = hdrKind(f.colorSpace); if (k) { meta.hdr = k; bus.emit('media'); } } add(null, t, await frameToCanvas(f, w, h)); }); if (thumbs.length) return; }
     catch (e) { console.warn('thumbs', e); thumbs.length = 0; }
   }
   const v = document.createElement('video');

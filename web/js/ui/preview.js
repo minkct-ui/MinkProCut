@@ -47,6 +47,7 @@ export class Preview {
     this.guides = document.getElementById('guides');
     this.overlay = document.getElementById('overlay');
     this.comp = new Compositor(this.canvas);
+    this.comp.onAsync = () => player.requestRender(); // khung HDR chuyển xong → dựng lại
     this.comp.onRestored = () => { toast('Đã khôi phục bộ dựng GPU', 'ok'); this.layout(); };
     player.init(this.comp);
     bus.on('perf', () => this.layout());

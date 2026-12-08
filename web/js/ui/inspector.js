@@ -25,6 +25,7 @@ import { demucsSplit, DEMUCS_MODEL_SIZE } from '../tools/demucs.js';
 import { matchClipColor, autoEnhanceClip } from '../tools/colormatch.js';
 import { mascot, icon } from './icons.js';
 import { multicamDialog } from './multicam.js';
+import { hdrParams, HDR_DEFAULTS } from '../render/hdr.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget, trackMask, removeMaskTrack } from '../tools/tracker.js';
 import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS } from '../tools/reframe.js';
@@ -625,8 +626,24 @@ export class Inspector {
     b.append(section('Bộ lọc',
       sel({ label: 'Bộ lọc', options: Object.entries(FILTERS).map(([k, x]) => [k, x.name]), value: f.id, set: (v) => { clip.filter = { id: v, intensity: f.intensity ?? 1 }; } }),
       f.id !== 'none' ? slider({ label: 'Cường độ (%)', min: 0, max: 100, scale: 100, value: f.intensity ?? 1, set: (v) => { clip.filter.intensity = v; } }) : null));
+    this.hdrSection(b, clip);
     this.colorControls(b, clip, { auto: true });
     this.nodeSection(b, clip);
+  }
+
+  /** Video HDR (PQ / HLG): tone-map về SDR. Chỉ hiện khi media được nhận diện là HDR lúc nhập. */
+  hdrSection(b, clip) {
+    const kind = clip.type === 'video' ? state.project.media[clip.mediaId]?.hdr : null;
+    if (!kind) return;
+    const hp = hdrParams(clip, { hdr: kind }) || { ...HDR_DEFAULTS, method: clip.hdr?.method ?? HDR_DEFAULTS.method }, on = !clip.hdr?.off;
+    const setH = (k, v) => { clip.hdr = { ...(clip.hdr || {}), [k]: v }; };
+    b.append(section('HDR → SDR (' + (kind === 'pq' ? 'PQ / HDR10' : 'HLG') + ')',
+      h('div', { class: 'hint' }, 'Phát hiện video HDR (BT.2020 10-bit). Bật: ép dải sáng về SDR bằng đường cong mềm, không cắt trắng vùng sáng. Dự án và file xuất vẫn là SDR 8-bit — không xuất được file HDR.'),
+      check({ label: 'Chuyển HDR → SDR', value: on, text: 'Tắt = để trình duyệt tự đổi (vùng sáng dễ bị cắt)', set: (v) => { clip.hdr = { ...(clip.hdr || {}), off: !v }; if (v) delete clip.hdr.off; if (!Object.keys(clip.hdr).length) delete clip.hdr; } }),
+      on ? sel({ label: 'Cách nén sáng', options: [['mobius', 'Mềm (mobius)'], ['clip', 'Cắt thẳng']], value: hp.method, set: (v) => setH('method', v) }) : null,
+      on ? slider({ label: 'Trắng chuẩn (nit)', min: 80, max: 400, value: hp.white, set: (v) => setH('white', v) }) : null,
+      on ? slider({ label: 'Đỉnh sáng (nit)', min: 300, max: 4000, value: hp.peak, set: (v) => setH('peak', v) }) : null,
+      on ? slider({ label: 'Độ bão hoà (%)', min: 0, max: 200, scale: 100, value: hp.sat, set: (v) => setH('sat', v) }) : null));
   }
 
   /** Bộ chỉnh màu đầy đủ (sáng, đường cong, 3 vùng, HSL) cho đối tượng có `.adjust`: clip hoặc một node màu */
