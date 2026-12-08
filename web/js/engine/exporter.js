@@ -158,10 +158,10 @@ function encoderRoom(enc, max) {
   });
 }
 
-async function pickAudioCodec(format) {
+async function pickAudioCodec(format, bitrate = 192000) {
   const cands = format === 'mp4' ? [['mp4a.40.2', 'aac'], ['opus', 'opus']] : [['opus', 'A_OPUS']];
   for (const [codec, mux] of cands) {
-    const cfg = { codec, sampleRate: SR, numberOfChannels: 2, bitrate: 192000 };
+    const cfg = { codec, sampleRate: SR, numberOfChannels: 2, bitrate };
     try { const r = await AudioEncoder.isConfigSupported(cfg); if (r.supported) return { cfg, mux }; } catch {}
   }
   return null;
@@ -309,7 +309,7 @@ export async function exportVideo(project, opts) {
   let loudnessInfo = null;
   const vc = await pickVideoCodec(format, w, h, fps, opts.bitrate, opts.codec || (format === 'mp4' ? 'h264' : 'vp9'), opts.hardware !== false);
   if (!vc) throw new Error('Trình duyệt không có bộ mã hoá video phù hợp cho định dạng này. Hãy thử WebM hoặc độ phân giải thấp hơn.');
-  const ac = opts.audio === false ? null : await pickAudioCodec(format);
+  const ac = opts.audio === false ? null : await pickAudioCodec(format, opts.audioBitrate || 192000);
 
   const sink = opts.sink;
   const onData = (data, position) => sink.write(data, position);

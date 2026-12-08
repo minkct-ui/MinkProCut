@@ -277,6 +277,7 @@ bus.on('media', () => {
     if (path) await openProjectPath(path);
   }
   document.fonts?.ready.then(() => player.requestRender());
+  document.fonts?.addEventListener?.('loadingdone', () => player.requestRender());
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 })();
 

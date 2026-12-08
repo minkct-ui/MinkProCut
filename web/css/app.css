@@ -348,3 +348,29 @@ label.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; c
 .speed-curve .tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; }
 .speed-curve .tile small { font-size: 10px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .speed-curve svg.editor { width: 100%; height: auto; margin-top: 8px; background: var(--bg2, rgba(0,0,0,.25)); border-radius: 8px; touch-action: none; cursor: copy; }
+
+/* ---- Thanh tab bên trái chia nhóm ---- */
+.tabgroup { font-size: 8px; text-transform: uppercase; letter-spacing: .6px; color: var(--dim); opacity: .75; text-align: center; margin: 4px 0 1px; padding-top: 5px; border-top: 1px solid var(--line); }
+.tabgroup:first-child { border-top: 0; margin-top: 0; padding-top: 2px; }
+
+/* ---- Bộ chọn danh mục: tìm kiếm + chip nhóm ---- */
+.cat-head { position: sticky; top: -12px; z-index: 3; background: var(--panel); padding: 6px 0 8px; margin: 0 -2px; }
+.cat-search { width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg2); color: var(--text); font: inherit; font-size: 12.5px; }
+.cat-search:focus { outline: none; border-color: var(--accent); }
+.cat-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.chip { border: 1px solid var(--line2); background: var(--bg2); color: var(--dim); padding: 3px 9px; border-radius: 999px; font-size: 11px; cursor: pointer; }
+.chip:hover { color: var(--text); border-color: var(--accent); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cat-results h4 .dim { font-weight: 400; text-transform: none; letter-spacing: 0; }
+.seg.wide { display: flex; width: 100%; margin: 4px 0 10px; }
+.seg.wide button { flex: 1; padding: 6px 4px; }
+.tile .sw { overflow: hidden; }
+
+/* ---- Thanh công cụ timeline: nhóm có nhãn ---- */
+.tl-toolbar .tgroup { display: inline-flex; align-items: center; gap: 1px; padding: 0 4px; position: relative; }
+.tl-toolbar .tgroup::before { content: attr(data-g); position: absolute; top: -9px; left: 4px; font-size: 8px; letter-spacing: .6px; text-transform: uppercase; color: var(--dim); opacity: .7; pointer-events: none; }
+.tl-toolbar { padding-top: 11px; }
+.tl-toolbar .ibtn[data-label] { width: auto; padding: 0 9px; gap: 5px; font-size: 12px; }
+
+.sidetabs button { padding-top: 5px; padding-bottom: 3px; }
+@media (max-height: 940px) { .sidetabs button span { font-size: 9.5px; } .sidetabs button .ico { width: 19px; height: 19px; } }

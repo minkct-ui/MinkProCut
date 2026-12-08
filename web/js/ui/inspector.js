@@ -6,7 +6,8 @@ import {
 import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS, CUSTOM_GLSL_TEMPLATE } from '../render/shaders.js';
 import { FONTS } from '../render/text.js';
 import { h, clamp, debounce, EASING_LABELS } from '../core/util.js';
-import { slider, select as sel, color, check, textInput, seg, section, row } from './controls.js';
+import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row } from './controls.js';
+import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
 import { setProp } from './preview.js';
 import { selectedClips, deleteSelection } from '../core/actions.js';
 import { removeSilence, beatMarkers, normalizeClips, voiceChange, transitionAll } from '../tools/pro.js';
@@ -337,16 +338,25 @@ export class Inspector {
 
   tab_anim(b, clip) {
     const isText = clip.type === 'text';
-    const ins = { ...ANIMS_IN }; if (!isText) delete ins.typewriter;
-    b.append(section('Hoạt ảnh vào',
-      sel({ label: 'Kiểu', options: ins, value: clip.animIn.type, set: (v) => { clip.animIn.type = v; } }),
-      slider({ label: 'Thời lượng (s)', min: 0.1, max: Math.max(0.2, Math.min(5, clip.duration)), step: 0.05, value: clip.animIn.duration, set: (v) => { clip.animIn.duration = v; } })));
-    b.append(section('Hoạt ảnh ra',
-      sel({ label: 'Kiểu', options: ANIMS_OUT, value: clip.animOut.type, set: (v) => { clip.animOut.type = v; } }),
-      slider({ label: 'Thời lượng (s)', min: 0.1, max: Math.max(0.2, Math.min(5, clip.duration)), step: 0.05, value: clip.animOut.duration, set: (v) => { clip.animOut.duration = v; } })));
-    b.append(section('Hoạt ảnh lặp',
-      sel({ label: 'Kiểu', options: ANIMS_LOOP, value: clip.animLoop.type, set: (v) => { clip.animLoop.type = v; } }),
-      slider({ label: 'Tốc độ', min: 0.1, max: 5, step: 0.1, value: clip.animLoop.speed, set: (v) => { clip.animLoop.speed = v; } })));
+    // Chữ: thêm nhóm hoạt ảnh theo từng ký tự; các hoạt ảnh chung vẫn dùng được (áp cả khối chữ)
+    const groupsFor = (general, T) => {
+      const base = Object.entries(general).filter(([k]) => isText || k !== 'typewriter');
+      if (!isText) return null;
+      return [['Cả khối chữ', base], ...groupAnims(T).map(([c, l]) => ['Từng ký tự · ' + c, l])];
+    };
+    const pick = (label, slot, general, T, extra) => {
+      const gr = groupsFor(general, T);
+      const cur = clip[slot];
+      const ctl = gr ? selectGroups({ label: 'Kiểu', groups: gr, value: cur.type, set: (v) => { cur.type = v; if (isTextAnim(v) && !cur.by) cur.by = 'char'; } })
+        : sel({ label: 'Kiểu', options: Object.fromEntries(Object.entries(general).filter(([k]) => k !== 'typewriter')), value: cur.type, set: (v) => { cur.type = v; } });
+      b.append(section(label, ctl, ...(extra ? extra(cur) : [])));
+    };
+    const dur = (cur) => slider({ label: 'Thời lượng (s)', min: 0.1, max: Math.max(0.2, Math.min(5, clip.duration)), step: 0.05, value: cur.duration, set: (v) => { cur.duration = v; } });
+    const byCtl = (cur) => (isText && isTextAnim(cur.type) ? seg({ label: 'Chạy theo', options: { char: 'Ký tự', word: 'Từ', all: 'Cả dòng' }, value: cur.by || 'char', set: (v) => { cur.by = v; } }) : null);
+    pick('Hoạt ảnh vào', 'animIn', ANIMS_IN, TEXT_ANIM_IN, (cur) => [dur(cur), byCtl(cur)]);
+    pick('Hoạt ảnh ra', 'animOut', ANIMS_OUT, TEXT_ANIM_IN, (cur) => [dur(cur), byCtl(cur)]);
+    pick('Hoạt ảnh lặp', 'animLoop', ANIMS_LOOP, TEXT_ANIM_LOOP, (cur) => [slider({ label: 'Tốc độ', min: 0.1, max: 5, step: 0.1, value: cur.speed, set: (v) => { cur.speed = v; } })]);
+    if (isText) b.append(h('div', { class: 'hint' }, 'Mẹo: kho hoạt ảnh chữ đầy đủ nằm ở tab “Văn bản” → “Hoạt ảnh” bên trái.'));
   }
 
   tab_trans(b, clip) {
@@ -413,6 +423,15 @@ export class Inspector {
       slider({ label: 'Bo góc nền', min: 0, max: 80, value: s.bgRadius, set: (v) => { s.bgRadius = v; } }),
       check({ label: 'Chuyển màu', value: s.gradient, set: (v) => { s.gradient = v; } }),
       s.gradient ? color({ label: 'Màu thứ 2', value: s.gradientColor, set: (v) => { s.gradientColor = v; } }) : null));
+    b.append(section('Hiệu ứng chữ · Pro',
+      check({ label: 'Chữ rỗng', value: s.hollow, set: (v) => { s.hollow = v; }, text: 'Chỉ vẽ viền, bỏ phần tô' }),
+      slider({ label: 'Cong chữ (%)', min: -100, max: 100, value: s.curve || 0, set: (v) => { s.curve = v; } }),
+      slider({ label: 'Khối 3D / bóng dài', min: 0, max: 60, value: s.extrude || 0, set: (v) => { s.extrude = v; } }),
+      (s.extrude || 0) > 0 ? color({ label: 'Màu khối', value: s.extrudeColor || '#000000', set: (v) => { s.extrudeColor = v; } }) : null,
+      slider({ label: 'Viền kép (độ dày)', min: 0, max: 40, value: s.outline2Width || 0, set: (v) => { s.outline2Width = v; } }),
+      (s.outline2Width || 0) > 0 ? color({ label: 'Màu viền ngoài', value: s.outline2Color || '#ffffff', set: (v) => { s.outline2Color = v; } }) : null,
+      slider({ label: 'Bóng lặp (số lớp)', min: 0, max: 6, value: s.echo || 0, set: (v) => { s.echo = Math.round(v); } }),
+      slider({ label: 'Tách màu glitch', min: 0, max: 30, value: s.split || 0, set: (v) => { s.split = v; } })));
     b.append(section('Karaoke / chữ sáng theo lời · Pro',
       check({ label: 'Bật', value: s.highlight, set: (v) => { s.highlight = v; }, text: 'Tô sáng dần theo thời gian' }),
       s.highlight ? color({ label: 'Màu sáng', value: s.highlightColor, set: (v) => { s.highlightColor = v; } }) : null,

@@ -1,4 +1,5 @@
 // Thư viện shader: lớp (layer), chỉnh màu, bộ lọc, hiệu ứng, chuyển cảnh, hoà trộn
+import { EXTRA_EFFECTS, EXTRA_TRANSITIONS, EFFECT_CAT_OVERRIDE, TRANSITION_CATS } from './fxlib.js';
 export const HEAD = `#version 300 es
 precision highp float;
 in vec2 v_uv;
@@ -629,3 +630,15 @@ export function parseCube(text) {
   if (vals.length < size * size * size * 3) throw new Error(`Thiếu dữ liệu: cần ${size ** 3} dòng màu`);
   return { size, data: new Float32Array(vals.slice(0, size ** 3 * 3)), dmin, dmax, title };
 }
+
+// ---- Gộp thư viện mở rộng (fxlib.js): thêm hiệu ứng/chuyển cảnh và gán nhóm ----
+for (const [k, v] of Object.entries(EFFECT_CAT_OVERRIDE)) if (EFFECTS[k]) EFFECTS[k].cat = v;
+// Hiệu ứng 'Pro' (LUT, GLSL) luôn đứng cuối: chèn hiệu ứng mới trước chúng
+{
+  const pro = { lut: EFFECTS.lut, custom: EFFECTS.custom };
+  delete EFFECTS.lut; delete EFFECTS.custom;
+  Object.assign(EFFECTS, EXTRA_EFFECTS, pro);
+}
+Object.assign(TRANSITIONS, EXTRA_TRANSITIONS);
+for (const [cat, ids] of Object.entries(TRANSITION_CATS)) for (const id of ids) if (TRANSITIONS[id]) TRANSITIONS[id].cat = cat;
+for (const t of Object.values(TRANSITIONS)) t.cat ||= 'Hiệu ứng';

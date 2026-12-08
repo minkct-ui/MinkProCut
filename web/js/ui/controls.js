@@ -36,6 +36,13 @@ export function select({ label, options, value, set, live = false }) {
   return row(label, s);
 }
 
+/** Ô chọn có nhóm (optgroup): groups = [[tênNhóm, [[giáTrị, nhãn], …]], …] */
+export function selectGroups({ label, groups, value, set }) {
+  const s = h('select', {}, groups.map(([g, opts]) => h('optgroup', { label: g }, opts.map(([k, l]) => h('option', { value: k, selected: String(k) === String(value) }, l)))));
+  s.addEventListener('change', () => { set(s.value); commit(label); });
+  return row(label, s);
+}
+
 export function color({ label, value, set }) {
   const c = h('input', { type: 'color', value });
   c.addEventListener('input', () => { set(c.value); touch(); });

@@ -5,6 +5,7 @@ import {
   cloneClip, trackAcceptsClip, projectDuration, propValue, sourceTime, subCurve } from './model.js';
 import { uid, deepClone } from './util.js';
 import { addMedia } from '../media/library.js';
+import { TEXT_PRESETS } from './textpresets.js';
 
 const P = () => state.project;
 
@@ -56,20 +57,7 @@ export function addMediaClip(mediaId, opts = {}) {
   return clip;
 }
 
-export const TEXT_PRESETS = {
-  title: { name: 'Tiêu đề lớn', text: 'TIÊU ĐỀ', style: { fontFamily: 'Anton', fontSize: 140, color: '#ffffff', strokeWidth: 6, strokeColor: '#000000', uppercase: true } },
-  subtitle: { name: 'Phụ đề', text: 'Phụ đề của bạn', style: { fontSize: 58, color: '#ffffff', strokeWidth: 5, strokeColor: '#000000', boxWidth: 85 }, y: 0.36 },
-  tiktok: { name: 'Phụ đề TikTok (karaoke)', text: 'Chữ sáng theo lời', style: { fontFamily: 'Montserrat', fontSize: 72, color: '#ffffff', strokeWidth: 7, strokeColor: '#000000', highlight: true, highlightColor: '#facc15', uppercase: true, boxWidth: 80 }, y: 0.22 },
-  box: { name: 'Hộp nền', text: 'Chữ trên nền', style: { fontSize: 60, color: '#111111', bgColor: '#ffffff', bgOpacity: 0.95, bgPadding: 24, bgRadius: 18, bold: true } },
-  neon: { name: 'Neon', text: 'NEON', style: { fontFamily: 'Saira Stencil One', fontSize: 130, color: '#e0fbff', shadowColor: '#22d3ee', shadowBlur: 30, shadowOpacity: 1 } },
-  gradient: { name: 'Chuyển màu', text: 'Gradient', style: { fontFamily: 'Montserrat', fontSize: 120, color: '#f472b6', gradient: true, gradientColor: '#22d3ee', bold: true } },
-  handwritten: { name: 'Viết tay', text: 'Xin chào', style: { fontFamily: 'Dancing Script', fontSize: 120, color: '#fff7ed', bold: true, shadowBlur: 8, shadowOpacity: 0.5 } },
-  comic: { name: 'Hoạt hình', text: 'WOW!', style: { fontFamily: 'Bangers', fontSize: 150, color: '#facc15', strokeWidth: 8, strokeColor: '#7c2d12', shadowX: 8, shadowY: 8, shadowOpacity: 1, shadowColor: '#000000' } },
-  news: { name: 'Bản tin', text: 'TIN NÓNG', style: { fontFamily: 'Oswald', fontSize: 64, color: '#ffffff', bgColor: '#dc2626', bgOpacity: 1, bgPadding: 18, bgRadius: 4, uppercase: true } },
-  elegant: { name: 'Thanh lịch', text: 'Khoảnh khắc', style: { fontFamily: 'Playfair Display', fontSize: 110, color: '#fde68a', italic: true, bold: false, letterSpacing: 4 } },
-  lowerthird: { name: 'Tên khách mời', text: 'Nguyễn Văn A\nChuyên gia', style: { fontSize: 52, color: '#ffffff', align: 'left', bgColor: '#0f172a', bgOpacity: 0.85, bgPadding: 22, bgRadius: 10 }, x: -0.25, y: 0.33 },
-  cute: { name: 'Dễ thương', text: 'Yêu quá 💕', style: { fontFamily: 'Baloo 2', fontSize: 100, color: '#ff6fa8', strokeWidth: 8, strokeColor: '#ffffff', bold: true } },
-};
+export { TEXT_PRESETS };
 
 export function addTextClip(presetId = 'subtitle', opts = {}) {
   const p = P();
@@ -78,7 +66,11 @@ export function addTextClip(presetId = 'subtitle', opts = {}) {
   clip.start = opts.start ?? state.time;
   clip.transform.y = (opts.y ?? pr.y ?? 0) * p.height;
   clip.transform.x = (pr.x ?? 0) * p.width;
-  if (opts.animIn) clip.animIn = opts.animIn;
+  const an = opts.animIn || pr.animIn;
+  if (an) clip.animIn = { by: 'char', ...an };
+  if (pr.animLoop) clip.animLoop = { ...pr.animLoop };
+  if (pr.duration && opts.duration == null) clip.duration = pr.duration;
+  document.fonts?.load(`700 40px "${clip.style.fontFamily}"`).then(() => bus.emit('font-ready'));
   const scale = Math.min(p.width, p.height) / 1080;
   clip.style.fontSize = Math.round(clip.style.fontSize * scale);
   placeClip(clip, opts.track ? p.tracks.find((t) => t.id === opts.track) : null, { trackName: opts.trackName });

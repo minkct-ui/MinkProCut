@@ -45,6 +45,7 @@ export const DEFAULT_TEXT_STYLE = () => ({
   gradient: false, gradientColor: '#22d3ee',
   highlight: false, highlightColor: '#facc15', highlightMode: 'word',
   uppercase: false,
+  hollow: false, outline2Width: 0, outline2Color: '#ffffff', extrude: 0, extrudeColor: '#000000', echo: 0, split: 0, curve: 0,
 });
 
 export function createClip(type, opts = {}) {

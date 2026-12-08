@@ -3,7 +3,7 @@
 ![MinkProCut](docs/screenshots/01_tong_quan.jpg)
 
 MinkProCut là trình biên tập video kiểu CapCut: **miễn phí 100%**, **không watermark**, **không cần tài khoản**, có **giọng đọc AI tiếng Việt**.
-Ứng dụng chạy trên **Windows 10 / 11** (bộ cài chỉ **~2,5 MB**), và cũng chạy được ngay trên trình duyệt Chrome / Edge.
+Ứng dụng chạy trên **Windows 10 / 11** (bộ cài chỉ **~4 MB**, đã gồm 27 phông chữ), và cũng chạy được ngay trên trình duyệt Chrome / Edge.
 Mọi xử lý (dựng hình, hiệu ứng, giọng đọc, xuất file) đều diễn ra **trên máy bạn**: video không bị tải lên máy chủ nào.
 
 Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào khi mở app, đọc tài liệu khi xuất video, ăn mừng khi xong, và báo lỗi khi có sự cố.
@@ -14,7 +14,7 @@ Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào 
 
 | | |
 |---|---|
-| **Bộ cài** | `MinkProCut_1.0.0_x64-setup.exe` **~2,5 MB**, hoặc `MinkProCut_1.0.0_x64_en-US.msi` ~3 MB |
+| **Bộ cài** | `MinkProCut_1.0.0_x64-setup.exe` **~4 MB**, hoặc `MinkProCut_1.0.0_x64_en-US.msi` ~4,5 MB *(ước tính sau khi thêm 27 phông chữ, 1,3 MB; số thực xem ở bước “Kích thước bộ cài” của CI)* |
 | **Yêu cầu** | Windows 10 / 11 64-bit. Dùng **WebView2** có sẵn trong Windows (máy thiếu sẽ được tự cài) |
 | **Quyền** | Cài cho người dùng hiện tại, **không cần quyền Admin** |
 | **Tải về** | Tab **Actions → Build Windows app → Artifacts** (mỗi lần đẩy code), hoặc **Releases** khi gắn tag `v*` |
@@ -32,7 +32,7 @@ Bản Windows có thêm:
 
 | Tối ưu | Cách làm |
 |---|---|
-| 📦 **Bộ cài ~2,5 MB, app ~5 MB** (đã gồm 2 mô hình khử ồn AI) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
+| 📦 **Bộ cài ~4 MB** (đã gồm 2 mô hình khử ồn AI + 27 phông chữ) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
 | 🚀 **Giải mã tuần tự WebCodecs khi xuất** | Không "tua" từng khung như thẻ `<video>`: bộ giải mã đọc MP4/MOV/WebM theo từng cửa sổ nhỏ (256 KB–4 MB) và giải mã liên tục, nhanh hơn tua 14–70×. Khung hình được chép sang bộ đệm RGBA dùng lại, không để Chromium giữ bản sao ~500 MB trong GPU. **Xuất nhanh ≈ 2×, RAM khi xuất ~1,1 GB → ~600 MB và không tăng theo độ dài video** |
 | 🎮 **Mã hoá phần cứng (GPU)** | Thử encoder GPU trước (NVENC / Quick Sync / AMF qua Media Foundation của Windows), kiểm tra bằng một khung thật, không được thì chuyển sang CPU. Hỗ trợ H.264, **HEVC (H.265)**, **AV1**, VP9 |
 | 🪶 **Proxy Mode** | Video ≥ 720p tự (hoặc theo yêu cầu) tạo bản nháp 540p, keyframe dày, để xem trước và tua **nhanh 3,5–6×**. Khi xuất luôn dùng file gốc. Tạo lần lượt từng file nên máy không bị đơ |
@@ -64,12 +64,16 @@ Bản Windows có thêm:
 | | |
 |---|---|
 | ![Giọng đọc AI](docs/screenshots/02_giong_doc_ai.jpg) **Giọng đọc AI tiếng Việt** và phụ đề karaoke tự khớp từng câu | ![Hiệu ứng](docs/screenshots/03_hieu_ung.jpg) **38 hiệu ứng GPU**, chỉnh tham số trực tiếp |
-| ![Chuyển cảnh](docs/screenshots/04_chuyen_canh.jpg) **31 chuyển cảnh** (đang chạy: trái tim) | ![Màu](docs/screenshots/05_mau_bo_loc.jpg) **30 bộ lọc**, chỉnh màu chuyên sâu, **biểu đồ RGB** |
+| ![Chuyển cảnh](docs/screenshots/04_chuyen_canh.jpg) **56 chuyển cảnh** chia nhóm, có ô tìm kiếm | ![Màu](docs/screenshots/05_mau_bo_loc.jpg) **30 bộ lọc**, chỉnh màu chuyên sâu, **biểu đồ RGB** |
 | ![Pro](docs/screenshots/06_cong_cu_pro.jpg) **Công cụ Pro**: kịch bản → video, dò nhịp nhạc (mốc hồng), auto-ducking | ![GLSL](docs/screenshots/07_glsl_tu_viet.jpg) **Tự viết hiệu ứng bằng GLSL** |
 | ![Xuất](docs/screenshots/08_xuat_video.jpg) **Xuất MP4 / WebM** tới 4K 60 fps, không watermark | ![Giao diện](docs/screenshots/09_giao_dien_hieu_nang.jpg) **Giao diện & hiệu năng**: 8 chủ đề, màu nhấn, chế độ tiết kiệm |
 | ![LUT](docs/screenshots/12_lut_cube.jpg) **LUT màu .cube** (chuẩn DaVinci/Premiere), chỉnh cường độ | ![Đường cong tốc độ](docs/screenshots/13_duong_cong_toc_do.jpg) **Đường cong tốc độ**: 8 mẫu + kéo điểm tự do, âm thanh đổi tốc độ theo |
 | ![Khử ồn AI](docs/screenshots/14_khu_on_ai.jpg) **Khử ồn AI** (RNNoise / GTCRN) ngay trên máy | ![Proxy](docs/screenshots/15_proxy.jpg) **Proxy** (huy hiệu **P**): video 1080p/4K tua mượt |
 | ![LUFS](docs/screenshots/16_lufs_tach_canh.jpg) **Đo độ to LUFS** chuẩn EBU R128 + **tách cảnh tự động** | ![Xuất GPU](docs/screenshots/17_xuat_gpu_lufs.jpg) **Xuất**: preset nền tảng, codec H.264/HEVC/AV1, GPU, chuẩn hoá -14 LUFS |
+
+| ![Hiệu ứng theo nhóm](docs/screenshots/19_hieu_ung_nhom.jpg) **Hiệu ứng chia nhóm** + tìm kiếm | ![Hoạt ảnh chữ](docs/screenshots/20_hoat_anh_chu.jpg) **Hoạt ảnh chữ** theo từng ký tự |
+|---|---|
+| ![Chuyển cảnh theo nhóm](docs/screenshots/21_chuyen_canh_nhom.jpg) **56 chuyển cảnh** chia nhóm | ![Mẫu chữ](docs/screenshots/22_mau_chu.jpg) **58 mẫu chữ** theo nhóm |
 
 ![Chủ đề 1](docs/screenshots/11_chu_de_1.jpg)
 ![Chủ đề 2](docs/screenshots/11_chu_de_2.jpg)
@@ -87,17 +91,19 @@ Bản Windows có thêm:
 - Tốc độ 0.1× đến 10×, đóng băng khung hình, tách âm thanh khỏi video
 
 ### Hiệu ứng (GPU, WebGL2)
-- **38 hiệu ứng** + hiệu ứng GLSL tự viết: glitch số, tách màu RGB, băng VHS, phim cũ, hạt phim, gương, kính vạn hoa, viền neon, truyện tranh, rung máy quay, gợn sóng, mắt cá, tuyết rơi, mưa, bokeh lấp lánh, tim bay, zoom mờ tốc độ, tilt-shift, pop art 4 ô…
+- **79 hiệu ứng** chia 11 nhóm kiểu CapCut (Phổ biến, Glitch, Retro, Ánh sáng, Nghệ thuật, Méo, Chuyển động, Thời tiết, Khung & viền, Màu động, Cơ bản) có **ô tìm kiếm** + hiệu ứng GLSL tự viết. Mới: khối glitch, vỡ khối nén, màn hình CRT, camera DV, cháy phim, chói ống kính, tia sáng, lấp lánh sao, màu nước, sơn dầu, giữ một màu, phồng/thắt, mờ xoay, vệt bóng ma, pháo giấy, hoa anh đào, đom đóm, bong bóng, sương mù, bo góc, viền sáng, khung ảnh… Trước đó: glitch số, tách màu RGB, băng VHS, phim cũ, hạt phim, gương, kính vạn hoa, viền neon, truyện tranh, rung máy quay, gợn sóng, mắt cá, tuyết rơi, mưa, bokeh lấp lánh, tim bay, zoom mờ tốc độ, tilt-shift, pop art 4 ô…
 - **30 bộ lọc màu**: điện ảnh, phim Kodak, phim Fuji, Hàn Quốc, cyberpunk, neon đêm, giờ vàng, retro 80s, polaroid, đen trắng, noir…
-- **31 chuyển cảnh**: hoà tan, trượt, đẩy, quét, mở / đóng tròn, kim cương, trái tim, kim đồng hồ, xoay vòng, glitch, vỡ điểm ảnh, gợn nước, rèm cửa…
+- **56 chuyển cảnh** (5 nhóm: Cơ bản, Trượt & đẩy, Quét & hình khối, Hiệu ứng, 3D & lật), mới có: lướt máy quay, zoom xuyên, khối lập phương, lật thẻ, mở cửa, tan chảy, mực loang, cháy phim, ngôi sao, chấm bi, lật ô… Gồm cả: hoà tan, trượt, đẩy, quét, mở / đóng tròn, kim cương, trái tim, kim đồng hồ, xoay vòng, glitch, vỡ điểm ảnh, gợn nước, rèm cửa…
 - Chỉnh màu chuyên sâu: phơi sáng, tương phản, nhiệt độ, tint, vùng sáng / tối, bão hoà, xoay màu (hue), bạc màu, tối góc, hạt nhiễu, độ nét
 - **12 chế độ hoà trộn** (multiply, screen, overlay, soft light…), mặt nạ (chữ nhật bo góc / elip / tuyến tính / dải, có làm mềm, xoay, đảo ngược), **chroma key** (phông xanh)
 - Hoạt ảnh vào / ra / lặp: bật nảy, trượt, xoay, rơi, nhoè, máy đánh chữ, nhịp đập, bồng bềnh, đung đưa, tim đập…
 
 ### Chữ và phụ đề
-- 12 mẫu chữ (tiêu đề lớn, phụ đề TikTok karaoke, neon, chuyển màu, viết tay, bản tin, tên khách mời, dễ thương…), font hỗ trợ đầy đủ tiếng Việt
+- **58 mẫu chữ** chia 9 nhóm (Cơ bản, Phụ đề, Neon & sáng, Hoạt hình, Retro & glitch, Sang trọng, Chữ cong, Mạng xã hội, Việt Nam & lễ hội) có ô tìm kiếm; **27 phông chữ đóng gói sẵn** hỗ trợ đầy đủ tiếng Việt, chạy được khi không có mạng
+- **31 hoạt ảnh chữ theo từng ký tự / từ / cả dòng**: 20 kiểu vào–ra (bật nảy, đàn hồi, tản mát rồi tụ lại, glitch, xoay, lật, nhoè…) và 11 kiểu lặp (sóng, nhảy múa, cầu vồng, nhấp nháy neon, xoay 3D…)
+- **Hiệu ứng chữ**: chữ cong (vòm / lõm), khối 3D & bóng dài, viền kép, bóng lặp, tách màu glitch RGB, chữ rỗng
 - Viền, bóng, hộp nền, chữ gradient, **đánh máy (typewriter)**, **karaoke sáng theo lời**
-- Nhập / xuất phụ đề **SRT / VTT**, xuất **chương YouTube**
+- Nhập / xuất phụ đề **SRT / VTT** (có thể xuất kèm `.srt` ngay khi xuất video), xuất **chương YouTube**
 
 ### 🎙 Giọng đọc AI tiếng Việt (Text-to-Speech)
 - Dùng mô hình **Piper VITS** chạy ngay trong trình duyệt (ONNX Runtime Web), **không giới hạn ký tự**, dùng **offline** sau lần tải đầu

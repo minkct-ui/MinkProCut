@@ -281,6 +281,7 @@ export class Compositor {
       const def = EFFECTS[fx.type];
       if (!def) continue;
       const k = fx.intensity ?? 1;
+      if (k <= 0.001) continue; // cường độ 0 → bỏ qua lượt dựng (tiết kiệm GPU)
       if (def.special === 'blur') { cur = this.blur(cur, (fx.params?.radius ?? 14) * k); continue; }
       if (def.special === 'lut') { cur = this.applyLut(cur, fx, k); continue; }
       const key = def.custom ? 'fx:custom:' + hash(fx.code || '') : 'fx:' + fx.type;
