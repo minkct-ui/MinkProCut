@@ -11,6 +11,8 @@ import {
   setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound,
   cutSelection, toggleClipOff, toggleLockTrack, splitAllTracks, nudgeVolume, jumpCut, jumpMarker, addColorMarker, rangeFromSelection,
 } from './core/actions.js';
+import { joinSelection, closeGaps, removeRange, smoothAudioJoins, appendUnusedMedia } from './core/joincut.js';
+import { openCutMenu } from './ui/cutmenu.js';
 import { packProject, unpackProject } from './core/projectfile.js';
 import { matchAction } from './ui/shortcuts.js';
 import { adoptFont, restoreFonts } from './media/fonts.js';
@@ -207,6 +209,11 @@ $('#tSplit').onclick = splitAtPlayhead;
 $('#tDelete').onclick = () => deleteSelection(false);
 $('#tRipple').onclick = () => deleteSelection(true);
 $('#tDup').onclick = duplicateSelection;
+const cutRemove = () => { const t = removeRange(); if (t != null) player.seek(t); };
+$('#tCutMenu').onclick = (e) => openCutMenu(e.currentTarget, {
+  split: splitAtPlayhead, splitAll: splitAllTracks, trimLeft: () => trimToPlayhead('left'), trimRight: () => trimToPlayhead('right'),
+  join: joinSelection, closeGaps, removeRange: cutRemove, rippleDelete: () => deleteSelection(true), detachAudio, smooth: () => smoothAudioJoins(), appendAll: appendUnusedMedia,
+});
 $('#tFreeze').onclick = () => freezeFrame((c) => player.pool.get(c)?.el);
 $('#tDetach').onclick = detachAudio;
 $('#tGroup').onclick = groupSelection;
@@ -286,6 +293,7 @@ const RUN = {
   snap: () => $('#tSnap').click(), skim: () => $('#tSkim').click(), zoomIn: () => timeline.setZoom(state.zoom * 1.3), zoomOut: () => timeline.setZoom(state.zoom / 1.3),
   fit: () => timeline.fit(), export: exportDialog, save: () => $('#btnSave').click(), help: helpDialog,
   // bảng phím CapCut
+  joinClips: joinSelection, closeGaps, removeRange: cutRemove,
   cut: cutSelection, toggleOff: toggleClipOff, lockTrack: toggleLockTrack, splitAll: splitAllTracks, detachAudio,
   volUp: () => nudgeVolume(0.1), volDn: () => nudgeVolume(-0.1),
   prevCut: () => jumpCut(-1, (t) => player.seek(t)), nextCut: () => jumpCut(1, (t) => player.seek(t)),

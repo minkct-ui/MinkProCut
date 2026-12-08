@@ -78,6 +78,8 @@
 | Tăng độ phân giải / làm nét bằng AI | ❌ | ✅ | ✅ | 🟡 | ✅ | ❌ | Thấp |  |
 | Làm đẹp khuôn mặt (beauty) | ❌ | ✅ | ❌ | ❌ | ✅ | 🟡 | Thấp | Có từ 1.6.0 (mịn da / sáng da) và 1.11.0 (✨ tự động + Trắng da theo độ sáng da thật, mặt nạ theo màu da) và 1.12.0 (🪄 mắt to + thon mặt dạng warp đơn giản, chưa phải liquify theo lưới mặt) |
 | Khử mắt đỏ, căn chỉnh khuôn mặt tự động | ❌ | ✅ | ❌ | ❌ | ❌ | ✅ | Thấp | 1.11.0: MediaPipe Face Landmarker chạy trên máy (mắt, góc, cỡ mặt → keyframe) |
+| Cắt – nối video & âm thanh (nối clip, dồn khoảng trống, cắt In–Out ripple, fade chỗ nối) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | 1.13.0: menu ✂ Cắt/nối, `Ctrl+J` / `Ctrl+Shift+J` / `Ctrl+Shift+X`; chưa tự cắt khoảng lặng |
+| Gom biến thể gọn (chấm màu, tìm kiếm gộp họ, đổi biến thể ở Inspector) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | 1.13.0 |
 | Nút Dừng / về đầu timeline | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | 1.11.0: ⏹ (Shift+K), ⇤ Về đầu nổi cho video dài |
 
 ## C. Hiệu ứng, chuyển cảnh, màu

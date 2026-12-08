@@ -31,6 +31,18 @@ import { autoBeautify, removeRedEye, alignFace, removeFaceAlign, reshapeFace } f
 import { faceState, onFaceState, loadFace } from '../tools/face.js';
 import { defaultAudioFx, defaultReverb, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
 const trackPrefs = { size: 0.14 };
+
+/** Họ biến thể: mục có `fam` thuộc họ đó; mục không có `fam` tự là một họ. */
+const famOf = (tbl, id) => tbl[id]?.fam || id;
+const siblingsOf = (tbl, id) => { const f = famOf(tbl, id); return Object.entries(tbl).filter(([k, d]) => (d.fam || k) === f).sort((a, b) => (a[0] === f ? -1 : b[0] === f ? 1 : 0)); };
+const familyRoots = (tbl) => Object.entries(tbl).filter(([k, d]) => !d.fam || d.fam === k);
+/** Ô chọn "Biến thể" gọn: chỉ hiện khi họ có ≥ 2 mục. */
+function variantPicker(tbl, id, onPick) {
+  const sib = siblingsOf(tbl, id); if (sib.length < 2) return null;
+  const s = h('select', { title: 'Đổi sang biến thể khác cùng họ (màu / hướng / mức) mà không cần tìm lại trong danh sách' }, sib.map(([k, d]) => h('option', { value: k, selected: k === id }, (k === famOf(tbl, id) ? '● ' : '') + d.name)));
+  s.addEventListener('change', () => onPick(s.value));
+  return h('div', { class: 'fx-variant' }, row(`Biến thể (${sib.length})`, s));
+}
 const facePrefs = { eyes: 35, slim: 30, upright: true, size: true, center: true, targetY: 0.42, whiten: true, redeye: true };
 const motionPrefs = { level: 'medium', follow: 0.6, rotate: true, faces: true };
 
@@ -634,6 +646,7 @@ export class Inspector {
       box.append(h('div', { class: 'fx-head' }, en, title, h('div', { class: 'grow' }),
         i > 0 ? h('button', { class: 'ibtn', title: 'Lên', onclick: () => { clip.effects.splice(i - 1, 0, clip.effects.splice(i, 1)[0]); commit('Sắp xếp'); } }, '↑') : null,
         h('button', { class: 'ibtn', title: 'Xoá', onclick: () => { clip.effects.splice(i, 1); commit('Xoá hiệu ứng'); }, html: icon('trash', 15) })));
+      { const vp = variantPicker(EFFECTS, fx.type, (k) => { fx.type = k; fx.params = {}; delete fx.keyframes; commit('Đổi biến thể hiệu ứng'); }); if (vp) box.append(vp); }
       if (!def.special || def.special === 'lut') box.append(this.fxSlider(clip, fx, def, 'intensity', 'Cường độ (%)', 0, 100, 1, 100));
       for (const p of def.params) {
         if (p.type === 'color') box.append(color({ label: p.label, value: fx.params[p.name] ?? p.def, set: (v) => { fx.params[p.name] = v; } }));
@@ -754,7 +767,9 @@ export class Inspector {
   tab_trans(b, clip) {
     const tr = clip.transitionIn;
     b.append(h('div', { class: 'hint' }, 'Chuyển cảnh đặt ở ĐẦU clip này. Nếu sát ngay sau một clip khác trên cùng track, hai clip sẽ hoà vào nhau.'));
-    b.append(sel({ label: 'Chuyển cảnh', options: [['none', 'Không'], ...Object.entries(TRANSITIONS).map(([k, t]) => [k, `${t.icon} ${t.name}`])], value: tr.type, set: (v) => { tr.type = v; tr.params = {}; } }));
+    const trFam = (k) => famOf(TRANSITIONS, k);
+    b.append(sel({ label: 'Chuyển cảnh', options: [['none', 'Không'], ...familyRoots(TRANSITIONS).map(([k, t]) => [k, `${t.icon} ${t.name}`])], value: tr.type === 'none' ? 'none' : trFam(tr.type), set: (v) => { tr.type = v; tr.params = {}; } }));
+    if (tr.type !== 'none') { const vp = variantPicker(TRANSITIONS, tr.type, (k) => { tr.type = k; tr.params = {}; commit('Đổi biến thể chuyển cảnh'); }); if (vp) b.append(vp); };
     b.append(slider({ label: 'Thời lượng (s)', min: 0.1, max: 3, step: 0.05, value: tr.duration, set: (v) => { tr.duration = v; } }));
     const def = TRANSITIONS[tr.type];
     if (def?.params?.length) {

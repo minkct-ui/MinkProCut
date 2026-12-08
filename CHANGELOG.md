@@ -1,5 +1,17 @@
 # Nhật ký thay đổi
 
+## 1.13.0 — Cắt – nối video & âm thanh, gom biến thể gọn hơn
+- **✂ Menu “Cắt/nối ▾”** trên thanh timeline: gom mọi thao tác cắt – nối vào một chỗ (kèm phím tắt hiển thị bên phải). Các nút cũ vẫn giữ nguyên.
+  - **Nối clip liền kề** (`Ctrl+J`): chọn 1 clip → nối với clip liền sau; chọn nhiều → nối các cặp liền kề đều đang chọn; không chọn gì → nối mọi chỗ cắt nằm đúng ở đầu phát. Chỉ nối được các mảnh *thật sự liền mạch* (cùng file nguồn, liền trên timeline, liền vị trí trong file gốc, cùng thông số hiệu ứng / màu / âm lượng / tốc độ); không thì báo rõ lý do. Keyframe của hai mảnh được ghép lại — sau khi tách rồi nối, đường cong keyframe trở về đúng như trước khi tách (đã kiểm).
+  - **Dồn khoảng trống** (`Ctrl+Shift+J`): trên track của clip đang chọn, hoặc track chính nếu không chọn gì.
+  - **Cắt bỏ đoạn In–Out & dồn lại** (`Ctrl+Shift+X`): bỏ đoạn giữa điểm In (`I`) và điểm Out (`O`) trên **mọi** track chưa khoá, kéo phần sau lên để hình – tiếng vẫn khớp, dời mốc đánh dấu theo, đặt đầu phát về chỗ cắt; hoàn tác được trong một bước.
+  - **Làm mượt chỗ nối âm thanh:** fade 40 ms ở mép các clip có tiếng (chống tiếng “tách” khi cắt).
+  - **Nối tiếp mọi media chưa dùng vào cuối:** nhập một loạt file xong, một cú bấm là dựng thành chuỗi (video / ảnh vào track chính, nhạc vào track âm thanh).
+  - Menu cũng chứa Tách / Tách mọi track / Xoá bên trái / bên phải / Xoá & dồn / Tách âm thanh, để khỏi phải nhớ nút nằm đâu.
+- **Gom biến thể gọn hơn:** (1) biến thể chỉ khác **màu** nay hiện thành hàng **chấm màu** nhỏ trong họ (bấm chấm = áp dụng ngay màu đó); chỉ biến thể khác thật sự mới còn là ô; (2) tìm kiếm cũng gộp theo họ (▾ +N) thay vì trải phẳng; (3) mở một họ sẽ tự thu gọn họ đang mở (accordion); (4) trong Inspector, mỗi hiệu ứng / chuyển cảnh có ô chọn **biến thể** để đổi tại chỗ mà không phải xoá rồi thêm lại; danh sách chuyển cảnh trong Inspector chỉ liệt kê họ.
+- Kiểm thử mới: `joincut.cjs` (15 kiểm tra: tách–nối khớp từng giây, keyframe khôi phục đúng, từ chối nối khi không liền mạch, dồn khoảng trống, cắt In–Out trên cả video + nhạc kèm hoàn tác, fade, nối media chưa dùng, menu + phím tắt); `family_ui.cjs` mở rộng (chấm màu, tìm kiếm gộp họ, accordion, ô chọn biến thể ở Inspector).
+- **Giới hạn nói thẳng:** nối clip chỉ áp dụng cho mảnh vốn liền mạch (không “nối hai file khác nhau thành một clip” — dùng *Clip ghép* `Alt+G` cho việc đó); cắt In–Out bỏ qua track đang khoá (có báo); chưa tự cắt khoảng lặng (silence removal) trong âm thanh.
+
 ## 1.12.0 — Chỉnh dáng mặt, gói Trending, kiểm thử toàn bộ
 - **🪄 Chỉnh dáng mặt** (Khuôn mặt AI): **Mắt to** và **Thon mặt / V-line**. Hai hiệu ứng warp mới `Mắt to (theo vị trí mắt)` và `Thon mặt / V-line (theo khuôn mặt)` (nhóm Làm đẹp) nhận vị trí hai mắt / trục mặt / cằm từ bộ dò khuôn mặt, ghi thành keyframe nên đi theo mặt khi chuyển động. Đo trên ảnh chân dung công cộng ở mức 60%: độ mở mắt ×1,35, bề rộng hàm ×0,95 (vùng ảnh hưởng thu hẹp để không làm cong nền). **Đây là warp đơn giản quanh điểm mốc, không phải liquify theo lưới mặt** — dùng mức nhẹ; nên “Căn chỉnh khuôn mặt” trước cho mặt thẳng; chưa thử mặt nghiêng mạnh / nhiều mặt.
 - **Hiệu ứng dựng sẵn nay có tối đa 6 tham số** (`p0..p5`; gói trong Kho vẫn ≤ 4).

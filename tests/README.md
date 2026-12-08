@@ -32,6 +32,7 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `capcut_ops.cjs` | Q / W cắt trái / phải đầu phát (dồn khít), Ctrl+C + Ctrl+Alt+V dán thuộc tính, skimming không đổi đầu phát thật |
 | `reframe.cjs` | Ổn định hình (ảnh tổng hợp: rung dọc 2,7 → 0,02 px; webm thật: keyframe + phóng + gỡ) và đổi khung 9:16 theo chủ thể chuyển động |
 | `prefs.cjs` | Cài đặt chung: đổi giá trị → thời lượng ảnh, tỉ lệ dự án mới, hít dính, chất lượng; còn sau khi tải lại |
+| `joincut.cjs` | Cắt – nối: tách rồi nối lại (Ctrl+J, keyframe khôi phục đúng), từ chối nối khi không liền mạch, dồn khoảng trống, cắt In–Out trên video + nhạc (kèm hoàn tác), fade chỗ nối, nối media chưa dùng, menu Cắt/nối + phím tắt (ảnh chụp `SHOT=`) |
 | `transport.cjs` | Nút Dừng (về chỗ bắt đầu phát → bấm lần nữa về đầu), `Shift+K`, nút nổi ⇤ Về đầu hiện khi cuộn xa / ẩn khi gần đầu |
 | `face.cjs` | Khuôn mặt AI (cần Internet lần đầu, `FACE_IMG=` ảnh chân dung): nhận diện, căn chỉnh ảnh xoay ±90° và video mặt di chuyển (đo lại sau khi dựng), khử mắt đỏ (đo tỉ lệ đỏ trước / sau), chỉnh dáng mặt (đo bề rộng hàm / độ mở mắt), làm đẹp tự động, nút trong Inspector. Trong sandbox Chromium cần `HTTPS_PROXY` (script tự đặt) |
 | `autocolor.cjs` | 3 hiệu ứng “Làm đẹp” biên dịch + đổi hình; `suggestAdjust` sửa ảnh tối / ngả xanh |

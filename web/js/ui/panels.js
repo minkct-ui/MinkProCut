@@ -592,7 +592,7 @@ export class Panels {
     el.append(h('div', { class: 'hint' }, 'Kéo hiệu ứng thả lên clip (hoặc lên timeline để tạo lớp hiệu ứng 3 giây), hoặc nhấp để thêm vào clip đang chọn. Rê chuột để xem chuyển động.'));
     el.append(h('button', { class: 'btn small block', onclick: () => addAdjustLayer() }, '＋ Lớp điều chỉnh trống'));
     catalog(el, {
-      id: 'effects', family: (k, d) => d.fam, entries: Object.entries(EFFECTS), cats: EFFECT_CAT_ORDER, virtual: { 'Phổ biến': POPULAR_EFFECTS }, defaultCat: 'Phổ biến',
+      id: 'effects', family: (k, d) => d.fam, apply: (k, d) => this.applyEffect(k, d), entries: Object.entries(EFFECTS), cats: EFFECT_CAT_ORDER, virtual: { 'Phổ biến': POPULAR_EFFECTS }, defaultCat: 'Phổ biến',
       catOf: (k, d) => d.cat, placeholder: 'Tìm hiệu ứng… (vd: glitch, neon, mưa)', preview: (k, d) => (k === 'lut' ? null : ['fx', k, d, d.name]),
       tile: (k, d) => (k === 'lut'
         ? h('div', { class: 'tile', title: 'Nhập file .cube (LUT 3D từ DaVinci Resolve, Premiere, Photoshop…)', onclick: () => this.importLut() }, h('span', { class: 'ic' }, d.icon), d.name)
@@ -691,17 +691,20 @@ export class Panels {
     el.append(h('div', { class: 'hint' }, 'Kéo chuyển cảnh thả lên clip phía SAU điểm nối, hoặc chọn clip rồi nhấp. Hoặc áp cho tất cả điểm nối.'));
     this.lastTransition ||= 'fade';
     catalog(el, {
-      id: 'transitions', family: (k, t) => t.fam, entries: Object.entries(TRANSITIONS), cats: Object.keys(TRANSITION_CATS), virtual: { 'Phổ biến': POPULAR_TRANSITIONS }, defaultCat: 'Phổ biến', catOf: (k, t) => t.cat, placeholder: 'Tìm chuyển cảnh… (vd: glitch, lửa, tim)', preview: (k, t) => ['tr', k, t, t.name],
-      tile: (k, t) => thumbTile({ kind: 'tr', id: k, def: t, name: t.name, icon: t.icon, badge: t.params?.length ? h('span', { class: 'tile-dot', title: 'Có tuỳ chọn màu / cường độ' }) : null, onclick: () => {
-        this.lastTransition = k;
-        const vis = selectedClips((c) => c.type !== 'audio' && c.transitionIn);
-        if (!vis.length) return toast('Hãy chọn một clip (clip phía sau điểm nối) hoặc kéo chuyển cảnh thả lên clip', 'warn');
-        for (const { clip } of vis) clip.transitionIn = { type: k, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : prefs.transDur, params: clip.transitionIn?.type === k ? clip.transitionIn.params || {} : {} };
-        commit('Chuyển cảnh');
-        toast(t.params?.length ? `Đã áp “${t.name}” — đổi màu / cường độ ở tab “Chuyển cảnh” bên phải` : `Đã áp “${t.name}”`, 'ok');
-      } }),
+      id: 'transitions', family: (k, t) => t.fam, apply: (k, t) => this.applyTransition(k, t), entries: Object.entries(TRANSITIONS), cats: Object.keys(TRANSITION_CATS), virtual: { 'Phổ biến': POPULAR_TRANSITIONS }, defaultCat: 'Phổ biến', catOf: (k, t) => t.cat, placeholder: 'Tìm chuyển cảnh… (vd: glitch, lửa, tim)', preview: (k, t) => ['tr', k, t, t.name],
+      tile: (k, t) => thumbTile({ kind: 'tr', id: k, def: t, name: t.name, icon: t.icon, badge: t.params?.length ? h('span', { class: 'tile-dot', title: 'Có tuỳ chọn màu / cường độ' }) : null, onclick: () => this.applyTransition(k, t) }),
     });
     el.append(h('button', { class: 'btn block', style: { marginTop: '12px' }, onclick: () => transitionAll(this.lastTransition) }, '⇋ Áp chuyển cảnh vừa chọn cho mọi điểm nối'));
+  }
+
+  /** Áp một chuyển cảnh cho (các) clip đang chọn */
+  applyTransition(k, t) {
+    this.lastTransition = k;
+    const vis = selectedClips((c) => c.type !== 'audio' && c.transitionIn);
+    if (!vis.length) return toast('Hãy chọn một clip (clip phía sau điểm nối) hoặc kéo chuyển cảnh thả lên clip', 'warn');
+    for (const { clip } of vis) clip.transitionIn = { type: k, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : prefs.transDur, params: clip.transitionIn?.type === k ? clip.transitionIn.params || {} : {} };
+    commit('Chuyển cảnh');
+    toast(t.params?.length ? `Đã áp “${t.name}” — đổi màu / cường độ ở tab “Chuyển cảnh” bên phải` : `Đã áp “${t.name}”`, 'ok');
   }
 
   // ---------- Bộ lọc ----------

@@ -59,6 +59,8 @@ Nhóm hiển thị bám CapCut: hiệu ứng *Neon, Ánh sáng, Màu sắc, Sao 
 ### Gộp biến thể (1.10)
 Mỗi mục đăng ký từ gói có trường `fam` (id của họ = mục gốc của `use`; mục gốc tự là họ của nó). `ui/catalog.js` nhận `family: (id, def) => def.fam` và gộp mọi mục cùng `fam` trong một nhóm thành **một ô** (ưu tiên mục gốc) kèm nút **▾ +N**. Không gộp khi tìm kiếm, ở “Yêu thích / Gần đây” và nhóm ảo (“Phổ biến”). **Quy ước khi thêm hiệu ứng mới:** hiệu ứng thật sự khác (thuật toán khác) → viết thành *họ mới* (`fam`), chỉ kèm vài biến thể đáng giá; đừng nhân bản hàng loạt biến thể màu cho họ không cần.
 
+**1.13 — gọn hơn nữa:** nếu mọi khác biệt giữa biến thể và mục gốc chỉ là tham số **màu** (`type: color`), `catalog.js` (`dotColor`) không tạo ô mà thêm một **chấm màu** vào hàng `.famdots` của họ (bấm = áp dụng biến thể đó, `apply` của catalog). Biến thể khác số / hình / hướng vẫn là ô. Mở một họ sẽ đóng họ khác; tìm kiếm cũng gộp họ. Ở Inspector, `variantPicker` cho đổi biến thể của hiệu ứng / chuyển cảnh đang dùng (reset tham số về mặc định của biến thể mới).
+
 Gói `creative` (`tools/store/fx_d5.py`): 33 họ khác nhau thật sự + ~60 biến thể.
 
 ### Chuyển cảnh cộng đồng — gl-transitions (1.11)

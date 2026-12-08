@@ -648,3 +648,16 @@ body.dragging-fx .clip { transition: box-shadow .12s, outline-color .12s; }
 .timeline-wrap { position: relative; }
 .tl-home { position: absolute; left: 12px; bottom: 14px; z-index: 30; box-shadow: 0 4px 16px rgba(0,0,0,.45); background: var(--panel2); border-color: var(--accent); }
 .tl-home.hidden { display: none; }
+
+/* Biến thể chỉ khác màu → chấm màu nhỏ (gọn hơn cả ô) */
+.famdots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12px; }
+.cdot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); padding: 0; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.cdot:hover { transform: scale(1.15); border-color: #fff; }
+.fx-variant { margin: 2px 0 8px; }
+
+/* Menu Cắt/nối */
+.cutmenu { position: fixed; z-index: 90; min-width: 300px; padding: 6px; background: var(--panel); border: 1px solid var(--line, #ffffff22); border-radius: 12px; box-shadow: 0 12px 36px #000a; display: flex; flex-direction: column; gap: 1px; }
+.cutmenu .cm-h { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, #9aa); padding: 6px 8px 2px; }
+.cutmenu .cm-i { display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 7px 8px; border-radius: 8px; cursor: pointer; text-align: left; }
+.cutmenu .cm-i:hover { background: var(--panel2); }
+.cutmenu kbd { font: 11px ui-monospace, monospace; color: var(--dim, #9aa); white-space: nowrap; }
