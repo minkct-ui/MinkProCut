@@ -38,3 +38,11 @@ Mỗi ô hiện **ảnh động** của hiệu ứng áp lên cùng một cảnh
 ## Ảnh minh họa & “Tải tất cả”
 - Mọi ô là dải 8 khung (`hoverpreview.js` → `thumbURL(kind,id,def)`, kind: `fx`, `filter`, `tr`, `text`, `textfx`, `textanim`, `vanim`), dựng bằng bộ dựng nhỏ, mỗi lần một ô, lưu IndexedDB khoá `th:v1:<ảnh mẫu>:<khoá>`; đổi ảnh mẫu thì xoá bộ nhớ đệm.
 - Nút **⬇ Tải tất cả** (`storeui.js`) bật mọi gói rồi dựng trước toàn bộ ảnh động; đóng hộp thoại sẽ dừng.
+
+## Gói “Lớp phủ” và video phủ của bạn
+- `tools/store/fx_c.py` → gói `overlays` (prefix `ov`, nhóm “Lớp phủ”): hiệu ứng cộng sáng (screen) lên hình bên dưới, dùng như mọi hiệu ứng (kéo lên clip, hoặc thả lên timeline để thành lớp 3 giây). Lưu ý hướng toạ độ: `uv.y = 0` ở **đáy** khung; tránh `pow()` với cơ số âm (NaN).
+- Muốn dùng video phủ **quay thật**: tải từ nguồn bạn tin cậy (tìm “light leak / fireworks / dust overlay black background”), **tự kiểm tra giấy phép** từng clip, rồi nhập ở tab Hiệu ứng → “Video phủ của tôi”. MinkProCut không đóng gói sẵn video phủ của bên thứ ba.
+- `web/js/store/overlays.js`: kv `overlay:list`, blobs `ovl:<id>`; thêm vào timeline bằng `addOverlayClip()` (blend `screen`, `fit: cover`, tắt tiếng).
+
+## Mẫu dự án dựng sẵn
+- `web/js/tools/builtin_templates.js`: mỗi mẫu = nền gradient + danh sách lớp (`fx` / `text` / `sticker`); `buildTemplate()` xếp mỗi clip chồng thời gian sang track riêng (một track chỉ có một clip tại một thời điểm). Ảnh xem trước: `thumbURL('project', id, tpl)` → dải 8 khung đúng tỉ lệ khung hình của mẫu. Thẻ mẫu: `web/js/ui/tplcards.js`.

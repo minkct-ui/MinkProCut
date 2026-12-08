@@ -1,5 +1,6 @@
 // Hộp thoại “Kho hiệu ứng”: bật / tắt gói, nhập gói .json của riêng bạn.
 import { EMOJI_GROUPS } from '../core/emojis.js';
+import { BUILTIN_TEMPLATES } from '../tools/builtin_templates.js';
 import { h } from '../core/util.js';
 import { toast } from '../core/store.js';
 import { openDialog } from './dialogs.js';
@@ -23,6 +24,7 @@ function allItems() {
     for (const [, list] of groupAnims(slot === 'animLoop' ? TEXT_ANIM_LOOP : TEXT_ANIM_IN)) for (const [id] of list) out.push(['textanim', id, { slot }]);
     for (const [, list] of clipAnimGroups(slot, { text: false })) for (const [id] of list) out.push(['vanim', id, { slot }]);
   }
+  for (const t of BUILTIN_TEMPLATES) out.push(['project', t.id, t]);
   for (const list of Object.values(EMOJI_GROUPS)) for (const e of list) out.push(['sticker', e, {}]);
   return out;
 }

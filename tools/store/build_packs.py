@@ -1,7 +1,7 @@
 """Sinh các gói JSON của Kho hiệu ứng vào web/store/packs/ và web/store/index.json.  Chạy:  python3 tools/store/build_packs.py"""
 import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import fx_a, fx_b
+import fx_a, fx_b, fx_c
 from tr_filters import TR, FLT
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'web', 'store')
 os.makedirs(os.path.join(OUT, 'packs'), exist_ok=True)
@@ -14,6 +14,7 @@ packs = [
     dict(id='warpmotion', prefix='wm', name='Méo & Chuyển động', icon='🌀', desc='Thấu kính, sóng nước, tan chảy, kính vỡ, zoom nảy, rung tay vlog, nghiêng 3D…', effects=by({'Méo', 'Chuyển động'})),
     dict(id='particles', prefix='pt', name='Hạt & Thời tiết', icon='🌧️', desc='Mưa nặng hạt, bão tuyết, sao lấp lánh, tia lửa, bụi vàng, sao băng, khói, lá rơi.', effects=by({'Thời tiết'})),
     dict(id='framescolor', prefix='fc', name='Khung, Màu động & Điện ảnh', icon='🎞️', desc='Dải phim, Polaroid, khung neon, camcorder, cầu vồng quét, Teal & Orange, mờ nền điện ảnh…', effects=by({'Khung & viền', 'Màu động', 'Điện ảnh'})),
+    dict(id='overlays', prefix='ov', name='Lớp phủ ánh sáng & hạt', icon='🎇', desc='Rò sáng, cháy phim, chói ống kính, pháo hoa, pháo giấy, cực quang, sấm sét, Matrix, cánh hoa, bong bóng… dựng bằng thuật toán (thay cho video phủ quay thật).', effects=fx_c.FX_OVERLAYS),
     dict(id='transpack', prefix='tp', name='Chuyển cảnh mới', icon='🔀', desc='Đổi bài, tách đôi trượt, chất lỏng, lật ô lưới, tan sáng viền lửa, tia quét, màn trập…', transitions=TR),
     dict(id='filterpack', prefix='fp', name='Bộ lọc màu 40+', icon='🎨', desc='Teal & Cam, Kodachrome, Portra, Super 8, Vaporwave, Sài Gòn xưa, Hà Nội se lạnh, Miền Tây nắng vàng…', filters=FLT),
 ]

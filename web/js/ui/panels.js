@@ -25,6 +25,7 @@ import { TRANSLATE_LANGS, translateSubtitles, stopTranslate } from '../tools/tra
 import { icon, mascot, MASCOT } from './icons.js';
 import { toggleRecording, recordSupport, isRecording } from './recorder.js';
 import { EMOJI_GROUPS } from '../core/emojis.js';
+import { listOverlays, importOverlays, removeOverlay, addOverlayClip } from '../store/overlays.js';
 import { WHISPER_MODELS, WHISPER_LANGS, autoSubtitles, stopTranscribe } from '../tools/transcribe.js';
 
 // Các tab chia nhóm theo luồng làm việc: nhập → thêm nội dung → hiệu chỉnh → công cụ
@@ -498,11 +499,30 @@ export class Panels {
         ? h('div', { class: 'tile', title: 'Nhập file .cube (LUT 3D từ DaVinci Resolve, Premiere, Photoshop…)', onclick: () => this.importLut() }, h('span', { class: 'ic' }, d.icon), d.name)
         : thumbTile({ kind: 'fx', id: k, def: d, name: d.name, icon: d.icon, onclick: () => this.applyEffect(k, d) })),
     });
+    this.overlaySection(el);
     const luts = Object.values(state.project.media).filter((m) => m.type === 'lut');
     if (luts.length) {
       el.append(h('h4', {}, 'LUT đã nhập'));
       el.append(h('div', { class: 'grid' }, luts.map((m) => h('div', { class: 'tile', title: `${m.name} · ${m.lutSize}³`, onclick: () => this.applyLut(m) }, h('span', { class: 'ic' }, '🎨'), m.title || m.name.replace(/\.cube$/i, '')))));
     }
+  }
+
+  /** Video / ảnh phủ do người dùng tự nhập (nền đen, hoà trộn Screen): kéo thả hoặc nhấp để thêm vào timeline */
+  overlaySection(el) {
+    const grid = h('div', { class: 'grid ovl-grid' });
+    const pick = h('input', { type: 'file', accept: 'video/*,image/*', multiple: true, hidden: true });
+    const draw = async () => {
+      const list = await listOverlays();
+      grid.replaceChildren(...(list.length ? list.map((o) => {
+        const t = h('div', { class: 'tile ovl', title: `${o.name}${o.duration ? ` · ${o.duration.toFixed(1)}s` : ''} — nhấp để thêm tại đầu phát, hoặc kéo thả lên timeline`, onclick: () => addOverlayClip(o.id) },
+          h('div', { class: 'th', style: { backgroundImage: `url(${o.thumb})` } }), h('span', { class: 'nm' }, o.name),
+          h('button', { class: 'ovl-del', title: 'Xoá khỏi danh sách', onclick: async (e) => { e.stopPropagation(); if (confirm(`Xoá “${o.name}” khỏi danh sách video phủ?`)) { await removeOverlay(o.id); draw(); } } }, '✕'));
+        return makeDraggable(t, { kind: 'overlay', id: o.id, name: o.name });
+      }) : [h('div', { class: 'hint' }, 'Chưa có. Tải video / ảnh phủ (nền đen: light leak, pháo hoa, hạt bụi, lửa…) từ nguồn bạn tin cậy rồi nhập vào đây. Kiểm tra giấy phép của từng nguồn trước khi dùng.')]));
+    };
+    pick.addEventListener('change', async () => { const a = await importOverlays([...pick.files]); pick.value = ''; if (a.length) toast(`Đã nhập ${a.length} video / ảnh phủ`, 'ok'); draw(); });
+    el.append(h('h4', {}, 'Video phủ của tôi'), pick, grid, h('button', { class: 'btn small block', onclick: () => pick.click() }, '＋ Nhập video / ảnh phủ…'));
+    draw();
   }
 
   /** Nhập LUT .cube rồi áp ngay cho clip đang chọn (hoặc tạo lớp điều chỉnh) */

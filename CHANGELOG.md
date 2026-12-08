@@ -1,5 +1,14 @@
 # Nhật ký thay đổi
 
+## 1.5.0 — Mẫu dựng sẵn, lớp phủ, nhãn dán động
+- **Mẫu dự án dựng sẵn** (8 mẫu: Intro kênh, Vlog dọc, Bản tin nóng, Giới thiệu sản phẩm, Karaoke, Cảm ơn đã xem, Phim điện ảnh, Chúc mừng sinh nhật) hiện ở **trang chủ** và hộp thoại Mẫu, mỗi mẫu có **ảnh xem trước chuyển động** đúng khung hình (ngang / dọc / vuông). Bấm “Dùng mẫu” → dự án mới có nền gradient, chữ có hoạt ảnh, nhãn dán, lớp hiệu ứng; clip của bạn thả vào track “Video chính” (nằm giữa chữ và nền).
+- **Gói “Lớp phủ”** trong Kho hiệu ứng: 20 lớp phủ dựng bằng thuật toán (rò sáng ấm / lạnh / cầu vồng, cháy phim, chói ống kính quét, tia nắng xuyên, tia sáng xoay, pháo hoa, pháo giấy, lấp lánh 4 cánh, bay xuyên sao, bong bóng, cánh hoa rơi, cực quang, sương sớm, sấm sét, mưa mã Matrix, quét công nghệ HUD, lửa dưới đáy) — thay cho video phủ quay thật.
+- **Video phủ của tôi** (tab Hiệu ứng): nhập video / ảnh phủ nền đen từ nguồn bạn tin cậy (lưu trong trình duyệt), nhấp hoặc kéo thả lên timeline → lớp trên cùng, hoà trộn Màn hình (Screen), tắt tiếng.
+- **Nhãn dán emoji có ảnh động** (bật ra + lơ lửng), nhãn Mink nhún nhảy; “Tải tất cả” nay dựng cả nhãn dán và mẫu dự án (~710 mục).
+- Sao băng và ống ngắm máy ảnh làm lại cho dễ nhận ra; viền ống ngắm dày hơn, tránh bị cắt ở ô nhỏ.
+- **Sửa lỗi:** dải ảnh động của mọi ô dùng sai nhịp `steps()` (lệch nửa khung → hình đôi); nay khớp đúng 8 khung.
+- Kiểm thử mới: `templates.cjs`, `overlays.cjs`; `anim_all.cjs` thêm nhãn dán; `dragfx.cjs` thêm kéo thả hoạt ảnh chữ / hiệu ứng chữ / hoạt ảnh clip.
+
 ## 1.4.0 — Kho hiệu ứng, trang chủ, cột Chi tiết
 - **Kho hiệu ứng** (`web/store/`, hộp thoại 🛒): 7 gói đi kèm với **69 hiệu ứng, 26 chuyển cảnh, 42 bộ lọc màu mới** (tổng nay ~148 hiệu ứng, 161 chuyển cảnh, 72 bộ lọc), tự viết bằng GLSL; bật / tắt gói, **nhập gói .json của riêng bạn**. Định dạng ở `docs/KHO_HIEU_UNG.md`, nguồn sinh gói ở `tools/store/`.
 - **Ảnh minh họa là ảnh động cho TẤT CẢ** (hiệu ứng, chuyển cảnh, bộ lọc, mẫu chữ, hiệu ứng chữ, hoạt ảnh chữ, hoạt ảnh clip): dải 8 khung chạy vòng trên từng ô, dùng chung một cảnh mẫu có nhân vật; nút 🖼 đổi sang **ảnh của bạn**. Dải ảnh được lưu vào bộ nhớ trình duyệt (IndexedDB) nên lần sau hiện ngay.

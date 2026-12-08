@@ -20,6 +20,10 @@
   "file": "framescolor.json"
  },
  {
+  "id": "overlays",
+  "file": "overlays.json"
+ },
+ {
   "id": "transpack",
   "file": "transpack.json"
  },
