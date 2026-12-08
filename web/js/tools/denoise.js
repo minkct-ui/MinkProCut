@@ -12,8 +12,8 @@ const SR = 48000;
 const CHUNK = 20, PRE = 1, XF = 0.02;
 
 export const DENOISE_MODELS = {
-  rnnoise: { name: 'RNNoise · nhanh', hint: 'Mạng GRU của Xiph – lọc tiếng quạt, xe cộ, ù nền; rất nhẹ.' },
-  gtcrn: { name: 'GTCRN · giọng nói rõ nhất', hint: 'Mô hình 2024 cho tiếng nói rất ồn (quán xá, gió, đường phố). Chậm hơn ~3×.' },
+  rnnoise: { name: '⚡ RNNoise', hint: 'Mạng GRU của Xiph – lọc tiếng quạt, xe cộ, ù nền; rất nhẹ.' },
+  gtcrn: { name: '🎙 GTCRN', hint: 'Mô hình 2024 cho tiếng nói rất ồn (quán xá, gió, đường phố). Chậm hơn ~3×.' },
 };
 
 let lib = null;
@@ -29,7 +29,7 @@ async function load(model) {
 }
 
 /** Độ trễ (mẫu @48kHz) của từng mô hình – đo bằng tương quan chéo trong bài kiểm thử */
-export const LATENCY = { rnnoise: 480, gtcrn: 768 };
+export const LATENCY = { rnnoise: 990, gtcrn: 1530 };
 
 /** Bộ đọc PCM 48 kHz cho một media: luồng WebCodecs (video/MP4/WebM) hoặc AudioBuffer đã giải mã */
 async function pcmSource(mediaId) {
@@ -97,7 +97,7 @@ async function runModel(model, planes, bin) {
  * Khử ồn đoạn nguồn [a, a+dur) của media → Blob WAV 16-bit 48 kHz.
  * strength 0..1: trộn lại một phần tiếng gốc để giữ không khí tự nhiên.
  */
-export async function denoiseRange(mediaId, a, dur, { model = 'rnnoise', strength = 1, onProgress, signal } = {}) {
+export async function denoiseRange(mediaId, a, dur, { model = 'rnnoise', strength = 1, chunk = CHUNK, onProgress, signal } = {}) {
   const bin = await load(model);
   const pcm = await pcmSource(mediaId);
   if (!pcm) throw new Error('Không đọc được âm thanh của clip');
@@ -108,7 +108,7 @@ export async function denoiseRange(mediaId, a, dur, { model = 'rnnoise', strengt
   try {
     for (let done = 0; done < total;) {
       if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
-      const n = Math.min(Math.round(CHUNK * SR), total - done);
+      const n = Math.min(Math.round(chunk * SR), total - done);
       const pre = Math.min(Math.round(PRE * SR), Math.round((a * SR) + done)); // không mồi trước 0
       const extra = done + n < total ? xf : 0;
       const t0 = a + (done - pre) / SR;

@@ -1,5 +1,5 @@
 // Bảng thuộc tính bên phải: chỉnh clip đang chọn (biến đổi, keyframe, màu, hiệu ứng, chữ, âm thanh…)
-import { state, bus, commit, touch, select } from '../core/store.js';
+import { state, bus, commit, touch, select, toast } from '../core/store.js';
 import {
   findClip, propValue, setKeyframe, srcSpan, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST,
 } from '../core/model.js';
@@ -11,6 +11,7 @@ import { setProp } from './preview.js';
 import { selectedClips, deleteSelection } from '../core/actions.js';
 import { removeSilence, beatMarkers, normalizeClips, voiceChange, transitionAll } from '../tools/pro.js';
 import { VOICE_FX } from '../tools/audio-tools.js';
+import { denoiseClip, DENOISE_MODELS } from '../tools/denoise.js';
 import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
 
@@ -255,6 +256,19 @@ export class Inspector {
   tab_protools(b, clip) { this.proAudio(b, clip); }
 
   proAudio(b, clip) {
+    const dn = { model: 'rnnoise', strength: 1 };
+    const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
+    const btn = h('button', { class: 'btn block primary', onclick: async () => {
+      btn.disabled = true; bar.style.display = '';
+      try {
+        await denoiseClip(clip.id, { ...dn, onProgress: (p) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ Đang khử ồn… ${Math.round(p * 100)}%`; } });
+      } catch (e) { console.error(e); toast('Khử ồn thất bại: ' + (e.message || e), 'error'); btn.disabled = false; btn.textContent = '🎧 Khử ồn AI'; bar.style.display = 'none'; }
+    } }, '🎧 Khử ồn AI');
+    b.append(section('Khử ồn AI · Pro',
+      seg({ label: 'Mô hình', options: Object.fromEntries(Object.entries(DENOISE_MODELS).map(([k, v]) => [k, v.name])), value: dn.model, set: (v) => { dn.model = v; } }),
+      slider({ label: 'Mức khử (%)', min: 30, max: 100, scale: 100, value: dn.strength, set: (v) => { dn.strength = v; } }),
+      btn, bar,
+      h('div', { class: 'hint' }, 'Mạng nơ-ron chạy ngay trên máy (WASM, không cần mạng, không gửi dữ liệu đi). RNNoise: tiếng quạt, ù, xe cộ – rất nhanh. GTCRN: giọng nói trong môi trường rất ồn. Giảm "Mức khử" để giữ lại chút không khí tự nhiên. Tạo bản âm thanh mới, bản gốc giữ nguyên.')));
     const st = { th: -40, gap: 0.45, pad: 0.12 };
     b.append(section('Xoá khoảng lặng tự động · Pro',
       slider({ label: 'Ngưỡng (dB)', min: -70, max: -15, value: st.th, set: (v) => { st.th = v; } }),

@@ -33,6 +33,10 @@ Bản Windows có thêm:
 | Tối ưu | Cách làm |
 |---|---|
 | 📦 **Bộ cài 1.85 MB, app 4.2 MB** | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
+| 🚀 **Giải mã tuần tự WebCodecs khi xuất** | Không "tua" từng khung như thẻ `<video>`: bộ giải mã đọc MP4/MOV/WebM theo từng cửa sổ nhỏ (256 KB–4 MB) và giải mã liên tục, nhanh hơn tua 14–70×. Khung hình được chép sang bộ đệm RGBA dùng lại, không để Chromium giữ bản sao ~500 MB trong GPU. **Xuất nhanh ≈ 2×, RAM khi xuất ~1,1 GB → ~600 MB và không tăng theo độ dài video** |
+| 🎮 **Mã hoá phần cứng (GPU)** | Thử encoder GPU trước (NVENC / Quick Sync / AMF qua Media Foundation của Windows), kiểm tra bằng một khung thật, không được thì chuyển sang CPU. Hỗ trợ H.264, **HEVC (H.265)**, **AV1**, VP9 |
+| 🪶 **Proxy Mode** | Video ≥ 720p tự (hoặc theo yêu cầu) tạo bản nháp 540p, keyframe dày, để xem trước và tua **nhanh 3,5–6×**. Khi xuất luôn dùng file gốc. Tạo lần lượt từng file nên máy không bị đơ |
+| 🧹 **Ảnh thu nhỏ không rò bộ nhớ** | Ảnh timeline lấy từ keyframe và tự đổi YUV → RGB, không qua `drawImage(VideoFrame)` (vốn giữ bản sao lớn). RAM sau khi nhập: 562 → 249 MB |
 | 💾 **Xuất video không giữ trong RAM** | Video được mã hoá và **ghi từng khối xuống ổ đĩa** ngay khi dựng. Âm thanh được trộn và mã hoá **theo từng đoạn 10 giây**, xen kẽ với hình. Xuất video 1 giờ hay 1 phút đều dùng lượng RAM gần như nhau |
 | 🎵 **Bộ đệm âm thanh có giới hạn** | Âm thanh đã giải mã nằm trong bộ đệm **LRU** (448 MB, chế độ tiết kiệm 160 MB). Các file được giải mã **lần lượt từng file** nên RAM không bùng lên khi nhập hàng loạt. Dạng sóng được lưu sẵn, mở lại dự án không phải giải mã lại |
 | 🎞 **Giới hạn bộ giải mã video** | Chỉ giữ tối đa 12 bộ giải mã video (tiết kiệm: 6). Clip ở xa đầu phát được trả bộ giải mã cho hệ thống |
@@ -49,6 +53,10 @@ Bản Windows có thêm:
 - **Tự lưu dự án** liên tục
 - Huỷ xuất giữa chừng sẽ xoá file dở dang
 
+![Hiệu năng trước và sau](docs/screenshots/18_hieu_nang_truoc_sau.png)
+
+> Số liệu đo trên Chromium (Linux, chỉ CPU, không GPU) với cùng dự án. Trên Windows có GPU, phần dựng hình và mã hoá phần cứng còn nhanh hơn.
+
 ---
 
 ## 🖼 Hình minh hoạ
@@ -59,6 +67,9 @@ Bản Windows có thêm:
 | ![Chuyển cảnh](docs/screenshots/04_chuyen_canh.jpg) **31 chuyển cảnh** (đang chạy: trái tim) | ![Màu](docs/screenshots/05_mau_bo_loc.jpg) **30 bộ lọc**, chỉnh màu chuyên sâu, **biểu đồ RGB** |
 | ![Pro](docs/screenshots/06_cong_cu_pro.jpg) **Công cụ Pro**: kịch bản → video, dò nhịp nhạc (mốc hồng), auto-ducking | ![GLSL](docs/screenshots/07_glsl_tu_viet.jpg) **Tự viết hiệu ứng bằng GLSL** |
 | ![Xuất](docs/screenshots/08_xuat_video.jpg) **Xuất MP4 / WebM** tới 4K 60 fps, không watermark | ![Giao diện](docs/screenshots/09_giao_dien_hieu_nang.jpg) **Giao diện & hiệu năng**: 8 chủ đề, màu nhấn, chế độ tiết kiệm |
+| ![LUT](docs/screenshots/12_lut_cube.jpg) **LUT màu .cube** (chuẩn DaVinci/Premiere), chỉnh cường độ | ![Đường cong tốc độ](docs/screenshots/13_duong_cong_toc_do.jpg) **Đường cong tốc độ**: 8 mẫu + kéo điểm tự do, âm thanh đổi tốc độ theo |
+| ![Khử ồn AI](docs/screenshots/14_khu_on_ai.jpg) **Khử ồn AI** (RNNoise / GTCRN) ngay trên máy | ![Proxy](docs/screenshots/15_proxy.jpg) **Proxy** (huy hiệu **P**): video 1080p/4K tua mượt |
+| ![LUFS](docs/screenshots/16_lufs_tach_canh.jpg) **Đo độ to LUFS** chuẩn EBU R128 + **tách cảnh tự động** | ![Xuất GPU](docs/screenshots/17_xuat_gpu_lufs.jpg) **Xuất**: preset nền tảng, codec H.264/HEVC/AV1, GPU, chuẩn hoá -14 LUFS |
 
 ![Chủ đề 1](docs/screenshots/11_chu_de_1.jpg)
 ![Chủ đề 2](docs/screenshots/11_chu_de_2.jpg)
@@ -109,11 +120,16 @@ Bản Windows có thêm:
 | 🎚 **Lớp điều chỉnh** | Một lớp áp màu / hiệu ứng cho mọi thứ bên dưới, như Premiere |
 | 📊 **Biểu đồ màu (scopes)** | Histogram RGB thời gian thực; lưới hiển thị vùng bị giao diện TikTok / Reels / Shorts che |
 | 🗣 **14 hiệu ứng đổi giọng** | Sóc chuột, trẻ con, nữ hoá / nam hoá, người máy, quái vật, radio cũ, điện thoại, tiếng vọng, hội trường, thì thầm… |
-| 📏 **Chuẩn hoá âm lượng** | Đo độ to (RMS) và cân bằng âm lượng nhiều clip về cùng một mức |
+| 📏 **Độ to chuẩn LUFS (EBU R128 / BS.1770-4)** | Đo Integrated, Short-term, True Peak, LRA (khớp ffmpeg). Khi xuất tự chuẩn hoá về -14 LUFS (YouTube/TikTok/Spotify), -16 (podcast) hoặc -23 (truyền hình), giới hạn đỉnh -1 dBTP. Cân bằng nhiều clip về cùng độ to |
+| 🎧 **Khử ồn AI ngay trên máy** | Hai mạng nơ-ron chạy bằng WASM, không cần mạng: **RNNoise** (nhanh ~47× thời gian thực) và **GTCRN** (2024, cho giọng nói rất ồn). Có mức khử để giữ lại không khí tự nhiên. Xử lý theo đoạn 20 giây nên RAM không tăng theo độ dài clip |
+| 〰 **Đường cong tốc độ (speed ramp)** | 8 mẫu (Anh hùng, Viên đạn, Lướt nhanh, Dựng nhịp…) hoặc tự kéo điểm. Hình và **âm thanh** đều theo đường cong, khớp đến ~1 ms; tách clip vẫn giữ đường cong |
+| 🎨 **LUT màu .cube** | Nhập LUT 3D chuẩn ngành (DaVinci Resolve, Premiere, máy quay LOG), nội suy ba chiều trên GPU, chỉnh cường độ, dùng cho clip hoặc lớp điều chỉnh |
+| ✂️ **Tách cảnh tự động** | Phát hiện điểm chuyển cảnh trong video dài và tự cắt thành từng clip (bỏ qua chuyển động nhanh và chớp sáng) |
+| 📱 **Preset nền tảng khi xuất** | TikTok/Reels, YouTube 1080p/4K, Facebook, Zalo, lưu trữ, web; cảnh báo sai khung hình và đổi sang 9:16 một chạm |
 | 🎞 **Ken Burns tự động** | Tự thêm chuyển động zoom / pan cho mọi ảnh tĩnh |
 | 🔄 **Đổi khung một chạm** | Đổi 16:9 ↔ 9:16 và tự bật nền làm mờ để không bị viền đen |
 | 💾 **File dự án .mink** | Đóng gói dự án **cùng toàn bộ media** thành một file để chuyển máy |
-| 📤 **Xuất không watermark** | MP4 (H.264 / AAC hoặc Opus) / WebM (VP9), lên tới **4K 60fps**, xuất riêng WAV, chụp khung hình PNG |
+| 📤 **Xuất không watermark** | MP4 (H.264 / **HEVC** / **AV1**, AAC hoặc Opus) / WebM (VP9 / AV1), lên tới **4K 60fps**, mã hoá bằng GPU, xuất riêng WAV, chụp khung hình PNG |
 | 🔒 **Riêng tư tuyệt đối** | Không upload, không tài khoản, dự án tự lưu ngay trên máy |
 | 💽 **Xuất ghi thẳng ổ đĩa** | Video dài bao nhiêu cũng không tràn RAM; huỷ giữa chừng tự dọn file dở |
 | 🍃 **Chế độ tiết kiệm + giám sát tài nguyên** | Xem FPS / thời gian dựng / bộ nhớ ngay trên timeline, một chạm để chạy mượt trên máy yếu |
@@ -201,7 +217,9 @@ web/                      ứng dụng (HTML/CSS/JS thuần, không cần build)
   js/render/                WebGL2 compositor, shader hiệu ứng / bộ lọc / chuyển cảnh, chữ
   js/engine/                phát xem trước, xuất video (WebCodecs + ghi luồng)
   js/tts/                   Piper TTS, chuẩn hoá tiếng Việt, giọng + phụ đề, kịch bản → video
-  js/tools/                 nhịp, khoảng lặng, đổi giọng, phụ đề, công cụ pro
+  js/tools/                 nhịp, khoảng lặng, đổi giọng, phụ đề, công cụ pro,
+                            loudness.js (LUFS), scenes.js (tách cảnh), denoise.js (khử ồn AI)
+  js/media/                 thư viện media, decoder.js (WebCodecs + MP4/WebM), proxy.js
   js/ui/                    timeline, preview, inspector, bảng, hộp thoại, icon, chủ đề
   assets/                   logo, icon, linh vật Mink
   vendor/                   thư viện bên thứ ba
@@ -212,6 +230,8 @@ docs/screenshots/         hình minh hoạ
 ## 📜 Giấy phép bên thứ ba
 - [mp4-muxer](https://github.com/Vanilagy/mp4-muxer), [webm-muxer](https://github.com/Vanilagy/webm-muxer): MIT, © Vanilagy
 - [piper-wasm / piper_phonemize](https://github.com/diffusionstudio/piper-wasm): MIT (xem `vendor/piper/NOTICE.md`)
+- [mp4box.js](https://github.com/gpac/mp4box.js): BSD-3-Clause, © GPAC
+- [web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor): MIT; mô hình [RNNoise](https://github.com/xiph/rnnoise) (BSD-3-Clause) và [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT; bản WASM kèm pffft theo giấy phép FFTPACK)
 - [Tauri](https://tauri.app): MIT / Apache-2.0
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime): MIT, tải từ CDN
 - Mô hình giọng tiếng Việt Piper (vais1000, 25hours_single, vivos): theo giấy phép của từng bộ dữ liệu trên [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)
