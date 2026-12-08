@@ -9,7 +9,7 @@ node tests/run_all.cjs scopes tracker   # chỉ vài bài
 ```
 `run_all.cjs` phân loại từng bài: **PASS [assert]** (có dòng `OK`), **PASS [chỉ lỗi]** (không lỗi trang, nhưng bài chưa có assert nên chưa chứng minh kết quả đúng), **FAIL**, **SKIP** (`store_sheet` chỉ để xem ảnh, `translate_ui` cần Internet, `face` cần `FACE_IMG`). Thoát mã 1 nếu có bài hỏng. Biến: `JOBS`, `TIMEOUT` (giây), `SKIP=a,b`, `JSON=` (ghi kết quả). CI `.github/workflows/test.yml` chạy lệnh này cho mọi pull request và mỗi lần đẩy vào `main`.
 
-Kết quả lần chạy đầy đủ cho 1.16.0 (Chromium + SwiftShader, 60 bài): 57 đạt (22 có assert, 35 chỉ kiểm lỗi), 0 hỏng, 3 bỏ qua (`face` vì cần ảnh chân dung `FACE_IMG`, `store_sheet`, `translate_ui`). Lưu ý: `interp` có thể hỏng ngẫu nhiên khi máy đang quá tải (chạy song song nhiều bài nặng; cả ở commit cũ cũng vậy), chạy riêng thì đạt.
+Kết quả lần chạy đầy đủ cho 1.16.0 trên CI (Chromium + SwiftShader, 60 bài): 58 đạt (22 có assert, 36 chỉ kiểm lỗi), 0 hỏng, 2 bỏ qua (`store_sheet`, `translate_ui`); trong container không có ảnh chân dung nên `face` cũng bỏ qua. Lưu ý: `interp` có thể hỏng ngẫu nhiên khi máy quá tải (ngưỡng đã nới), chạy riêng thì đạt; `hdr` tự bỏ qua nếu ffmpeg trong máy không ghi được thẻ màu HDR vào WebM.
 
 ## Chạy một bài
 ```bash
