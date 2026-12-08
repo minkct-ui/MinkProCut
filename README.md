@@ -124,10 +124,11 @@ Bản Windows có thêm:
 | 📝 **Kịch bản → Video** | Dán kịch bản (mỗi đoạn là 1 cảnh): Mink tự đọc bằng giọng AI, ghép ảnh / video làm nền (có Ken Burns), chèn phụ đề và chuyển cảnh |
 | 🔉 **Auto-ducking** | Tự hạ nhạc nền khi có giọng nói, chỉnh được mức giảm (dB) và độ mượt |
 | ◆ **Keyframe cho hiệu ứng** | Mọi tham số số của hiệu ứng (và cường độ) có nút ◆: đặt giá trị tại các mốc, Mink nội suy mượt (8 kiểu easing). Tách clip vẫn giữ nguyên chuyển động |
-| 🎤 **Phụ đề tự động (Whisper)** | Tab Văn bản → Phụ đề → chọn mô hình (Tiny / Base / Small) và ngôn ngữ. Nhận dạng giọng nói **ngay trên máy**, ra từng dòng phụ đề đúng mốc từng từ; đúng cả khi clip đổi tốc độ hoặc phát ngược. Lần đầu tải mô hình (40–250 MB) từ Internet, sau đó dùng offline |
+| 🎤 **Phụ đề tự động (Whisper)** | Tab Văn bản → Phụ đề → chọn mô hình (Tiny / Base / Small) và ngôn ngữ. **Tiếng Việt nên dùng Small** (đo trên 40 câu FLEURS: sai ~23 % số từ; Base ~43 %; Tiny không dùng được). Nhận dạng giọng nói **ngay trên máy**, ra từng dòng phụ đề đúng mốc từng từ; đúng cả khi clip đổi tốc độ hoặc phát ngược. Lần đầu tải mô hình (40–250 MB) từ Internet, sau đó dùng offline |
 | 🧑‍🎤 **Tách nền AI** | Clip ảnh / video → tab **Mặt nạ & Tách nền** → *Tách nền AI*: giữ lại người, xoá nền, **không cần phông xanh**. Mô hình MediaPipe chỉ ~0,3 MB, chạy trên máy (có ngưỡng, độ mềm viền, đảo ngược). Dùng được khi xuất video |
 | 🎯 **Bám vật thể** | Chữ / nhãn dán / ảnh đặt trên video → tab **Cơ bản** → *Bám vật thể*: đặt tâm clip lên vật cần bám, bấm một nút, clip đi theo vật (ghép mẫu NCC dưới điểm ảnh, không cần mô hình AI) và ghi thành keyframe X/Y sửa được. Hỗ trợ video đã phóng to/dịch/xoay/lật/cắt khung, phát ngược, đổi tốc độ. Chỉ bám vị trí |
-| 🎼 **Bỏ giọng / chỉ giữ giọng nhanh** | Clip âm thanh → tab **Công cụ Pro** → *Tách giọng / nhạc nhanh*: trừ hoặc giữ phần chính giữa của bản stereo (giữ nguyên bass). Không phải AI nên không sạch như Demucs/Spleeter; chỉ dùng cho bài stereo thật |
+| 🧠 **Tách giọng / nhạc bằng AI (Demucs)** | Clip âm thanh / video → tab **Công cụ Pro** → *Tách giọng / nhạc bằng AI*: mô hình **HTDemucs** (Meta) chạy ngay trên máy, ra 2 clip *Giọng* và *Nhạc nền*, dùng được cả nguồn mono, có nút huỷ. Tải mô hình ~180 MB lần đầu rồi dùng offline. Chạy bằng WASM một luồng nên chậm: ~2× thời lượng bài trên CPU 4 nhân (bài 3 phút ≈ 8 phút) |
+| 🎼 **Bỏ giọng / chỉ giữ giọng nhanh** | Clip âm thanh → tab **Công cụ Pro** → *Tách giọng / nhạc nhanh*: trừ hoặc giữ phần chính giữa của bản stereo (giữ nguyên bass). Không phải AI nên không sạch như tách bằng Demucs ở trên; chỉ dùng cho bài stereo thật |
 | 🧩 **Dựng nâng cao** | **Nhóm clip** (Ctrl+G) · **cắt ripple** (Shift+kéo mép), **roll** (Alt+kéo mép), **slip** (Alt+kéo thân) · **phím tắt đổi được** (Trợ giúp → Tuỳ chỉnh phím tắt) · **nhập phông riêng** .ttf/.otf (tự đóng gói theo file .mink) |
 | 📈 **Đường cong & mặt nạ** | Keyframe có **đường cong Bezier** kéo tay (có mẫu sẵn) · **mặt nạ vẽ tự do** (đa giác, làm mềm, đảo ngược) dùng được cả khi xuất |
 | 🎚 **Chỉnh âm EQ, vang & nén** | Tab *Âm thanh* của clip: EQ 3 dải, **vang (reverb)** chỉnh lượng / độ dài / độ tối / trễ trước, nén, chặn đỉnh, 7 mẫu nhanh (có *Hội trường*); nghe ngay và giữ nguyên khi xuất |
@@ -254,5 +255,6 @@ docs/screenshots/         hình minh hoạ
 - [Tauri](https://tauri.app): MIT / Apache-2.0
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime): MIT, tải từ CDN
 - [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) và mô hình Selfie Segmenter: Apache-2.0 (tải từ Internet khi dùng *Tách nền AI*)
+- [Demucs](https://github.com/facebookresearch/demucs) (MIT, Meta): mô hình HTDemucs bản ONNX từ [timcsy/demucs-web-onnx](https://huggingface.co/timcsy/demucs-web-onnx) (tải khi dùng *Tách giọng AI*)
 - [transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0) và mô hình [Whisper](https://github.com/openai/whisper) (MIT) của OpenAI (tải khi dùng *Phụ đề tự động*)
 - Mô hình giọng tiếng Việt Piper (vais1000, 25hours_single, vivos): theo giấy phép của từng bộ dữ liệu trên [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)

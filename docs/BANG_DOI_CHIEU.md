@@ -14,9 +14,9 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **75 có**, **9 một phần**, **26 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **77 có**, **7 một phần**, **26 chưa có** (còn 3 dòng là thông tin, không phải có/không).
 - Chỗ thiếu: **3 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 14 trung bình, 18 thấp.
-- **Khoảng 68% số dòng so sánh được đã có** (75 / 110, chưa tính 9 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- **Khoảng 70% số dòng so sánh được đã có** (77 / 110, chưa tính 7 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
@@ -110,7 +110,7 @@
 | Karaoke / sáng từng từ theo lời | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ |  |  |
 | Nhập phụ đề SRT / VTT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Xuất phụ đề SRT / VTT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
-| Phụ đề tự động từ giọng nói | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Cao | Đã làm (Đợt 2): Whisper tiny/base/small chạy trên máy (tải mô hình lần đầu), mốc theo từng từ, 12 ngôn ngữ; đúng cả clip đổi tốc độ / phát ngược. Chưa thử Whisper trên GPU (WebGPU) và chưa đo độ chính xác tiếng Việt |
+| Phụ đề tự động từ giọng nói | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Cao | Đã làm (Đợt 2): Whisper tiny/base/small chạy trên máy (tải mô hình lần đầu), mốc theo từng từ, 12 ngôn ngữ; đúng cả clip đổi tốc độ / phát ngược. Chưa thử Whisper trên GPU (WebGPU). Đã đo tiếng Việt (40 câu FLEURS, ≈7,5 phút, lượng tử q8): WER / CER của Tiny 155 % / 120 %, Base 43 % / 22,5 %, Small 23 % / 11,7 %, nên mặc định đổi sang Small. Đo trên giọng đọc sạch; giọng ồn, nhiều người nói chắc chắn kém hơn |
 | Dịch phụ đề sang ngôn ngữ khác | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Trung bình |  |
 | Chỉnh sửa video bằng văn bản (xoá chữ = xoá đoạn) | ❌ | ✅ | ✅ | ✅ | 🟡 | ❌ | Trung bình | Đi kèm phụ đề tự động |
 | Nhãn dán emoji và nhân vật Mink | ✅ | ✅ | ❌ | 🟡 | ✅ | ❌ |  |  |
@@ -130,7 +130,7 @@
 | Đo và chuẩn hoá độ to (LUFS) | ✅ | 🟡 | ✅ | ✅ | 🟡 | 🟡 |  | EBU R128 + True Peak |
 | Dò nhịp nhạc, cắt theo nhịp | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ |  |  |
 | Xoá khoảng lặng tự động | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ |  |  |
-| Tách giọng / nhạc nền (voice isolation, stem) | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Mới có tách nhanh theo kênh giữa (bỏ giọng / giữ giọng), không phải AI nên không sạch; chưa có Demucs |
+| Tách giọng / nhạc nền (voice isolation, stem) | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Đã làm (Đợt 2): HTDemucs ONNX chạy trên máy (WASM), ra 2 clip giọng / nhạc nền; kết quả khớp bản tham chiếu Python đến −70 dB. Đo trên mix tổng hợp (giọng thật + nhạc giả): SI-SDR giọng −5,9 → 4,8 dB. Chưa thử trên bản nhạc thật và chưa chạy trên WebView2; chậm (~2× thời lượng bài, một luồng, CPU 4 nhân). Vẫn còn tách nhanh theo kênh giữa không cần mô hình |
 | EQ, nén (compressor), limiter, vang | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | Thấp | EQ 3 dải, vang (reverb tích chập tổng hợp, hạt giống cố định nên xem trước = xuất), nén, chặn đỉnh mềm. Đuôi vang bị cắt ở cuối clip |
 | Thư viện nhạc / hiệu ứng âm thanh bản quyền | ❌ | ✅ | 🟡 | ✅ | ✅ | ❌ | Cao | Cần nguồn nội dung có giấy phép; không thể thêm chỉ bằng mã |
 | Âm thanh vòm, mixer nhiều kênh | ❌ | ❌ | ✅ | ✅ | 🟡 | 🟡 | Thấp |  |
@@ -187,7 +187,6 @@
 - Chỉnh sửa video bằng văn bản (xoá chữ = xoá đoạn) — Đi kèm phụ đề tự động
 - Nhãn dán động / GIF động — Chưa thấy bộ giải mã ảnh động; ảnh GIF có thể chỉ hiện khung đầu (chưa thử)
 - Hình vẽ vector (khung, mũi tên, hình học)
-- Tách giọng / nhạc nền (voice isolation, stem) — Đã có tách nhanh theo kênh giữa; còn thiếu tách bằng AI (Demucs)
 - ProRes / DNxHD / alpha / 10-bit — Qua FFmpeg tải riêng, giữ bộ cài nhẹ
 - Windows / macOS / Linux — macOS / Linux chỉ chạy qua trình duyệt
 
@@ -222,7 +221,7 @@
 **Đợt 2 — AI chạy trên máy (mô hình tải khi cần, giữ bộ cài nhẹ)**
 6. ✅ **Phụ đề tự động bằng Whisper offline** (đã xong), còn lại: mở rộng sang dịch phụ đề và chỉnh video bằng văn bản.
 7. ✅ **Tách nền AI** (MediaPipe, chỉ người) và ✅ **bám vật thể** (ghép mẫu, không cần AI).
-8. 🟡 Tách giọng / nhạc nền: đã có tách nhanh theo kênh giữa; **Demucs (AI) chưa làm** vì cần mô hình ~170 MB tải từ HuggingFace mà môi trường dựng không truy cập được để kiểm chứng.
+8. ✅ Tách giọng / nhạc nền bằng AI (HTDemucs ONNX, tải ~180 MB từ HuggingFace khi dùng). Còn thiếu: chạy đa luồng / WebGPU để nhanh hơn, xuất riêng từng nguồn (trống, bass).
 
 **Đợt 3 — dựng nâng cao — ✅ phần lớn đã xong**
 9. ✅ Nhóm clip, cắt ripple–roll–slip, phím tắt tuỳ chỉnh. Còn thiếu: clip lồng nhau (nested), slide.

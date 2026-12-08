@@ -17,6 +17,7 @@ import { selectedClips, deleteSelection } from '../core/actions.js';
 import { removeSilence, beatMarkers, normalizeClips, voiceChange, stemSplit, transitionAll } from '../tools/pro.js';
 import { VOICE_FX } from '../tools/audio-tools.js';
 import { denoiseClip, DENOISE_MODELS } from '../tools/denoise.js';
+import { demucsSplit, DEMUCS_MODEL_SIZE } from '../tools/demucs.js';
 import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget } from '../tools/tracker.js';
@@ -423,6 +424,25 @@ export class Inspector {
     b.append(section('Nhịp nhạc · Pro',
       h('button', { class: 'btn block', onclick: () => beatMarkers(clip.id) }, '🥁 Dò nhịp → thêm mốc trên timeline'),
       h('div', { class: 'hint' }, 'Sau đó vào tab “Công cụ Pro” bên trái → “Khớp clip theo nhịp”.')));
+    {
+      const ctl = { ac: null };
+      const dbar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
+      const dbtn = h('button', { class: 'btn block primary', onclick: async () => {
+        if (ctl.ac) { ctl.ac.abort(); return; }
+        ctl.ac = new AbortController(); dbar.style.display = ''; dbtn.textContent = '✖ Huỷ';
+        const label = h('div', { class: 'hint' }, '');
+        dbtn.after(label);
+        try {
+          await demucsSplit(clip.id, { signal: ctl.ac.signal, onProgress: (m) => {
+            dbar.firstChild.style.width = (m.p * 100).toFixed(1) + '%';
+            label.textContent = m.phase === 'download' ? `Đang tải mô hình… ${(m.loaded / 1e6).toFixed(0)} / ${(m.total / 1e6).toFixed(0)} MB (chỉ lần đầu)` : `Đang tách… ${Math.round(m.p * 100)}%`;
+          } });
+        } finally { ctl.ac = null; dbar.style.display = 'none'; dbtn.textContent = '🧠 Tách giọng / nhạc bằng AI'; label.remove(); }
+      } }, '🧠 Tách giọng / nhạc bằng AI');
+      b.append(section('Tách giọng / nhạc nền bằng AI (Demucs) · Pro',
+        dbtn, dbar,
+        h('div', { class: 'hint' }, `Mô hình HTDemucs của Meta chạy ngay trên máy (${DEMUCS_MODEL_SIZE}, tải lần đầu rồi dùng offline). Tạo 2 clip: giọng và nhạc nền, sạch hơn nhiều so với tách nhanh, dùng được cả nguồn mono. Chậm hơn thời gian thực trên CPU (bài 3 phút khoảng 8 phút trên CPU 4 nhân), có nút huỷ. Clip gốc chỉ bị tắt tiếng.`)));
+    }
     b.append(section('Tách giọng / nhạc nhanh · không AI',
       h('button', { class: 'btn block', onclick: async (e) => { const t = e.currentTarget; t.disabled = true; await stemSplit(clip.id, 'removeVoice'); t.disabled = false; } }, '🎼 Bỏ giọng (karaoke) – giữ phần nhạc'),
       h('button', { class: 'btn block', onclick: async (e) => { const t = e.currentTarget; t.disabled = true; await stemSplit(clip.id, 'keepVoice'); t.disabled = false; } }, '🎤 Chỉ giữ phần giữa (giọng)'),

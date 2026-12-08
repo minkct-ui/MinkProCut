@@ -5,9 +5,10 @@ import { pcmSource } from './denoise.js';
 import { addTextClip } from '../core/actions.js';
 
 export const WHISPER_MODELS = {
-  'Xenova/whisper-tiny': { name: 'Tiny – nhanh nhất, độ chính xác thấp', size: '~40 MB' },
-  'Xenova/whisper-base': { name: 'Base – cân bằng (khuyên dùng)', size: '~80 MB' },
-  'Xenova/whisper-small': { name: 'Small – chính xác hơn, chậm hơn', size: '~250 MB' },
+  // WER đo trên 40 câu tiếng Việt FLEURS (≈7,5 phút), mô hình lượng tử q8: tiny 155 %, base 43 %, small 23 %
+  'Xenova/whisper-tiny': { name: 'Tiny – nhanh nhất, tiếng Việt sai gần hết (chỉ hợp tiếng Anh)', size: '~40 MB' },
+  'Xenova/whisper-base': { name: 'Base – nhanh, tiếng Việt còn sai nhiều (~43 % từ)', size: '~80 MB' },
+  'Xenova/whisper-small': { name: 'Small – khuyên dùng cho tiếng Việt (~23 % từ sai)', size: '~250 MB' },
 };
 export const WHISPER_LANGS = {
   auto: 'Tự nhận diện', vi: 'Tiếng Việt', en: 'English', zh: '中文', ja: '日本語', ko: '한국어', fr: 'Français', de: 'Deutsch', es: 'Español', th: 'ไทย', id: 'Bahasa Indonesia', ru: 'Русский',
@@ -114,7 +115,7 @@ function subtitleTrack() {
  * (đúng cả khi clip đổi tốc độ, đường cong tốc độ hoặc phát ngược).
  */
 export async function autoSubtitles(clipIds, opts = {}) {
-  const { model = 'Xenova/whisper-base', language = 'auto', preset = 'subtitle', maxWords = 7, onProgress, signal } = opts;
+  const { model = 'Xenova/whisper-small', language = 'auto', preset = 'subtitle', maxWords = 7, onProgress, signal } = opts;
   const P = state.project;
   const jobs = clipIds.map((id) => findClip(P, id)).filter((f) => f && (f.clip.type === 'audio' || f.clip.type === 'video') && P.media[f.clip.mediaId]?.hasAudio !== false);
   if (!jobs.length) throw new Error('Chưa có clip nào có tiếng để nhận dạng');

@@ -176,7 +176,7 @@ export class Panels {
 
   /** Phụ đề tự động bằng Whisper (chạy trên máy) */
   autoSubBox() {
-    const st = (this.subState ||= { model: 'Xenova/whisper-base', language: 'vi', maxWords: 7, preset: 'subtitle' });
+    const st = (this.subState ||= { model: 'Xenova/whisper-small', language: 'vi', maxWords: 7, preset: 'subtitle' });
     const selOf = (opts, key) => { const s = h('select', {}, Object.entries(opts).map(([k, l]) => h('option', { value: k, selected: k === st[key] }, l))); s.addEventListener('change', () => { st[key] = s.value; }); return s; };
     const models = Object.fromEntries(Object.entries(WHISPER_MODELS).map(([k, m]) => [k, `${m.name} (${m.size})`]));
     const presets = Object.fromEntries(Object.entries(TEXT_PRESETS).filter(([, p]) => ['Phụ đề', 'Cơ bản'].includes(p.cat)).map(([k, p]) => [k, p.name]));
