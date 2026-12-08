@@ -1,5 +1,5 @@
 // Bộ dựng khung hình bằng WebGL2: ghép lớp, hiệu ứng, chuyển cảnh, chế độ hoà trộn
-import { traceMask } from '../core/maskpath.js';
+import { traceMask, maskPointsAt } from '../core/maskpath.js';
 import { Program, FBO, VERT_QUAD, VERT_FULL, createTexture, quadMatrix } from './gl.js';
 import {
   LAYER_FS, COPY_FS, INTERP_FS, BLUR_FS, LUT_FS, GRADE_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
@@ -188,10 +188,10 @@ export class Compositor {
   }
 
   /** Texture R8 512×512 của mặt nạ vẽ tay (đa giác + làm mềm); null nếu chưa đủ 3 điểm */
-  polyMask(clip) {
+  polyMask(clip, local = 0) {
     const mk = clip.mask;
-    const pts = mk?.points;
-    if (mk?.type !== 'poly' || !pts || pts.length < 3) return null;
+    const pts = mk?.type === 'poly' ? maskPointsAt(mk, local) : null;
+    if (!pts || pts.length < 3) return null;
     const gl = this.gl;
     const key = 'pm:' + clip.id;
     const stamp = JSON.stringify(pts) + '|' + (mk.feather ?? 0.02) + '|' + (mk.curve || 0);
@@ -461,7 +461,7 @@ export class Compositor {
     this.geoms.set(clip.id, g);
     if (g.opacity <= 0.001) return true;
     const br = clip.bgremove?.enabled && clip.type !== 'text' ? this.bgMask(clip, tx) : null;
-    const pm = this.polyMask(clip);
+    const pm = this.polyMask(clip, local);
     const bgThr = clip.bgremove?.threshold ?? 0.5, bgSoft = Math.max(0.02, clip.bgremove?.softness ?? 0.25);
     const p = this.prog('layer', () => LAYER_FS, VERT_QUAD).use();
     const gu = gradeUniforms(clip.adjust, clip.filter);
@@ -471,7 +471,7 @@ export class Compositor {
     const mkk = clip.maskKeys; let pmt = [0, 0, 0, 1], pmc = [0.5, 0.5];
     if (mkk && mk.type !== 'none') {
       if (mk.type === 'poly') {
-        if (mk.points?.length) pmc = [mk.points.reduce((a, q) => a + q[0], 0) / mk.points.length, mk.points.reduce((a, q) => a + q[1], 0) / mk.points.length];
+        { const pp = maskPointsAt(mk, local); if (pp.length) pmc = [pp.reduce((a, q) => a + q[0], 0) / pp.length, pp.reduce((a, q) => a + q[1], 0) / pp.length]; }
         pmt = [evalKeys(mkk.dx, local, 0), evalKeys(mkk.dy, local, 0), (evalKeys(mkk.rot, local, 0) * Math.PI) / 180, evalKeys(mkk.scale, local, 1)];
       } else mk = { ...mk, x: evalKeys(mkk.x, local, mk.x ?? 0.5), y: evalKeys(mkk.y, local, mk.y ?? 0.5), w: evalKeys(mkk.w, local, mk.w ?? 0.5), h: evalKeys(mkk.h, local, mk.h ?? 0.5), rotation: evalKeys(mkk.rotation, local, mk.rotation || 0) };
     }

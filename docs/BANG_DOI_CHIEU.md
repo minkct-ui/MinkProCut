@@ -66,7 +66,7 @@
 | Ổn định hình | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | Có từ 1.7.0, bù xoay từ 1.8.0, bù rolling-shutter từ 1.15.0 (hiệu ứng `rsfix`: nghiêng theo hàng quét từ vận tốc cảnh từng khung, chọn thời gian đọc cảm biến; chỉ bù méo nghiêng, chưa bù “jello” dao động, chưa hiệu chỉnh theo từng máy quay) |
 | Theo dõi chuyển động (tracking) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Bám điểm cho chữ / nhãn dán / ảnh phủ (vị trí X/Y → keyframe); từ 1.15.0 bám thêm xoay và phóng to từ hai điểm neo (phép biến đổi đồng dạng). Chưa bám mặt nạ / làm mờ khuôn mặt, chưa bám phối cảnh |
 | Mặt nạ hình học (chữ nhật, elip, đường, dải) + làm mềm | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 4 hình |
-| Mặt nạ vẽ tự do (pen / Bezier) | 🟡 | ✅ | ✅ | ✅ | ✅ | 🟡 | Thấp | Mặt nạ đa giác vẽ trong Inspector, có thanh “Độ cong cạnh” bo cạnh bằng spline Catmull-Rom → Bezier (đã thử dựng WebGL). Chưa kéo tay cầm Bezier riêng từng điểm, chưa keyframe điểm |
+| Mặt nạ vẽ tự do (pen / Bezier) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Thấp | Mặt nạ đa giác vẽ trong Inspector: “Độ cong cạnh” chung (Catmull-Rom → Bezier) + **tay cầm Bezier riêng từng điểm** (kéo tay cầm, đối xứng hoặc giữ Alt kéo riêng; nút Góc nhọn / Mượt / Tự động) + **keyframe điểm** (hình đổi theo thời gian, nội suy tuyến tính). Kiểm thử WebGL + thao tác chuột thật (`maskbezier`); có bám mặt nạ theo vật (1.16.0) |
 | Chroma key (phông xanh) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Có khử viền màu |
 | Tách nền bằng AI (không cần phông xanh) | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | Cao | Đã làm một phần (Đợt 2): MediaPipe Selfie Segmenter chạy trên máy, tách NGƯỜI khỏi nền cho ảnh và video, có ngưỡng / độ mềm / đảo ngược. Chưa tách được vật thể bất kỳ; viền còn thô ở tóc, kính, vật nhỏ |
 | Xoá vật thể bằng AI | ❌ | ✅ | ✅ | 🟡 | ✅ | ❌ | Thấp |  |
@@ -190,7 +190,7 @@
 - Windows / macOS / Linux — macOS / Linux chỉ chạy qua trình duyệt
 
 ### Thấp
-- Mặt nạ vẽ tự do (pen / Bezier) — Đã có mặt nạ đa giác + độ cong cạnh chung; còn thiếu tay cầm Bezier từng điểm và keyframe cho điểm
+- Mặt nạ vẽ tự do (pen / Bezier) — ✅ đã có tay cầm Bezier từng điểm và keyframe cho điểm (1.16.0)
 - Dựng đa camera (multicam)
 - Làm việc nhóm / đám mây — Trái hướng “riêng tư, offline”
 - Xoá vật thể bằng AI
@@ -221,7 +221,7 @@
 
 **Đợt 3 — dựng nâng cao — ✅ phần lớn đã xong**
 9. ✅ Nhóm clip, cắt ripple–roll–slip, phím tắt tuỳ chỉnh. ✅ Clip lồng nhau (nested) đã xong. ✅ Slide đã xong. ✅ Sửa trực tiếp bên trong clip lồng đã xong (1.16.0).
-10. ✅ Đường cong keyframe Bezier, mặt nạ vẽ tự do (đa giác), EQ / nén / chặn đỉnh, nhập phông riêng. ✅ Reverb đã xong. ✅ Mặt nạ cong (độ cong cạnh chung) đã xong.
+10. ✅ Đường cong keyframe Bezier, mặt nạ vẽ tự do (đa giác), EQ / nén / chặn đỉnh, nhập phông riêng. ✅ Reverb đã xong. ✅ Mặt nạ cong (độ cong cạnh chung) đã xong. ✅ Tay cầm Bezier từng điểm + keyframe điểm (1.16.0).
 11. ✅ Xuất GIF / chuỗi PNG, hàng đợi xuất. Chưa làm: FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
 
 **Cần nguồn nội dung, không chỉ viết mã:** kho nhạc / hiệu ứng âm thanh có giấy phép rõ ràng, mẫu dự án, hiệu ứng cộng đồng.

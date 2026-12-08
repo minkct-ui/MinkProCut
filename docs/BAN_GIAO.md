@@ -61,7 +61,7 @@ Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa
 
 ## Việc còn lại (đã cân nhắc, chưa làm)
 Làm được bằng mã:
-- Mặt nạ: tay cầm Bezier riêng từng điểm + keyframe điểm; Demucs đa luồng / WebGPU (cần COOP/COEP trong Tauri, chưa đổi).
+- Demucs đa luồng / WebGPU (cần COOP/COEP trong Tauri, chưa đổi).
 - (Đã xong 1.15.0: RGB parade, tracking xoay / phóng to, mô hình mặt đóng gói sẵn, bù rolling-shutter, làm mượt slow-motion.) Còn lại: ô thay nội dung cho mẫu dự án.
 - Phím CapCut còn thiếu: `A` / `B` (chế độ chọn / cắt), `P` (hút track chính), `~` (liên kết hình + tiếng), `Enter` / `Ctrl+Enter` trên phụ đề; thay clip (Replace).
 - FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.

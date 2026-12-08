@@ -12,7 +12,7 @@ import { FONTS } from '../render/text.js';
 import { importFont } from '../media/fonts.js';
 import { h, clamp, debounce, EASING_LABELS, easeFn, fmtTime } from '../core/util.js';
 import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row, curveEditor } from './controls.js';
-import { traceMask } from '../core/maskpath.js';
+import { traceMask, handlesOf, maskPointsAt, upsertPointKey, removePointKey, insertPointAll, removePointAll } from '../core/maskpath.js';
 import { defaultCurves, defaultHsl, defaultWheels, HSL_BANDS, WHEEL_ZONES } from '../core/curves.js';
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
 import { setProp } from './preview.js';
@@ -791,10 +791,19 @@ export class Inspector {
     if (tr.type !== 'none') b.append(h('button', { class: 'btn small', onclick: () => transitionAll(tr.type, tr.duration, tr.params) }, 'Áp dụng cho tất cả điểm nối'));
   }
 
-  /** Vẽ mặt nạ tự do: bấm để thêm điểm, kéo để dời, nhấp đúp (hoặc chuột phải) vào điểm để xoá */
+  /**
+   * Vẽ mặt nạ tự do: bấm để thêm điểm, kéo để dời, nhấp đúp (hoặc chuột phải) vào điểm để xoá.
+   * Chọn một điểm → hiện TAY CẦM BEZIER riêng của nó (kéo để uốn cong; mặc định đối xứng, giữ Alt để kéo riêng một tay cầm); nút Góc nhọn / Mượt / Tự động.
+   * Keyframe điểm: “◆ Keyframe điểm” lưu hình dạng tại đầu phát; có keyframe thì kéo điểm ở thời điểm khác sẽ tự tạo keyframe và hình được nội suy giữa các keyframe.
+   */
   polyEditor(clip) {
     const m = clip.mask;
-    const pts = m.points ||= [];
+    m.points ||= [];
+    const keyed = () => !!m.pointKeys?.length;
+    const lt = () => +this.local(clip).toFixed(3);
+    let work = keyed() ? maskPointsAt(m, lt()) : m.points;   // mảng điểm đang chỉnh (không keyframe: chính m.points)
+    let sel = this.polySel != null && this.polySel < work.length ? this.polySel : -1;
+    const sync = () => { if (keyed()) upsertPointKey(m, lt(), work); else m.points = work; };
     const W = 250, ar = (() => { const me = state.project.media[clip.mediaId]; return me?.width ? me.width / me.height : state.project.width / state.project.height; })();
     const Hh = Math.round(W / Math.max(0.3, Math.min(3, ar)));
     const cv = h('canvas', { width: W * 2, height: Hh * 2, style: { width: W + 'px', height: Hh + 'px', borderRadius: '8px', background: '#222', touchAction: 'none', cursor: 'crosshair', display: 'block', margin: '4px auto' } });
@@ -805,51 +814,108 @@ export class Inspector {
       g.clearRect(0, 0, w, hh);
       for (let y = 0; y < hh; y += 16) for (let x = 0; x < w; x += 16) { g.fillStyle = ((x + y) / 16) % 2 ? '#2b3040' : '#232836'; g.fillRect(x, y, 16, 16); }
       if (thumb) g.drawImage(thumb, 0, 0, w, hh);
+      const pts = work;
       if (pts.length) {
         g.beginPath();
         if (pts.length > 2) traceMask(g, pts, w, hh, m.curve || 0);
         else pts.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * hh) : g.moveTo(x * w, y * hh)));
         g.fillStyle = 'rgba(76,201,240,.22)'; if (pts.length > 2) g.fill();
         g.strokeStyle = '#4cc9f0'; g.lineWidth = 3; g.stroke();
-        pts.forEach(([x, y], i) => { g.beginPath(); g.arc(x * w, y * hh, 8, 0, 7); g.fillStyle = i === 0 ? '#f472b6' : '#fff'; g.fill(); g.strokeStyle = '#0b1020'; g.lineWidth = 2; g.stroke(); });
+        if (sel >= 0 && pts.length > 2) { // tay cầm Bezier của điểm đang chọn
+          const hd = handlesOf(pts, sel, m.curve || 0), [px, py] = pts[sel];
+          for (const [dx, dy] of [hd.inn, hd.out]) {
+            const X = (px + dx) * w, Y = (py + dy) * hh;
+            g.beginPath(); g.moveTo(px * w, py * hh); g.lineTo(X, Y); g.strokeStyle = 'rgba(250,204,21,.8)'; g.lineWidth = 2; g.stroke();
+            g.beginPath(); g.moveTo(X, Y - 8); g.lineTo(X + 8, Y); g.lineTo(X, Y + 8); g.lineTo(X - 8, Y); g.closePath(); g.fillStyle = hd.explicit ? '#facc15' : '#fff'; g.fill(); g.strokeStyle = '#0b1020'; g.lineWidth = 2; g.stroke();
+          }
+        }
+        pts.forEach(([x, y], i) => { g.beginPath(); g.arc(x * w, y * hh, i === sel ? 10 : 8, 0, 7); g.fillStyle = i === sel ? '#facc15' : i === 0 ? '#f472b6' : '#fff'; g.fill(); g.strokeStyle = '#0b1020'; g.lineWidth = 2; g.stroke(); });
       }
     };
-    const pos = (e) => { const r = cv.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
-    const hit = (e) => { const [x, y] = pos(e); const r = cv.getBoundingClientRect(); let best = -1, bd = 12; pts.forEach(([px, py], i) => { const d = Math.hypot((px - x) * r.width, (py - y) * r.height); if (d < bd) { bd = d; best = i; } }); return best; };
-    cv.addEventListener('contextmenu', (e) => { e.preventDefault(); const i = hit(e); if (i >= 0) { pts.splice(i, 1); commit('Xoá điểm mặt nạ'); } });
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, -0.2, 1.2), clamp((e.clientY - r.top) / r.height, -0.2, 1.2)]; };
+    const hit = (e) => { const [x, y] = pos(e); const r = cv.getBoundingClientRect(); let best = -1, bd = 12; work.forEach(([px, py], i) => { const d = Math.hypot((px - x) * r.width, (py - y) * r.height); if (d < bd) { bd = d; best = i; } }); return best; };
+    const hitHandle = (e) => {
+      if (sel < 0 || work.length < 3) return null;
+      const [x, y] = pos(e), r = cv.getBoundingClientRect(), hd = handlesOf(work, sel, m.curve || 0), [px, py] = work[sel];
+      for (const [kind, [dx, dy]] of [['out', hd.out], ['inn', hd.inn]]) if (Math.hypot(dx * r.width, dy * r.height) > 14 && Math.hypot((px + dx - x) * r.width, (py + dy - y) * r.height) < 11) return kind; // tay cầm quá ngắn (nằm trên điểm) thì không nhận, để kéo điểm
+      return null;
+    };
+    const setSel = (i) => { sel = i; this.polySel = i; };
+    const makeExplicit = (i) => { const hd = handlesOf(work, i, m.curve || 0); const p = work[i]; work[i] = [p[0], p[1], hd.inn[0], hd.inn[1], hd.out[0], hd.out[1]]; return work[i]; };
+    const removeAt = (i) => {
+      if (keyed()) { removePointAll(m, i); work = maskPointsAt(m, lt()); m.points = m.pointKeys[0].points.map((q) => q.slice()); } else work.splice(i, 1);
+      setSel(-1); commit('Xoá điểm mặt nạ');
+    };
+    cv.addEventListener('contextmenu', (e) => { e.preventDefault(); const i = hit(e); if (i >= 0) removeAt(i); });
     cv.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       e.preventDefault();
+      const hk = hitHandle(e);
+      if (hk) { // kéo tay cầm Bezier
+        const i = sel; makeExplicit(i);
+        const move = (ev) => {
+          const [x, y] = pos(ev), p = work[i], dx = x - p[0], dy = y - p[1];
+          if (hk === 'out') { p[4] = dx; p[5] = dy; if (!ev.altKey) { p[2] = -dx; p[3] = -dy; } } else { p[2] = dx; p[3] = dy; if (!ev.altKey) { p[4] = -dx; p[5] = -dy; } }
+          sync(); draw(); touch();
+        };
+        const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); sync(); commit('Kéo tay cầm Bezier'); };
+        addEventListener('pointermove', move); addEventListener('pointerup', up);
+        return;
+      }
       let i = hit(e);
       if (i < 0) { // chèn vào cạnh gần nhất (nếu đã có ≥3 điểm) hoặc nối đuôi
         const [x, y] = pos(e);
-        let at = pts.length;
-        if (pts.length >= 3) {
+        let at = work.length;
+        if (work.length >= 3) {
           let bd = Infinity;
-          for (let k = 0; k < pts.length; k++) {
-            const a = pts[k], b2 = pts[(k + 1) % pts.length];
+          for (let k = 0; k < work.length; k++) {
+            const a = work[k], b2 = work[(k + 1) % work.length];
             const vx = b2[0] - a[0], vy = b2[1] - a[1], t = clamp(((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1);
             const d = Math.hypot(x - (a[0] + vx * t), y - (a[1] + vy * t));
             if (d < bd) { bd = d; at = k + 1; }
           }
         }
-        pts.splice(at, 0, [x, y]); i = at;
+        if (keyed()) { upsertPointKey(m, lt(), work); const cur = m.pointKeys.find((k) => Math.abs(k.t - lt()) < 0.02); insertPointAll(m, at, [x, y], cur); work = maskPointsAt(m, lt()); }
+        else work.splice(at, 0, [x, y]);
+        i = at;
       }
-      const move = (ev) => { pts[i] = pos(ev); draw(); touch(); };
-      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); commit('Vẽ mặt nạ'); };
+      setSel(i);
+      const move = (ev) => { const [x, y] = pos(ev); const p = work[i]; p[0] = x; p[1] = y; sync(); draw(); touch(); };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); sync(); commit('Vẽ mặt nạ'); };
       addEventListener('pointermove', move); addEventListener('pointerup', up);
       draw(); touch();
     });
-    cv.addEventListener('dblclick', (e) => { const i = hit(e); if (i >= 0) { pts.splice(i, 1); commit('Xoá điểm mặt nạ'); } });
+    cv.addEventListener('dblclick', (e) => { const i = hit(e); if (i >= 0) removeAt(i); });
     draw();
+    // đổi thời gian → hình tại thời điểm mới (khi có keyframe điểm)
+    const offT = bus.on('time', () => { if (!cv.isConnected) return offT(); if (keyed()) { work = maskPointsAt(m, lt()); if (sel >= work.length) setSel(-1); draw(); } });
+    const setKind = (mode) => {
+      if (sel < 0 || work.length < 3) return;
+      const p = work[sel];
+      if (mode === 'corner') work[sel] = [p[0], p[1], 0, 0, 0, 0];
+      else if (mode === 'auto') work[sel] = [p[0], p[1]];
+      else { const n = work.length, a = work[(sel - 1 + n) % n], c = work[(sel + 1) % n], dx = (c[0] - a[0]) / 6, dy = (c[1] - a[1]) / 6; work[sel] = [p[0], p[1], -dx, -dy, dx, dy]; }
+      sync(); commit('Kiểu điểm mặt nạ');
+    };
+    const dis = sel < 0 || work.length < 3;
     return [
-      h('div', { class: 'hint' }, pts.length < 3 ? `Bấm vào khung để đặt điểm (cần ≥ 3 điểm, đang có ${pts.length}).` : 'Kéo điểm để chỉnh · bấm lên cạnh để thêm điểm · nhấp đúp hoặc chuột phải vào điểm để xoá.'),
+      h('div', { class: 'hint' }, work.length < 3 ? `Bấm vào khung để đặt điểm (cần ≥ 3 điểm, đang có ${work.length}).` : 'Kéo điểm để chỉnh · bấm lên cạnh để thêm điểm · nhấp đúp hoặc chuột phải vào điểm để xoá · bấm một điểm để hiện tay cầm Bezier của nó (kéo để uốn cong, giữ Alt để kéo riêng một tay cầm).'),
       cv,
+      row('Điểm đang chọn', h('button', { class: 'btn small', disabled: dis, onclick: () => setKind('corner') }, 'Góc nhọn'),
+        h('button', { class: 'btn small', disabled: dis, onclick: () => setKind('smooth') }, 'Mượt'),
+        h('button', { class: 'btn small', disabled: dis, title: 'Bỏ tay cầm riêng, cong theo “Độ cong cạnh” chung', onclick: () => setKind('auto') }, 'Tự động')),
       slider({ label: 'Độ cong cạnh (%)', min: 0, max: 100, scale: 100, value: m.curve || 0, set: (v) => { m.curve = v; } }),
       slider({ label: 'Làm mềm (%)', min: 0, max: 50, scale: 100, value: m.feather, set: (v) => { m.feather = v; } }),
       check({ label: 'Đảo ngược', value: m.invert, set: (v) => { m.invert = v; } }),
-      row('', h('button', { class: 'btn small', onclick: () => { m.points = [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]; commit('Mặt nạ mẫu'); } }, '▭ Hình mẫu'),
-        h('button', { class: 'btn small danger', onclick: () => { m.points = []; commit('Xoá mặt nạ'); } }, 'Xoá hết')),
+      section('Keyframe điểm (hình mặt nạ thay đổi theo thời gian)',
+        row('', h('button', { class: 'btn small', disabled: work.length < 3, onclick: () => { upsertPointKey(m, lt(), work); commit('Keyframe điểm mặt nạ'); } }, '◆ Thêm keyframe ở đầu phát'),
+          keyed() ? h('button', { class: 'btn small danger', onclick: () => { delete m.pointKeys; commit('Tắt keyframe điểm'); } }, 'Tắt hoạt hoạ') : null),
+        keyed() ? row('Các keyframe', ...m.pointKeys.map((k, i) => h('span', { style: { display: 'inline-flex', gap: '2px', marginRight: '6px' } },
+          h('button', { class: 'btn small', title: 'Nhảy tới keyframe', onclick: () => player.seek(clip.start + k.t) }, `◆ ${k.t.toFixed(2)}s`),
+          h('button', { class: 'btn small danger', title: 'Xoá keyframe này', onclick: () => { removePointKey(m, i); commit('Xoá keyframe điểm'); } }, '×')))) : null,
+        h('div', { class: 'hint' }, keyed() ? 'Kéo điểm / tay cầm ở một thời điểm bất kỳ sẽ tự tạo keyframe ở đó; giữa các keyframe hình mặt nạ được nội suy tuyến tính. Thêm / xoá điểm áp cho mọi keyframe.' : 'Đặt hình dạng ở đầu clip rồi bấm “Thêm keyframe”, dời đầu phát, chỉnh hình lại → mặt nạ biến đổi theo thời gian (vd. che một vật đang đổi dạng).')),
+      row('', h('button', { class: 'btn small', onclick: () => { delete m.pointKeys; m.points = [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]; commit('Mặt nạ mẫu'); } }, '▭ Hình mẫu'),
+        h('button', { class: 'btn small danger', onclick: () => { delete m.pointKeys; m.points = []; commit('Xoá mặt nạ'); } }, 'Xoá hết')),
     ];
   }
 
