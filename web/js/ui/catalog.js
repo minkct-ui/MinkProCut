@@ -1,6 +1,7 @@
 // Bộ chọn danh mục dùng chung cho các tab hiệu ứng / chuyển cảnh / bộ lọc / mẫu chữ:
 // ô tìm kiếm + thanh nhóm (chip) + lưới. Nhớ nhóm và từ khoá đã chọn cho mỗi tab.
 import { h } from '../core/util.js';
+import { attachHover } from './hoverpreview.js';
 
 const memory = new Map(); // tabId -> { cat, q }
 
@@ -35,6 +36,7 @@ export function catalog(el, o) {
   const drawChips = () => {
     chips.replaceChildren(...allCats.map((c) => h('button', { class: 'chip' + (c === mem.cat ? ' on' : ''), onclick: () => { mem.cat = c; drawChips(); drawResults(); } }, c)));
   };
+  const mk = (id, d) => { const t = o.tile(id, d); if (o.preview) t._pv = o.preview(id, d); return t; };
   const drawResults = () => {
     const q = norm(mem.q.trim());
     res.replaceChildren();
@@ -43,12 +45,13 @@ export function catalog(el, o) {
     if (mem.cat === 'Tất cả' && !q) { // nhóm theo danh mục
       for (const c of allCats.filter((x) => x !== 'Tất cả')) {
         const ms = members(c); if (!ms.length) continue;
-        res.append(h('h4', {}, `${c} `, h('span', { class: 'dim' }, `(${ms.length})`)), h('div', { class: 'grid' }, ms.map(([id, d]) => o.tile(id, d))));
+        res.append(h('h4', {}, `${c} `, h('span', { class: 'dim' }, `(${ms.length})`)), h('div', { class: 'grid' }, ms.map(([id, d]) => mk(id, d))));
       }
-    } else res.append(h('div', { class: 'grid' }, list.map(([id, d]) => o.tile(id, d))));
+    } else res.append(h('div', { class: 'grid' }, list.map(([id, d]) => mk(id, d))));
   };
   input.addEventListener('input', () => { mem.q = input.value; drawResults(); });
   input.addEventListener('keydown', (e) => e.stopPropagation()); // không kích hoạt phím tắt của trình biên tập
+  if (o.preview) attachHover(res);
   el.append(h('div', { class: 'cat-head' }, input, chips), res);
   drawChips(); drawResults();
 }

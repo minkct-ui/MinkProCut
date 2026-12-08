@@ -20,6 +20,7 @@ import { syncClipsToBeats, beatMarkers, autoKenBurns, transitionAll, normalizeCl
 import { player } from '../engine/playback.js';
 import { icon, mascot, MASCOT } from './icons.js';
 import { toggleRecording, recordSupport, isRecording } from './recorder.js';
+import { attachHover } from './hoverpreview.js';
 
 // Các tab chia nhóm theo luồng làm việc: nhập → thêm nội dung → hiệu chỉnh → công cụ
 export const TAB_GROUPS = [
@@ -153,7 +154,7 @@ export class Panels {
     if (mode === 'anim') return this.textAnimPanel(el);
     el.append(h('div', { class: 'hint' }, 'Nhấp một mẫu để thêm chữ tại đầu phát. Mẫu có sẵn hoạt ảnh sẽ tự chạy.'));
     catalog(el, {
-      id: 'text', entries: Object.entries(TEXT_PRESETS), cats: TEXT_CATS, catOf: (k, pr) => pr.cat, placeholder: 'Tìm mẫu chữ…',
+      id: 'text', entries: Object.entries(TEXT_PRESETS), cats: TEXT_CATS, catOf: (k, pr) => pr.cat, placeholder: 'Tìm mẫu chữ…', preview: (k, pr) => ['text', k, pr, pr.name],
       tile: (k, pr) => {
         const s = pr.style;
         const pv = h('div', { class: 'sw', style: {
@@ -195,15 +196,17 @@ export class Panels {
       h('button', { class: k === slot ? 'active' : '', onclick: () => { this.animSlot = k; this.show('text'); } }, l))));
     el.append(h('div', { class: 'hint' }, 'Chọn clip chữ trên timeline rồi nhấp một hoạt ảnh. Chữ chạy lần lượt từng ký tự (đổi “Chạy theo: từ / cả dòng” ở bảng bên phải → tab “Hoạt ảnh”).'));
     const T = slot === 'animLoop' ? TEXT_ANIM_LOOP : TEXT_ANIM_IN;
+    const pvTile = (t, pv) => { t._pv = pv; return t; };
+    attachHover(el);
     for (const [cat, list] of groupAnims(T)) {
       el.append(h('h4', {}, cat));
-      el.append(h('div', { class: 'grid' }, list.map(([id, name]) => h('div', { class: 'tile', onclick: () => {
+      el.append(h('div', { class: 'grid' }, list.map(([id, name]) => pvTile(h('div', { class: 'tile', onclick: () => {
         const sel = this.selectedTexts(); if (!sel.length) return;
         for (const { clip } of sel) {
           clip[slot] = slot === 'animLoop' ? { type: id, speed: 1 } : { type: id, duration: Math.min(0.8, Math.max(0.3, clip.duration / 3)), by: clip[slot]?.by || 'char' };
         }
         commit('Hoạt ảnh chữ'); toast(`Đã áp “${name}”`, 'ok'); bus.emit('selection');
-      } }, name))));
+      } }, name), ['textanim', id, { slot }, name]))));
     }
     el.append(h('button', { class: 'btn small block', style: { marginTop: '12px' }, onclick: () => {
       const sel = this.selectedTexts(); if (!sel.length) return;
@@ -371,7 +374,7 @@ export class Panels {
     el.append(h('button', { class: 'btn small block', onclick: () => addAdjustLayer() }, '＋ Lớp điều chỉnh trống'));
     catalog(el, {
       id: 'effects', entries: Object.entries(EFFECTS), cats: EFFECT_CAT_ORDER, virtual: { 'Phổ biến': POPULAR_EFFECTS }, defaultCat: 'Phổ biến',
-      catOf: (k, d) => d.cat, placeholder: 'Tìm hiệu ứng… (vd: glitch, neon, mưa)',
+      catOf: (k, d) => d.cat, placeholder: 'Tìm hiệu ứng… (vd: glitch, neon, mưa)', preview: (k, d) => (k === 'lut' ? null : ['fx', k, d, d.name]),
       tile: (k, d) => h('div', { class: 'tile', title: k === 'lut' ? 'Nhập file .cube (LUT 3D từ DaVinci Resolve, Premiere, Photoshop…)' : d.name, onclick: () => (k === 'lut' ? this.importLut() : this.applyEffect(k, d)) }, h('span', { class: 'ic' }, d.icon), d.name),
     });
     const luts = Object.values(state.project.media).filter((m) => m.type === 'lut');
@@ -420,7 +423,7 @@ export class Panels {
     el.append(h('div', { class: 'hint' }, 'Chọn clip phía SAU điểm nối rồi nhấp chuyển cảnh. Hoặc áp cho tất cả điểm nối.'));
     this.lastTransition ||= 'fade';
     catalog(el, {
-      id: 'transitions', entries: Object.entries(TRANSITIONS), cats: Object.keys(TRANSITION_CATS), virtual: { 'Phổ biến': POPULAR_TRANSITIONS }, defaultCat: 'Phổ biến', catOf: (k, t) => t.cat, placeholder: 'Tìm chuyển cảnh… (vd: glitch, lửa, tim)',
+      id: 'transitions', entries: Object.entries(TRANSITIONS), cats: Object.keys(TRANSITION_CATS), virtual: { 'Phổ biến': POPULAR_TRANSITIONS }, defaultCat: 'Phổ biến', catOf: (k, t) => t.cat, placeholder: 'Tìm chuyển cảnh… (vd: glitch, lửa, tim)', preview: (k, t) => ['tr', k, t, t.name],
       tile: (k, t) => h('div', { class: 'tile', title: t.name, onclick: () => {
         this.lastTransition = k;
         const vis = selectedClips((c) => c.type !== 'audio' && c.transitionIn);
@@ -445,7 +448,7 @@ export class Panels {
     };
     const catOf = (k) => Object.entries(FCAT).find(([, l]) => l.includes(k))?.[0] || 'Khác';
     catalog(el, {
-      id: 'filters', entries: Object.entries(FILTERS).filter(([k]) => k !== 'none'), cats: [...Object.keys(FCAT), 'Khác'], catOf, placeholder: 'Tìm bộ lọc…',
+      id: 'filters', entries: Object.entries(FILTERS).filter(([k]) => k !== 'none'), cats: [...Object.keys(FCAT), 'Khác'], catOf, placeholder: 'Tìm bộ lọc…', preview: (k, f) => ['filter', k, f, f.name],
       tile: (k, f) => {
         const a = f.st?.[0] || '#334155', b = f.ht?.[0] || '#94a3b8';
         const sat = (f.p.saturation ?? 0) <= -90;

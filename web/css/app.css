@@ -384,3 +384,8 @@ label.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; c
 .rec-bar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 10px; background: #0f172ae6; color: #fff; border: 1px solid #ef4444; border-radius: 12px; padding: 6px 10px; box-shadow: 0 6px 24px #000a; backdrop-filter: blur(6px); }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; animation: recblink 1s infinite; }
 @keyframes recblink { 50% { opacity: .25; } }
+
+/* Xem trước động khi rê chuột lên ô hiệu ứng */
+.hover-preview { position: fixed; display: none; z-index: 9998; pointer-events: none; padding: 6px; border-radius: 12px; background: #0b1220f2; border: 1px solid var(--line2, #334155); box-shadow: 0 10px 30px #000b; }
+.hover-preview canvas { display: block; width: 256px; height: 144px; border-radius: 8px; background: #000; }
+.hover-preview .pv-label { font-size: 12px; text-align: center; margin-top: 5px; color: #e2e8f0; max-width: 256px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
