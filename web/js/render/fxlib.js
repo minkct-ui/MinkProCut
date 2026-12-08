@@ -417,9 +417,9 @@ vec4 transition(vec2 uv){ vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 c = hexC
   vec2 o = (vec2(rand(vec2(t, 1.0)), rand(vec2(t, 2.0))) - 0.5) * 0.15 * k; vec2 u = (uv - 0.5) / (1.0 + k * 0.2) + 0.5 + o;
   return mix(getFromColor(u), getToColor(u), smoothstep(0.42, 0.58, progress));
 }` },
-  burn: { name: 'Cháy phim', icon: '🔥', glsl: `vec4 transition(vec2 uv){
+  burn: { name: 'Cháy phim', icon: '🔥', params: [C('tintA', 'Màu lửa', '#ff8c26'), C('tintB', 'Màu lõi sáng', '#ffe6b3'), P('power', 'Cường độ', 0, 200, 100)], glsl: `vec4 transition(vec2 uv){
   float k = exp(-pow((progress - 0.5) * 5.2, 2.0)); vec4 c = mix(getFromColor(uv), getToColor(uv), smoothstep(0.4, 0.6, progress));
-  c.rgb += (vec3(1.0, 0.55, 0.15) * k * 1.2 + vec3(1.0, 0.9, 0.7) * pow(k, 4.0)) * (0.6 + 0.4 * noise(uv * 5.0 + progress * 3.0)); return c;
+  c.rgb += (tintA * k * 1.2 + tintB * pow(k, 4.0)) * (0.6 + 0.4 * noise(uv * 5.0 + progress * 3.0)) * power / 100.0; return c;
 }` },
   inkdrop: { name: 'Mực loang', icon: '🖋️', glsl: `vec4 transition(vec2 uv){
   vec2 asp = vec2(u_res.x / u_res.y, 1.0); float d = length((uv - 0.5) * asp); float n = noise(uv * 8.0) * 0.3 + noise(uv * 20.0) * 0.1;
@@ -437,9 +437,9 @@ vec4 transition(vec2 uv){ vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 c = hexC
   for (int i = 0; i < 12; i++) { vec2 u = uv - d * (float(i) / 12.0); acc += mix(getFromColor(u), getToColor(u), smoothstep(0.35, 0.65, progress)); }
   return acc / 12.0;
 }` },
-  lightsweep: { name: 'Quét ánh sáng', icon: '🔦', glsl: `vec4 transition(vec2 uv){
+  lightsweep: { name: 'Quét ánh sáng', icon: '🔦', params: [C('tint', 'Màu tia sáng', '#ffffff'), P('power', 'Độ sáng', 0, 200, 60)], glsl: `vec4 transition(vec2 uv){
   float d = uv.x + uv.y * 0.3; float pos = progress * 1.6 - 0.3; vec4 c = mix(getFromColor(uv), getToColor(uv), smoothstep(0.03, -0.03, d - pos));
-  c.rgb += exp(-abs(d - pos) * 25.0) * 0.6; return c;
+  c.rgb += tint * exp(-abs(d - pos) * 25.0) * power / 100.0; return c;
 }` },
   polka: { name: 'Chấm bi', icon: '🔴', glsl: `vec4 transition(vec2 uv){
   vec2 asp = vec2(u_res.x / u_res.y, 1.0); float d = length(fract(uv * asp * 14.0) - 0.5);

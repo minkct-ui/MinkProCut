@@ -64,7 +64,7 @@ Bản Windows có thêm:
 | | |
 |---|---|
 | ![Giọng đọc AI](docs/screenshots/02_giong_doc_ai.jpg) **Giọng đọc AI tiếng Việt** và phụ đề karaoke tự khớp từng câu | ![Hiệu ứng](docs/screenshots/03_hieu_ung.jpg) **38 hiệu ứng GPU**, chỉnh tham số trực tiếp |
-| ![Chuyển cảnh](docs/screenshots/04_chuyen_canh.jpg) **134 chuyển cảnh** chia 9 nhóm, có ô tìm kiếm | ![Màu](docs/screenshots/05_mau_bo_loc.jpg) **30 bộ lọc**, chỉnh màu chuyên sâu, **biểu đồ RGB** |
+| ![Chuyển cảnh](docs/screenshots/04_chuyen_canh.jpg) **135 chuyển cảnh** chia 9 nhóm, có ô tìm kiếm | ![Màu](docs/screenshots/05_mau_bo_loc.jpg) **30 bộ lọc**, chỉnh màu chuyên sâu, **biểu đồ RGB** |
 | ![Pro](docs/screenshots/06_cong_cu_pro.jpg) **Công cụ Pro**: kịch bản → video, dò nhịp nhạc (mốc hồng), auto-ducking | ![GLSL](docs/screenshots/07_glsl_tu_viet.jpg) **Tự viết hiệu ứng bằng GLSL** |
 | ![Xuất](docs/screenshots/08_xuat_video.jpg) **Xuất MP4 / WebM** tới 4K 60 fps, không watermark | ![Giao diện](docs/screenshots/09_giao_dien_hieu_nang.jpg) **Giao diện & hiệu năng**: 8 chủ đề, màu nhấn, chế độ tiết kiệm |
 | ![LUT](docs/screenshots/12_lut_cube.jpg) **LUT màu .cube** (chuẩn DaVinci/Premiere), chỉnh cường độ | ![Đường cong tốc độ](docs/screenshots/13_duong_cong_toc_do.jpg) **Đường cong tốc độ**: 8 mẫu + kéo điểm tự do, âm thanh đổi tốc độ theo |
@@ -73,8 +73,8 @@ Bản Windows có thêm:
 
 | ![Hiệu ứng theo nhóm](docs/screenshots/19_hieu_ung_nhom.jpg) **Hiệu ứng chia nhóm** + tìm kiếm | ![Hoạt ảnh chữ](docs/screenshots/20_hoat_anh_chu.jpg) **Hoạt ảnh chữ** theo từng ký tự |
 |---|---|
-| ![Chuyển cảnh theo nhóm](docs/screenshots/21_chuyen_canh_nhom.jpg) **134 chuyển cảnh** chia 9 nhóm | ![Mẫu chữ](docs/screenshots/22_mau_chu.jpg) **58 mẫu chữ** theo nhóm |
-| ![Chuyển cảnh lửa](docs/screenshots/23_chuyen_canh_lua.jpg) Chuyển cảnh **Lửa** giữa hai cảnh | |
+| ![Chuyển cảnh theo nhóm](docs/screenshots/21_chuyen_canh_nhom.jpg) **135 chuyển cảnh** chia 9 nhóm | ![Mẫu chữ](docs/screenshots/22_mau_chu.jpg) **58 mẫu chữ** theo nhóm |
+| ![Chuyển cảnh lửa](docs/screenshots/23_chuyen_canh_lua.jpg) Chuyển cảnh **Lửa** giữa hai cảnh | ![Tuỳ chọn chuyển cảnh](docs/screenshots/24_chuyen_canh_tuy_chon.jpg) **Đổi màu / cường độ** chuyển cảnh (ô có chấm màu ở góc) |
 
 ![Chủ đề 1](docs/screenshots/11_chu_de_1.jpg)
 ![Chủ đề 2](docs/screenshots/11_chu_de_2.jpg)
@@ -94,7 +94,8 @@ Bản Windows có thêm:
 ### Hiệu ứng (GPU, WebGL2)
 - **79 hiệu ứng** chia 11 nhóm kiểu CapCut (Phổ biến, Glitch, Retro, Ánh sáng, Nghệ thuật, Méo, Chuyển động, Thời tiết, Khung & viền, Màu động, Cơ bản) có **ô tìm kiếm** + hiệu ứng GLSL tự viết. Mới: khối glitch, vỡ khối nén, màn hình CRT, camera DV, cháy phim, chói ống kính, tia sáng, lấp lánh sao, màu nước, sơn dầu, giữ một màu, phồng/thắt, mờ xoay, vệt bóng ma, pháo giấy, hoa anh đào, đom đóm, bong bóng, sương mù, bo góc, viền sáng, khung ảnh… Trước đó: glitch số, tách màu RGB, băng VHS, phim cũ, hạt phim, gương, kính vạn hoa, viền neon, truyện tranh, rung máy quay, gợn sóng, mắt cá, tuyết rơi, mưa, bokeh lấp lánh, tim bay, zoom mờ tốc độ, tilt-shift, pop art 4 ô…
 - **30 bộ lọc màu**: điện ảnh, phim Kodak, phim Fuji, Hàn Quốc, cyberpunk, neon đêm, giờ vàng, retro 80s, polaroid, đen trắng, noir…
-- **134 chuyển cảnh** (9 nhóm: Cơ bản, Trượt & đẩy, Quét & hình khối, 3D & lật, Glitch & TV, Biến dạng, Ánh sáng & màu, Thiên nhiên & vui, Phong cách + nhóm “Phổ biến”), mới có: lửa, khói, giấy cháy, vỡ kính, tắt TV (CRT), VHS tua băng, datamosh, glitch khối, chói ống kính, rò sáng, bokeh, cực quang, vòng neon, mưa tim, hoa nở, bong bóng, cửa xoay 3D, cuộn trang, cuộn phim, vạch tốc độ, chấm bán sắc, mắt cá, vạn hoa, lốc xoáy… Gồm cả: hoà tan, trượt, đẩy, quét, mở / đóng tròn, kim cương, trái tim, kim đồng hồ, xoay vòng, glitch, vỡ điểm ảnh, gợn nước, rèm cửa…
+- **135 chuyển cảnh** (9 nhóm: Cơ bản, Trượt & đẩy, Quét & hình khối, 3D & lật, Glitch & TV, Biến dạng, Ánh sáng & màu, Thiên nhiên & vui, Phong cách + nhóm “Phổ biến”), mới có: lửa, khói, giấy cháy, vỡ kính, tắt TV (CRT), VHS tua băng, datamosh, glitch khối, chói ống kính, rò sáng, bokeh, cực quang, vòng neon, mưa tim, hoa nở, bong bóng, cửa xoay 3D, cuộn trang, cuộn phim, vạch tốc độ, chấm bán sắc, mắt cá, vạn hoa, lốc xoáy… Gồm cả: hoà tan, trượt, đẩy, quét, mở / đóng tròn, kim cương, trái tim, kim đồng hồ, xoay vòng, glitch, vỡ điểm ảnh, gợn nước, rèm cửa…
+- **Tuỳ chọn cho chuyển cảnh nhóm Ánh sáng & màu** (13 kiểu + “Qua màu tuỳ chọn”): đổi màu dải màu quét (3 màu + độ rộng), vòng neon (màu / cầu vồng / độ dày), rò sáng, cực quang, chói ống kính, cháy phim, lấp lánh, nháy sáng, sét… Chỉnh ở tab “Chuyển cảnh” bên phải khi chọn clip; “Áp dụng cho tất cả điểm nối” sao chép luôn tuỳ chọn.
 - Chỉnh màu chuyên sâu: phơi sáng, tương phản, nhiệt độ, tint, vùng sáng / tối, bão hoà, xoay màu (hue), bạc màu, tối góc, hạt nhiễu, độ nét
 - **12 chế độ hoà trộn** (multiply, screen, overlay, soft light…), mặt nạ (chữ nhật bo góc / elip / tuyến tính / dải, có làm mềm, xoay, đảo ngược), **chroma key** (phông xanh)
 - Hoạt ảnh vào / ra / lặp: bật nảy, trượt, xoay, rơi, nhoè, máy đánh chữ, nhịp đập, bồng bềnh, đung đưa, tim đập…

@@ -2,7 +2,7 @@
 import { Program, FBO, VERT_QUAD, VERT_FULL, createTexture, quadMatrix } from './gl.js';
 import {
   LAYER_FS, COPY_FS, BLUR_FS, LUT_FS, GRADE_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
-  buildEffectSource, effectUniforms, gradeUniforms, TR_HEAD, TR_MAIN,
+  buildEffectSource, effectUniforms, gradeUniforms, buildTransitionSource, transitionUniforms,
 } from './shaders.js';
 import { rasterizeText } from './text.js';
 import { runtime } from '../media/library.js';
@@ -33,10 +33,10 @@ export function trackItemAt(track, t) {
     const adj = prev && Math.abs(clipEnd(prev) - c.start) < 0.05;
     if (adj) {
       const d = Math.min(tr.duration, c.duration, prev.duration);
-      if (t >= c.start - d / 2 && t < c.start + d / 2) return { from: prev, to: c, p: (t - (c.start - d / 2)) / d, type: tr.type };
+      if (t >= c.start - d / 2 && t < c.start + d / 2) return { from: prev, to: c, p: (t - (c.start - d / 2)) / d, type: tr.type, params: tr.params };
     } else {
       const d = Math.min(tr.duration, c.duration);
-      if (t >= c.start && t < c.start + d) return { from: null, to: c, p: (t - c.start) / d, type: tr.type };
+      if (t >= c.start && t < c.start + d) return { from: null, to: c, p: (t - c.start) / d, type: tr.type, params: tr.params };
     }
   }
   for (const c of cl) if (t >= c.start && t < clipEnd(c)) return { clip: c };
@@ -354,9 +354,9 @@ export class Compositor {
     const a = item.from ? this.layerFBO(item.from, t, provider, W, H) : (() => { const f = this.acquire(); f.bind(true); return f; })();
     const b = this.layerFBO(item.to, t, provider, W, H);
     const def = TRANSITIONS[item.type] || TRANSITIONS.fade;
-    const p = this.prog('tr:' + item.type, () => TR_HEAD + def.glsl + TR_MAIN);
+    const p = this.prog('tr:' + item.type, () => buildTransitionSource(def));
     const out = this.acquire(); out.bind(true);
-    if (p) this.fullPass(p, { u_from: { i: 0 }, u_to: { i: 1 }, progress: clamp(item.p, 0, 1), u_time: t }, [a.tex, b.tex], out);
+    if (p) this.fullPass(p, { u_from: { i: 0 }, u_to: { i: 1 }, progress: clamp(item.p, 0, 1), u_time: t, ...transitionUniforms(def, item.params) }, [a.tex, b.tex], out);
     this.release(a); this.release(b);
     this.composite(out, item.to.blend || 'normal');
     this.release(out);

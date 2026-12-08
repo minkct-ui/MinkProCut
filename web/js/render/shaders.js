@@ -547,12 +547,30 @@ export function effectUniforms(def, params) {
 // ================== CHUYỂN CẢNH ==================
 export const TR_HEAD = HEAD + `
 uniform sampler2D u_from, u_to; uniform float progress;
+uniform vec3 u_tc0, u_tc1, u_tc2; uniform float u_tp0, u_tp1, u_tp2, u_tp3;
 vec4 getFromColor(vec2 uv){ return (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? vec4(0.0) : texture(u_from, uv); }
 vec4 getToColor(vec2 uv){ return (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? vec4(0.0) : texture(u_to, uv); }
 float ease(float t){ return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0; }
 `;
 export const TR_MAIN = `
 void main(){ outColor = transition(v_uv); }`;
+
+/** Chuyển cảnh có tuỳ chọn: def.params = [{name,label,min,max,def,step} | {name,label,type:'color',def}] (tối đa 4 số + 3 màu).
+ *  Tên tham số được #define thành u_tp0.. / u_tc0.. nên đừng dùng cùng tên cho biến cục bộ. */
+export function buildTransitionSource(def) {
+  let defines = '', fi = 0, ci = 0;
+  for (const p of def.params || []) defines += p.type === 'color' ? `#define ${p.name} u_tc${ci++}\n` : `#define ${p.name} u_tp${fi++}\n`;
+  return TR_HEAD + defines + def.glsl + TR_MAIN;
+}
+export function transitionUniforms(def, params) {
+  const u = {}; let fi = 0, ci = 0;
+  for (const p of def.params || []) {
+    const v = params?.[p.name] ?? p.def;
+    if (p.type === 'color') { const n = parseInt(String(v).slice(1), 16) || 0; u[`u_tc${ci++}`] = [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+    else u[`u_tp${fi++}`] = +v;
+  }
+  return u;
+}
 
 export const TRANSITIONS = {
   fade: { name: 'Hoà tan', icon: '◐', glsl: `vec4 transition(vec2 uv){ return mix(getFromColor(uv), getToColor(uv), progress); }` },

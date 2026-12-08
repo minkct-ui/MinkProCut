@@ -152,11 +152,11 @@ export function autoKenBurns() {
 }
 
 /** Áp chuyển cảnh cho mọi điểm nối giữa các clip */
-export function transitionAll(type, duration = 0.6) {
+export function transitionAll(type, duration = 0.6, params = null) {
   let n = 0;
   for (const tr of visualTracks(P())) tr.clips.forEach((c, i) => {
     const prev = tr.clips[i - 1];
-    if (prev && Math.abs(clipEnd(prev) - c.start) < 0.05 && c.type !== 'text' && c.type !== 'adjust') { c.transitionIn = { type, duration }; n++; }
+    if (prev && Math.abs(clipEnd(prev) - c.start) < 0.05 && c.type !== 'text' && c.type !== 'adjust') { c.transitionIn = { type, duration, params: params ? JSON.parse(JSON.stringify(params)) : {} }; n++; }
   });
   if (!n) return toast('Không có điểm nối nào giữa các clip liền kề', 'warn');
   commit('Chuyển cảnh cho tất cả');

@@ -407,10 +407,10 @@ export class Panels {
         this.lastTransition = k;
         const vis = selectedClips((c) => c.type !== 'audio' && c.transitionIn);
         if (!vis.length) return toast('Hãy chọn một clip (clip phía sau điểm nối)', 'warn');
-        for (const { clip } of vis) clip.transitionIn = { type: k, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : 0.6 };
+        for (const { clip } of vis) clip.transitionIn = { type: k, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : 0.6, params: clip.transitionIn?.type === k ? clip.transitionIn.params || {} : {} };
         commit('Chuyển cảnh');
-        toast(`Đã áp “${t.name}”`, 'ok');
-      } }, h('span', { class: 'ic' }, t.icon), t.name),
+        toast(t.params?.length ? `Đã áp “${t.name}” — đổi màu / cường độ ở tab “Chuyển cảnh” bên phải` : `Đã áp “${t.name}”`, 'ok');
+      } }, h('span', { class: 'ic' }, t.icon), t.name, t.params?.length ? h('span', { class: 'tile-dot', title: 'Có tuỳ chọn màu / cường độ' }) : null),
     });
     el.append(h('button', { class: 'btn block', style: { marginTop: '12px' }, onclick: () => transitionAll(this.lastTransition) }, '⇋ Áp chuyển cảnh vừa chọn cho mọi điểm nối'));
   }

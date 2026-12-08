@@ -362,9 +362,18 @@ export class Inspector {
   tab_trans(b, clip) {
     const tr = clip.transitionIn;
     b.append(h('div', { class: 'hint' }, 'Chuyển cảnh đặt ở ĐẦU clip này. Nếu sát ngay sau một clip khác trên cùng track, hai clip sẽ hoà vào nhau.'));
-    b.append(sel({ label: 'Chuyển cảnh', options: [['none', 'Không'], ...Object.entries(TRANSITIONS).map(([k, t]) => [k, `${t.icon} ${t.name}`])], value: tr.type, set: (v) => { tr.type = v; } }));
+    b.append(sel({ label: 'Chuyển cảnh', options: [['none', 'Không'], ...Object.entries(TRANSITIONS).map(([k, t]) => [k, `${t.icon} ${t.name}`])], value: tr.type, set: (v) => { tr.type = v; tr.params = {}; } }));
     b.append(slider({ label: 'Thời lượng (s)', min: 0.1, max: 3, step: 0.05, value: tr.duration, set: (v) => { tr.duration = v; } }));
-    if (tr.type !== 'none') b.append(h('button', { class: 'btn small', onclick: () => transitionAll(tr.type, tr.duration) }, 'Áp dụng cho tất cả điểm nối'));
+    const def = TRANSITIONS[tr.type];
+    if (def?.params?.length) {
+      tr.params ||= {};
+      b.append(section(`Tuỳ chọn · ${def.name}`,
+        ...def.params.map((p) => (p.type === 'color'
+          ? color({ label: p.label, value: tr.params[p.name] ?? p.def, set: (v) => { tr.params[p.name] = v; } })
+          : slider({ label: p.label, min: p.min, max: p.max, step: p.step || 1, value: tr.params[p.name] ?? p.def, set: (v) => { tr.params[p.name] = v; } }))),
+        h('button', { class: 'btn small', onclick: () => { tr.params = {}; commit('Đặt lại tuỳ chọn chuyển cảnh'); } }, '↺ Về mặc định')));
+    }
+    if (tr.type !== 'none') b.append(h('button', { class: 'btn small', onclick: () => transitionAll(tr.type, tr.duration, tr.params) }, 'Áp dụng cho tất cả điểm nối'));
   }
 
   tab_mask(b, clip) {

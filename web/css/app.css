@@ -374,3 +374,4 @@ label.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; c
 
 .sidetabs button { padding-top: 5px; padding-bottom: 3px; }
 @media (max-height: 940px) { .sidetabs button span { font-size: 9.5px; } .sidetabs button .ico { width: 19px; height: 19px; } }
+.tile .tile-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: conic-gradient(#f43f5e, #fbbf24, #22d3ee, #a78bfa, #f43f5e); box-shadow: 0 0 0 1px #0007; }
