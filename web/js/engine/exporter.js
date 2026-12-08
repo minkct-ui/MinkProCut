@@ -28,7 +28,7 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
     if (track.muted) continue;
     for (const clip of track.clips) {
       if (clip.type !== 'audio' && clip.type !== 'video') continue;
-      if (clip.muted || clipEnd(clip) <= t0 || clip.start >= t1) continue;
+      if (clip.muted || clip.off || clipEnd(clip) <= t0 || clip.start >= t1) continue;
       const cs = Math.max(clip.start, t0), ce = Math.min(clipEnd(clip), t1);
       const dur = ce - cs;
       if (dur <= 0.001) continue;

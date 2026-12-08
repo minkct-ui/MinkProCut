@@ -587,3 +587,5 @@ body.dragging-fx .clip { transition: box-shadow .12s, outline-color .12s; }
 .kho-row:hover .ovl-del { opacity: 1; }
 .kho-play { width: 24px; height: 24px; border-radius: 50%; border: 0; background: var(--accent); color: #04121a; font-size: 10px; cursor: pointer; flex: none; }
 .kho-play.on { background: #ff6a3c; color: #fff; }
+.clip.off { opacity: .4; filter: grayscale(1); }
+.clip.off::after { content: 'Tắt'; position: absolute; right: 6px; top: 3px; font-size: 10px; background: #0008; padding: 0 5px; border-radius: 6px; }

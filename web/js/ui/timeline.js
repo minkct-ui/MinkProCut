@@ -209,7 +209,7 @@ export class Timeline {
     const p = state.project;
     const w = Math.max(4, clip.duration * z);
     const voice = clip.type === 'audio' && clip.role === 'voice';
-    const el = h('div', { class: `clip ${clip.type} ${voice ? 'voice' : ''} ${clip.muted ? 'muted' : ''} ${clip.group ? 'grouped' : ''}`, 'data-id': clip.id,
+    const el = h('div', { class: `clip ${clip.type} ${voice ? 'voice' : ''} ${clip.muted ? 'muted' : ''} ${clip.off ? 'off' : ''} ${clip.group ? 'grouped' : ''}`, 'data-id': clip.id,
       style: { left: clip.start * z + 'px', width: w + 'px' } });
     const meta = p.media[clip.mediaId];
     const rt = runtime.get(clip.mediaId);

@@ -309,7 +309,7 @@ export function animModifiers(clip, localT, W, H) {
 
 /** Mức âm lượng của clip tại thời điểm timeline t (fade + keyframe), chưa có ducking */
 export function clipGainAt(clip, t) {
-  if (clip.muted) return 0;
+  if (clip.muted || clip.off) return 0;
   if (clip.win && (t < clip.win[0] || t >= clip.win[1])) return 0; // clip con của clip lồng: chỉ có tiếng trong phạm vi clip lồng
   const local = t - clip.start;
   let g = propValue(clip, 'volume', local);

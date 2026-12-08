@@ -9,6 +9,7 @@ import { requestProxy, restoreProxies, proxyWorthy, removeProxy } from './media/
 import {
   splitAtPlayhead, trimToPlayhead, pasteAttributes, deleteSelection, duplicateSelection, copySelection, paste, detachAudio, freezeFrame, addMarker,
   setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound,
+  cutSelection, toggleClipOff, toggleLockTrack, splitAllTracks, nudgeVolume, jumpCut, jumpMarker, addColorMarker, rangeFromSelection,
 } from './core/actions.js';
 import { packProject, unpackProject } from './core/projectfile.js';
 import { matchAction } from './ui/shortcuts.js';
@@ -17,7 +18,7 @@ import { player } from './engine/playback.js';
 import { Preview } from './ui/preview.js';
 import { Timeline } from './ui/timeline.js';
 import { Inspector } from './ui/inspector.js';
-import { Panels, importSRTFile } from './ui/panels.js';
+import { Panels, importSRTFile, TABS } from './ui/panels.js';
 import { prefs } from './core/prefs.js';
 import { exportDialog, globalSettingsDialog, settingsDialog, helpDialog, appearanceDialog, templatesDialog } from './ui/dialogs.js';
 import { applyTheme } from './ui/theme.js';
@@ -256,6 +257,16 @@ const RUN = {
   marker: () => addMarker(), markIn: () => setInOut('in'), markOut: () => setInOut('out'),
   snap: () => $('#tSnap').click(), skim: () => $('#tSkim').click(), zoomIn: () => timeline.setZoom(state.zoom * 1.3), zoomOut: () => timeline.setZoom(state.zoom / 1.3),
   fit: () => timeline.fit(), export: exportDialog, save: () => $('#btnSave').click(), help: helpDialog,
+  // bảng phím CapCut
+  cut: cutSelection, toggleOff: toggleClipOff, lockTrack: toggleLockTrack, splitAll: splitAllTracks, detachAudio,
+  volUp: () => nudgeVolume(0.1), volDn: () => nudgeVolume(-0.1),
+  prevCut: () => jumpCut(-1, (t) => player.seek(t)), nextCut: () => jumpCut(1, (t) => player.seek(t)),
+  nextMarker: () => jumpMarker(1, (t) => player.seek(t)), prevMarker: () => jumpMarker(-1, (t) => player.seek(t)),
+  markerColor: addColorMarker, rangeSel: rangeFromSelection, clearRange: () => setInOut('clear'),
+  speedPanel: () => bus.emit('insp-open', { tab: 'basic', find: 'Tốc độ' }), curvePanel: () => bus.emit('insp-open', { tab: 'basic', find: 'Tốc độ' }),
+  kfPanel: () => bus.emit('insp-open', { tab: 'basic', find: 'Biến đổi' }),
+  tabNext: () => { const ids = TABS.map((t) => t[0]); panels.show(ids[(ids.indexOf(state.activeTab) + 1) % ids.length]); },
+  importMedia: () => $('#fileInput').click(), newProject: () => $('#btnNew').click(), goHome: () => openHome(),
 };
 addEventListener('keydown', (e) => {
   const tag = e.target.tagName;

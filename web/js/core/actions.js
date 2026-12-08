@@ -450,3 +450,91 @@ export function breakCompound() {
   commit('Mở clip lồng');
   toast(`Đã mở clip lồng: ${placed.length} clip trở về timeline`, 'ok');
 }
+
+// ---------- Thao tác thêm theo bảng phím CapCut ----------
+/** Ctrl+X: cắt = sao chép + xoá */
+export function cutSelection() {
+  if (!selectedClips().length) return;
+  copySelection();
+  deleteSelection(false);
+}
+
+/** V: bật / tắt clip (ẩn tạm, không xoá) */
+export function toggleClipOff() {
+  const items = selectedClips();
+  if (!items.length) return toast('Chọn clip để bật / tắt', 'warn');
+  const to = !items.every((x) => x.clip.off);
+  for (const { clip } of items) clip.off = to || undefined;
+  commit(to ? 'Tắt clip' : 'Bật clip');
+}
+
+/** Ctrl+L: khoá / mở khoá track chứa clip đang chọn (không chọn gì → track chính) */
+export function toggleLockTrack() {
+  const p = P();
+  const tracks = new Set(selectedClips().map((x) => x.track));
+  if (!tracks.size) { const m = mainTrack(p); if (m) tracks.add(m); }
+  if (!tracks.size) return;
+  const to = ![...tracks].every((t) => t.locked);
+  for (const t of tracks) t.locked = to;
+  commit(to ? 'Khoá track' : 'Mở khoá track');
+}
+
+/** Ctrl+Shift+B: tách mọi track tại đầu phát (không cần chọn clip) */
+export function splitAllTracks() {
+  const t = state.time, p = P(), gmap = new Map();
+  let n = 0;
+  for (const track of p.tracks) {
+    if (track.locked) continue;
+    for (const clip of [...track.clips]) if (t > clip.start + 1e-3 && t < clipEnd(clip) - 1e-3 && splitAt(clip, track, t, gmap)) n++;
+  }
+  if (n) commit('Tách mọi track'); else toast('Đặt đầu phát nằm giữa clip để tách', 'warn');
+}
+
+/** Ctrl+. / Ctrl+, : tăng / giảm âm lượng clip 0,1 dB */
+export function nudgeVolume(db) {
+  const items = selectedClips((c) => c.type === 'video' || c.type === 'audio' || c.type === 'compound');
+  if (!items.length) return;
+  const k = Math.pow(10, db / 20);
+  for (const { clip } of items) clip.volume = Math.max(0, Math.min(4, (clip.volume ?? 1) * k));
+  commit('Âm lượng');
+  const v = items[0].clip.volume;
+  toast(`Âm lượng ${(20 * Math.log10(Math.max(v, 1e-4))).toFixed(1)} dB`);
+}
+
+const cutPoints = () => {
+  const s = new Set([0]);
+  for (const t of P().tracks) for (const c of t.clips) { s.add(+c.start.toFixed(4)); s.add(+clipEnd(c).toFixed(4)); }
+  return [...s].sort((a, b) => a - b);
+};
+/** ↑ / ↓ : nhảy tới điểm cắt trước / sau */
+export function jumpCut(dir, seek) {
+  const pts = cutPoints(), t = state.time;
+  const target = dir < 0 ? [...pts].reverse().find((x) => x < t - 0.01) : pts.find((x) => x > t + 0.01);
+  if (target != null) seek(target);
+}
+
+/** Shift+M / Alt+Shift+M : tới mốc sau / về mốc trước */
+export function jumpMarker(dir, seek) {
+  const ms = P().markers.map((m) => m.time).sort((a, b) => a - b), t = state.time;
+  const target = dir < 0 ? [...ms].reverse().find((x) => x < t - 0.01) : ms.find((x) => x > t + 0.01);
+  if (target != null) seek(target); else toast('Không còn mốc ở phía đó');
+}
+
+const MARK_COLORS = ['#facc15', '#f87171', '#4ade80', '#60a5fa', '#c084fc'];
+/** Alt+M : thêm mốc đổi màu (xoay vòng) */
+export function addColorMarker() {
+  const p = P();
+  p.markers.push({ id: uid('mk'), time: state.time, label: `Mốc ${p.markers.length + 1}`, color: MARK_COLORS[p.markers.length % MARK_COLORS.length] });
+  p.markers.sort((a, b) => a.time - b.time);
+  commit('Thêm mốc màu');
+}
+
+/** Shift+X : đặt vùng In/Out theo clip đang chọn · Alt+X bỏ vùng */
+export function rangeFromSelection() {
+  const items = selectedClips();
+  if (!items.length) return toast('Chọn clip để đặt vùng', 'warn');
+  const p = P();
+  p.inPoint = Math.min(...items.map((x) => x.clip.start));
+  p.outPoint = Math.max(...items.map((x) => clipEnd(x.clip)));
+  commit('Vùng làm việc');
+}

@@ -556,6 +556,7 @@ export class Compositor {
       if (track.hidden) continue;
       const item = trackItemAt(track, t);
       if (!item) continue;
+      if (item.clip?.off || item.to?.off) continue; // clip đang tắt (phím V)
       if (item.to) { this.transition(item, t, provider, this.W, this.H); continue; }
       const clip = item.clip;
       if (clip.type === 'adjust') { this.adjustLayer(clip, t); continue; }

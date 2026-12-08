@@ -233,7 +233,7 @@ const writeKeys = (clip, prop, pts, key, round = 2) => {
   clip.keyframes[prop] = pts.map((p) => ({ t: Math.max(0, +p.t.toFixed(3)), v: +p[key].toFixed(round), e: 'linear' }));
 };
 
-export const STAB_LEVELS = { light: { label: 'Nhẹ', sigma: 0.35 }, medium: { label: 'Vừa', sigma: 0.9 }, strong: { label: 'Mạnh', sigma: 1.8 }, tripod: { label: 'Cố định (như chân máy)', sigma: 8 } };
+export const STAB_LEVELS = { light: { label: 'Cắt ít nhất', sigma: 0.35 }, medium: { label: 'Khuyên dùng', sigma: 0.9 }, strong: { label: 'Ổn định nhất', sigma: 1.8 }, tripod: { label: 'Cố định (như chân máy)', sigma: 8 } };
 
 /** Ổn định hình cho clip video: ghi keyframe x/y (bù rung) và phóng to vừa đủ che viền */
 export async function stabilizeClip(id, { level = 'medium', onProgress, signal } = {}) {

@@ -47,6 +47,15 @@ export class Inspector {
     bus.on('selection', () => this.render());
     bus.on('project', (e) => { if (!e?.live) this.render(); });
     bus.on('focus-inspector', () => this.el.scrollTop = 0);
+    // Ctrl+R (Tốc độ) / Alt+K (Keyframe): mở đúng tab + cuộn tới mục
+    bus.on('insp-open', ({ tab, find }) => {
+      const it = selectedClips()[0];
+      if (!it) return toast('Chọn một clip trước', 'warn');
+      if ((TABS[it.clip.type] || TABS.video).some(([k]) => k === tab)) this.tab[it.clip.type] = tab;
+      this.render();
+      const sec = [...this.el.querySelectorAll('.insp-body h4, .insp-body .card')].find((n) => n.textContent.trim().toLowerCase().startsWith(find.toLowerCase()));
+      sec?.scrollIntoView({ block: 'start' });
+    });
     const onTime = debounce(() => { if (!state.playing && this.hasKf()) this.render(); }, 120);
     bus.on('time', onTime);
     this.render();
@@ -164,7 +173,7 @@ export class Inspector {
       b.append(section('Clip lồng',
         h('div', { class: 'hint' }, `Gồm ${n} clip trên ${(clip.inner?.tracks || []).length} track. Hiệu ứng, màu, hoà trộn, độ mờ đục và hoạt ảnh ở đây áp lên cả khối như một lớp.`),
         h('button', { class: 'btn block', onclick: () => breakCompound() }, '🧩 Mở clip lồng (trả các clip về timeline)'),
-        h('div', { class: 'hint' }, 'Muốn sửa nội dung bên trong: mở clip lồng, chỉnh, rồi gom lại (Ctrl+Alt+G).')));
+        h('div', { class: 'hint' }, 'Muốn sửa nội dung bên trong: mở clip lồng, chỉnh, rồi gom lại (Alt+G).')));
     }
     if (clip.type !== 'adjust') {
       b.append(section('Biến đổi',

@@ -1,4 +1,5 @@
 // Phím tắt có thể đổi: bảng mặc định + tuỳ chỉnh lưu trong localStorage
+// Mặc định = bảng phím CapCut Desktop (Windows). Bộ phím cũ của MinkProCut: PRESETS.classic
 export const SHORTCUT_DEFS = [
   { id: 'play', label: 'Phát / dừng', keys: ['Space'] },
   { id: 'pause', label: 'Dừng', keys: ['K'] },
@@ -6,39 +7,71 @@ export const SHORTCUT_DEFS = [
   { id: 'frameFwd', label: 'Tiến 1 khung', keys: ['ArrowRight'] },
   { id: 'secBack', label: 'Lùi 1 giây', keys: ['Shift+ArrowLeft'] },
   { id: 'secFwd', label: 'Tiến 1 giây', keys: ['Shift+ArrowRight'] },
-  { id: 'back5', label: 'Lùi 5 giây', keys: ['J'] },
-  { id: 'fwd5', label: 'Tiến 5 giây', keys: ['L'] },
+  { id: 'back5', label: 'Tua ngược 5 giây', keys: ['J'] },
+  { id: 'fwd5', label: 'Tua tới 5 giây', keys: ['L'] },
   { id: 'home', label: 'Về đầu', keys: ['Home'] },
   { id: 'end', label: 'Về cuối', keys: ['End'] },
-  { id: 'split', label: 'Tách clip tại đầu phát', keys: ['S', 'Ctrl+B'] },
-  { id: 'trimLeft', label: 'Cắt bỏ bên trái đầu phát (như CapCut)', keys: ['Q'] },
-  { id: 'trimRight', label: 'Cắt bỏ bên phải đầu phát (như CapCut)', keys: ['W'] },
+  { id: 'prevCut', label: 'Nhảy tới điểm cắt trước', keys: ['ArrowUp'] },
+  { id: 'nextCut', label: 'Nhảy tới điểm cắt sau', keys: ['ArrowDown'] },
+  { id: 'split', label: 'Tách clip tại đầu phát', keys: ['Ctrl+B'] },
+  { id: 'splitAll', label: 'Tách toàn bộ track tại đầu phát', keys: ['Ctrl+Shift+B'] },
+  { id: 'trimLeft', label: 'Xoá phần bên trái đầu phát', keys: ['Q'] },
+  { id: 'trimRight', label: 'Xoá phần bên phải đầu phát', keys: ['W'] },
   { id: 'delete', label: 'Xoá', keys: ['Delete', 'Backspace'] },
   { id: 'rippleDelete', label: 'Xoá & dồn khoảng trống', keys: ['Shift+Delete', 'Shift+Backspace'] },
-  { id: 'duplicate', label: 'Nhân bản', keys: ['Ctrl+D'] },
+  { id: 'toggleOff', label: 'Bật / tắt clip (ẩn tạm)', keys: ['V'] },
+  { id: 'duplicate', label: 'Nhân bản', keys: ['Ctrl+Alt+D'] },
   { id: 'copy', label: 'Sao chép', keys: ['Ctrl+C'] },
+  { id: 'cut', label: 'Cắt (sao chép + xoá)', keys: ['Ctrl+X'] },
   { id: 'paste', label: 'Dán', keys: ['Ctrl+V'] },
   { id: 'pasteAttr', label: 'Dán thuộc tính (hiệu ứng, màu, hoạt ảnh…)', keys: ['Ctrl+Alt+V'] },
   { id: 'selectAll', label: 'Chọn tất cả', keys: ['Ctrl+A'] },
-  { id: 'deselect', label: 'Bỏ chọn', keys: ['Escape'] },
+  { id: 'deselect', label: 'Bỏ chọn', keys: ['Ctrl+D', 'Escape'] },
+  { id: 'lockTrack', label: 'Khoá / mở khoá track', keys: ['Ctrl+L'] },
   { id: 'group', label: 'Nhóm clip', keys: ['Ctrl+G'] },
   { id: 'ungroup', label: 'Bỏ nhóm', keys: ['Ctrl+Shift+G'] },
-  { id: 'compound', label: 'Gom thành clip lồng', keys: ['Ctrl+Alt+G'] },
-  { id: 'uncompound', label: 'Mở clip lồng', keys: ['Ctrl+Alt+Shift+G'] },
+  { id: 'compound', label: 'Tạo clip ghép (lồng)', keys: ['Alt+G', 'Ctrl+Alt+G'] },
+  { id: 'uncompound', label: 'Hoàn tác clip ghép', keys: ['Alt+Shift+G', 'Ctrl+Alt+Shift+G'] },
+  { id: 'detachAudio', label: 'Tách âm thanh khỏi video', keys: ['Ctrl+Shift+S'] },
+  { id: 'volUp', label: 'Tăng âm lượng 0,1 dB', keys: ['Ctrl+.'] },
+  { id: 'volDn', label: 'Giảm âm lượng 0,1 dB', keys: ['Ctrl+,'] },
+  { id: 'speedPanel', label: 'Mở bảng tốc độ', keys: ['Ctrl+R'] },
+  { id: 'curvePanel', label: 'Mở đường cong tốc độ', keys: ['Shift+B'] },
+  { id: 'kfPanel', label: 'Mở bảng keyframe', keys: ['Alt+K'] },
   { id: 'undo', label: 'Hoàn tác', keys: ['Ctrl+Z'] },
-  { id: 'redo', label: 'Làm lại', keys: ['Ctrl+Shift+Z', 'Ctrl+Y'] },
+  { id: 'redo', label: 'Làm lại', keys: ['Ctrl+Y', 'Ctrl+Shift+Z'] },
   { id: 'marker', label: 'Thêm mốc / chương', keys: ['M'] },
+  { id: 'markerColor', label: 'Thêm mốc đổi màu', keys: ['Alt+M'] },
+  { id: 'nextMarker', label: 'Tới mốc sau', keys: ['Shift+M'] },
+  { id: 'prevMarker', label: 'Về mốc trước', keys: ['Alt+Shift+M'] },
   { id: 'markIn', label: 'Điểm In', keys: ['I'] },
   { id: 'markOut', label: 'Điểm Out', keys: ['O'] },
+  { id: 'rangeSel', label: 'Chọn vùng theo clip đang chọn', keys: ['Shift+X'] },
+  { id: 'clearRange', label: 'Bỏ chọn vùng', keys: ['Alt+X'] },
   { id: 'snap', label: 'Bật / tắt hít dính', keys: ['N'] },
-  { id: 'skim', label: 'Bật / tắt trục xem trước (rê chuột xem khung hình)', keys: ['Shift+S'] },
-  { id: 'zoomIn', label: 'Phóng to timeline', keys: ['+', '='] },
-  { id: 'zoomOut', label: 'Thu nhỏ timeline', keys: ['-'] },
+  { id: 'skim', label: 'Bật / tắt trục xem trước (rê chuột xem khung hình)', keys: ['S'] },
+  { id: 'zoomIn', label: 'Phóng to timeline', keys: ['Ctrl++', 'Ctrl+=', '+', '='] },
+  { id: 'zoomOut', label: 'Thu nhỏ timeline', keys: ['Ctrl+-', '-'] },
   { id: 'fit', label: 'Vừa khung timeline', keys: ['Shift+Z'] },
+  { id: 'tabNext', label: 'Đổi tab bảng tài nguyên', keys: ['Tab'] },
+  { id: 'importMedia', label: 'Nhập file', keys: ['Ctrl+I'] },
+  { id: 'newProject', label: 'Dự án mới', keys: ['Ctrl+N'] },
+  { id: 'goHome', label: 'Về trang chủ', keys: ['Ctrl+Alt+Q'] },
   { id: 'export', label: 'Xuất video', keys: ['Ctrl+E'] },
   { id: 'save', label: 'Lưu file dự án', keys: ['Ctrl+S'] },
   { id: 'help', label: 'Trợ giúp', keys: ['?', 'F1'] },
 ];
+
+/** Bộ phím dựng sẵn: capcut = mặc định; classic = bản MinkProCut ≤ 1.7 (S = tách clip, Ctrl+D = nhân bản) */
+export const PRESETS = {
+  capcut: {},
+  classic: { split: ['S', 'Ctrl+B'], skim: ['Shift+S'], duplicate: ['Ctrl+D'], deselect: ['Escape'], compound: ['Ctrl+Alt+G'], uncompound: ['Ctrl+Alt+Shift+G'], redo: ['Ctrl+Shift+Z', 'Ctrl+Y'] },
+};
+export function applyPreset(name) {
+  custom = {};
+  for (const [id, keys] of Object.entries(PRESETS[name] || {})) custom[id] = keys;
+  save();
+}
 
 const KEY = 'mink.keys';
 let custom = {};

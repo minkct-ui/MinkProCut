@@ -19,7 +19,7 @@ import { mascot, icon } from './icons.js';
 import { startTour } from './tour.js';
 import { prefs, setPref, resetPrefs, PREF_DEFAULTS } from '../core/prefs.js';
 import { dbKeys, dbDel } from '../core/db.js';
-import { SHORTCUT_DEFS, keysOf, comboOf, setKeys, resetKeys, prettyCombo, isCustomized } from './shortcuts.js';
+import { SHORTCUT_DEFS, keysOf, comboOf, setKeys, resetKeys, applyPreset, prettyCombo, isCustomized } from './shortcuts.js';
 
 const dlg = () => document.getElementById('dlg');
 
@@ -322,7 +322,7 @@ export function globalSettingsDialog() {
     row('Tỉ lệ khung', sel('newAspect', [['auto', 'Giữ tỉ lệ đang chọn'], ...Object.keys(ASPECTS).map((k) => [k, k])])),
     row('Tốc độ khung', sel('fps', [24, 25, 30, 50, 60].map((f) => [f, f + ' fps']), Number)),
     h('h4', {}, 'Khi mở ứng dụng'),
-    row('Hít dính', chk('snap', 'Bật hít dính (N)')), row('Trục xem trước', chk('skim', 'Bật skimming (Shift+S)')),
+    row('Hít dính', chk('snap', 'Bật hít dính (N)')), row('Trục xem trước', chk('skim', 'Bật skimming (S)')),
     row('Chất lượng xem trước', sel('quality', [[0.25, '25%'], [0.5, '50%'], [0.75, '75%'], [1, '100%']], Number)),
     h('h4', {}, 'Lưu & bộ nhớ'),
     row('Tự lưu sau khi dừng chỉnh', sel('autosaveMs', [[800, '0,8 giây'], [3000, '3 giây'], [15000, '15 giây'], [60000, '1 phút']], Number)),
@@ -384,7 +384,7 @@ export function helpDialog() {
     'Dò nhịp & cắt clip theo nhịp nhạc', 'Tự viết hiệu ứng bằng GLSL', 'Lớp điều chỉnh, 12 chế độ hoà trộn, mặt nạ, chroma key', 'Biểu đồ màu RGB, vùng an toàn TikTok',
     'Đổi giọng (14 kiểu), đo & chuẩn hoá độ to LUFS (BS.1770)', 'Khử ồn AI ngay trên máy (RNNoise / GTCRN)', 'Đường cong tốc độ (speed ramp) – hình và tiếng theo đường cong', 'Phát ngược clip (cả âm thanh)', 'Keyframe ◆ cho tham số hiệu ứng', 'Phụ đề tự động bằng Whisper chạy trên máy (tab Văn bản)', 'Tách nền AI giữ lại người, không cần phông xanh (tab Mặt nạ & Tách nền)',
     'Nhóm clip Ctrl+G · ripple (Shift+kéo mép) / roll (Alt+kéo mép) / slip (Alt+kéo thân) / slide (Alt+Shift+kéo thân) · phím tắt đổi được · nhập phông riêng · keyframe Bezier · mặt nạ vẽ tự do · EQ & nén âm thanh · xuất GIF / PNG / hàng đợi', 'Bám vật thể: chữ / nhãn dán tự đi theo vật trên video (tab Cơ bản → Bám vật thể) · Bỏ giọng / chỉ giữ giọng nhanh cho bài stereo (Công cụ Pro)', 'Hoạt ảnh vào/ra/lặp cho video–ảnh (39 vào, 39 ra, 26 lặp) + xem trước động khi rê chuột', 'Ghi màn hình / webcam (kèm micro) thêm thẳng vào timeline',
-    'Clip lồng nhau (Ctrl+Alt+G), tách giọng / nhạc nền bằng AI (Demucs), vang (reverb), xuất âm thanh riêng', 'Đường cong màu, cân bằng màu 3 vùng, HSL theo 8 dải màu', 'Scopes waveform / vectorscope, khớp màu 2 clip', 'Chỉnh video bằng văn bản (bỏ dòng phụ đề = cắt đoạn), dịch phụ đề trên máy, GIF / WebP động, 15 hình vẽ vector, mẫu dự án (nút “Mẫu”)',
+    'Clip ghép (Alt+G), tách giọng / nhạc nền bằng AI (Demucs), vang (reverb), xuất âm thanh riêng', 'Đường cong màu, cân bằng màu 3 vùng, HSL theo 8 dải màu', 'Scopes waveform / vectorscope, khớp màu 2 clip', 'Chỉnh video bằng văn bản (bỏ dòng phụ đề = cắt đoạn), dịch phụ đề trên máy, GIF / WebP động, 15 hình vẽ vector, mẫu dự án (nút “Mẫu”)',
     'LUT màu .cube chuẩn DaVinci/Premiere', 'Tách cảnh tự động', 'Proxy 540p: video 1080p/4K tua mượt trên máy yếu',
     'Xuất MP4/WebM tới 4K 60fps không watermark, mã hoá GPU, H.264/HEVC/AV1, bitrate & âm thanh tuỳ chỉnh, xuất kèm SRT/VTT/chương YouTube', 'Lưu dự án + media thành 1 file .mink'];
   openDialog('Trợ giúp & phím tắt', h('div', {},
@@ -436,7 +436,8 @@ export function shortcutDialog() {
   };
   render();
   openDialog('Tuỳ chỉnh phím tắt', h('div', {}, h('div', { class: 'hint', style: { marginBottom: '8px' } }, 'Bấm vào phím cần đổi rồi nhấn tổ hợp mới. Phím trùng sẽ được chuyển từ chức năng cũ sang chức năng này. Lưu tự động trên máy này.'), list),
-    [h('button', { class: 'btn', onclick: () => { resetKeys(); render(); toast('Đã khôi phục phím tắt mặc định', 'ok'); } }, 'Khôi phục mặc định'),
+    [h('button', { class: 'btn', title: 'Bảng phím CapCut Desktop (mặc định)', onclick: () => { resetKeys(); render(); toast('Đã dùng bộ phím CapCut', 'ok'); } }, 'Bộ phím CapCut'),
+      h('button', { class: 'btn', title: 'S = tách clip, Ctrl+D = nhân bản (bản cũ)', onclick: () => { applyPreset('classic'); render(); toast('Đã dùng bộ phím cũ của MinkProCut', 'ok'); } }, 'Bộ phím cũ'),
       h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Xong')], { onClose: stop, width: '560px' });
 }
 
