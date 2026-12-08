@@ -1,4 +1,5 @@
 // Xuất video: dựng từng khung chính xác + WebCodecs + mux MP4/WebM (không watermark)
+import { hasAudioFx, buildAudioFx, applyAudioFx } from './audiofx.js';
 import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target, StreamTarget as Mp4Stream } from '../../vendor/mp4-muxer/mp4-muxer.mjs';
 import { Muxer as WebmMuxer, ArrayBufferTarget as WebmTarget, StreamTarget as WebmStream } from '../../vendor/webm-muxer/webm-muxer.mjs';
 import { Compositor, clipWindow } from '../render/compositor.js';
@@ -74,7 +75,9 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
         src.playbackRate.setValueCurveAtTime(rates, cs - t0, dur);
       } else src.playbackRate.value = clip.speed || 1;
       const gain = ctx.createGain();
-      src.connect(gain).connect(ctx.destination);
+      src.connect(gain);
+      if (hasAudioFx(clip)) { const fx = buildAudioFx(ctx); applyAudioFx(fx, clip); gain.connect(fx.in); fx.out.connect(ctx.destination); }
+      else gain.connect(ctx.destination);
       const n = Math.max(2, Math.ceil(dur * 100));
       const curve = new Float32Array(n);
       for (let i = 0; i < n; i++) {

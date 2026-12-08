@@ -1,4 +1,5 @@
 // Phát lại xem trước: đồng bộ video/audio với đồng hồ timeline, định tuyến âm thanh qua WebAudio
+import { hasAudioFx, buildAudioFx, applyAudioFx } from './audiofx.js';
 import { state, bus, setTime } from '../core/store.js';
 import { projectDuration, sourceTime, rateAt, clipGainAt, duckFactor, voiceIntervals, clipEnd } from '../core/model.js';
 import { runtime } from '../media/library.js';
@@ -60,7 +61,7 @@ export class MediaPool {
     const it = this.items.get(id);
     if (!it) return;
     it.el.pause(); it.el.removeAttribute('src'); it.el.load();
-    try { it.src?.disconnect(); it.gain?.disconnect(); } catch {}
+    try { it.src?.disconnect(); it.gain?.disconnect(); it.fx?.out.disconnect(); } catch {}
     this.items.delete(id);
   }
   prune(project) {
@@ -226,15 +227,32 @@ class Player {
           if (t < clip.start || t >= clipEnd(clip)) g = 0; // phần chồng chuyển cảnh: không phát tiếng
           if (clip.role === 'music') g *= duckFactor(p, t, voice);
           it.gain.gain.setTargetAtTime(playing ? g : 0, actx.currentTime, 0.015);
+          this.routeFx(it, clip);
         }
       });
     }
   }
 
+  /** Nối / gỡ chuỗi EQ–nén của clip tuỳ theo clip có bật chỉnh âm hay không (holder có .gain và .fx) */
+  routeFx(holder, clip) {
+    const a = this.audio;
+    if (!a || !holder.gain) return;
+    const want = hasAudioFx(clip);
+    try {
+      if (want && !holder.fx) {
+        holder.fx = buildAudioFx(a.ctx);
+        holder.gain.disconnect(); holder.gain.connect(holder.fx.in); holder.fx.out.connect(a.master);
+      } else if (!want && holder.fx) {
+        holder.gain.disconnect(); holder.fx.out.disconnect(); holder.fx = null; holder.gain.connect(a.master);
+      }
+      if (holder.fx) applyAudioFx(holder.fx, clip);
+    } catch (e) { console.warn('audio fx', e); }
+  }
+
   stopRev(id) {
     const r = this.rev?.get(id);
     if (!r) return;
-    try { r.src.stop(); r.src.disconnect(); r.gain.disconnect(); } catch {}
+    try { r.src.stop(); r.src.disconnect(); r.gain.disconnect(); r.fx?.out.disconnect(); } catch {}
     this.rev.delete(id);
   }
 
@@ -270,6 +288,7 @@ class Player {
       r.src.playbackRate.value = rate;
     }
     r.gain.gain.setTargetAtTime(gainFn(), ctx.currentTime, 0.015);
+    this.routeFx(r, clip);
   }
 
   frame() {

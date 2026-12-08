@@ -21,6 +21,7 @@ import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget } from '../tools/tracker.js';
 import { runtime } from '../media/library.js';
+import { defaultAudioFx, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
 const trackPrefs = { size: 0.14 };
 
 const TABS = {
@@ -349,8 +350,35 @@ export class Inspector {
       check({ label: 'Tắt tiếng', value: clip.muted, set: (v) => { clip.muted = v; } }),
       seg({ label: 'Vai trò', options: { voice: '🎙 Giọng nói', music: '🎵 Nhạc nền', original: 'Âm gốc', sfx: 'Hiệu ứng' }, value: clip.role, set: (v) => { clip.role = v; } }),
       h('div', { class: 'hint' }, 'Vai trò dùng cho tự động giảm nhạc nền khi có giọng nói (Ducking).')));
+    this.audioFxSection(b, clip);
     if (clip.type === 'audio') this.speedSection(b, clip);
     if (clip.type === 'video') this.proAudio(b, clip);
+  }
+
+  /** EQ 3 dải + nén + giới hạn đỉnh cho clip (áp cả khi xem trước và khi xuất) */
+  audioFxSection(b, clip) {
+    const fx = clip.audioFx ||= defaultAudioFx();
+    const e = fx.eq, c = fx.comp, l = fx.limiter;
+    b.append(section('Chỉnh âm · EQ & nén',
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '4px', margin: '4px 0 8px' } }, Object.entries(AUDIO_FX_PRESETS).map(([k, p]) => h('button', { class: 'btn small', onclick: () => { clip.audioFx = JSON.parse(JSON.stringify(p.fx)); commit('Mẫu chỉnh âm'); } }, p.name))),
+      check({ label: 'EQ 3 dải', value: e.on, set: (v) => { e.on = v; } }),
+      ...(e.on ? [
+        slider({ label: 'Trầm (dB)', min: -15, max: 15, step: 0.5, value: e.low, set: (v) => { e.low = v; } }),
+        slider({ label: 'Trung (dB)', min: -15, max: 15, step: 0.5, value: e.mid, set: (v) => { e.mid = v; } }),
+        slider({ label: 'Tần số trung (Hz)', min: 300, max: 5000, step: 50, value: e.midF, set: (v) => { e.midF = v; } }),
+        slider({ label: 'Cao (dB)', min: -15, max: 15, step: 0.5, value: e.high, set: (v) => { e.high = v; } }),
+      ] : []),
+      check({ label: 'Nén (compressor)', value: c.on, set: (v) => { c.on = v; } }),
+      ...(c.on ? [
+        slider({ label: 'Ngưỡng (dB)', min: -60, max: 0, step: 1, value: c.threshold, set: (v) => { c.threshold = v; } }),
+        slider({ label: 'Tỉ lệ nén (:1)', min: 1, max: 20, step: 0.5, value: c.ratio, set: (v) => { c.ratio = v; } }),
+        slider({ label: 'Vào (ms)', min: 1, max: 200, step: 1, scale: 1000, value: c.attack, set: (v) => { c.attack = v; } }),
+        slider({ label: 'Nhả (ms)', min: 20, max: 1000, step: 10, scale: 1000, value: c.release, set: (v) => { c.release = v; } }),
+        slider({ label: 'Bù âm lượng (dB)', min: 0, max: 18, step: 0.5, value: c.makeup, set: (v) => { c.makeup = v; } }),
+      ] : []),
+      check({ label: 'Chặn đỉnh (limiter)', value: l.on, set: (v) => { l.on = v; } }),
+      ...(l.on ? [slider({ label: 'Trần (dB)', min: -12, max: 0, step: 0.5, value: l.ceiling, set: (v) => { l.ceiling = v; } })] : []),
+      h('div', { class: 'hint' }, 'EQ chỉnh trầm / trung / cao; nén làm tiếng đều hơn (giọng nói nên 3–5:1); chặn đỉnh tránh vỡ tiếng. Nghe ngay khi phát và giữ nguyên khi xuất. Chặn đỉnh là dạng mềm (có thể vượt trần khoảng 1 dB).')));
   }
 
   audioVolume(clip) {
