@@ -30,11 +30,11 @@ export function catalog(el, o) {
   const allCats = ['Tất cả', ...Object.keys(o.virtual || {}), ...o.cats.filter((c) => !o.virtual?.[c])].filter((c, i, a) => a.indexOf(c) === i && (c === 'Tất cả' || members(c).length));
 
   const input = h('input', { type: 'search', class: 'cat-search', placeholder: o.placeholder || 'Tìm…', value: mem.q, spellcheck: 'false' });
-  const chips = h('div', { class: 'cat-chips' });
+  const chips = h('div', { class: 'cat-side' });
   const res = h('div', { class: 'cat-results' });
 
   const drawChips = () => {
-    chips.replaceChildren(...allCats.map((c) => h('button', { class: 'chip' + (c === mem.cat ? ' on' : ''), onclick: () => { mem.cat = c; drawChips(); drawResults(); } }, c)));
+    chips.replaceChildren(...allCats.map((c) => h('button', { class: 'catbtn' + (c === mem.cat ? ' on' : ''), title: c, onclick: () => { mem.cat = c; drawChips(); drawResults(); res.scrollTop = 0; } }, c)));
   };
   const mk = (id, d) => { const t = o.tile(id, d); if (o.preview) t._pv = o.preview(id, d); return t; };
   const drawResults = () => {
@@ -52,6 +52,8 @@ export function catalog(el, o) {
   input.addEventListener('input', () => { mem.q = input.value; drawResults(); });
   input.addEventListener('keydown', (e) => e.stopPropagation()); // không kích hoạt phím tắt của trình biên tập
   if (o.preview) attachHover(res);
-  el.append(h('div', { class: 'cat-head' }, input, chips), res);
+  // Bố cục kiểu CapCut: cột danh mục dọc bên trái, ô tìm kiếm + lưới bên phải
+  el.classList.add('has-cat');
+  el.append(h('div', { class: 'cat-wrap' }, chips, h('div', { class: 'cat-main' }, h('div', { class: 'cat-head' }, input), res)));
   drawChips(); drawResults();
 }

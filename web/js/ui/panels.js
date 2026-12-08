@@ -29,10 +29,10 @@ import { WHISPER_MODELS, WHISPER_LANGS, autoSubtitles, stopTranscribe } from '..
 
 // Các tab chia nhóm theo luồng làm việc: nhập → thêm nội dung → hiệu chỉnh → công cụ
 export const TAB_GROUPS = [
-  ['Nhập', [['media', 'film', 'Media']]],
-  ['Thêm', [['text', 'type', 'Văn bản'], ['sticker', 'sticker', 'Nhãn dán'], ['audio', 'music', 'Âm thanh'], ['tts', 'mic', 'Giọng AI']]],
+  ['Nhập', [['media', 'film', 'Media'], ['audio', 'music', 'Âm thanh']]],
+  ['Thêm', [['text', 'type', 'Văn bản'], ['sticker', 'sticker', 'Nhãn dán']]],
   ['Hiệu chỉnh', [['effects', 'sparkles', 'Hiệu ứng'], ['transitions', 'transition', 'Chuyển cảnh'], ['filters', 'palette', 'Bộ lọc']]],
-  ['Công cụ', [['pro', 'wand', 'Pro']]],
+  ['Công cụ', [['tts', 'mic', 'Giọng AI'], ['pro', 'wand', 'Pro']]],
 ];
 export const TABS = TAB_GROUPS.flatMap(([, list]) => list);
 
@@ -41,10 +41,9 @@ const ttsState = { text: 'Xin chào các bạn! Chào mừng đến với MinkPr
 export class Panels {
   constructor(tabsEl, panelEl) {
     this.tabsEl = tabsEl; this.el = panelEl;
-    for (const [group, list] of TAB_GROUPS) {
-      tabsEl.append(h('div', { class: 'tabgroup' }, group));
+    for (const [, list] of TAB_GROUPS) {
       for (const [id, ic, label] of list) {
-        const b = h('button', { 'data-tab': id, title: label, html: icon(ic, 21) + `<span>${label}</span>`, class: id === 'pro' ? 'pro' : '' });
+        const b = h('button', { 'data-tab': id, title: label, html: icon(ic, 20) + `<span>${label}</span>`, class: id === 'pro' ? 'pro' : '' });
         b.addEventListener('click', () => this.show(id));
         tabsEl.append(b);
       }
@@ -56,6 +55,10 @@ export class Panels {
       const b = this.el.querySelector(`.px.run[data-px="${id}"]`);
       if (b) b.textContent = Math.round((proxyJobs.get(id)?.progress || 0) * 100) + '%';
     });
+    const next = document.getElementById('tabNext');
+    const sync = () => { const m = tabsEl.scrollWidth - tabsEl.clientWidth - tabsEl.scrollLeft; next.style.visibility = m > 4 ? 'visible' : 'hidden'; };
+    next?.addEventListener('click', () => tabsEl.scrollBy({ left: tabsEl.clientWidth * 0.7, behavior: 'smooth' }));
+    tabsEl.addEventListener('scroll', sync); new ResizeObserver(sync).observe(tabsEl);
     this.show('media');
   }
 
@@ -63,7 +66,11 @@ export class Panels {
     state.activeTab = id;
     for (const b of this.tabsEl.children) b.classList.toggle('active', !!b.dataset.tab && b.dataset.tab === id);
     this.el.innerHTML = '';
+    this.el.classList.remove('has-cat');
     this['p_' + id]?.(this.el);
+    const cw = this.el.querySelector('.cat-wrap'); // còn nội dung phía dưới danh mục (vd. phụ đề) → cả bảng cuộn, danh mục có chiều cao cố định
+    if (cw && cw.nextElementSibling) { this.el.classList.remove('has-cat'); cw.classList.add('fixed'); }
+    this.tabsEl.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   // ---------- Media ----------

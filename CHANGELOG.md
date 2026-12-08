@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## 1.3.1 — bố cục 3 cột như CapCut
+- Tab công cụ chuyển thành **hàng ngang phía trên bảng trái** (có nút `›` cuộn), bỏ cột biểu tượng dọc; mỗi tab danh mục có **cột danh mục dọc + ô tìm kiếm + lưới** như CapCut.
+- Thêm tiêu đề **Trình phát**; thanh phát gọn lại, tự ẩn ô chọn chất lượng / lưới khi cột hẹp (sửa lỗi bị cắt “Không lưới”, mã thời gian xuống dòng ở cửa sổ nhỏ).
+- Bỏ nhãn nhóm trên thanh công cụ timeline.
+- `docs/CAPCUT_THAMKHAO.md`: đối chiếu bố cục CapCut, nguồn hợp pháp để dựng kho hiệu ứng, lộ trình.
+
 ## 1.3.0 — giao diện kiểu CapCut
 - **Ảnh thu nhỏ thật** cho Hiệu ứng, Chuyển cảnh, Bộ lọc (dựng bằng chính bộ dựng WebGL, chụp khung đại diện, nạp lười khi ô hiện ra) thay cho biểu tượng emoji; lưới 3 cột, tên ở dưới, nút “+” khi rê chuột, rê chuột vẫn xem chuyển động.
 - **Kéo thả** hiệu ứng / bộ lọc / chuyển cảnh / mẫu chữ / nhãn dán từ bảng trái: thả lên clip → áp cho clip; thả lên chỗ trống của timeline → tạo lớp điều chỉnh 3 giây (hiệu ứng, bộ lọc) hoặc thêm chữ / nhãn dán đúng điểm thả; thả lên khung xem trước → áp cho clip đang chọn hoặc clip trên cùng tại đầu phát. Có viền sáng và “bóng” báo vùng thả.

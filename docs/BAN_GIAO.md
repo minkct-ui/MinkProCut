@@ -3,7 +3,7 @@
 Tài liệu này dành cho người (hoặc phiên Claude) tiếp tục dự án trên tài khoản khác, khi phiên cũ đã bị xoá. **Đọc file này trước, rồi `docs/BANG_DOI_CHIEU.md` (bảng so sánh tính năng và những gì còn thiếu).**
 
 ## Trạng thái
-- Phiên bản hiện tại: **1.3.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
+- Phiên bản hiện tại: **1.3.1** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
 - **Nhánh chính là `main`** (tạo từ nhánh mặc định cũ `ccr-f034d71e-c7kexc` tại commit `1d9586e` rồi làm tiếp trực tiếp trên `main`). Các nhánh `ccr-*` cũ đều đã nằm trọn trong `main` và chỉ còn tồn tại vì môi trường phiên không có quyền xoá nhánh / đổi nhánh mặc định. **Việc cần chủ repo làm một lần trên GitHub:** Settings → Branches → đổi *Default branch* sang `main`, rồi xoá các nhánh `ccr-*`. Làm vậy thì `pages.yml` (chỉ chạy khi đẩy lên `main`) cũng bắt đầu hoạt động.
 - Đợt 1, 2, 3 của lộ trình (`docs/BANG_DOI_CHIEU.md`, mục “Đề xuất lộ trình”) đã xong phần chính. Những gì chưa làm xem mục “Việc còn lại” dưới đây.
 

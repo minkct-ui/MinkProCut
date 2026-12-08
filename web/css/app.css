@@ -60,7 +60,7 @@ input[type=checkbox] { accent-color: var(--accent); }
 .top-actions .btn.primary { flex: 0 0 auto; }
 
 /* ---------- vùng làm việc ---------- */
-.workspace { display: grid; grid-template-columns: 66px 330px minmax(0, 1fr) 340px; min-height: 0; }
+.workspace { display: grid; grid-template-columns: minmax(300px, 30%) minmax(0, 1fr) minmax(280px, 330px); min-height: 0; gap: 0; }
 .sidetabs { background: var(--bg2); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 6px 4px; gap: 2px; overflow-y: auto; }
 .sidetabs button { border: 0; background: transparent; border-radius: 9px; padding: 8px 2px 6px; cursor: pointer; color: var(--dim); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10.5px; }
 .sidetabs button .ico { width: 21px; height: 21px; }
@@ -216,7 +216,7 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
 @media (max-width: 1400px) { .top-actions .btn.ghost span { display: none; } .top-actions .btn.ghost { padding: 7px 9px; } }
-@media (max-width: 1200px) { .workspace { grid-template-columns: 58px 280px minmax(0, 1fr) 300px; } }
+@media (max-width: 1200px) { .workspace { grid-template-columns: minmax(270px, 32%) minmax(0, 1fr) 270px; } }
 @media (max-width: 1050px) { .brand-text { display: none; } .proj select { max-width: 110px; } .top-actions .sep { display: none; } }
 @media (max-width: 880px) { .proj select, #btnSettings { display: none; } }
 
@@ -281,7 +281,7 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 [data-theme="neon"] .btn.primary, [data-theme="neon"] .ibtn.play { box-shadow: 0 0 14px #00f0ff, 0 0 32px #ff2bd655; }
 [data-theme="neon"] .clip.sel { box-shadow: 0 0 0 1.5px #00f0ff, 0 0 18px #00f0ffaa; }
 [data-theme="neon"] .topbar { border-bottom: 1px solid #00f0ff55; box-shadow: 0 1px 14px #00f0ff22; }
-[data-theme="neon"] .sidetabs button.active { box-shadow: inset 2px 0 0 #00f0ff, 0 0 12px #00f0ff33; color: #00f0ff; }
+[data-theme="neon"] .sidetabs button.active { box-shadow: inset 0 -2px 0 #00f0ff, 0 0 12px #00f0ff33; color: #00f0ff; }
 [data-theme="neon"] .tile:hover, [data-theme="neon"] .media-item:hover { box-shadow: 0 0 12px #ff2bd666; border-color: #ff2bd6; }
 [data-theme="neon"] .brand-text b { text-shadow: 0 0 8px #00f0ff; }
 [data-theme="neon"] .tc { color: #00f0ff; text-shadow: 0 0 6px #00f0ff88; }
@@ -319,7 +319,7 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 [data-theme="vietnam"] .topbar select { background: #7f1d1d; border-color: #b45309; color: #fff7e0; }
 [data-theme="vietnam"] .btn.primary { background: linear-gradient(135deg, #facc15, #f59e0b); color: #7f1d1d; box-shadow: 0 4px 16px #facc1544; }
 [data-theme="vietnam"] .ibtn.play { background: linear-gradient(135deg, #dc2626, #facc15); }
-[data-theme="vietnam"] .sidetabs button.active { box-shadow: inset 3px 0 0 #facc15; color: #facc15; }
+[data-theme="vietnam"] .sidetabs button.active { box-shadow: inset 0 -2px 0 #facc15; color: #facc15; }
 [data-theme="vietnam"] .panel h3::before { content: '★ '; color: #facc15; }
 
 .sidetabs button .ico + span { margin-left: 0; }
@@ -426,3 +426,47 @@ body.dragging-fx .clip { transition: box-shadow .12s, outline-color .12s; }
 .tl-row.fx-drop-lane .tl-lane { background: repeating-linear-gradient(90deg, #22d3ee14 0 12px, transparent 12px 24px); }
 .fx-ghost { position: absolute; top: 4px; bottom: 4px; border-radius: 7px; border: 2px dashed var(--accent); background: #22d3ee1f; pointer-events: none; z-index: 6; display: grid; place-items: center; font-size: 11px; color: var(--accent); overflow: hidden; white-space: nowrap; }
 .stage.fx-drop::after { content: attr(data-drop); position: absolute; inset: 8px; border: 2px dashed var(--accent); border-radius: 10px; background: #22d3ee14; display: grid; place-items: center; color: var(--accent); font-weight: 600; pointer-events: none; }
+
+/* ===== Bố cục kiểu CapCut: tab ngang trên bảng công cụ, cột danh mục dọc, trình phát có tiêu đề ===== */
+.toolpanel { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
+.tabbar { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); background: var(--bg2); flex: none; }
+.tabbar .sidetabs { flex: 1; min-width: 0; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 4px 4px 0; gap: 2px; border: 0; background: transparent; scrollbar-width: none; scroll-behavior: smooth; }
+.tabbar .sidetabs::-webkit-scrollbar { display: none; }
+.tabbar .sidetabs button { flex: none; min-width: 58px; padding: 7px 8px 6px; border-radius: 8px 8px 0 0; font-size: 11px; gap: 3px; box-shadow: none; }
+.tabbar .sidetabs button.active { background: transparent; color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+.tabbar .sidetabs button.active .ico { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.sidetabs .tabgroup { display: none; }
+.tabnext { flex: none; width: 26px; border: 0; background: linear-gradient(90deg, transparent, var(--bg2) 40%); color: var(--dim); font-size: 20px; cursor: pointer; visibility: hidden; }
+.tabnext:hover { color: var(--text); }
+.toolpanel .panel { flex: 1; border: 0; min-height: 0; }
+.toolpanel .panel.has-cat { display: flex; flex-direction: column; overflow: hidden; padding: 10px 0 0; }
+.panel.has-cat > h3, .panel.has-cat > .hint, .panel.has-cat > .btn.block { margin-left: 12px; margin-right: 12px; flex: none; }
+.panel.has-cat > .hint { font-size: 11px; margin-top: 0; margin-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.panel.has-cat > .btn.block { margin-bottom: 8px; }
+.cat-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(88px, 112px) minmax(0, 1fr); border-top: 1px solid var(--line); }
+.cat-side { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding: 8px 6px; border-right: 1px solid var(--line); background: color-mix(in srgb, var(--bg2) 60%, var(--panel)); }
+.catbtn { border: 0; background: transparent; color: var(--dim); text-align: left; padding: 8px 9px; border-radius: 7px; font-size: 12px; line-height: 1.25; cursor: pointer; }
+.catbtn:hover { background: var(--panel2); color: var(--text); }
+.catbtn.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+.cat-main { min-width: 0; overflow-y: auto; padding: 8px 10px 14px; }
+.cat-main .cat-head { position: sticky; top: -8px; z-index: 2; background: var(--panel); padding: 0 0 8px; margin: 0; }
+.cat-main .cat-search { width: 100%; }
+.cat-main h4 { margin-top: 12px; }
+@media (max-width: 1100px) { .cat-wrap { grid-template-columns: 78px minmax(0, 1fr); } .catbtn { font-size: 11px; padding: 7px 6px; } }
+.viewer-head { flex: none; height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12.5px; font-weight: 600; background: var(--bg2); border-bottom: 1px solid var(--line); }
+/* thanh phát gọn, không bị cắt khi cột hẹp */
+.viewer { container-type: inline-size; }
+.transport { grid-template-columns: auto 1fr auto; gap: 8px; }
+.tc { white-space: nowrap; }
+.tbtns { justify-content: center; }
+.vopts { flex-wrap: nowrap; min-width: 0; }
+@container (max-width: 720px) { #guidesSel { display: none; } }
+@container (max-width: 600px) { #qualitySel { display: none; } .transport { padding: 0 8px; } }
+@container (max-width: 470px) { .tbtns #btnPrevFrame, .tbtns #btnNextFrame, .tbtns #btnLoop { display: none; } }
+/* thanh công cụ timeline một hàng gọn như CapCut: bỏ nhãn nhóm */
+.tl-toolbar .tgroup::before, .tl-toolbar .tgroup::after { content: none !important; }
+.tl-toolbar .tgroup[data-g] > .grp, .tl-toolbar .glabel { display: none; }
+.tl-toolbar { padding-top: 6px; }
+.panel.has-cat > .btn.block { width: calc(100% - 24px); }
+.cat-main { scroll-padding-top: 52px; }
+.cat-wrap.fixed { flex: none; height: clamp(300px, 58vh, 520px); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
