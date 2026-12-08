@@ -1,0 +1,304 @@
+// Ổn định hình (stabilize) và Tự động đổi khung (auto reframe) — không dùng AI, chỉ phân tích chuyển động của ảnh:
+//  • Ổn định: ước lượng dịch chuyển giữa các khung liên tiếp (khớp khối 3×3, lấy trung vị để bỏ vật chuyển động riêng),
+//    cộng dồn thành đường đi của máy quay, làm mượt, rồi bù phần chênh bằng keyframe x/y + phóng to vừa đủ để che viền.
+//  • Đổi khung: tìm "chủ thể" theo chuyển động + độ tương phản (ưu tiên gần giữa khung), cho khung cắt đi theo
+//    kiểu máy quay ảo (chỉ dịch khi chủ thể ra khỏi vùng chết, rồi làm mượt) và ghi thành keyframe x/y.
+// Chỉ bù dịch chuyển (không bù xoay / méo rolling-shutter); chủ thể là điểm nổi bật chứ không nhận diện khuôn mặt.
+import { state, commit, toast, select } from '../core/store.js';
+import { findClip, clipEnd, sourceTime, timelineTime, propValue } from '../core/model.js';
+import { runtime } from '../media/library.js';
+import { frameToCanvas } from '../media/decoder.js';
+import { eachFrame } from './scenes.js';
+import { vgeo } from './tracker.js';
+
+const GW = 320;
+
+// ================= lõi thuần tuý (kiểm thử được) =================
+/** Thu nhỏ một nửa (trung bình 2×2) */
+function half(d, w, h) {
+  const w2 = w >> 1, h2 = h >> 1, o = new Uint8Array(w2 * h2);
+  for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) {
+    const i = 2 * y * w + 2 * x;
+    o[y * w2 + x] = (d[i] + d[i + 1] + d[i + w] + d[i + w + 1]) >> 2;
+  }
+  return { d: o, w: w2, h: h2 };
+}
+
+/** SAD của khối [x0,x0+bw)×[y0,y0+bh) ở ảnh b so với ảnh a dịch (mx,my): b(x,y) ≈ a(x-mx, y-my) */
+function sad(a, b, w, x0, y0, bw, bh, mx, my, stride) {
+  let s = 0;
+  for (let y = y0; y < y0 + bh; y += stride) {
+    const rb = y * w, ra = (y - my) * w - mx;
+    for (let x = x0; x < x0 + bw; x += stride) s += Math.abs(b[rb + x] - a[ra + x]);
+  }
+  return s;
+}
+
+function median(v) { const s = [...v].sort((x, y) => x - y); const n = s.length; return n % 2 ? s[n >> 1] : 0.5 * (s[n / 2 - 1] + s[n / 2]); }
+
+/**
+ * Chuyển động (mx,my) của nội dung từ ảnh xám a sang b (pixel, dưới điểm ảnh). Khối 3×3, thô → tinh, trung vị.
+ * Trả về { mx, my, n } (n = số khối đủ hoa văn dùng được; 0 → không tin cậy, mx=my=0).
+ */
+export function estimateShift(a, b, w, h, R = 10) {
+  const A = half(a, w, h), B = half(b, w, h);
+  const Rc = Math.max(2, Math.ceil(R / 2));
+  const mxs = [], mys = [];
+  const m1 = R + 2;
+  const bw = Math.floor((w - 2 * m1) / 3), bh = Math.floor((h - 2 * m1) / 3);
+  if (bw < 12 || bh < 12) return { mx: 0, my: 0, n: 0 };
+  for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 3; gx++) {
+    const x0 = m1 + gx * bw, y0 = m1 + gy * bh;
+    // đủ hoa văn? (độ lệch chuẩn của khối)
+    let s = 0, q = 0, c = 0;
+    for (let y = y0; y < y0 + bh; y += 3) for (let x = x0; x < x0 + bw; x += 3) { const v = b[y * w + x]; s += v; q += v * v; c++; }
+    if (q / c - (s / c) ** 2 < 25) continue;
+    // thô trên ảnh nửa kích thước
+    const cx0 = x0 >> 1, cy0 = y0 >> 1, cbw = bw >> 1, cbh = bh >> 1;
+    let best = Infinity, bx = 0, by = 0, sum = 0, cnt = 0;
+    for (let my = -Rc; my <= Rc; my++) for (let mx = -Rc; mx <= Rc; mx++) {
+      const e = sad(A.d, B.d, A.w, cx0, cy0, cbw, cbh, mx, my, 1);
+      sum += e; cnt++;
+      if (e < best) { best = e; bx = mx; by = my; }
+    }
+    if (best > 0.92 * sum / cnt) continue; // đáy không rõ → khối mơ hồ (ví dụ vạch lặp lại / phẳng)
+    // tinh ở kích thước đầy đủ quanh (2bx, 2by) ±1
+    let fb = Infinity, fx = 0, fy = 0;
+    const E = {};
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const mx = 2 * bx + dx, my = 2 * by + dy;
+      if (Math.abs(mx) > R || Math.abs(my) > R) continue;
+      const e = sad(a, b, w, x0, y0, bw, bh, mx, my, 1);
+      E[dx + ',' + dy] = e;
+      if (e < fb) { fb = e; fx = dx; fy = dy; }
+    }
+    let rx = 2 * bx + fx, ry = 2 * by + fy;
+    // parabol dưới điểm ảnh
+    const g = (dx, dy) => E[dx + ',' + dy];
+    const l = g(fx - 1, fy), r = g(fx + 1, fy), u = g(fx, fy - 1), d = g(fx, fy + 1);
+    if (l != null && r != null && l + r - 2 * fb > 1e-6) rx += Math.max(-0.5, Math.min(0.5, (l - r) / (2 * (l - 2 * fb + r))));
+    if (u != null && d != null && u + d - 2 * fb > 1e-6) ry += Math.max(-0.5, Math.min(0.5, (u - d) / (2 * (u - 2 * fb + d))));
+    mxs.push(rx); mys.push(ry);
+  }
+  if (mxs.length < 3) return { mx: 0, my: 0, n: mxs.length };
+  return { mx: median(mxs), my: median(mys), n: mxs.length };
+}
+
+/** Làm mượt Gauss (chuẩn hoá ở mép) */
+export function gaussSmooth(v, sigma) {
+  if (sigma < 0.3) return Float64Array.from(v);
+  const r = Math.ceil(sigma * 3), n = v.length, out = new Float64Array(n);
+  const k = []; for (let i = -r; i <= r; i++) k.push(Math.exp(-(i * i) / (2 * sigma * sigma)));
+  for (let i = 0; i < n; i++) {
+    let s = 0, w = 0;
+    for (let j = -r; j <= r; j++) { const t = i + j; if (t < 0 || t >= n) continue; s += v[t] * k[j + r]; w += k[j + r]; }
+    out[i] = s / w;
+  }
+  return out;
+}
+
+/** Rút gọn đường đi bằng Ramer–Douglas–Peucker (không làm mượt thêm) */
+export function rdp(pts, tol) {
+  if (pts.length < 3) return pts;
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+  const rec = (a, b) => {
+    if (b <= a + 1) return;
+    let md = -1, mi = -1;
+    for (let i = a + 1; i < b; i++) {
+      const k = (pts[i].t - pts[a].t) / Math.max(1e-9, pts[b].t - pts[a].t);
+      const d = Math.hypot(pts[i].x - (pts[a].x + (pts[b].x - pts[a].x) * k), pts[i].y - (pts[a].y + (pts[b].y - pts[a].y) * k));
+      if (d > md) { md = d; mi = i; }
+    }
+    if (md > tol) { keep[mi] = 1; rec(a, mi); rec(mi, b); }
+  };
+  rec(0, pts.length - 1);
+  return pts.filter((_, i) => keep[i]);
+}
+
+/**
+ * frames: [{w,h,d,t}] theo thứ tự thời gian. Trả về bù trừ (pixel của ảnh xám) cho từng khung:
+ * [{t,x,y}] — dịch ảnh đi (x,y) sẽ làm đường đi máy quay mượt theo `sigmaSec`.
+ */
+export function stabilizePath(frames, sigmaSec, { onProgress, signal } = {}) {
+  const n = frames.length;
+  const cx = new Float64Array(n), cy = new Float64Array(n);
+  let sx = 0, sy = 0, used = 0;
+  for (let i = 1; i < n; i++) {
+    if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
+    const m = estimateShift(frames[i - 1].d, frames[i].d, frames[i].w, frames[i].h, 10);
+    if (m.n) used++;
+    sx += m.mx; sy += m.my; cx[i] = sx; cy[i] = sy;
+    if (onProgress && i % 6 === 0) onProgress(i / n);
+  }
+  const dt = n > 1 ? (frames[n - 1].t - frames[0].t) / (n - 1) : 0.05;
+  const sg = Math.max(0.3, sigmaSec / Math.max(1e-3, dt));
+  const px = gaussSmooth(cx, sg), py = gaussSmooth(cy, sg);
+  const out = frames.map((f, i) => ({ t: f.t, x: px[i] - cx[i], y: py[i] - cy[i] }));
+  out.used = used;
+  return out;
+}
+
+/**
+ * Chủ thể từng khung: trọng tâm của (chuyển động + độ tương phản cục bộ) × ưu tiên giữa khung.
+ * Trả về [{t,u,v}] (0..1 trong khung gốc). Khung không có gì nổi bật giữ vị trí trước đó.
+ */
+export function subjectTrack(frames, { onProgress, signal } = {}) {
+  const GXn = 32, GYn = 18, out = [];
+  let pu = 0.5, pv = 0.5, prev = null;
+  for (let i = 0; i < frames.length; i++) {
+    if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
+    const { d, w, h } = frames[i];
+    const cw = w / GXn, ch = h / GYn;
+    const mot = new Float32Array(GXn * GYn), edge = new Float32Array(GXn * GYn);
+    for (let gy = 0; gy < GYn; gy++) for (let gx = 0; gx < GXn; gx++) {
+      let m = 0, e = 0, c = 0;
+      const x0 = Math.floor(gx * cw), y0 = Math.floor(gy * ch);
+      for (let y = y0 + 1; y < Math.min(h - 1, y0 + ch); y += 2) for (let x = x0 + 1; x < Math.min(w - 1, x0 + cw); x += 2) {
+        const k = y * w + x;
+        e += Math.abs(d[k + 1] - d[k - 1]) + Math.abs(d[k + w] - d[k - w]);
+        if (prev) m += Math.abs(d[k] - prev[k]);
+        c++;
+      }
+      mot[gy * GXn + gx] = c ? m / c : 0; edge[gy * GXn + gx] = c ? e / c : 0;
+    }
+    // bỏ chuyển động toàn khung (máy quay rung / lia): trừ trung vị chuyển động của các ô
+    const mm = median(mot);
+    let mx = 0, ex = 0;
+    for (let k = 0; k < mot.length; k++) { mot[k] = Math.max(0, mot[k] - mm * 1.5); mx = Math.max(mx, mot[k]); ex = Math.max(ex, edge[k]); }
+    let sw = 0, su = 0, sv = 0;
+    for (let gy = 0; gy < GYn; gy++) for (let gx = 0; gx < GXn; gx++) {
+      const k = gy * GXn + gx, u = (gx + 0.5) / GXn, v = (gy + 0.5) / GYn;
+      const prior = Math.exp(-(((u - 0.5) / 0.75) ** 2 + ((v - 0.5) / 0.8) ** 2));
+      let wgt = ((mx > 3 ? mot[k] / mx : 0) * 1.0 + (ex > 1 ? edge[k] / ex : 0) * (mx > 3 ? 0.08 : 0.45)) * prior;
+      wgt *= wgt; // nhấn mạnh điểm nổi bật
+      sw += wgt; su += wgt * u; sv += wgt * v;
+    }
+    if (sw > 1e-4) { pu = su / sw; pv = sv / sw; }
+    out.push({ t: frames[i].t, u: pu, v: pv });
+    prev = d;
+    if (onProgress && i % 8 === 0) onProgress(i / frames.length);
+  }
+  return out;
+}
+
+/** Máy quay ảo: đứng yên khi chủ thể trong vùng chết (±dz), chỉ đuổi theo khi chủ thể ra ngoài; rồi làm mượt */
+export function virtualCamera(vals, dz, sigma) {
+  const out = new Float64Array(vals.length);
+  let c = vals[0];
+  for (let i = 0; i < vals.length; i++) {
+    const d = vals[i] - c;
+    if (Math.abs(d) > dz) c += d - Math.sign(d) * dz;
+    out[i] = c;
+  }
+  return gaussSmooth(out, sigma);
+}
+
+// ================= đọc khung từ clip =================
+async function grabGrays(vc, { fps = 20, signal, onProgress, p0 = 0, p1 = 1 }) {
+  const P = state.project;
+  const media = P.media[vc.mediaId];
+  const blob = runtime.get(vc.mediaId)?.blob;
+  if (!media || !blob) throw new Error('Không đọc được video nguồn');
+  const mw = media.width, mh = media.height;
+  const gh = Math.max(16, Math.round((GW * mh) / mw));
+  const sa = sourceTime(vc, vc.start), sb = sourceTime(vc, clipEnd(vc));
+  const from = Math.min(sa, sb), to = Math.max(sa, sb);
+  const canvas = document.createElement('canvas');
+  const out = []; let last = -1;
+  await eachFrame(blob, { from, to, signal }, async (fr) => {
+    const ts = fr.timestamp / 1e6;
+    if (ts < from - 1e-3 || ts > to + 1e-3 || (last >= 0 && Math.abs(ts - last) < 1 / fps - 1e-3)) { fr.close(); return; }
+    last = ts;
+    await frameToCanvas(fr, GW, gh, canvas);
+    fr.close();
+    const px = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, GW, gh).data;
+    const d = new Uint8Array(GW * gh);
+    for (let i = 0, k = 0; k < d.length; i += 4, k++) d[k] = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
+    out.push({ w: GW, h: gh, d, t: timelineTime(vc, ts) - vc.start });
+    onProgress?.(p0 + (p1 - p0) * Math.min(1, (ts - from) / Math.max(0.1, to - from)));
+  });
+  out.sort((a, b) => a.t - b.t);
+  return { frames: out, mw, mh };
+}
+
+function checkClip(id) {
+  const f = findClip(state.project, id);
+  if (!f || f.clip.type !== 'video') { toast('Chọn một clip video', 'warn'); return null; }
+  if (!runtime.get(f.clip.mediaId)?.blob) { toast('Không đọc được video nguồn', 'warn'); return null; }
+  return f.clip;
+}
+
+const writeKeys = (clip, prop, pts, key, round = 2) => {
+  clip.keyframes ||= {};
+  clip.keyframes[prop] = pts.map((p) => ({ t: Math.max(0, +p.t.toFixed(3)), v: +p[key].toFixed(round), e: 'linear' }));
+};
+
+export const STAB_LEVELS = { light: { label: 'Nhẹ', sigma: 0.35 }, medium: { label: 'Vừa', sigma: 0.9 }, strong: { label: 'Mạnh', sigma: 1.8 }, tripod: { label: 'Cố định (như chân máy)', sigma: 8 } };
+
+/** Ổn định hình cho clip video: ghi keyframe x/y (bù rung) và phóng to vừa đủ che viền */
+export async function stabilizeClip(id, { level = 'medium', onProgress, signal } = {}) {
+  const clip = checkClip(id); if (!clip) return null;
+  const P = state.project, W = P.width, H = P.height;
+  const { frames, mw, mh } = await grabGrays(clip, { signal, onProgress, p1: 0.5 });
+  if (frames.length < 4) { toast('Clip quá ngắn hoặc không đọc đủ khung hình để ổn định', 'warn'); return null; }
+  const comp = stabilizePath(frames, STAB_LEVELS[level]?.sigma ?? 0.9, { signal, onProgress: (p) => onProgress?.(0.5 + 0.5 * p) });
+  // pixel ảnh xám → pixel dự án
+  const g0 = vgeo({ ...clip, keyframes: {} }, mw, mh, W, H, 0);
+  const kx = g0.w / GW, ky = g0.h / frames[0].h;
+  let ax = 0, ay = 0;
+  const raw = comp.map((c) => { ax = Math.max(ax, Math.abs(c.x * kx)); ay = Math.max(ay, Math.abs(c.y * ky)); return { t: c.t, x: c.x * kx, y: c.y * ky }; });
+  if (comp.used < comp.length * 0.3) { toast('Cảnh quá ít hoa văn (trời / tường phẳng) nên khó đo độ rung – thử cảnh có chi tiết rõ hơn', 'warn'); return null; }
+  const zoom = Math.max(1 + (2 * ax) / g0.w, 1 + (2 * ay) / g0.h);
+  const baseX = (t) => propValue({ ...clip, keyframes: {} }, 'x', t), baseY = (t) => propValue({ ...clip, keyframes: {} }, 'y', t);
+  const keys = rdp(raw, 0.35);
+  writeKeys(clip, 'x', keys.map((k) => ({ t: k.t, x: baseX(0) + k.x })), 'x');
+  writeKeys(clip, 'y', keys.map((k) => ({ t: k.t, y: baseY(0) + k.y })), 'y');
+  clip.transform ||= {};
+  const s0 = clip.stabZoom ? (clip.transform.scale ?? 1) / clip.stabZoom : (clip.transform.scale ?? 1); // chạy lại không nhân dồn
+  clip.stabZoom = +zoom.toFixed(4);
+  clip.transform.scale = +(s0 * zoom).toFixed(4);
+  commit('Ổn định hình');
+  select([clip.id]);
+  const rms = Math.sqrt(raw.reduce((s, p) => s + p.x * p.x + p.y * p.y, 0) / raw.length);
+  toast(`Đã ổn định: bù trung bình ${rms.toFixed(1)} px, phóng ${((zoom - 1) * 100).toFixed(1)}% để che viền, ${keys.length} keyframe`, 'ok');
+  onProgress?.(1);
+  return { keys: keys.length, zoom, rms };
+}
+
+/** Gỡ ổn định: xoá keyframe x/y và trả tỉ lệ phóng về như cũ */
+export function removeStabilize(id) {
+  const clip = checkClip(id); if (!clip) return;
+  if (clip.keyframes) { delete clip.keyframes.x; delete clip.keyframes.y; }
+  if (clip.stabZoom) { clip.transform.scale = +((clip.transform.scale ?? 1) / clip.stabZoom).toFixed(4); delete clip.stabZoom; }
+  commit('Gỡ ổn định');
+}
+
+/** Tự động đổi khung: clip lấp đầy khung dự án (hiện tại) và đi theo chủ thể; ghi keyframe x/y */
+export async function autoReframeClip(id, { follow = 0.6, onProgress, signal } = {}) {
+  const clip = checkClip(id); if (!clip) return null;
+  const P = state.project, W = P.width, H = P.height;
+  const { frames, mw, mh } = await grabGrays(clip, { fps: 12, signal, onProgress, p1: 0.6 });
+  if (frames.length < 3) { toast('Clip quá ngắn hoặc không đọc đủ khung hình', 'warn'); return null; }
+  const subj = subjectTrack(frames, { signal, onProgress: (p) => onProgress?.(0.6 + 0.4 * p) });
+  if (clip.fit === 'contain' || clip.fit === 'none') clip.fit = 'cover';
+  const base = { ...clip, keyframes: {} };
+  const g = vgeo(base, mw, mh, W, H, 0);
+  const rangeX = Math.max(0, (g.w - W) / 2), rangeY = Math.max(0, (g.h - H) / 2);
+  const toX = subj.map((s) => -g.fx * (((s.u - g.cr.left) / g.kw) - 0.5) * g.w);
+  const toY = subj.map((s) => -g.fy * (((s.v - g.cr.top) / g.kh) - 0.5) * g.h);
+  const dt = frames.length > 1 ? (frames[frames.length - 1].t - frames[0].t) / (frames.length - 1) : 0.08;
+  const sigma = Math.max(0.5, (0.35 + 0.9 * (1 - follow)) / Math.max(1e-3, dt));
+  const cl = (v, r) => Math.max(-r, Math.min(r, v));
+  const cxv = virtualCamera(toX, 0.1 * W, sigma), cyv = virtualCamera(toY, 0.1 * H, sigma);
+  const pts = subj.map((s, i) => ({ t: s.t, x: cl(cxv[i], rangeX), y: cl(cyv[i], rangeY) }));
+  const keys = rdp(pts, 1.0);
+  writeKeys(clip, 'x', keys, 'x'); writeKeys(clip, 'y', keys, 'y');
+  commit('Tự động đổi khung');
+  select([clip.id]);
+  const moved = Math.max(...pts.map((p) => Math.abs(p.x)), 0);
+  toast(rangeX < 2 && rangeY < 2
+    ? 'Khung video đã vừa với dự án nên không có chỗ để dịch – hãy đổi tỉ lệ khung (vd 9:16) hoặc phóng to clip rồi chạy lại'
+    : `Đã đổi khung theo chủ thể: ${keys.length} keyframe, dịch tối đa ${Math.round(moved)} px`, rangeX < 2 && rangeY < 2 ? 'warn' : 'ok');
+  onProgress?.(1);
+  return { keys: keys.length, rangeX, rangeY };
+}

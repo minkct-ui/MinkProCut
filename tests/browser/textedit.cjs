@@ -28,6 +28,7 @@ const WEB=process.env.WEB||path.resolve(__dirname,'../../web');
   out.audio=P.tracks.flatMap(t=>t.clips).filter(c=>c.type==='audio').map(c=>[+c.start.toFixed(2),+c.duration.toFixed(2),+c.in.toFixed(2)]);
   out.caps=P.tracks.flatMap(t=>t.clips).filter(c=>c.type==='text').map(c=>[c.text,+c.start.toFixed(2),+c.duration.toFixed(2)]);
   out.markers=P.markers.map(m=>[m.id,m.time]);
+  out.filler=T.suggestRemovable([{id:1,text:'Xin chào các bạn'},{id:2,text:'Ừm...'},{id:3,text:'à, ờ'},{id:4,text:'Hôm nay mình làm video'},{id:5,text:'Hôm nay mình làm video'},{id:6,text:'Ừ'},{id:7,text:'Ừ thì mình bắt đầu'}]); // mong đợi [2,3,5,6]
   S.undo(); out.afterUndoVideo=S.state.project.tracks.flatMap(t=>t.clips).filter(c=>c.type==='video').length;
   return out;
  });

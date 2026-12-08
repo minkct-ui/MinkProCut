@@ -1,4 +1,5 @@
 // Trạng thái ứng dụng + sự kiện + lịch sử hoàn tác
+import { prefs } from './prefs.js';
 import { createProject, bumpProjectRev } from './model.js';
 
 const listeners = new Map();
@@ -13,9 +14,9 @@ export const state = {
   time: 0,
   playing: false,
   zoom: 60,               // px mỗi giây trên timeline
-  snap: true,
-  skim: true,             // trục xem trước: rê chuột trên timeline để xem khung hình tại đó
-  previewQuality: 0.5,    // tỉ lệ độ phân giải xem trước
+  snap: prefs.snap,
+  skim: prefs.skim,             // trục xem trước: rê chuột trên timeline để xem khung hình tại đó
+  previewQuality: prefs.quality,    // tỉ lệ độ phân giải xem trước
   guides: 'none',
   scopes: false,
   activeTab: 'media',

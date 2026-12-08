@@ -1,4 +1,5 @@
 // Mô hình dữ liệu dự án: dự án → track → clip
+import { prefs } from './prefs.js';
 import { uid, clamp, lerp, EASINGS, easeFn, deepClone } from './util.js';
 import { ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, applyInOut, applyLoop } from './clipanim.js';
 
@@ -15,7 +16,7 @@ export function createProject(opts = {}) {
     name: opts.name || 'Dự án mới',
     width: opts.width || w,
     height: opts.height || h,
-    fps: opts.fps || 30,
+    fps: opts.fps || prefs.fps,
     background: { type: 'color', color: '#000000', blur: 40 },
     ducking: { enabled: true, amount: 12, attack: 0.25 },
     media: {},

@@ -10,13 +10,15 @@ import { LOUDNESS_TARGETS, measureProject, gainForTarget } from '../tools/loudne
 import { audioBufferToWav } from '../media/library.js';
 import { changeAspect } from '../core/actions.js';
 import { player } from '../engine/playback.js';
-import { captionLines, deleteCaptionLines } from '../tools/textedit.js';
+import { captionLines, deleteCaptionLines, suggestRemovable } from '../tools/textedit.js';
 import { templateGrid } from './tplcards.js';
 import { listTemplates, saveTemplate, deleteTemplate, instantiateTemplate } from '../tools/templates.js';
 import { THEMES, ACCENTS, appearance, setAppearance } from './theme.js';
 import { perf, setPerf } from '../core/perf.js';
 import { mascot, icon } from './icons.js';
 import { startTour } from './tour.js';
+import { prefs, setPref, resetPrefs, PREF_DEFAULTS } from '../core/prefs.js';
+import { dbKeys, dbDel } from '../core/db.js';
 import { SHORTCUT_DEFS, keysOf, comboOf, setKeys, resetKeys, prettyCombo, isCustomized } from './shortcuts.js';
 
 const dlg = () => document.getElementById('dlg');
@@ -301,6 +303,34 @@ export function settingsDialog() {
   openDialog('Cài đặt dự án', body, [h('button', { class: 'btn', onclick: () => dlg().close() }, 'Huỷ'), ok]);
 }
 
+// ---------- Cài đặt chung (global settings) ----------
+export function globalSettingsDialog() {
+  const body = h('div', {});
+  const row = (label, ctl, hint) => h('div', { class: 'row' }, h('label', {}, label), h('div', { class: 'ctl' }, ctl), hint ? h('div', { class: 'hint' }, hint) : null);
+  const num = (key, min, max, step = 0.1, unit = 's') => { const i = h('input', { type: 'number', value: prefs[key], min, max, step }); i.addEventListener('change', () => { const v = Math.min(max, Math.max(min, +i.value || PREF_DEFAULTS[key])); i.value = v; setPref(key, v); }); return h('span', {}, i, ' ' + unit); };
+  const chk = (key, text) => { const i = h('input', { type: 'checkbox', checked: !!prefs[key] }); i.addEventListener('change', () => setPref(key, i.checked)); return h('label', { class: 'chk' }, i, ' ' + text); };
+  const sel = (key, opts, cast = (x) => x) => { const s = h('select', {}, opts.map(([v, l]) => h('option', { value: v, selected: String(prefs[key]) === String(v) }, l))); s.addEventListener('change', () => setPref(key, cast(s.value))); return s; };
+  const cacheBtn = h('button', { class: 'btn small', onclick: async () => {
+    const ks = (await dbKeys('kv').catch(() => [])).filter((k) => String(k).startsWith('th:'));
+    for (const k of ks) await dbDel('kv', k);
+    toast(`Đã xoá ${ks.length} ảnh xem trước đã nhớ (sẽ dựng lại khi cần)`, 'ok');
+  } }, 'Xoá bộ nhớ đệm ảnh xem trước');
+  body.append(
+    h('h4', {}, 'Thêm vào timeline'),
+    row('Ảnh', num('imageDur', 0.5, 60)), row('Chữ', num('textDur', 0.5, 60)), row('Nhãn dán', num('stickerDur', 0.5, 60)), row('Chuyển cảnh mới', num('transDur', 0.1, 3)),
+    h('h4', {}, 'Dự án mới'),
+    row('Tỉ lệ khung', sel('newAspect', [['auto', 'Giữ tỉ lệ đang chọn'], ...Object.keys(ASPECTS).map((k) => [k, k])])),
+    row('Tốc độ khung', sel('fps', [24, 25, 30, 50, 60].map((f) => [f, f + ' fps']), Number)),
+    h('h4', {}, 'Khi mở ứng dụng'),
+    row('Hít dính', chk('snap', 'Bật hít dính (N)')), row('Trục xem trước', chk('skim', 'Bật skimming (Shift+S)')),
+    row('Chất lượng xem trước', sel('quality', [[0.25, '25%'], [0.5, '50%'], [0.75, '75%'], [1, '100%']], Number)),
+    h('h4', {}, 'Lưu & bộ nhớ'),
+    row('Tự lưu sau khi dừng chỉnh', sel('autosaveMs', [[800, '0,8 giây'], [3000, '3 giây'], [15000, '15 giây'], [60000, '1 phút']], Number)),
+    h('div', { class: 'hint' }, 'Dự án đang làm luôn tự lưu trong trình duyệt; “Lưu file” để xuất .mink mang đi nơi khác.'),
+    row('Bộ nhớ đệm', cacheBtn));
+  openDialog('Cài đặt chung', body, [h('button', { class: 'btn', onclick: () => { resetPrefs(); dlg().close(); toast('Đã đặt lại cài đặt chung', 'ok'); } }, '↺ Mặc định'), h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Xong')]);
+}
+
 // ---------- Giao diện ----------
 export function appearanceDialog() {
   const body = h('div', {});
@@ -424,6 +454,11 @@ export function textEditDialog() {
     info.textContent = chosen.size ? `Đã chọn ${chosen.size} dòng · khoảng ${sec.toFixed(1)} giây sẽ bị cắt` : `${lines.length} dòng · tích vào dòng muốn bỏ`;
     btn.disabled = !chosen.size;
   };
+  const boxes = new Map();
+  const setChecked = (ids, on) => { for (const id of ids) { const m = boxes.get(id); if (m && m.cb.checked !== on) { m.cb.checked = on; m.cb.dispatchEvent(new Event('change')); } } };
+  const tools = h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '6px 0' } },
+    h('button', { class: 'btn small', title: 'Dòng chỉ gồm từ đệm (ừm, à, ờ, uh…) và dòng lặp y hệt dòng trước', onclick: () => { const ids = suggestRemovable(lines); setChecked(ids, true); toast(ids.length ? `Đã chọn ${ids.length} dòng thừa — xem lại rồi bấm Cắt` : 'Không thấy dòng từ đệm / lặp nào', ids.length ? 'ok' : 'info'); } }, '✨ Chọn dòng thừa (ừm, à, lặp)'),
+    h('button', { class: 'btn small', onclick: () => setChecked(lines.map((l) => l.id), false) }, 'Bỏ chọn hết'));
   for (const l of lines) {
     const cb = h('input', { type: 'checkbox' });
     const txt = h('span', { style: { flex: 1, cursor: 'pointer' }, title: 'Nhấp để nghe / xem đoạn này', onclick: () => player.seek(l.start) }, l.text.replace(/\n/g, ' '));
@@ -433,13 +468,14 @@ export function textEditDialog() {
       txt.style.opacity = cb.checked ? '.45' : '';
       refresh();
     });
+    boxes.set(l.id, { cb });
     list.append(h('label', { style: { display: 'flex', gap: '8px', alignItems: 'center', padding: '3px 4px' } },
       cb, h('span', { class: 'dim small', style: { width: '48px', fontVariantNumeric: 'tabular-nums' } }, fmtTime(l.start, 30, false)), txt));
   }
   btn.addEventListener('click', () => { deleteCaptionLines([...chosen]); dlg().close(); });
   refresh();
   return openDialog('✂ Chỉnh video bằng văn bản',
-    h('div', {}, h('div', { class: 'hint' }, 'Mỗi dòng là một câu phụ đề. Tích vào dòng muốn bỏ rồi cắt: đoạn hình và tiếng ở đúng khoảng thời gian đó bị cắt khỏi mọi track và phần sau tự dồn lại (hoàn tác được bằng Ctrl+Z). Muốn sửa chữ thì chọn dòng phụ đề trên timeline.'), info, list),
+    h('div', {}, h('div', { class: 'hint' }, 'Mỗi dòng là một câu phụ đề. Tích vào dòng muốn bỏ rồi cắt: đoạn hình và tiếng ở đúng khoảng thời gian đó bị cắt khỏi mọi track và phần sau tự dồn lại (hoàn tác được bằng Ctrl+Z). Muốn sửa chữ thì chọn dòng phụ đề trên timeline.'), tools, info, list),
     [btn, h('button', { class: 'btn', onclick: () => dlg().close() }, 'Đóng')], { width: '560px' });
 }
 

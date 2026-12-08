@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 1.7.0 — Ổn định hình, tự đổi khung, cài đặt chung
+- **🎥 Ổn định hình** (Inspector → clip video → “Ổn định & đổi khung”): đo dịch chuyển giữa các khung (khớp khối 3×3, trung vị để bỏ vật chuyển động), làm mượt đường đi máy quay (Nhẹ / Vừa / Mạnh / Cố định như chân máy), ghi keyframe X/Y bù rung và phóng vừa đủ che viền. Chỉ bù dịch chuyển, chưa bù xoay. Có nút “Gỡ ổn định”. Cảnh quá phẳng (trời, tường) sẽ được báo thay vì làm bừa.
+- **📐 Tự động đổi khung theo chủ thể:** đổi tỉ lệ dự án (vd 9:16) rồi để khung cắt đi theo chủ thể (chuyển động + vùng nổi bật, bỏ chuyển động toàn khung do lia máy), kiểu máy quay ảo có vùng chết nên không rung; ghi keyframe X/Y chỉnh tay tiếp được. Không nhận diện mặt/người.
+- **Cài đặt chung** (nút ⚙ cạnh bút theme): thời lượng mặc định của ảnh / chữ / nhãn dán / chuyển cảnh, tỉ lệ + fps dự án mới, hít dính / skimming / chất lượng xem trước khi mở ứng dụng, thời gian tự lưu, xoá bộ nhớ đệm ảnh xem trước.
+- **Chỉnh video bằng văn bản:** nút “✨ Chọn dòng thừa” tự chọn dòng chỉ gồm từ đệm (ừm, à, ờ, uh…) và dòng lặp y hệt dòng trước; “Bỏ chọn hết”.
+- Kiểm thử mới: `reframe.cjs`, `prefs.cjs`; `textedit.cjs` thêm kiểm tra chọn dòng thừa.
+
 ## 1.6.0 — Dùng như CapCut: thao tác nhanh, làm đẹp, LUT, hướng dẫn
 - **Phím tắt kiểu CapCut:** `Q` xoá phần bên trái đầu phát, `W` xoá phần bên phải (track chính tự dồn khít); `Ctrl+C` rồi `Ctrl+Alt+V` dán RIÊNG thuộc tính (bộ lọc, chỉnh màu, hiệu ứng, hoạt ảnh, hoà trộn, mặt nạ, chroma, tách nền, độ mờ; chữ → chữ thì kèm kiểu chữ). Đổi được ở Trợ giúp → Phím tắt.
 - **Trục xem trước (skimming):** rê chuột trên timeline để lướt khung hình mà không đổi đầu phát thật; nút 👁 hoặc `Shift+S` để bật/tắt.

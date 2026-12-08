@@ -42,7 +42,7 @@
 | Làm việc nhóm / đám mây | ❌ | 🟡 | ✅ | ✅ | 🟡 | ❌ | Thấp | Trái hướng “riêng tư, offline” |
 | Phím tắt tuỳ chỉnh | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | | Hộp thoại đổi / thêm / gỡ phím, lưu trên máy |
 | Nhiều tỉ lệ khung (16:9, 9:16, 1:1, 4:5, 21:9…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 7 tỉ lệ + tuỳ chỉnh |
-| Tự đổi khung theo chủ thể (auto reframe) | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Mới có đổi khung + nền mờ, chưa bám chủ thể |
+| Tự đổi khung theo chủ thể (auto reframe) | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Có từ 1.7.0 (theo chuyển động / vùng nổi bật, chưa nhận diện mặt) |
 | Ghi âm lồng tiếng bằng micro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Ghi màn hình | ✅ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Đã làm (Đợt 1): tab Media, chọn màn hình/cửa sổ/thẻ, kèm tiếng hệ thống và micro |
 | Ghi webcam | ✅ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Đã làm (Đợt 1): kèm micro, có thanh nổi hiện thời gian |

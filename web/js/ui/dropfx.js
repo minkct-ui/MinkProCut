@@ -5,6 +5,7 @@ import { EFFECTS, FILTERS, TRANSITIONS } from '../render/shaders.js';
 import { newEffect, addAdjustLayer, addTextClip, addSticker } from '../core/actions.js';
 import { dragState } from './thumbtile.js';
 import { addOverlayClip } from '../store/overlays.js';
+import { prefs } from '../core/prefs.js';
 import { lutEffect } from '../store/lutlib.js';
 import { TEXT_FX_PACKS } from '../core/textpresets.js';
 
@@ -51,7 +52,7 @@ export function applyDrop(payload, target = {}) {
   if (kind === 'tr') {
     const def = TRANSITIONS[id]; if (!def) return false;
     if (!visual) { toast('Hãy thả chuyển cảnh lên một clip hình (áp vào đầu clip đó)', 'warn'); return false; }
-    clip.transitionIn = { type: id, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : 0.6, params: clip.transitionIn?.type === id ? clip.transitionIn.params || {} : {} };
+    clip.transitionIn = { type: id, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : prefs.transDur, params: clip.transitionIn?.type === id ? clip.transitionIn.params || {} : {} };
     commit('Chuyển cảnh'); select(clip.id);
     toast(`Đã áp “${def.name}” vào đầu clip`, 'ok');
     return true;

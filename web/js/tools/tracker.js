@@ -11,7 +11,7 @@ import { eachFrame } from './scenes.js';
 const GW = 320;
 
 // ---------- hình học: điểm trong khung gốc của video ↔ pixel dự án ----------
-function vgeo(vclip, mw, mh, W, H, local) {
+export function vgeo(vclip, mw, mh, W, H, local) {
   const cr = vclip.crop || { left: 0, right: 0, top: 0, bottom: 0 };
   const kw = Math.max(1e-6, 1 - cr.left - cr.right), kh = Math.max(1e-6, 1 - cr.top - cr.bottom);
   const cw = mw * kw, ch = mh * kh;

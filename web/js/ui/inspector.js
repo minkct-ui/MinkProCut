@@ -25,9 +25,11 @@ import { matchClipColor, autoEnhanceClip } from '../tools/colormatch.js';
 import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget } from '../tools/tracker.js';
+import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS } from '../tools/reframe.js';
 import { runtime } from '../media/library.js';
 import { defaultAudioFx, defaultReverb, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
 const trackPrefs = { size: 0.14 };
+const motionPrefs = { level: 'medium', follow: 0.6 };
 
 const TABS = {
   video: [['basic', 'Cơ bản'], ['audio', 'Âm thanh'], ['color', 'Màu'], ['fx', 'Hiệu ứng'], ['anim', 'Hoạt ảnh'], ['trans', 'Chuyển cảnh'], ['mask', 'Mặt nạ & Tách nền']],
@@ -176,6 +178,7 @@ export class Inspector {
           h('button', { class: 'btn small', title: 'Đặt lại vị trí/tỉ lệ/xoay', onclick: () => { Object.assign(clip.transform, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }); clip.keyframes = {}; commit('Đặt lại'); } }, '↺ Đặt lại'))));
       this.kfEase(b, clip);
       this.trackSection(b, clip);
+      if (clip.type === 'video') this.motionSection(b, clip);
       if (clip.type !== 'text') {
         b.append(section('Khung & hoà trộn',
           seg({ label: 'Vừa khung', options: { contain: 'Vừa', cover: 'Lấp đầy', fill: 'Kéo giãn', none: 'Gốc' }, value: clip.fit, set: (v) => { clip.fit = v; } }),
@@ -193,6 +196,28 @@ export class Inspector {
       if (clip.type === 'video') { const m = state.project.media[clip.mediaId]; d = Math.min(d, srcAvail(clip, m.duration) / effSpeed(clip)); }
       clip.duration = d;
     } })));
+  }
+
+  /** Ổn định hình + Tự động đổi khung (phân tích chuyển động ảnh, không dùng AI) */
+  motionSection(b, clip) {
+    const st = motionPrefs;
+    const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
+    const run = (btn, label, fn) => async () => {
+      const all = b.querySelectorAll('.motion-btn'); all.forEach((x) => { x.disabled = true; }); bar.style.display = '';
+      try { await fn((p) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ Đang phân tích… ${Math.round(p * 100)}%`; }); }
+      catch (e) { console.error(e); toast(label + ' thất bại: ' + (e.message || e), 'error'); }
+      all.forEach((x) => { x.disabled = false; }); btn.textContent = label; bar.style.display = 'none';
+    };
+    const b1 = h('button', { class: 'btn block motion-btn' }, '🎥 Ổn định hình');
+    b1.onclick = run(b1, '🎥 Ổn định hình', (onProgress) => stabilizeClip(clip.id, { level: st.level, onProgress }));
+    const b2 = h('button', { class: 'btn block motion-btn' }, '📐 Tự động đổi khung theo chủ thể');
+    b2.onclick = run(b2, '📐 Tự động đổi khung theo chủ thể', (onProgress) => autoReframeClip(clip.id, { follow: st.follow, onProgress }));
+    b.append(section('Ổn định & đổi khung',
+      seg({ label: 'Mức ổn định', options: Object.fromEntries(Object.entries(STAB_LEVELS).map(([k, v]) => [k, v.label.split(' (')[0]])), value: st.level, set: (v) => { st.level = v; } }),
+      b1, clip.stabZoom ? h('button', { class: 'btn small', onclick: () => removeStabilize(clip.id) }, '↺ Gỡ ổn định') : null,
+      slider({ label: 'Độ bám chủ thể (%)', min: 10, max: 100, scale: 100, value: st.follow, set: (v) => { st.follow = v; } }),
+      b2, bar,
+      h('div', { class: 'hint' }, 'Ổn định: bù rung tay bằng cách dịch + phóng nhẹ clip (mất ~2–8% rìa khung); chỉ bù dịch chuyển, không bù xoay. Đổi khung: đổi tỉ lệ dự án trước (vd 9:16), rồi để khung đi theo chủ thể (chuyển động / vùng nổi bật, không nhận diện mặt). Cả hai ghi keyframe X/Y nên chỉnh tay tiếp được và hoàn tác bằng Ctrl+Z.')));
   }
 
   /** Bám vật thể: clip phủ đi theo điểm của video bên dưới */

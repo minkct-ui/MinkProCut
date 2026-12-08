@@ -18,7 +18,8 @@ import { Preview } from './ui/preview.js';
 import { Timeline } from './ui/timeline.js';
 import { Inspector } from './ui/inspector.js';
 import { Panels, importSRTFile } from './ui/panels.js';
-import { exportDialog, settingsDialog, helpDialog, appearanceDialog, templatesDialog } from './ui/dialogs.js';
+import { prefs } from './core/prefs.js';
+import { exportDialog, globalSettingsDialog, settingsDialog, helpDialog, appearanceDialog, templatesDialog } from './ui/dialogs.js';
 import { applyTheme } from './ui/theme.js';
 import { initStore } from './store/store.js';
 import { initHome, openHome, closeHome, saveRecent } from './ui/home.js';
@@ -91,6 +92,9 @@ $('#btnRedo').onclick = () => redo();
 $('#btnExport').onclick = () => exportDialog();
 $('#btnSettings').onclick = () => settingsDialog();
 $('#btnHelp').onclick = () => helpDialog();
+$('#btnGlobal').onclick = () => globalSettingsDialog();
+$('#tSnap').classList.toggle('on', prefs.snap); $('#tSkim').classList.toggle('on', prefs.skim);
+$('#qualitySel').value = String(prefs.quality);
 $('#btnTheme').onclick = () => appearanceDialog();
 /** Thay dự án đang mở bằng dự án p: dọn media / âm thanh / proxy của dự án cũ */
 async function replaceProject(p) {
@@ -103,14 +107,15 @@ async function replaceProject(p) {
   timeline.fit?.();
   bus.emit('media');
 }
+const newAspect = () => (prefs.newAspect !== 'auto' && prefs.newAspect in ASPECTS ? prefs.newAspect : aspectSel.value in ASPECTS ? aspectSel.value : '16:9');
 $('#btnNew').onclick = async () => {
   if (!confirm('Tạo dự án mới? Dự án hiện tại sẽ bị thay thế (hãy “Lưu file” trước nếu cần).')) return;
-  await replaceProject(createProject({ aspect: aspectSel.value in ASPECTS ? aspectSel.value : '16:9' }));
+  await replaceProject(createProject({ aspect: newAspect() }));
 };
 $('#btnTemplates').onclick = () => templatesDialog(replaceProject);
 initHome({
   replaceProject: async (p) => { migrateProject(p); await replaceProject(p); },
-  newProject: () => replaceProject(createProject({ aspect: aspectSel.value in ASPECTS ? aspectSel.value : '16:9' })),
+  newProject: () => replaceProject(createProject({ aspect: newAspect() })),
   current: () => state.project,
   openFile: () => $('#projInput').click(),
   templates: () => templatesDialog(replaceProject),
@@ -263,7 +268,8 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------- Tự động lưu ----------
-const autosave = debounce(() => { dbPut('projects', 'current', state.project); saveRecent(state.project); }, 800);
+let autosaveTimer = 0;
+const autosave = () => { clearTimeout(autosaveTimer); autosaveTimer = setTimeout(() => { dbPut('projects', 'current', state.project); saveRecent(state.project); }, prefs.autosaveMs); };
 bus.on('project', (e) => { if (!e?.live) autosave(); });
 bus.on('media', autosave);
 // Proxy tự động: video ≥ 1080p được tạo bản nháp 540p chạy nền (bật sẵn trên máy yếu)

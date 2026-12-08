@@ -27,6 +27,8 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `templates.cjs` | Trang chủ hiện 8 mẫu dựng sẵn có ảnh động; bấm từng mẫu → đúng khung hình, đủ track / chữ / hiệu ứng / nền, khung dựng không trống |
 | `overlays.cjs` | Nhập ảnh + webm phủ, nhấp / kéo thả lên timeline → lớp trên cùng, blend Screen, tắt tiếng; còn sau khi tải lại |
 | `capcut_ops.cjs` | Q / W cắt trái / phải đầu phát (dồn khít), Ctrl+C + Ctrl+Alt+V dán thuộc tính, skimming không đổi đầu phát thật |
+| `reframe.cjs` | Ổn định hình (ảnh tổng hợp: rung dọc 2,7 → 0,02 px; webm thật: keyframe + phóng + gỡ) và đổi khung 9:16 theo chủ thể chuyển động |
+| `prefs.cjs` | Cài đặt chung: đổi giá trị → thời lượng ảnh, tỉ lệ dự án mới, hít dính, chất lượng; còn sau khi tải lại |
 | `autocolor.cjs` | 3 hiệu ứng “Làm đẹp” biên dịch + đổi hình; `suggestAdjust` sửa ảnh tối / ngả xanh |
 | `lutlib.cjs` | Thư viện “LUT của tôi”: nhập nhiều .cube (kể cả 65³), ảnh xem trước, nhấp / thả để áp, còn sau tải lại, xoá |
 | `tour.cjs` | Hướng dẫn nhanh: 9 bước, thẻ luôn nằm trong màn hình, phím → ← Esc, ghi nhớ đã xem |

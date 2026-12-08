@@ -83,3 +83,20 @@ export function deleteCaptionLines(ids) {
   toast(`Đã cắt ${lines.length} dòng · ${sec.toFixed(1)} giây`, 'ok');
   return sec;
 }
+
+const FILLER = /^(?:[\s.,!?…-]*(?:ừm+|ừ+|ờ+|ớ+|ơ+|à+|ạ|ha+|hm+|hừm+|ừmm*|uh+|um+|er+|ah+|erm|like|you know|kiểu như|thì là|tức là|nói chung là|cái này)[\s.,!?…-]*)+$/i;
+/**
+ * Gợi ý dòng nên bỏ: toàn từ đệm ("ừm, à, ờ, uh…") và dòng lặp y hệt dòng liền trước (nói lại).
+ * Trả về mảng id.
+ */
+export function suggestRemovable(lines) {
+  const ids = [];
+  let prev = '';
+  for (const l of lines) {
+    const t = (l.text || '').replace(/\s+/g, ' ').trim();
+    const norm = t.toLowerCase().replace(/[.,!?…]/g, '').trim();
+    if (!norm || FILLER.test(t) || (norm === prev && norm.length > 2)) ids.push(l.id);
+    prev = norm;
+  }
+  return ids;
+}

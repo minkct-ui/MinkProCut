@@ -19,6 +19,7 @@ import { parseSRT, toSRT, toVTT, toChapters } from '../tools/subtitles.js';
 import { syncClipsToBeats, beatMarkers, autoKenBurns, transitionAll, normalizeClips } from '../tools/pro.js';
 import { player } from '../engine/playback.js';
 import { textEditDialog } from './dialogs.js';
+import { prefs } from '../core/prefs.js';
 import { thumbTile, makeDraggable } from './thumbtile.js';
 import { SHAPES, shapeSVG } from '../core/shapes.js';
 import { TRANSLATE_LANGS, translateSubtitles, stopTranslate } from '../tools/translate.js';
@@ -598,7 +599,7 @@ export class Panels {
         this.lastTransition = k;
         const vis = selectedClips((c) => c.type !== 'audio' && c.transitionIn);
         if (!vis.length) return toast('Hãy chọn một clip (clip phía sau điểm nối) hoặc kéo chuyển cảnh thả lên clip', 'warn');
-        for (const { clip } of vis) clip.transitionIn = { type: k, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : 0.6, params: clip.transitionIn?.type === k ? clip.transitionIn.params || {} : {} };
+        for (const { clip } of vis) clip.transitionIn = { type: k, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : prefs.transDur, params: clip.transitionIn?.type === k ? clip.transitionIn.params || {} : {} };
         commit('Chuyển cảnh');
         toast(t.params?.length ? `Đã áp “${t.name}” — đổi màu / cường độ ở tab “Chuyển cảnh” bên phải` : `Đã áp “${t.name}”`, 'ok');
       } }),

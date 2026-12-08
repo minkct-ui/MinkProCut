@@ -1,4 +1,5 @@
 // Các thao tác chỉnh sửa (có hoàn tác)
+import { prefs } from './prefs.js';
 import { state, commit, select, toast, bus } from './store.js';
 import {
   createClip, createTrack, findClip, clipEnd, isFree, sortTrack, mainTrack, visualTracks, audioTracks,
@@ -41,7 +42,7 @@ export function addMediaClip(mediaId, opts = {}) {
   if (!meta) return null;
   const type = meta.type;
   const clip = createClip(type, { mediaId, name: meta.name });
-  clip.duration = type === 'image' ? (opts.duration || 4) : meta.duration;
+  clip.duration = type === 'image' ? (opts.duration || prefs.imageDur) : meta.duration;
   if (meta.role) clip.role = meta.role;
   if (type === 'image' && meta.generated !== 'color') clip.fit = 'contain';
   let start = opts.start ?? state.time;
@@ -62,7 +63,7 @@ export { TEXT_PRESETS };
 export function addTextClip(presetId = 'subtitle', opts = {}) {
   const p = P();
   const pr = TEXT_PRESETS[presetId] || TEXT_PRESETS.subtitle;
-  const clip = createClip('text', { text: opts.text ?? pr.text, style: deepClone(pr.style), duration: opts.duration ?? 3, name: pr.name });
+  const clip = createClip('text', { text: opts.text ?? pr.text, style: deepClone(pr.style), duration: opts.duration ?? prefs.textDur, name: pr.name });
   clip.start = opts.start ?? state.time;
   clip.transform.y = (opts.y ?? pr.y ?? 0) * p.height;
   clip.transform.x = (pr.x ?? 0) * p.width;
@@ -80,7 +81,7 @@ export function addTextClip(presetId = 'subtitle', opts = {}) {
 
 export function addSticker(emoji, opts = {}) {
   const p = P();
-  const clip = createClip('text', { text: emoji, duration: 3, name: 'Nhãn dán ' + emoji, style: { fontSize: Math.round(Math.min(p.width, p.height) * 0.22), bold: false, strokeWidth: 0 } });
+  const clip = createClip('text', { text: emoji, duration: prefs.stickerDur, name: 'Nhãn dán ' + emoji, style: { fontSize: Math.round(Math.min(p.width, p.height) * 0.22), bold: false, strokeWidth: 0 } });
   clip.sticker = true;
   clip.start = opts.start ?? state.time;
   clip.animIn = { type: 'pop', duration: 0.45 };
@@ -185,6 +186,7 @@ export function trimToPlayhead(side) {
 export function deleteSelection(ripple = false) {
   const items = selectedClips();
   if (!items.length) return;
+  if (prefs.confirmDelete && items.length > 1 && !confirm(`Xoá ${items.length} clip đã chọn?`)) return;
   for (const { clip, track } of items) {
     if (track.locked) continue;
     track.clips = track.clips.filter((c) => c !== clip);

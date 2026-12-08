@@ -1,0 +1,22 @@
+// Cài đặt chung (global settings) kiểu CapCut: tuỳ chọn của ứng dụng, lưu trong localStorage, áp dụng cho mọi dự án.
+const KEY = 'mink.prefs';
+export const PREF_DEFAULTS = {
+  imageDur: 4,        // giây: thời lượng mặc định của ảnh khi thêm vào timeline
+  textDur: 3,         // giây: chữ
+  stickerDur: 3,      // giây: nhãn dán
+  transDur: 0.6,      // giây: chuyển cảnh mới áp
+  autosaveMs: 800,    // tự lưu dự án gần nhất sau mỗi thay đổi (ms, chờ yên)
+  snap: true,         // hít dính khi mở ứng dụng
+  skim: true,         // trục xem trước khi mở ứng dụng
+  newAspect: 'auto',  // tỉ lệ của dự án mới ('auto' = giữ tỉ lệ đang dùng)
+  fps: 30,            // tốc độ khung của dự án mới
+  quality: 0.5,       // chất lượng xem trước mặc định
+  confirmDelete: false, // hỏi trước khi xoá nhiều clip cùng lúc
+};
+export const prefs = { ...PREF_DEFAULTS };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* dùng mặc định */ }
+export function setPref(k, v) {
+  prefs[k] = v;
+  try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* bỏ qua */ }
+}
+export function resetPrefs() { Object.assign(prefs, PREF_DEFAULTS); try { localStorage.removeItem(KEY); } catch { /* bỏ qua */ } }
