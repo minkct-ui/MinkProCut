@@ -3,6 +3,7 @@ import { toSRT } from '../tools/subtitles.js';
 import { state, commit, toast, bus, scopeDepth } from '../core/store.js';
 import { h, fmtTime } from '../core/util.js';
 import { pickSaveTarget, saveBlob, revealFile, isDesktop } from '../core/native.js';
+import { PRO_PRESETS, DEFAULT_PRO, ffmpegStatus, ffmpegInstall, ffmpegCancel, ffmpegUninstall, ffmpegCommand, whyNot, proExport } from '../engine/ffmpeg.js';
 import { projectDuration, ASPECTS } from '../core/model.js';
 import { exportVideo, exportImages, mixAudio, codecSupport, encodeAudioFile } from '../engine/exporter.js';
 import { queue, addJob, removeJob, clearFinished, runQueue, stopQueue, isRunning } from '../engine/exportqueue.js';
@@ -59,7 +60,8 @@ export function exportDialog() {
   const res = [['project', `Gốc dự án (${p.width}×${p.height})`], ['480', '480p'], ['720', '720p HD'], ['1080', '1080p Full HD'], ['1440', '2K'], ['2160', '4K UHD']];
   const saved = (() => { try { return JSON.parse(localStorage.getItem('mink-export')) || {}; } catch { return {}; } })();
   const loudOpts = LOUDNESS_TARGETS.map(([v, l]) => [v == null ? 'off' : v, l]);
-  const o = Object.assign({ loud: p.master?.loudness == null ? 'off' : p.master.loudness, preset: 'custom', res: short >= 1080 ? '1080' : 'project', fps: p.fps, quality: 'high', format: 'mp4', codec: 'h264', gpu: true, range: 'all', customMbps: 12, audioKbps: 192, srt: false }, saved, { range: 'all' });
+  const o = Object.assign({ loud: p.master?.loudness == null ? 'off' : p.master.loudness, preset: 'custom', res: short >= 1080 ? '1080' : 'project', fps: p.fps, quality: 'high', format: 'mp4', codec: 'h264', gpu: true, range: 'all', customMbps: 12, audioKbps: 192, srt: false, pro: DEFAULT_PRO }, saved, { range: 'all' });
+  if (!PRO_PRESETS[o.pro]) o.pro = DEFAULT_PRO;
   let support = null; // { h264: 'gpu'|'cpu'|null, ... }
   const sels = {};
   const mk = (label, opts, key) => {
@@ -89,11 +91,20 @@ export function exportDialog() {
     const bpp = { low: 0.05, medium: 0.08, high: 0.12, max: 0.2 }[o.quality] || 0.12;
     return Math.round(w * hh * o.fps * bpp * (CODEC_RATE[o.codec] || 1));
   };
+  let ffStatus = null; // trạng thái FFmpeg (bản Windows)
   const infoEl = h('div', { class: 'hint' });
   const warnEl = h('div', { class: 'hint warn hidden' });
   const range = () => (o.range === 'io' && (p.inPoint != null || p.outPoint != null) ? [p.inPoint ?? 0, p.outPoint ?? dur] : [0, dur]);
   const info = () => {
     const [w, hh] = sizeOf(); const [a, b] = range();
+    if (o.format === 'pro') {
+      const pr = PRO_PRESETS[o.pro];
+      infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ${pr.label} (.${pr.ext}, ${pr.bits}-bit) · ${fmtTime(b - a, o.fps)} · ${pr.note}`;
+      const bad = whyNot(o.pro, ffStatus, { width: w, height: hh });
+      warnEl.classList.toggle('hidden', !bad);
+      if (bad) warnEl.textContent = '⚠️ ' + bad;
+      return;
+    }
     if (o.format === 'gif' || o.format === 'png') {
       const fr = Math.max(1, Math.round((b - a) * o.fps));
       infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ${fr} khung · ${o.format === 'gif' ? `GIF động (không có âm thanh)${fr > 300 ? ' – khá dài, file sẽ nặng' : ''}` : 'mỗi khung một ảnh PNG, nén vào một file .zip'}`;
@@ -139,11 +150,65 @@ export function exportDialog() {
   const gpuRow = h('div', { class: 'row' }, h('label', {}, 'Tăng tốc'), h('div', { class: 'ctl' }, h('label', { class: 'check' }, gpu, ' Dùng GPU (mã hoá phần cứng) khi máy hỗ trợ – nhanh hơn, CPU mát hơn')));
   const srtRow = hasText ? h('div', { class: 'row' }, h('label', {}, 'Phụ đề'), h('div', { class: 'ctl' }, h('label', { class: 'check' }, srtChk, ' Xuất kèm file phụ đề .srt (từ các clip chữ)'))) : null;
   const isImg = () => o.format === 'gif' || o.format === 'png';
-  /** Ẩn các hàng chỉ dành cho video khi chọn GIF / chuỗi ảnh */
+  const isPro = () => o.format === 'pro';
+  // ----- xuất chuyên nghiệp: ProRes / DNxHR / 10-bit qua FFmpeg tải riêng -----
+  const proSel = h('select', {}, [...new Set(Object.values(PRO_PRESETS).map((x) => x.group))].map((g) => h('optgroup', { label: g },
+    Object.entries(PRO_PRESETS).filter(([, x]) => x.group === g).map(([k, x]) => h('option', { value: k, selected: k === o.pro }, `${x.label} — ${x.note}`)))));
+  proSel.addEventListener('change', () => { o.pro = proSel.value; info(); });
+  const proRow = h('div', { class: 'row hidden', id: 'proRow' }, h('label', {}, 'Định dạng pro'), h('div', { class: 'ctl' }, proSel));
+  const ffBox = h('div', { class: 'card hidden', id: 'ffBox', style: { margin: '8px 0' } });
+  const ffProg = h('div', { class: 'progress hidden' }, h('div'));
+  let ffBusy = false;
+  const renderFF = () => {
+    ffBox.classList.toggle('hidden', !isPro());
+    if (!isPro()) return;
+    const note = h('div', { class: 'dim small', style: { marginTop: '4px' } }, 'Dựng hình trong ứng dụng là 8-bit: “10-bit” cho đúng định dạng / tương thích hậu kỳ (DaVinci, Premiere, Resolve) và đỡ vỡ bậc khi chỉnh màu tiếp — không tăng dải động, không biến SDR thành HDR, chưa có kênh alpha.');
+    if (!isDesktop()) {
+      const cmd = ffmpegCommand(o.pro, `${p.name}-trung-gian.mp4`, `${p.name}.${PRO_PRESETS[o.pro].ext}`);
+      ffBox.replaceChildren(h('div', { style: { fontWeight: 600 } }, 'Bản web: dựng sẵn MP4 chất lượng cao, bạn tự chuyển mã'),
+        h('div', { class: 'dim small' }, 'Trình duyệt không chạy được FFmpeg. Bấm “Bắt đầu xuất” để lưu MP4 trung gian, rồi chạy lệnh (cần FFmpeg cài trên máy; bản Windows của MinkProCut tự tải và chạy giúp):'),
+        h('code', { style: { display: 'block', userSelect: 'all', wordBreak: 'break-all', padding: '6px', margin: '6px 0' } }, cmd),
+        h('button', { class: 'btn small', onclick: () => navigator.clipboard?.writeText(cmd).then(() => toast('Đã chép lệnh', 'ok')) }, 'Chép lệnh'), note);
+      return;
+    }
+    if (!ffStatus) { ffBox.replaceChildren(h('div', { class: 'dim small' }, 'Đang kiểm tra FFmpeg…')); return; }
+    if (ffStatus.found) {
+      const e = ffStatus.encoders || {};
+      ffBox.replaceChildren(
+        h('div', { style: { fontWeight: 600 } }, `✅ FFmpeg sẵn sàng${ffStatus.managed ? ' (đã tải bởi ứng dụng)' : ' (của hệ thống)'}`),
+        h('div', { class: 'dim small' }, `${ffStatus.version || ''} · ProRes ${e.prores ? '✓' : '✗'} · DNxHD/HR ${e.dnxhd ? '✓' : '✗'} · H.264 ${e.x264 ? '✓' : '✗'} · HEVC ${e.x265 ? '✓' : '✗'}`),
+        ffStatus.managed ? h('button', { class: 'btn small', style: { marginTop: '4px' }, onclick: async () => { try { await ffmpegUninstall(); } catch (er) { toast(String(er), 'warn'); } refreshFF(); } }, 'Gỡ FFmpeg đã tải') : '', note);
+      return;
+    }
+    const inst = h('button', { class: 'btn small primary', disabled: ffBusy, onclick: async () => {
+      ffBusy = true; ffProg.classList.remove('hidden'); renderFF();
+      try {
+        await ffmpegInstall((e) => {
+          const k = e.total ? e.done / e.total : 0;
+          ffProg.firstChild.style.width = k * 100 + '%';
+          const label = { checksum: 'Lấy mã kiểm tra', download: `Đang tải FFmpeg… ${(e.done / 1048576).toFixed(0)}${e.total ? ' / ' + (e.total / 1048576).toFixed(0) : ''} MB`, verify: 'Kiểm tra toàn vẹn (SHA-256)…', extract: 'Đang giải nén…' }[e.stage] || e.stage;
+          ffMsg.textContent = label;
+        });
+        toast('Đã cài FFmpeg', 'ok');
+      } catch (er) { toast('Không cài được FFmpeg: ' + (er?.message || er), 'warn'); }
+      ffBusy = false; ffProg.classList.add('hidden'); refreshFF();
+    } }, '⬇ Tải FFmpeg (~180 MB)');
+    const ffMsg = h('div', { class: 'dim small' });
+    ffBox.replaceChildren(h('div', { style: { fontWeight: 600 } }, 'Cần FFmpeg để xuất ProRes / DNxHD / 10-bit'),
+      h('div', { class: 'dim small' }, 'FFmpeg không nằm trong bộ cài. Bấm tải một lần (bản Windows từ BtbN, có kiểm tra SHA-256), lưu riêng trong dữ liệu ứng dụng, chạy như tiến trình riêng. FFmpeg bản này theo giấy phép GPL của chính nó — xem THIRD_PARTY_NOTICES.'),
+      h('div', { style: { display: 'flex', gap: '6px', margin: '6px 0' } }, inst, ffBusy ? h('button', { class: 'btn small', onclick: () => ffmpegCancel() }, 'Huỷ tải') : ''),
+      ffMsg, ffProg, note);
+  };
+  const refreshFF = async () => { ffStatus = isDesktop() ? await ffmpegStatus() : { web: true }; renderFF(); info(); };
+  /** Ẩn các hàng chỉ dành cho video khi chọn GIF / chuỗi ảnh; hàng riêng cho định dạng pro */
   const syncFormat = () => {
-    const img = isImg();
-    for (const r of [codecRow, audioRow, loudRow, gpuRow, srtRow]) r?.classList.toggle('hidden', img);
-    customRow.classList.toggle('hidden', img || o.quality !== 'custom');
+    const img = isImg(), pro = isPro();
+    for (const r of [codecRow, audioRow, gpuRow, srtRow]) r?.classList.toggle('hidden', img || pro);
+    loudRow.classList.toggle('hidden', img);
+    qualityRow.classList.toggle('hidden', pro);
+    proRow.classList.toggle('hidden', !pro);
+    renderFF();
+    customRow.classList.toggle('hidden', img || pro || o.quality !== 'custom');
     qualityRow.querySelector('label').textContent = o.format === 'gif' ? 'Bảng màu GIF' : 'Chất lượng';
   };
   const onFormat = () => {
@@ -153,6 +218,7 @@ export function exportDialog() {
       if (o.quality === 'custom') { o.quality = 'high'; sels.quality.value = 'high'; }
     }
     syncFormat();
+    if (isPro() && !ffStatus) refreshFF();
   };
   // ----- hàng đợi xuất -----
   const queueList = h('div', {});
@@ -172,7 +238,8 @@ export function exportDialog() {
   const offQ = bus.on('queue', () => { if (!queueBox.isConnected) { offQ?.(); return; } renderQueue(); });
   const body = h('div', {},
     presetRow,
-    mk('Định dạng', [['mp4', 'MP4'], ['webm', 'WebM'], ['gif', 'GIF động'], ['png', 'Chuỗi ảnh PNG (.zip)']], 'format'),
+    mk('Định dạng', [['mp4', 'MP4'], ['webm', 'WebM'], ['gif', 'GIF động'], ['png', 'Chuỗi ảnh PNG (.zip)'], ['pro', 'Chuyên nghiệp: ProRes · DNxHD/HR · 10-bit (FFmpeg)']], 'format'),
+    proRow, ffBox,
     codecRow,
     mk('Độ phân giải', res, 'res'),
     mk('Khung hình/giây', [[10, '10 (GIF)'], [12, '12'], [15, '15'], [20, '20'], [24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']], 'fps'),
@@ -194,6 +261,7 @@ export function exportDialog() {
     if (!support[o.format]?.[o.codec]) o.codec = o.format === 'mp4' ? 'h264' : 'vp9';
     fillCodecs(); info();
   }).catch(() => {});
+  if (isPro()) refreshFF();
   let ctrl = null;
   const go = h('button', { class: 'btn primary', html: icon('download', 16) + '<span>Bắt đầu xuất</span>' });
   const cancel = h('button', { class: 'btn', onclick: () => { if (ctrl) ctrl.abort(); else dlg().close(); } }, 'Huỷ');
@@ -233,10 +301,54 @@ export function exportDialog() {
       await saveBlob(blob, `${p.name}-${state.time.toFixed(2)}s`, 'png');
     } }, '🖼 Ảnh khung'),
   ];
+  /** Xuất ProRes / DNxHD / 10-bit: bản Windows chuyển mã bằng FFmpeg; bản web lưu MP4 trung gian + đưa lệnh FFmpeg */
+  const goPro = async () => {
+    const [w, hh] = sizeOf(); const [a, b] = range();
+    const pr = PRO_PRESETS[o.pro];
+    const onProgress = (k, msg) => { prog.firstChild.style.width = k * 100 + '%'; status.textContent = msg; };
+    const bad = whyNot(o.pro, ffStatus, { width: w, height: hh });
+    if (bad) { toast(bad, 'warn'); go.disabled = false; return; }
+    if (isDesktop() && !ffStatus?.found) { toast('Hãy bấm “Tải FFmpeg” trước', 'warn'); go.disabled = false; return; }
+    ctrl = new AbortController();
+    const t0 = performance.now();
+    let sink;
+    try {
+      if (!isDesktop()) {
+        sink = await pickSaveTarget(`${p.name}-trung-gian`, 'mp4');
+        if (sink === null) return;
+      }
+      work.classList.remove('hidden');
+      bus.emit('export', true);
+      const proj = JSON.parse(JSON.stringify(p));
+      const common = { width: w, height: hh, fps: +o.fps, t0: a, t1: b, signal: ctrl.signal, onProgress, loudness: o.loud === 'off' ? null : +o.loud, hardware: o.gpu !== false };
+      let name, path;
+      if (isDesktop()) {
+        const r = await proExport({ ...common, project: proj, preset: o.pro, baseName: `${p.name}-${pr.label.replace(/[^A-Za-z0-9]+/g, '-')}`, dur: b - a });
+        if (!r) return;
+        ({ name, path } = r);
+        status.textContent = `✅ Hoàn tất trong ${((performance.now() - t0) / 1000).toFixed(1)}s · ${pr.label} (.${pr.ext})`;
+      } else {
+        const bitrate = Math.min(200e6, Math.max(20e6, Math.round(w * hh * +o.fps * 0.5)));
+        const out = await exportVideo(proj, { ...common, bitrate, format: 'mp4', codec: 'h264', audioBitrate: 320000, sink });
+        name = sink?.name || 'trung-gian.mp4';
+        if (out.blob) { const r = await saveBlob(out.blob, `${p.name}-trung-gian`, 'mp4'); name = r?.name || name; }
+        status.textContent = `✅ Đã lưu MP4 trung gian (${name}). Chạy lệnh FFmpeg ở trên để chuyển sang ${pr.label}.`;
+      }
+      prog.firstChild.style.width = '100%';
+      const openBtn = path && isDesktop() ? h('button', { class: 'btn small', onclick: () => revealFile(path) }, '📂 Mở thư mục') : '';
+      work.replaceChildren(mascot('mung', 100), h('div', {}, h('b', {}, 'Xuất xong! 🎉'), h('div', { class: 'dim small' }, name || ''), openBtn));
+      toast('Đã xuất xong!', 'ok');
+    } catch (e) {
+      console.error(e);
+      work.replaceChildren(mascot('loi', 90));
+      status.textContent = e.name === 'AbortError' || /huỷ|cancel/i.test(e.message || '') ? 'Đã huỷ.' : '❌ ' + (e.message || e);
+    } finally { go.disabled = false; ctrl = null; bus.emit('export', false); }
+  };
   go.addEventListener('click', async () => {
     go.disabled = true; player.pause();
     p.master = { ...(p.master || {}), loudness: o.loud === 'off' ? null : +o.loud };
-    try { localStorage.setItem('mink-export', JSON.stringify({ preset: o.preset, res: o.res, fps: o.fps, quality: o.quality, format: o.format, codec: o.codec, gpu: o.gpu, customMbps: o.customMbps, audioKbps: o.audioKbps, srt: o.srt })); } catch {}
+    try { localStorage.setItem('mink-export', JSON.stringify({ preset: o.preset, res: o.res, fps: o.fps, quality: o.quality, format: o.format, codec: o.codec, gpu: o.gpu, customMbps: o.customMbps, audioKbps: o.audioKbps, srt: o.srt, pro: o.pro })); } catch {}
+    if (isPro()) return goPro();
     // chọn nơi lưu trước: video được ghi thẳng xuống ổ đĩa trong lúc xuất (không giữ trong RAM)
     let sink;
     if (!isImg()) {
@@ -289,6 +401,8 @@ export function exportDialog() {
     addJob({ name: p.name, fileBase, format: o.format, project: proj, opts, sink, label: `${o.format.toUpperCase()} · ${w}×${hh} · ${o.fps}fps · ${fmtTime(b - a, o.fps)}` });
     toast('Đã thêm vào hàng đợi', 'ok');
   } }, '➕ Hàng đợi');
+  const syncQ = () => addQ.classList.toggle('hidden', isPro());
+  sels.format.addEventListener('change', syncQ); syncQ();
   openDialog('Xuất video', body, [...extra, h('div', { class: 'grow' }), addQ, cancel, go]);
 }
 

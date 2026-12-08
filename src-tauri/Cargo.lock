@@ -922,6 +922,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ffmpeg_core"
+version = "0.1.0"
+
+[[package]]
 name = "field-offset"
 version = "0.3.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2039,6 +2043,7 @@ dependencies = [
 name = "minkprocut"
 version = "1.15.0"
 dependencies = [
+ "ffmpeg_core",
  "serde_json",
  "tauri",
  "tauri-build",

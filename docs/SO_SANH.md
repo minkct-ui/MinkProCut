@@ -52,7 +52,7 @@ Cách đọc: MinkProCut đã phủ gần hết danh sách chức năng của nh
 - **Hiệu ứng, chuyển cảnh, màu:** kho hơn 2200 hiệu ứng / ~600 chuyển cảnh (họ shader thật sự khác nhau chỉ khoảng 170 hiệu ứng và ~175 chuyển cảnh, còn lại là biến thể), viết GLSL tự do, LUT, đường cong màu, cân bằng 3 vùng, HSL, khớp màu hai clip. Thiếu: HDR / 10-bit, chỉnh màu theo node.
 - **Chữ, phụ đề, đồ hoạ:** phụ đề tự động (Whisper chạy trên máy), dịch phụ đề offline, chỉnh theo từng từ, sửa video bằng cách tích dòng chữ, karaoke, 27 phông có sẵn, giọng đọc tiếng Việt offline. Đây là nhóm MinkProCut ngang CapCut và vượt hẳn các phần mềm chuyên nghiệp.
 - **Âm thanh:** EQ, nén, chặn đỉnh, vang, chuẩn hoá LUFS, tách giọng / nhạc nền bằng AI (tải mô hình ~180 MB khi dùng), xoá khoảng lặng, dò nhịp, khử ồn. Từ 1.14.0: **gộp nhiều file âm thanh thành một, chia một file thành nhiều file, xuất MP3**. Thiếu: thư viện nhạc bản quyền, âm thanh vòm, tự đồng bộ âm thanh giữa nguồn.
-- **Xuất:** MP4 / WebM (H.264, H.265, AV1, VP9 tuỳ máy), GIF, chuỗi PNG, âm thanh WAV / MP3 / M4A, hàng đợi xuất. Thiếu: ProRes / DNxHD / 10-bit, đăng thẳng lên mạng xã hội.
+- **Xuất:** MP4 / WebM (H.264, H.265, AV1, VP9 tuỳ máy), GIF, chuỗi PNG, âm thanh WAV / MP3 / M4A, hàng đợi xuất. ProRes / DNxHD / DNxHR / H.264-HEVC 10-bit qua FFmpeg tải riêng (bản Windows; chưa có alpha). Thiếu: đăng thẳng lên mạng xã hội.
 
 ## Thành thật về điểm yếu
 

@@ -1,0 +1,8 @@
+[package]
+name = "ffmpeg_core"
+version = "0.1.0"
+description = "Tải FFmpeg riêng (không đóng gói vào bộ cài) và chạy chuyển mã ProRes / DNxHR / 10-bit — chỉ dùng thư viện chuẩn"
+edition = "2021"
+rust-version = "1.77"
+
+[dependencies]

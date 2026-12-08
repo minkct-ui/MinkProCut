@@ -32,13 +32,7 @@ export async function pickSaveTarget(baseName, type) {
   if (isDesktop()) {
     const path = await T().dialog.save({ defaultPath: name, filters: [{ name: ft.desc, extensions: [ft.ext] }] });
     if (!path) return null;
-    const invoke = T().core.invoke;
-    const id = await invoke('sink_open', { path });
-    return queuedSink(path.split(/[\\/]/).pop(), path,
-      // gửi dữ liệu nhị phân thô qua IPC (không mã hoá JSON) → nhanh, ít RAM
-      (data, pos) => invoke('sink_write', data, { headers: { 'x-sink': String(id), 'x-pos': String(pos) } }),
-      () => invoke('sink_close', { id, remove: false }),
-      () => invoke('sink_close', { id, remove: true }));
+    return openSinkAt(path);
   }
   if (window.showSaveFilePicker) {
     let handle;
@@ -55,6 +49,23 @@ export async function pickSaveTarget(baseName, type) {
       () => ws.abort());
   }
   return undefined;
+}
+
+/** Mở file (đường dẫn đã được phép ghi) để ghi theo luồng (bản Windows) */
+export async function openSinkAt(path) {
+  const invoke = T().core.invoke;
+  const id = await invoke('sink_open', { path });
+  return queuedSink(path.split(/[\\/]/).pop(), path,
+    // gửi dữ liệu nhị phân thô qua IPC (không mã hoá JSON) → nhanh, ít RAM
+    (data, pos) => invoke('sink_write', data, { headers: { 'x-sink': String(id), 'x-pos': String(pos) } }),
+    () => invoke('sink_close', { id, remove: false }),
+    () => invoke('sink_close', { id, remove: true }));
+}
+
+/** Hộp thoại Lưu chỉ để lấy đường dẫn (file do chương trình khác — ví dụ FFmpeg — ghi). Trả về đường dẫn, hoặc null nếu huỷ (bản Windows) */
+export async function pickSavePath(baseName, ext, desc) {
+  if (!isDesktop()) return null;
+  return (await T().dialog.save({ defaultPath: `${safeName(baseName)}.${ext}`, filters: [{ name: desc, extensions: [ext] }] })) || null;
 }
 
 function queuedSink(name, path, writeFn, closeFn, removeFn) {

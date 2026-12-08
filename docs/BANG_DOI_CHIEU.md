@@ -155,7 +155,7 @@
 | Xuất riêng âm thanh WAV, ảnh khung PNG | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Xuất MP3 / AAC rời | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Thấp | AAC (.m4a), tự chuyển sang Opus nếu máy không có AAC; từ 1.14.0 có thêm MP3 (lamejs, nút “Chỉ MP3”, đã thử giải mã lại bằng Chromium: đúng thời lượng). Đã thử mã hoá Opus: đúng tần số và thời lượng; AAC chưa thử (Chromium thử nghiệm không có) |
 | Xuất GIF / chuỗi ảnh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | | GIF (bảng màu chung + chỉ ghi vùng đổi) và PNG nén .zip |
-| ProRes / DNxHD / alpha / 10-bit | ❌ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Trung bình | Qua FFmpeg tải riêng, giữ bộ cài nhẹ |
+| ProRes / DNxHD / alpha / 10-bit | ✅ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Trung bình | Đã làm (1.16.0, bản Windows): định dạng “Chuyên nghiệp” trong hộp thoại Xuất — ProRes (Proxy/LT/422/HQ/4444), DNxHR (LB–444), DNxHD cổ điển (chỉ 1920×1080), H.264 / HEVC 10-bit. Dựng MP4 trung gian rồi chuyển mã bằng FFmpeg tải riêng (không nằm trong bộ cài, kiểm SHA-256, chạy như tiến trình riêng). Đã thử với FFmpeg thật + ffprobe: đúng codec, pix_fmt, profile, âm thanh. **Chưa có kênh alpha**; dựng hình trong ứng dụng là 8-bit nên “10-bit” chỉ cho đúng định dạng / tương thích hậu kỳ, không tăng dải động. Bản web chỉ lưu MP4 trung gian + đưa lệnh FFmpeg. Phần tải / giải nén FFmpeg trên Windows chưa thử trên máy Windows thật |
 | Hàng đợi xuất / nhiều tệp một lần | ✅ | 🟡 | ✅ | ✅ | 🟡 | ✅ | | Xếp nhiều cấu hình xuất (MP4/WebM/GIF/PNG) rồi chạy lần lượt |
 | Đăng thẳng lên YouTube / TikTok | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | Thấp | Cần đăng ký khoá API từng nền tảng |
 | Ghi thẳng xuống ổ đĩa (RAM không tăng theo độ dài) | ✅ | — | — | — | — | — |  | Chưa so sánh được |
@@ -186,7 +186,7 @@
 - Làm mượt slow-motion — Đã có nội suy khung theo khối (1.15.0); còn thiếu phát ngược và optical flow chất lượng cao, xem trước chỉ gần đúng
 - Ổn định hình
 - Kho hiệu ứng tải thêm / plugin — Có GLSL tự viết nhưng chưa có cách chia sẻ
-- ProRes / DNxHD / alpha / 10-bit — Qua FFmpeg tải riêng, giữ bộ cài nhẹ
+- ProRes / DNxHD / 10-bit — đã làm 1.16.0 (FFmpeg tải riêng); còn thiếu kênh alpha
 - Windows / macOS / Linux — macOS / Linux chỉ chạy qua trình duyệt
 
 ### Thấp
@@ -222,7 +222,7 @@
 **Đợt 3 — dựng nâng cao — ✅ phần lớn đã xong**
 9. ✅ Nhóm clip, cắt ripple–roll–slip, phím tắt tuỳ chỉnh. ✅ Clip lồng nhau (nested) đã xong. ✅ Slide đã xong. ✅ Sửa trực tiếp bên trong clip lồng đã xong (1.16.0).
 10. ✅ Đường cong keyframe Bezier, mặt nạ vẽ tự do (đa giác), EQ / nén / chặn đỉnh, nhập phông riêng. ✅ Reverb đã xong. ✅ Mặt nạ cong (độ cong cạnh chung) đã xong. ✅ Tay cầm Bezier từng điểm + keyframe điểm (1.16.0).
-11. ✅ Xuất GIF / chuỗi PNG, hàng đợi xuất. Chưa làm: FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
+11. ✅ Xuất GIF / chuỗi PNG, hàng đợi xuất. ✅ FFmpeg tải riêng cho ProRes / DNxHD / 10-bit (1.16.0; chưa có alpha).
 
 **Cần nguồn nội dung, không chỉ viết mã:** kho nhạc / hiệu ứng âm thanh có giấy phép rõ ràng, mẫu dự án, hiệu ứng cộng đồng.
 

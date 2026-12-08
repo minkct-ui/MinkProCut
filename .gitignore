@@ -8,3 +8,5 @@ src-tauri/gen/schemas/
 src-tauri/target/
 dist/
 __pycache__/
+src-tauri/ffmpeg_core/target/
+src-tauri/ffmpeg_core/Cargo.lock

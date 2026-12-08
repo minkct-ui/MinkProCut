@@ -6,12 +6,13 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Seek, SeekFrom, Write};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{Emitter, Manager, State};
 use tauri_plugin_fs::FsExt;
+use serde_json::{json, Value};
 
 /// Các file đang được ghi theo luồng (video xuất ra ghi thẳng xuống ổ đĩa, không giữ trong RAM)
 #[derive(Default)]
@@ -90,6 +91,139 @@ async fn read_project(app: tauri::AppHandle, path: String) -> Result<tauri::ipc:
     Ok(tauri::ipc::Response::new(data))
 }
 
+
+// ---------------------------------------------------------------- FFmpeg tải riêng (ProRes / DNxHD / 10-bit)
+// Không đóng gói FFmpeg vào bộ cài: người dùng bấm "Tải FFmpeg" thì tải về thư mục dữ liệu của ứng dụng (kiểm tra SHA-256) và chạy như tiến trình riêng.
+// Logic nằm trong crate `ffmpeg_core` (kiểm thử được độc lập); ở đây chỉ là lớp mỏng nối với giao diện.
+
+/// Tác vụ FFmpeg đang chạy (tải hoặc chuyển mã) — chỉ một lúc, để nút Huỷ biết dừng cái nào
+#[derive(Default)]
+struct FfJob(Mutex<Option<Arc<AtomicBool>>>);
+
+fn ff_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    app.path().app_local_data_dir().map(|d| d.join("ffmpeg")).map_err(|e| e.to_string())
+}
+fn tmp_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    app.path().app_cache_dir().map(|d| d.join("export-tmp")).map_err(|e| e.to_string())
+}
+fn info_json(i: &ffmpeg_core::Info) -> Value {
+    json!({
+        "found": true, "managed": i.managed, "path": i.path.display().to_string(), "version": i.version,
+        "encoders": { "prores": i.encoders.prores, "dnxhd": i.encoders.dnxhd, "x264": i.encoders.x264, "x265": i.encoders.x265 },
+    })
+}
+fn start_job(job: &State<'_, FfJob>) -> Result<Arc<AtomicBool>, String> {
+    let mut g = job.0.lock().map_err(|e| e.to_string())?;
+    if g.is_some() {
+        return Err("Đang có một tác vụ FFmpeg khác chạy".into());
+    }
+    let c = Arc::new(AtomicBool::new(false));
+    *g = Some(c.clone());
+    Ok(c)
+}
+
+/// FFmpeg có sẵn chưa? (ưu tiên bản đã tải; không thì bản trong PATH)
+#[tauri::command]
+async fn ffmpeg_status(app: tauri::AppHandle) -> Result<Value, String> {
+    let dir = ff_dir(&app)?;
+    let r = tauri::async_runtime::spawn_blocking(move || ffmpeg_core::find(&dir)).await.map_err(|e| e.to_string())?;
+    Ok(r.map(|i| info_json(&i)).unwrap_or_else(|| json!({ "found": false })))
+}
+
+/// Tải FFmpeg về (phát sự kiện "ffmpeg-install" { stage, done, total })
+#[tauri::command]
+async fn ffmpeg_install(app: tauri::AppHandle, job: State<'_, FfJob>) -> Result<Value, String> {
+    let cancel = start_job(&job)?;
+    let dir = ff_dir(&app)?;
+    let a2 = app.clone();
+    let r = tauri::async_runtime::spawn_blocking(move || {
+        ffmpeg_core::install(&dir, ffmpeg_core::BASE_URL, ffmpeg_core::ZIP_NAME, &mut |stage, done, total| {
+            let _ = a2.emit("ffmpeg-install", json!({ "stage": stage, "done": done, "total": total }));
+        }, &cancel)
+    })
+    .await
+    .map_err(|e| e.to_string());
+    *job.0.lock().map_err(|e| e.to_string())? = None;
+    r?.map(|i| info_json(&i))
+}
+
+/// Dừng tác vụ FFmpeg đang chạy (tải hoặc chuyển mã)
+#[tauri::command]
+fn ffmpeg_cancel(job: State<'_, FfJob>) {
+    if let Some(c) = job.0.lock().ok().and_then(|g| g.clone()) {
+        c.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Gỡ bản FFmpeg đã tải (không đụng tới bản của hệ thống)
+#[tauri::command]
+async fn ffmpeg_uninstall(app: tauri::AppHandle) -> Result<(), String> {
+    let dir = ff_dir(&app)?;
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).map_err(|e| format!("Không gỡ được: {e}"))?;
+    }
+    Ok(())
+}
+
+/// Tạo đường dẫn file tạm (cho video trung gian) và cho phép ghi vào đó
+#[tauri::command]
+fn temp_file(app: tauri::AppHandle, name: String) -> Result<String, String> {
+    let dir = tmp_dir(&app)?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // dọn file tạm cũ hơn 1 ngày (lần xuất trước bị đóng đột ngột)
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        for e in rd.flatten() {
+            if e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).map(|d| d.as_secs() > 86_400) == Some(true) {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+    }
+    let clean: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' { c } else { '_' }).collect();
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+    let p = dir.join(format!("{stamp}-{clean}"));
+    app.fs_scope().allow_file(&p).map_err(|e| e.to_string())?;
+    Ok(p.display().to_string())
+}
+
+/// Xoá file tạm (chỉ trong thư mục tạm của ứng dụng)
+#[tauri::command]
+fn temp_remove(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    let dir = tmp_dir(&app)?;
+    let p = PathBuf::from(&path);
+    if p.parent() != Some(dir.as_path()) {
+        return Err("Chỉ xoá được file tạm của ứng dụng".into());
+    }
+    let _ = std::fs::remove_file(p);
+    Ok(())
+}
+
+/// Chuyển mã `input` (file tạm) → `output` (đường dẫn người dùng vừa chọn khi Lưu) với tham số đã kiểm tra; phát "ffmpeg-progress" (0..1)
+#[tauri::command]
+async fn ffmpeg_transcode(app: tauri::AppHandle, job: State<'_, FfJob>, input: String, output: String, args: Vec<String>, duration: f64) -> Result<(), String> {
+    let (inp, out) = (PathBuf::from(&input), PathBuf::from(&output));
+    if inp.parent() != Some(tmp_dir(&app)?.as_path()) {
+        return Err("Đầu vào phải là file tạm do ứng dụng tạo".into());
+    }
+    if !app.fs_scope().is_allowed(&out) {
+        return Err("Không có quyền ghi vào đường dẫn này".into());
+    }
+    let ext = out.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    if !["mov", "mp4", "mxf", "mkv"].contains(&ext.as_str()) {
+        return Err("Đuôi file đầu ra không hợp lệ".into());
+    }
+    let dir = ff_dir(&app)?;
+    let cancel = start_job(&job)?;
+    let a2 = app.clone();
+    let r = tauri::async_runtime::spawn_blocking(move || {
+        let info = ffmpeg_core::find(&dir).ok_or("Chưa có FFmpeg — hãy bấm “Tải FFmpeg” trước")?;
+        ffmpeg_core::transcode(&info.path, &inp, &out, &args, duration, &mut |p| { let _ = a2.emit("ffmpeg-progress", p); }, &cancel)
+    })
+    .await
+    .map_err(|e| e.to_string());
+    *job.0.lock().map_err(|e| e.to_string())? = None;
+    r?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -109,8 +243,9 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Sinks::default())
+        .manage(FfJob::default())
         .manage(Startup(Mutex::new(mink_arg(&std::env::args().collect::<Vec<_>>()))))
-        .invoke_handler(tauri::generate_handler![sink_open, sink_write, sink_close, take_open_file, read_project])
+        .invoke_handler(tauri::generate_handler![sink_open, sink_write, sink_close, take_open_file, read_project, ffmpeg_status, ffmpeg_install, ffmpeg_cancel, ffmpeg_uninstall, temp_file, temp_remove, ffmpeg_transcode])
         .run(tauri::generate_context!())
         .expect("không khởi động được MinkProCut");
 }

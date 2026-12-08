@@ -63,7 +63,7 @@ Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa
 Làm được bằng mã:
 - Demucs đa luồng / WebGPU (cần COOP/COEP trong Tauri, chưa đổi).
 - (Đã xong 1.15.0: RGB parade, tracking xoay / phóng to, mô hình mặt đóng gói sẵn, bù rolling-shutter, làm mượt slow-motion.) Còn lại: ô thay nội dung cho mẫu dự án.
-- FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
+- (Đã xong 1.16.0: FFmpeg tải riêng cho ProRes / DNxHD / 10-bit — còn thiếu kênh alpha; phần tải FFmpeg trên Windows thật chưa thử.)
 
 Không làm / cần quyết định của chủ dự án:
 - Kho nhạc / mẫu dựng sẵn (cần nội dung có bản quyền), đăng thẳng lên mạng xã hội (cần khoá API từng nền tảng), làm việc nhóm / đám mây (trái hướng offline).
