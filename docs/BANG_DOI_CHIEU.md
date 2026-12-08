@@ -14,9 +14,9 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **85 có**, **9 một phần**, **17 chưa có** (còn 3 dòng là thông tin, không phải có/không).
-- Chỗ thiếu: **2 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 8 trung bình, 14 thấp.
-- **Khoảng 77% số dòng so sánh được đã có** (85 / 110, chưa tính 9 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- Tổng **118 dòng** chia 7 nhóm (cập nhật 1.14.0). MinkProCut: **96 có**, **6 một phần**, **13 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Chỗ thiếu còn lại: dựng đa camera, làm việc nhóm / đám mây, nội suy khung cho slow-motion, xoá vật thể / tăng độ phân giải bằng AI, HDR / 10-bit / ProRes, chỉnh màu theo node, thư viện nhạc bản quyền, âm thanh vòm, tự đồng bộ âm thanh, đăng thẳng lên mạng xã hội, ứng dụng điện thoại. Bài so sánh đọc được: `docs/SO_SANH.md`.
+- **Khoảng 83% số dòng so sánh được đã có** (96 / 115, chưa tính 6 dòng làm được một phần). Cột các phần mềm khác chưa kiểm chứng trên bản hiện hành.
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
@@ -76,9 +76,10 @@
 | Hoạt ảnh vào / ra / lặp cho video và ảnh | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 | Cao | Đã làm (Đợt 1): 39 vào / 39 ra / 26 lặp, chưa có hoạt ảnh "kết hợp" như CapCut |
 | Tách cảnh tự động trong video dài | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ |  |  |
 | Tăng độ phân giải / làm nét bằng AI | ❌ | ✅ | ✅ | 🟡 | ✅ | ❌ | Thấp |  |
-| Làm đẹp khuôn mặt (beauty) | ❌ | ✅ | ❌ | ❌ | ✅ | 🟡 | Thấp | Có từ 1.6.0 (mịn da / sáng da) và 1.11.0 (✨ tự động + Trắng da theo độ sáng da thật, mặt nạ theo màu da) và 1.12.0 (🪄 mắt to + thon mặt dạng warp đơn giản, chưa phải liquify theo lưới mặt) |
-| Khử mắt đỏ, căn chỉnh khuôn mặt tự động | ❌ | ✅ | ❌ | ❌ | ❌ | ✅ | Thấp | 1.11.0: MediaPipe Face Landmarker chạy trên máy (mắt, góc, cỡ mặt → keyframe) |
-| Cắt – nối video & âm thanh (nối clip, dồn khoảng trống, cắt In–Out ripple, fade chỗ nối) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | 1.13.0: menu ✂ Cắt/nối, `Ctrl+J` / `Ctrl+Shift+J` / `Ctrl+Shift+X`; chưa tự cắt khoảng lặng |
+| Làm đẹp khuôn mặt (beauty) | ✅ | ✅ | ❌ | ❌ | ✅ | 🟡 | Thấp | Có từ 1.6.0 (mịn da / sáng da) và 1.11.0 (✨ tự động + Trắng da theo độ sáng da thật, mặt nạ theo màu da) và 1.12.0 (🪄 mắt to + thon mặt dạng warp đơn giản, chưa phải liquify theo lưới mặt) |
+| Khử mắt đỏ, căn chỉnh khuôn mặt tự động | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | Thấp | 1.11.0: MediaPipe Face Landmarker chạy trên máy (mắt, góc, cỡ mặt → keyframe) |
+| Gộp nhiều file âm thanh thành một, chia một file thành nhiều file, xuất MP3 | ✅ | 🟡 | 🟡 | 🟡 | 🟡 | 🟡 | Cao | 1.14.0: hộp thoại 🎵 trong menu Cắt/nối; gộp (khoảng lặng / chồng mờ), chia theo N giây / N phần / mốc / khoảng lặng, lưu MP3·WAV·M4A, .zip hoặc thêm vào timeline. Các phần mềm kia làm được qua xuất âm thanh riêng, không có công cụ một bước |
+| Cắt – nối video & âm thanh (nối clip, dồn khoảng trống, cắt In–Out ripple, fade chỗ nối) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | 1.13.0: menu ✂ Cắt/nối, `Ctrl+J` / `Ctrl+Shift+J` / `Ctrl+Shift+X`; tự cắt khoảng lặng có riêng ở Inspector |
 | Gom biến thể gọn (chấm màu, tìm kiếm gộp họ, đổi biến thể ở Inspector) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | 1.13.0 |
 | Nút Dừng / về đầu timeline | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | 1.11.0: ⏹ (Shift+K), ⇤ Về đầu nổi cho video dài |
 
@@ -90,7 +91,7 @@
 | Chuyển cảnh dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  | ~471 kiểu (1.9: 25 họ ≈ 308 biến thể; 1.11: +120 từ gl-transitions; 1.12: +17 trending) |
 | Tuỳ chọn màu / cường độ cho hiệu ứng và chuyển cảnh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Chuyển cảnh: 14 kiểu có tuỳ chọn; hiệu ứng: đủ |
 | Xem trước động khi rê chuột lên ô hiệu ứng | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Cao | Đã làm (Đợt 1): hiệu ứng, chuyển cảnh, bộ lọc, mẫu chữ, hoạt ảnh |
-| Kho hiệu ứng tải thêm / plugin | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | Có GLSL tự viết nhưng chưa có cách chia sẻ |
+| Kho hiệu ứng tải thêm / plugin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Thấp | Kho gói JSON (hơn 2200 hiệu ứng, ~600 chuyển cảnh), nhập gói .json của riêng bạn (nút Kho). Chưa có chợ chia sẻ trực tuyến |
 | Viết hiệu ứng bằng mã (GLSL) | ✅ | ❌ | 🟡 | ❌ | ❌ | ❌ |  | Hiếm có trong phần mềm phổ thông |
 | Bộ lọc màu dựng sẵn | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 |  | ~390 bộ lọc (1.9: +318, nhiều nhóm; là bộ thông số màu, không phải LUT chụp từ CapCut) |
 | Chỉnh màu cơ bản (sáng, tương phản, nhiệt…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 14 thông số |
@@ -120,7 +121,7 @@
 | Nhãn dán emoji và nhân vật Mink | ✅ | ✅ | ❌ | 🟡 | ✅ | ❌ |  |  |
 | Nhãn dán động / GIF động | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 | Trung bình | Nhập GIF / WebP / APNG động: giải mã sẵn các khung (ImageDecoder), phát lặp theo thời gian clip, dùng được khi xuất. Đã thử GIF 3 khung trong Chromium: đúng khung theo từng mốc thời gian và lặp lại. Ảnh quá nặng (hơn ~400 MB khung giải mã) chỉ hiện khung đầu. Chưa có kho nhãn dán động dựng sẵn |
 | Hình vẽ vector (khung, mũi tên, hình học) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | 15 hình dựng sẵn (chữ nhật, tròn, sao, tim, mũi tên, khung thoại, khung viền…), chọn màu nền / viền / độ dày; là ảnh SVG nên phóng to vẫn nét, kiểm thử dựng WebGL cả 15 hình. Chưa có công cụ vẽ tự do hay sửa điểm của hình, màu hình đã thêm không đổi được (thêm lại hình mới) |
-| Lớp phủ dạng video (bụi, light leak, hạt…) | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Thấp | Một phần đã có qua hiệu ứng shader |
+| Lớp phủ dạng video (bụi, light leak, hạt…) | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Thấp | Lớp phủ tạo bằng thuật toán (light leak, bokeh, pháo hoa, tuyết, mưa…) + nhập video phủ của bạn; không kèm thư viện video phủ bản quyền |
 
 ## E. Âm thanh
 
@@ -152,7 +153,7 @@
 | Xuất theo vùng In–Out | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Xuất kèm file phụ đề | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | SRT |
 | Xuất riêng âm thanh WAV, ảnh khung PNG | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
-| Xuất MP3 / AAC rời | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | Thấp | Đã có AAC (.m4a), tự chuyển sang Opus nếu máy không có AAC; chưa có MP3. Đã thử mã hoá Opus: đúng tần số và thời lượng; AAC chưa thử (Chromium thử nghiệm không có) |
+| Xuất MP3 / AAC rời | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Thấp | AAC (.m4a), tự chuyển sang Opus nếu máy không có AAC; từ 1.14.0 có thêm MP3 (lamejs, nút “Chỉ MP3”, đã thử giải mã lại bằng Chromium: đúng thời lượng). Đã thử mã hoá Opus: đúng tần số và thời lượng; AAC chưa thử (Chromium thử nghiệm không có) |
 | Xuất GIF / chuỗi ảnh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | | GIF (bảng màu chung + chỉ ghi vùng đổi) và PNG nén .zip |
 | ProRes / DNxHD / alpha / 10-bit | ❌ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Trung bình | Qua FFmpeg tải riêng, giữ bộ cài nhẹ |
 | Hàng đợi xuất / nhiều tệp một lần | ✅ | 🟡 | ✅ | ✅ | 🟡 | ✅ | | Xếp nhiều cấu hình xuất (MP4/WebM/GIF/PNG) rồi chạy lần lượt |
