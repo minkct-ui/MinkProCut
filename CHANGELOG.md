@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## 1.9.1 — Đủ “hàng nghìn” hiệu ứng
+- **Thêm 3 gói hiệu ứng, 982 mục:** `lookfx` (phủ gradient mọi cặp màu, sọc, chấm bi, lưới kẻ, mặt trời / trăng / quầng sáng, ánh sáng viền & góc, lăng kính), `lensfx` (chói ống kính, bokeh hình tim / sao / hoa…, chùm đèn sân khấu, tia sáng xoay, sóng vòng toả, hologram, kính mờ), `layoutfx` (chia màn 2×2…6×6 có lật gương, bóng lặp theo hướng, tan thành điểm ảnh, mưa số nhiều màu). Gói mới tự bật một lần cho người dùng cũ.
+- **Tổng cộng:** ~2075 hiệu ứng, ~469 chuyển cảnh, ~390 bộ lọc. Chuyển cảnh và bộ lọc đã đạt “vài trăm” nên dừng ở đó.
+- **Nói thẳng:** 982 mục mới là biến thể (màu × vị trí × hướng × cường độ) của 18 họ shader tự viết mới; khoảng ba phần tư tổng số hiệu ứng là biến thể của ~100 họ. Không chép tài nguyên CapCut.
+- Kiểm: biên dịch toàn bộ 1991 hiệu ứng trong gói + 334 chuyển cảnh (0 lỗi, 0 ảnh đen), xem bảng ảnh từng họ mới (tăng độ sáng ánh sáng viền / chói / đèn sân khấu sau lần xem đầu), `catalog_big.cjs` (tab hiệu ứng ~2100 ô mở 0,7 s), `anim_all.cjs`.
+
 ## 1.9.0 — Kho hiệu ứng / chuyển cảnh / bộ lọc lớn (kiểu CapCut)
 - **Thêm 13 gói trong Kho** (tự bật một lần cho người đã dùng bản cũ; gói bạn đã tắt vẫn tắt): `neonlight`, `blurzoom`, `warpmirror`, `cammotion`, `glitch2`, `retrofilm`, `stylize`, `frames2`, `party`, `nature`, `cinefx` (hiệu ứng), `transmore` (chuyển cảnh), `filterpack2` (bộ lọc).
 - **Tổng cộng trong ứng dụng:** ~1093 hiệu ứng, ~469 chuyển cảnh, ~390 bộ lọc (trước đó 172 / 161 / 72). Bản này thêm **921 hiệu ứng, 308 chuyển cảnh, 318 bộ lọc**.

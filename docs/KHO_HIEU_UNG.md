@@ -45,6 +45,7 @@ Số liệu đo bằng `store_compile.cjs` (biên dịch thật từng shader tr
 | Loại | Mục mới | Trong đó shader/bộ chỉnh gốc | Còn lại |
 |---|---|---|---|
 | Hiệu ứng | 921 (11 gói) | 86 GLSL mới | ~835 biến thể màu / hướng / hình / kiểu |
+| Hiệu ứng (1.9.1) | +982 (3 gói `lookfx`, `lensfx`, `layoutfx`; sinh từ `tools/store/fx_d4.py`) | 18 GLSL mới | ~964 biến thể (mọi cặp màu gradient, 12 màu × vị trí / hướng, 8 hình bokeh × 12 màu, chia màn có lật…) |
 | Chuyển cảnh | 308 (gói `transmore`) | 25 GLSL mới | ~283 biến thể hướng / hình / màu |
 | Bộ lọc | 318 (gói `filterpack2`) | 318 bộ thông số riêng (246 viết tay + 72 tổ hợp cấp màu × cặp tông) | — |
 

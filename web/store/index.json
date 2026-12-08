@@ -68,6 +68,18 @@
   "file": "cinefx.json"
  },
  {
+  "id": "lookfx",
+  "file": "lookfx.json"
+ },
+ {
+  "id": "lensfx",
+  "file": "lensfx.json"
+ },
+ {
+  "id": "layoutfx",
+  "file": "layoutfx.json"
+ },
+ {
   "id": "transmore",
   "file": "transmore.json"
  },

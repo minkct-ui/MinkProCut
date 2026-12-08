@@ -25,7 +25,7 @@ const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html'
  await pg.evaluate(()=>document.querySelector('#sidetabs button[data-tab=effects]').click()); await pg.waitForTimeout(500);
  await pg.evaluate(()=>[...document.querySelectorAll('.cat-sample button')].find(b=>b.textContent==='🛒').click()); await pg.waitForTimeout(800);
  await pg.evaluate(()=>[...document.querySelectorAll('#dlg .dlg-foot button')].find(b=>b.textContent.includes('Tải tất cả')).click());
- await pg.waitForFunction(()=>/Đã tải tất cả/.test(document.querySelector('#dlg .dlg-foot')?.textContent||''),null,{timeout:150000}).catch(()=>{});
+ await pg.waitForFunction(()=>/Đã tải tất cả/.test(document.querySelector('#dlg .dlg-foot')?.textContent||''),null,{timeout:420000}).catch(()=>{});
  out.allStatus=await pg.evaluate(()=>document.querySelector('#dlg .dlg-foot .small')?.textContent);
  out.cached=await pg.evaluate(async()=>{ const { dbKeys }=await import('/js/core/db.js'); return (await dbKeys('kv')).filter(k=>String(k).startsWith('th:')).length; });
  // tải lại: ô phải hiện ngay từ bộ nhớ đệm

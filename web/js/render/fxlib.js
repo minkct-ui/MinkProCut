@@ -371,7 +371,7 @@ export const EFFECT_CAT_OVERRIDE = {
 // Danh sách “Phổ biến” – hiện đầu tiên trong bảng hiệu ứng
 export const POPULAR_EFFECTS = ['glitch', 'vhs', 'rgbsplit', 'glow', 'zoompulse', 'shake', 'lightleak', 'crt', 'dreamy', 'sparkle', 'filmburn', 'strobe', 'zoomblur', 'neonedge', 'letterbox', 'dvcam', 'sakura', 'confetti',
   // gói Kho 1.9 (chỉ hiện khi gói đang bật)
-  'nl_neonframe_hong', 'nl_sparkle', 'nl_lightsweep', 'nl_colorflash_trang', 'nl_bokehlight_am', 'cm_beatzoom_b128', 'cm_shakedir_dongdat', 'bz_radialblur_nhip', 'g2_rgbdir_a0', 'g2_glslice', 'pa_discospot_hongcyan', 'pa_strobehue', 'nl_shapesfall_s0', 'nl_shapesfall_s14', 'na_skytint_hoanghon', 'rf_vintagetint_sepia', 'st_halftonec_popdo', 'f2_borderc_hong_d', 'wp_kaleidoc_n6', 'wp_mirrortile_g22', 'rf_crtmask_tv', 'cm_heartbeat'];
+  'nl_neonframe_hong', 'nl_sparkle', 'nl_lightsweep', 'nl_colorflash_trang', 'nl_bokehlight_am', 'cm_beatzoom_b128', 'cm_shakedir_dongdat', 'bz_radialblur_nhip', 'g2_rgbdir_a0', 'g2_glslice', 'pa_discospot_hongcyan', 'pa_strobehue', 'nl_shapesfall_s0', 'nl_shapesfall_s14', 'na_skytint_hoanghon', 'rf_vintagetint_sepia', 'st_halftonec_popdo', 'f2_borderc_hong_d', 'wp_kaleidoc_n6', 'wp_mirrortile_g22', 'rf_crtmask_tv', 'cm_heartbeat', 'lx_orbglow_lan', 'lx_edgelight_hong0', 'lx_gradov_hong_lam', 'lx_stripov_hong45', 'ln_bokehshape_1hong', 'ln_beams_hongb', 'ln_rays_vangt', 'ln_lensflare_camtl', 'ln_hologram_cyann', 'ln_frosted_w050', 'ly_splitscreen_2x2f0', 'ly_splitscreen_3x3f3', 'ly_ghost_hong45', 'ly_digirain_lad'];
 
 // Thứ tự hiển thị các nhóm
 export const EFFECT_CAT_ORDER = ['Phổ biến', 'Làm đẹp', 'Glitch', 'Retro', 'Ánh sáng', 'Nghệ thuật', 'Méo', 'Chuyển động', 'Thời tiết', 'Khung & viền', 'Màu động', 'Cơ bản', 'Pro'];

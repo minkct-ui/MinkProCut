@@ -2,7 +2,7 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import fx_a, fx_b, fx_c
-import fx_d1, fx_d2, fx_d3, tr_d, flt_d
+import fx_d1, fx_d2, fx_d3, fx_d4, tr_d, flt_d
 from tr_filters import TR, FLT
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'web', 'store')
 os.makedirs(os.path.join(OUT, 'packs'), exist_ok=True)
@@ -27,6 +27,9 @@ packs = [
     dict(id='party', prefix='pa', name='Tiệc & Disco', icon='🪩', desc='Đèn sân khấu, laser, equalizer, chớp đổi màu, gương disco, phủ màu theo nhịp.', effects=fx_d3.PACKS['party'].out()),
     dict(id='nature', prefix='na', name='Thiên nhiên & Thời tiết 2', icon='🌄', desc='Mưa các kiểu, sương mù, tia nắng, đổi màu bầu trời, cực quang, ánh nước loang, bóng mây.', effects=fx_d3.PACKS['nature'].out()),
     dict(id='cinefx', prefix='ci', name='Điện ảnh: vệt sáng', icon='🎬', desc='Vệt sáng anamorphic nhiều màu.', effects=fx_d3.PACKS['cine'].out()),
+    dict(id='lookfx', prefix='lx', name='Phủ màu, Hoạ tiết & Ánh sáng viền', icon='🌈', desc='Phủ gradient (mọi cặp màu), sọc, chấm bi, lưới, mặt trời / trăng / quầng sáng, ánh sáng viền & góc, lăng kính cầu vồng — hàng trăm biến thể.', effects=fx_d4.PACKS['look'].out()),
+    dict(id='lensfx', prefix='ln', name='Chói, Bokeh hình, Đèn & Kính mờ', icon='✨', desc='Chói ống kính hạt sáng, bokeh hình tim/sao/hoa…, chùm đèn sân khấu, tia sáng xoay, sóng vòng toả, hologram, kính mờ.', effects=fx_d4.PACKS['lens'].out()),
+    dict(id='layoutfx', prefix='ly', name='Chia màn, Bóng lặp & Mưa số', icon='🔳', desc='Chia màn 2×2 … 6×6 (có lật gương), bóng lặp theo hướng, tan thành điểm ảnh, mưa số nhiều màu.', effects={**fx_d4.PACKS['layout'].out()}),
     dict(id='transmore', prefix='tm', name='Chuyển cảnh 2: Trượt, Camera, Mặt nạ, MG, Ánh sáng', icon='🔀', desc='Trượt mờ 8 hướng, zoom/xoay camera, mặt nạ hình (tim, sao…), ô lưới nở, chia dải, glitch, rò sáng/chớp màu, dải màu MG, quét kim đồng hồ, chất lỏng, gợn nước…', transitions=tr_d.TR),
     dict(id='transpack', prefix='tp', name='Chuyển cảnh mới', icon='🔀', desc='Đổi bài, tách đôi trượt, chất lỏng, lật ô lưới, tan sáng viền lửa, tia quét, màn trập…', transitions=TR),
     dict(id='filterpack2', prefix='fq', name='Bộ lọc 2: Nổi bật, Đời sống, Phong cảnh, Phim, Đơn sắc, Hoài cổ, Cảnh đêm, Ẩm thực, Chân dung', icon='🎨', desc='Hơn 250 bộ lọc theo nhóm giống CapCut (kể cả phong cảnh Việt Nam) + 72 bộ phối sẵn cấp màu × cặp tông.', filters=flt_d.FLT_ALL),

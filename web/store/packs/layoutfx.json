@@ -1,0 +1,1722 @@
+{
+ "id": "layoutfx",
+ "prefix": "ly",
+ "name": "Chia màn, Bóng lặp & Mưa số",
+ "icon": "🔳",
+ "desc": "Chia màn 2×2 … 6×6 (có lật gương), bóng lặp theo hướng, tan thành điểm ảnh, mưa số nhiều màu.",
+ "effects": {
+  "splitscreen": {
+   "name": "Chia màn hình",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "params": [
+    {
+     "name": "nx",
+     "label": "Số cột",
+     "min": 1,
+     "max": 6,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "ny",
+     "label": "Số hàng",
+     "min": 1,
+     "max": 6,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "flipm",
+     "label": "Lật (0 không,1 ngang,2 dọc,3 cả hai)",
+     "min": 0,
+     "max": 3,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "seam",
+     "label": "Đường kẻ",
+     "min": 0,
+     "max": 30,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu đường kẻ",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec2 g = vec2(floor(nx + 0.5), floor(ny + 0.5)); vec2 q = uv * g; vec2 id = floor(q); vec2 f = fract(q);\n  bool mx = (flipm > 0.5 && flipm < 1.5) || flipm > 2.5; bool my = flipm > 1.5;\n  if (mx) f.x = mix(f.x, 1.0 - f.x, mod(id.x, 2.0)); if (my) f.y = mix(f.y, 1.0 - f.y, mod(id.y, 2.0));\n  vec4 c = tex(f); vec2 e = min(q - id, 1.0 - (q - id)) / g; float d = min(e.x * u_res.x / u_res.y, e.y); float w = seam * 0.001;\n  float l = (seam > 0.5 ? 1.0 : 0.0) * smoothstep(w, 0.0, d) * step(0.001, d + 1.0); return vec4(mix(c.rgb, color, l), c.a); }"
+  },
+  "splitscreen_2x1f0": {
+   "name": "Chia màn 2×1",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 1,
+    "flipm": 0
+   }
+  },
+  "splitscreen_2x1f1": {
+   "name": "Chia màn 2×1 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 1,
+    "flipm": 1
+   }
+  },
+  "splitscreen_1x2f0": {
+   "name": "Chia màn 1×2",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 1,
+    "ny": 2,
+    "flipm": 0
+   }
+  },
+  "splitscreen_1x2f2": {
+   "name": "Chia màn 1×2 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 1,
+    "ny": 2,
+    "flipm": 2
+   }
+  },
+  "splitscreen_2x2f0": {
+   "name": "Chia màn 2×2",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 2,
+    "flipm": 0
+   }
+  },
+  "splitscreen_2x2f1": {
+   "name": "Chia màn 2×2 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 2,
+    "flipm": 1
+   }
+  },
+  "splitscreen_2x2f2": {
+   "name": "Chia màn 2×2 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 2,
+    "flipm": 2
+   }
+  },
+  "splitscreen_2x2f3": {
+   "name": "Chia màn 2×2 lật chéo",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 2,
+    "flipm": 3
+   }
+  },
+  "splitscreen_3x1f0": {
+   "name": "Chia màn 3×1",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 1,
+    "flipm": 0
+   }
+  },
+  "splitscreen_3x1f1": {
+   "name": "Chia màn 3×1 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 1,
+    "flipm": 1
+   }
+  },
+  "splitscreen_1x3f0": {
+   "name": "Chia màn 1×3",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 1,
+    "ny": 3,
+    "flipm": 0
+   }
+  },
+  "splitscreen_1x3f2": {
+   "name": "Chia màn 1×3 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 1,
+    "ny": 3,
+    "flipm": 2
+   }
+  },
+  "splitscreen_3x3f0": {
+   "name": "Chia màn 3×3",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 3,
+    "flipm": 0
+   }
+  },
+  "splitscreen_3x3f1": {
+   "name": "Chia màn 3×3 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 3,
+    "flipm": 1
+   }
+  },
+  "splitscreen_3x3f2": {
+   "name": "Chia màn 3×3 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 3,
+    "flipm": 2
+   }
+  },
+  "splitscreen_3x3f3": {
+   "name": "Chia màn 3×3 lật chéo",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 3,
+    "flipm": 3
+   }
+  },
+  "splitscreen_4x1f0": {
+   "name": "Chia màn 4×1",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 4,
+    "ny": 1,
+    "flipm": 0
+   }
+  },
+  "splitscreen_4x1f1": {
+   "name": "Chia màn 4×1 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 4,
+    "ny": 1,
+    "flipm": 1
+   }
+  },
+  "splitscreen_1x4f0": {
+   "name": "Chia màn 1×4",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 1,
+    "ny": 4,
+    "flipm": 0
+   }
+  },
+  "splitscreen_1x4f2": {
+   "name": "Chia màn 1×4 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 1,
+    "ny": 4,
+    "flipm": 2
+   }
+  },
+  "splitscreen_4x4f0": {
+   "name": "Chia màn 4×4",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 4,
+    "ny": 4,
+    "flipm": 0
+   }
+  },
+  "splitscreen_4x4f1": {
+   "name": "Chia màn 4×4 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 4,
+    "ny": 4,
+    "flipm": 1
+   }
+  },
+  "splitscreen_4x4f2": {
+   "name": "Chia màn 4×4 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 4,
+    "ny": 4,
+    "flipm": 2
+   }
+  },
+  "splitscreen_4x4f3": {
+   "name": "Chia màn 4×4 lật chéo",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 4,
+    "ny": 4,
+    "flipm": 3
+   }
+  },
+  "splitscreen_5x5f0": {
+   "name": "Chia màn 5×5",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 5,
+    "ny": 5,
+    "flipm": 0
+   }
+  },
+  "splitscreen_5x5f1": {
+   "name": "Chia màn 5×5 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 5,
+    "ny": 5,
+    "flipm": 1
+   }
+  },
+  "splitscreen_5x5f2": {
+   "name": "Chia màn 5×5 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 5,
+    "ny": 5,
+    "flipm": 2
+   }
+  },
+  "splitscreen_5x5f3": {
+   "name": "Chia màn 5×5 lật chéo",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 5,
+    "ny": 5,
+    "flipm": 3
+   }
+  },
+  "splitscreen_6x6f0": {
+   "name": "Chia màn 6×6",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 6,
+    "ny": 6,
+    "flipm": 0
+   }
+  },
+  "splitscreen_6x6f1": {
+   "name": "Chia màn 6×6 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 6,
+    "ny": 6,
+    "flipm": 1
+   }
+  },
+  "splitscreen_6x6f2": {
+   "name": "Chia màn 6×6 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 6,
+    "ny": 6,
+    "flipm": 2
+   }
+  },
+  "splitscreen_6x6f3": {
+   "name": "Chia màn 6×6 lật chéo",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 6,
+    "ny": 6,
+    "flipm": 3
+   }
+  },
+  "splitscreen_3x2f0": {
+   "name": "Chia màn 3×2",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 2,
+    "flipm": 0
+   }
+  },
+  "splitscreen_3x2f1": {
+   "name": "Chia màn 3×2 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 2,
+    "flipm": 1
+   }
+  },
+  "splitscreen_3x2f2": {
+   "name": "Chia màn 3×2 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 2,
+    "flipm": 2
+   }
+  },
+  "splitscreen_3x2f3": {
+   "name": "Chia màn 3×2 lật chéo",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 2,
+    "flipm": 3
+   }
+  },
+  "splitscreen_2x3f0": {
+   "name": "Chia màn 2×3",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 3,
+    "flipm": 0
+   }
+  },
+  "splitscreen_2x3f1": {
+   "name": "Chia màn 2×3 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 3,
+    "flipm": 1
+   }
+  },
+  "splitscreen_2x3f2": {
+   "name": "Chia màn 2×3 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 3,
+    "flipm": 2
+   }
+  },
+  "splitscreen_2x3f3": {
+   "name": "Chia màn 2×3 lật chéo",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 3,
+    "flipm": 3
+   }
+  },
+  "splitscreen_4x2f0": {
+   "name": "Chia màn 4×2",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 4,
+    "ny": 2,
+    "flipm": 0
+   }
+  },
+  "splitscreen_4x2f1": {
+   "name": "Chia màn 4×2 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 4,
+    "ny": 2,
+    "flipm": 1
+   }
+  },
+  "splitscreen_4x2f2": {
+   "name": "Chia màn 4×2 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 4,
+    "ny": 2,
+    "flipm": 2
+   }
+  },
+  "splitscreen_4x2f3": {
+   "name": "Chia màn 4×2 lật chéo",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 4,
+    "ny": 2,
+    "flipm": 3
+   }
+  },
+  "splitscreen_2x4f0": {
+   "name": "Chia màn 2×4",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 4,
+    "flipm": 0
+   }
+  },
+  "splitscreen_2x4f1": {
+   "name": "Chia màn 2×4 lật ngang",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 4,
+    "flipm": 1
+   }
+  },
+  "splitscreen_2x4f2": {
+   "name": "Chia màn 2×4 lật dọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 4,
+    "flipm": 2
+   }
+  },
+  "splitscreen_2x4f3": {
+   "name": "Chia màn 2×4 lật chéo",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 4,
+    "flipm": 3
+   }
+  },
+  "splitscreen_2x1ktrang": {
+   "name": "Chia màn 2×1 viền trắng",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 1,
+    "seam": 8,
+    "color": "#ffffff"
+   }
+  },
+  "splitscreen_2x1kdo": {
+   "name": "Chia màn 2×1 viền đỏ",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 1,
+    "seam": 8,
+    "color": "#ff2d4a"
+   }
+  },
+  "splitscreen_1x2ktrang": {
+   "name": "Chia màn 1×2 viền trắng",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 1,
+    "ny": 2,
+    "seam": 8,
+    "color": "#ffffff"
+   }
+  },
+  "splitscreen_1x2kdo": {
+   "name": "Chia màn 1×2 viền đỏ",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 1,
+    "ny": 2,
+    "seam": 8,
+    "color": "#ff2d4a"
+   }
+  },
+  "splitscreen_2x2ktrang": {
+   "name": "Chia màn 2×2 viền trắng",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 2,
+    "seam": 8,
+    "color": "#ffffff"
+   }
+  },
+  "splitscreen_2x2kdo": {
+   "name": "Chia màn 2×2 viền đỏ",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 2,
+    "ny": 2,
+    "seam": 8,
+    "color": "#ff2d4a"
+   }
+  },
+  "splitscreen_3x3ktrang": {
+   "name": "Chia màn 3×3 viền trắng",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 3,
+    "seam": 8,
+    "color": "#ffffff"
+   }
+  },
+  "splitscreen_3x3kdo": {
+   "name": "Chia màn 3×3 viền đỏ",
+   "cat": "Chia màn & Bóng",
+   "icon": "🔳",
+   "use": "splitscreen",
+   "def": {
+    "nx": 3,
+    "ny": 3,
+    "seam": 8,
+    "color": "#ff2d4a"
+   }
+  },
+  "ghost": {
+   "name": "Bóng lặp",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "dist",
+     "label": "Khoảng cách",
+     "min": 1,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "cnt",
+     "label": "Số bóng",
+     "min": 1,
+     "max": 6,
+     "def": 3,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu bóng",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float a = radians(angle); vec2 o = vec2(cos(a), sin(a) * u_res.x / u_res.y) * dist * 0.0015; vec3 e = vec3(0.0); float ws = 0.0;\n  for (int i = 1; i < 7; i++) { if (float(i) > cnt) break; float w = 1.0 - float(i) / (cnt + 1.0); e += tex(uv - o * float(i)).rgb * w; ws += w; }\n  e /= max(ws, 0.001); vec3 t = mix(e, e * color * 1.6, 0.6); return vec4(mix(c.rgb, max(c.rgb, t), amount * 0.01), c.a); }"
+  },
+  "ghost_trang0": {
+   "name": "Bóng lặp trắng 0°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 0,
+    "color": "#ffffff"
+   }
+  },
+  "ghost_hong0": {
+   "name": "Bóng lặp hồng 0°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 0,
+    "color": "#ff5fb0"
+   }
+  },
+  "ghost_cyan0": {
+   "name": "Bóng lặp cyan 0°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 0,
+    "color": "#22eaff"
+   }
+  },
+  "ghost_vang0": {
+   "name": "Bóng lặp vàng 0°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 0,
+    "color": "#ffd60a"
+   }
+  },
+  "ghost_xa0": {
+   "name": "Bóng xa 0°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 0,
+    "dist": 80,
+    "cnt": 5
+   }
+  },
+  "ghost_trang45": {
+   "name": "Bóng lặp trắng 45°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 45,
+    "color": "#ffffff"
+   }
+  },
+  "ghost_hong45": {
+   "name": "Bóng lặp hồng 45°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 45,
+    "color": "#ff5fb0"
+   }
+  },
+  "ghost_cyan45": {
+   "name": "Bóng lặp cyan 45°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 45,
+    "color": "#22eaff"
+   }
+  },
+  "ghost_vang45": {
+   "name": "Bóng lặp vàng 45°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 45,
+    "color": "#ffd60a"
+   }
+  },
+  "ghost_xa45": {
+   "name": "Bóng xa 45°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 45,
+    "dist": 80,
+    "cnt": 5
+   }
+  },
+  "ghost_trang90": {
+   "name": "Bóng lặp trắng 90°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 90,
+    "color": "#ffffff"
+   }
+  },
+  "ghost_hong90": {
+   "name": "Bóng lặp hồng 90°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 90,
+    "color": "#ff5fb0"
+   }
+  },
+  "ghost_cyan90": {
+   "name": "Bóng lặp cyan 90°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 90,
+    "color": "#22eaff"
+   }
+  },
+  "ghost_vang90": {
+   "name": "Bóng lặp vàng 90°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 90,
+    "color": "#ffd60a"
+   }
+  },
+  "ghost_xa90": {
+   "name": "Bóng xa 90°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 90,
+    "dist": 80,
+    "cnt": 5
+   }
+  },
+  "ghost_trang135": {
+   "name": "Bóng lặp trắng 135°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 135,
+    "color": "#ffffff"
+   }
+  },
+  "ghost_hong135": {
+   "name": "Bóng lặp hồng 135°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 135,
+    "color": "#ff5fb0"
+   }
+  },
+  "ghost_cyan135": {
+   "name": "Bóng lặp cyan 135°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 135,
+    "color": "#22eaff"
+   }
+  },
+  "ghost_vang135": {
+   "name": "Bóng lặp vàng 135°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 135,
+    "color": "#ffd60a"
+   }
+  },
+  "ghost_xa135": {
+   "name": "Bóng xa 135°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 135,
+    "dist": 80,
+    "cnt": 5
+   }
+  },
+  "ghost_trang180": {
+   "name": "Bóng lặp trắng 180°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 180,
+    "color": "#ffffff"
+   }
+  },
+  "ghost_hong180": {
+   "name": "Bóng lặp hồng 180°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 180,
+    "color": "#ff5fb0"
+   }
+  },
+  "ghost_cyan180": {
+   "name": "Bóng lặp cyan 180°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 180,
+    "color": "#22eaff"
+   }
+  },
+  "ghost_vang180": {
+   "name": "Bóng lặp vàng 180°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 180,
+    "color": "#ffd60a"
+   }
+  },
+  "ghost_xa180": {
+   "name": "Bóng xa 180°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 180,
+    "dist": 80,
+    "cnt": 5
+   }
+  },
+  "ghost_trang225": {
+   "name": "Bóng lặp trắng 225°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 225,
+    "color": "#ffffff"
+   }
+  },
+  "ghost_hong225": {
+   "name": "Bóng lặp hồng 225°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 225,
+    "color": "#ff5fb0"
+   }
+  },
+  "ghost_cyan225": {
+   "name": "Bóng lặp cyan 225°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 225,
+    "color": "#22eaff"
+   }
+  },
+  "ghost_vang225": {
+   "name": "Bóng lặp vàng 225°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 225,
+    "color": "#ffd60a"
+   }
+  },
+  "ghost_xa225": {
+   "name": "Bóng xa 225°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 225,
+    "dist": 80,
+    "cnt": 5
+   }
+  },
+  "ghost_trang270": {
+   "name": "Bóng lặp trắng 270°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 270,
+    "color": "#ffffff"
+   }
+  },
+  "ghost_hong270": {
+   "name": "Bóng lặp hồng 270°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 270,
+    "color": "#ff5fb0"
+   }
+  },
+  "ghost_cyan270": {
+   "name": "Bóng lặp cyan 270°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 270,
+    "color": "#22eaff"
+   }
+  },
+  "ghost_vang270": {
+   "name": "Bóng lặp vàng 270°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 270,
+    "color": "#ffd60a"
+   }
+  },
+  "ghost_xa270": {
+   "name": "Bóng xa 270°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 270,
+    "dist": 80,
+    "cnt": 5
+   }
+  },
+  "ghost_trang315": {
+   "name": "Bóng lặp trắng 315°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 315,
+    "color": "#ffffff"
+   }
+  },
+  "ghost_hong315": {
+   "name": "Bóng lặp hồng 315°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 315,
+    "color": "#ff5fb0"
+   }
+  },
+  "ghost_cyan315": {
+   "name": "Bóng lặp cyan 315°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 315,
+    "color": "#22eaff"
+   }
+  },
+  "ghost_vang315": {
+   "name": "Bóng lặp vàng 315°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 315,
+    "color": "#ffd60a"
+   }
+  },
+  "ghost_xa315": {
+   "name": "Bóng xa 315°",
+   "cat": "Chia màn & Bóng",
+   "icon": "👥",
+   "use": "ghost",
+   "def": {
+    "angle": 315,
+    "dist": 80,
+    "cnt": 5
+   }
+  },
+  "dissolvepx": {
+   "name": "Tan thành điểm ảnh",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "params": [
+    {
+     "name": "size",
+     "label": "Cỡ ô",
+     "min": 1,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 4,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu ô",
+     "type": "color",
+     "def": "#000000"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 id = floor(uv * vec2(u_res.x / u_res.y, 1.0) * (120.0 / (2.0 + size * 0.6))); float h = rand(id);\n  float th = (0.5 + 0.5 * sin(u_time * speed * 0.5)) * amount * 0.01; float on = step(h, th); float edge = step(h, th + 0.04) - on;\n  return vec4(mix(c.rgb, color, on), c.a) + vec4(vec3(edge) * 0.5, 0.0); }"
+  },
+  "dissolvepx_trangv": {
+   "name": "Tan điểm ảnh trắng",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "dissolvepx_trangl": {
+   "name": "Tan ô to trắng",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#ffffff"
+   }
+  },
+  "dissolvepx_dov": {
+   "name": "Tan điểm ảnh đỏ",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "dissolvepx_dol": {
+   "name": "Tan ô to đỏ",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#ff2d4a"
+   }
+  },
+  "dissolvepx_camv": {
+   "name": "Tan điểm ảnh cam",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "dissolvepx_caml": {
+   "name": "Tan ô to cam",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#ff8a1f"
+   }
+  },
+  "dissolvepx_vangv": {
+   "name": "Tan điểm ảnh vàng",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "dissolvepx_vangl": {
+   "name": "Tan ô to vàng",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#ffd60a"
+   }
+  },
+  "dissolvepx_lav": {
+   "name": "Tan điểm ảnh xanh lá",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "dissolvepx_lal": {
+   "name": "Tan ô to xanh lá",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#2ee86b"
+   }
+  },
+  "dissolvepx_ngocv": {
+   "name": "Tan điểm ảnh xanh ngọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#14e0c4"
+   }
+  },
+  "dissolvepx_ngocl": {
+   "name": "Tan ô to xanh ngọc",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#14e0c4"
+   }
+  },
+  "dissolvepx_lamv": {
+   "name": "Tan điểm ảnh xanh lam",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "dissolvepx_laml": {
+   "name": "Tan ô to xanh lam",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#1fa2ff"
+   }
+  },
+  "dissolvepx_timv": {
+   "name": "Tan điểm ảnh tím",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "dissolvepx_timl": {
+   "name": "Tan ô to tím",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#9b5cff"
+   }
+  },
+  "dissolvepx_hongv": {
+   "name": "Tan điểm ảnh hồng",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "dissolvepx_hongl": {
+   "name": "Tan ô to hồng",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#ff5fb0"
+   }
+  },
+  "dissolvepx_kimv": {
+   "name": "Tan điểm ảnh vàng kim",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#ffc94a"
+   }
+  },
+  "dissolvepx_kiml": {
+   "name": "Tan ô to vàng kim",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#ffc94a"
+   }
+  },
+  "dissolvepx_magv": {
+   "name": "Tan điểm ảnh magenta",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "dissolvepx_magl": {
+   "name": "Tan ô to magenta",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#ff2bd6"
+   }
+  },
+  "dissolvepx_cyanv": {
+   "name": "Tan điểm ảnh cyan",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "dissolvepx_cyanl": {
+   "name": "Tan ô to cyan",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#22eaff"
+   }
+  },
+  "dissolvepx_den": {
+   "name": "Tan điểm ảnh đen",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "color": "#000000"
+   }
+  },
+  "dissolvepx_denl": {
+   "name": "Tan ô to đen",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "size": 75,
+    "color": "#000000"
+   }
+  },
+  "dissolvepx_denn": {
+   "name": "Tan điểm ảnh đen nhanh",
+   "cat": "Chia màn & Bóng",
+   "icon": "🧩",
+   "use": "dissolvepx",
+   "def": {
+    "speed": 12,
+    "color": "#000000"
+   }
+  },
+  "digirain": {
+   "name": "Mưa số",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "params": [
+    {
+     "name": "density",
+     "label": "Mật độ",
+     "min": 5,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Tốc độ",
+     "min": 0,
+     "max": 20,
+     "def": 6,
+     "step": 1
+    },
+    {
+     "name": "len",
+     "label": "Độ dài vệt",
+     "min": 1,
+     "max": 100,
+     "def": 50,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#2ee86b"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float cols = floor(20.0 + density * 0.8); float x = floor(uv.x * cols); float h = rand(vec2(x, 3.7)); float sp = 0.2 + h * 0.8;\n  float y = fract(uv.y + u_time * speed * 0.04 * sp + h * 7.0); float trail = exp(-y * (2.0 + (100.0 - len) * 0.08)); float on = step(0.35, rand(vec2(x, 9.1)));\n  float cell = step(0.12, abs(fract(uv.x * cols) - 0.5) * -1.0 + 0.5) * step(0.5, rand(vec2(x, floor(uv.y * u_res.y * 0.1) + floor(u_time * 6.0))));\n  vec3 g = color * trail * on * (0.4 + 0.6 * cell); return vec4(scr(c.rgb, g * 0.9), c.a); }"
+  },
+  "digirain_dot": {
+   "name": "Mưa số đỏ thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#ff2d4a"
+   }
+  },
+  "digirain_dod": {
+   "name": "Mưa số đỏ dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#ff2d4a"
+   }
+  },
+  "digirain_camt": {
+   "name": "Mưa số cam thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#ff8a1f"
+   }
+  },
+  "digirain_camd": {
+   "name": "Mưa số cam dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#ff8a1f"
+   }
+  },
+  "digirain_vangt": {
+   "name": "Mưa số vàng thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#ffd60a"
+   }
+  },
+  "digirain_vangd": {
+   "name": "Mưa số vàng dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#ffd60a"
+   }
+  },
+  "digirain_lat": {
+   "name": "Mưa số xanh lá thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#2ee86b"
+   }
+  },
+  "digirain_lad": {
+   "name": "Mưa số xanh lá dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#2ee86b"
+   }
+  },
+  "digirain_ngoct": {
+   "name": "Mưa số xanh ngọc thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#14e0c4"
+   }
+  },
+  "digirain_ngocd": {
+   "name": "Mưa số xanh ngọc dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#14e0c4"
+   }
+  },
+  "digirain_lamt": {
+   "name": "Mưa số xanh lam thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#1fa2ff"
+   }
+  },
+  "digirain_lamd": {
+   "name": "Mưa số xanh lam dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#1fa2ff"
+   }
+  },
+  "digirain_timt": {
+   "name": "Mưa số tím thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#9b5cff"
+   }
+  },
+  "digirain_timd": {
+   "name": "Mưa số tím dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#9b5cff"
+   }
+  },
+  "digirain_hongt": {
+   "name": "Mưa số hồng thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#ff5fb0"
+   }
+  },
+  "digirain_hongd": {
+   "name": "Mưa số hồng dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#ff5fb0"
+   }
+  },
+  "digirain_trangt": {
+   "name": "Mưa số trắng thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#ffffff"
+   }
+  },
+  "digirain_trangd": {
+   "name": "Mưa số trắng dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#ffffff"
+   }
+  },
+  "digirain_kimt": {
+   "name": "Mưa số vàng kim thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#ffc94a"
+   }
+  },
+  "digirain_kimd": {
+   "name": "Mưa số vàng kim dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#ffc94a"
+   }
+  },
+  "digirain_magt": {
+   "name": "Mưa số magenta thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#ff2bd6"
+   }
+  },
+  "digirain_magd": {
+   "name": "Mưa số magenta dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#ff2bd6"
+   }
+  },
+  "digirain_cyant": {
+   "name": "Mưa số cyan thưa",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 25,
+    "color": "#22eaff"
+   }
+  },
+  "digirain_cyand": {
+   "name": "Mưa số cyan dày",
+   "cat": "Hiệu ứng số",
+   "icon": "🟩",
+   "use": "digirain",
+   "def": {
+    "density": 90,
+    "len": 75,
+    "color": "#22eaff"
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

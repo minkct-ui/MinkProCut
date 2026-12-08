@@ -1,0 +1,5265 @@
+{
+ "id": "lookfx",
+ "prefix": "lx",
+ "name": "Phủ màu, Hoạ tiết & Ánh sáng viền",
+ "icon": "🌈",
+ "desc": "Phủ gradient (mọi cặp màu), sọc, chấm bi, lưới, mặt trời / trăng / quầng sáng, ánh sáng viền & góc, lăng kính cầu vồng — hàng trăm biến thể.",
+ "effects": {
+  "gradov": {
+   "name": "Phủ gradient",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng",
+     "min": 0,
+     "max": 360,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "mode",
+     "label": "Kiểu (0 thường, 1 nhân, 2 screen, 3 overlay)",
+     "min": 0,
+     "max": 3,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu A",
+     "type": "color",
+     "def": "#ff5fb0"
+    },
+    {
+     "name": "color2",
+     "label": "Màu B",
+     "type": "color",
+     "def": "#1fa2ff"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float a = radians(angle); float t = clamp(dot(uv - 0.5, vec2(cos(a), sin(a))) * 0.9 + 0.5, 0.0, 1.0);\n  vec3 g = mix(color, color2, t); float m = amount * 0.01; vec3 r;\n  if (mode < 0.5) r = mix(c.rgb, g, m);\n  else if (mode < 1.5) r = mix(c.rgb, c.rgb * g * 1.6, m);\n  else if (mode < 2.5) r = mix(c.rgb, scr(c.rgb, g), m);\n  else r = mix(c.rgb, mix(2.0 * c.rgb * g, 1.0 - 2.0 * (1.0 - c.rgb) * (1.0 - g), step(vec3(0.5), c.rgb)), m);\n  return vec4(r, c.a); }"
+  },
+  "gradov_do_cam": {
+   "name": "Gradient Đỏ → Cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ff8a1f"
+   }
+  },
+  "gradov_do_vang": {
+   "name": "Gradient Đỏ → Vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ffd60a"
+   }
+  },
+  "gradov_do_la": {
+   "name": "Gradient Đỏ → Xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#2ee86b"
+   }
+  },
+  "gradov_do_ngoc": {
+   "name": "Gradient Đỏ → Xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#14e0c4"
+   }
+  },
+  "gradov_do_lam": {
+   "name": "Gradient Đỏ → Xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_do_tim": {
+   "name": "Gradient Đỏ → Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_do_hong": {
+   "name": "Gradient Đỏ → Hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_do_trang": {
+   "name": "Gradient Đỏ → Trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ffffff"
+   }
+  },
+  "gradov_do_kim": {
+   "name": "Gradient Đỏ → Vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ffc94a"
+   }
+  },
+  "gradov_do_mag": {
+   "name": "Gradient Đỏ → Magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#ff2bd6"
+   }
+  },
+  "gradov_do_cyan": {
+   "name": "Gradient Đỏ → Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2d4a",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_cam_vang": {
+   "name": "Gradient Cam → Vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#ffd60a"
+   }
+  },
+  "gradov_cam_la": {
+   "name": "Gradient Cam → Xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#2ee86b"
+   }
+  },
+  "gradov_cam_ngoc": {
+   "name": "Gradient Cam → Xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#14e0c4"
+   }
+  },
+  "gradov_cam_lam": {
+   "name": "Gradient Cam → Xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_cam_tim": {
+   "name": "Gradient Cam → Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_cam_hong": {
+   "name": "Gradient Cam → Hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_cam_trang": {
+   "name": "Gradient Cam → Trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#ffffff"
+   }
+  },
+  "gradov_cam_kim": {
+   "name": "Gradient Cam → Vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#ffc94a"
+   }
+  },
+  "gradov_cam_mag": {
+   "name": "Gradient Cam → Magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#ff2bd6"
+   }
+  },
+  "gradov_cam_cyan": {
+   "name": "Gradient Cam → Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff8a1f",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_vang_la": {
+   "name": "Gradient Vàng → Xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#2ee86b"
+   }
+  },
+  "gradov_vang_ngoc": {
+   "name": "Gradient Vàng → Xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#14e0c4"
+   }
+  },
+  "gradov_vang_lam": {
+   "name": "Gradient Vàng → Xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_vang_tim": {
+   "name": "Gradient Vàng → Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_vang_hong": {
+   "name": "Gradient Vàng → Hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_vang_trang": {
+   "name": "Gradient Vàng → Trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ffffff"
+   }
+  },
+  "gradov_vang_kim": {
+   "name": "Gradient Vàng → Vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ffc94a"
+   }
+  },
+  "gradov_vang_mag": {
+   "name": "Gradient Vàng → Magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#ff2bd6"
+   }
+  },
+  "gradov_vang_cyan": {
+   "name": "Gradient Vàng → Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffd60a",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_la_ngoc": {
+   "name": "Gradient Xanh lá → Xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#14e0c4"
+   }
+  },
+  "gradov_la_lam": {
+   "name": "Gradient Xanh lá → Xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_la_tim": {
+   "name": "Gradient Xanh lá → Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_la_hong": {
+   "name": "Gradient Xanh lá → Hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_la_trang": {
+   "name": "Gradient Xanh lá → Trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ffffff"
+   }
+  },
+  "gradov_la_kim": {
+   "name": "Gradient Xanh lá → Vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ffc94a"
+   }
+  },
+  "gradov_la_mag": {
+   "name": "Gradient Xanh lá → Magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#ff2bd6"
+   }
+  },
+  "gradov_la_cyan": {
+   "name": "Gradient Xanh lá → Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#2ee86b",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_ngoc_lam": {
+   "name": "Gradient Xanh ngọc → Xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#14e0c4",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_ngoc_tim": {
+   "name": "Gradient Xanh ngọc → Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#14e0c4",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_ngoc_hong": {
+   "name": "Gradient Xanh ngọc → Hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#14e0c4",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_ngoc_trang": {
+   "name": "Gradient Xanh ngọc → Trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#14e0c4",
+    "color2": "#ffffff"
+   }
+  },
+  "gradov_ngoc_kim": {
+   "name": "Gradient Xanh ngọc → Vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#14e0c4",
+    "color2": "#ffc94a"
+   }
+  },
+  "gradov_ngoc_mag": {
+   "name": "Gradient Xanh ngọc → Magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#14e0c4",
+    "color2": "#ff2bd6"
+   }
+  },
+  "gradov_ngoc_cyan": {
+   "name": "Gradient Xanh ngọc → Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#14e0c4",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_lam_tim": {
+   "name": "Gradient Xanh lam → Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#1fa2ff",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_lam_hong": {
+   "name": "Gradient Xanh lam → Hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#1fa2ff",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_lam_trang": {
+   "name": "Gradient Xanh lam → Trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#1fa2ff",
+    "color2": "#ffffff"
+   }
+  },
+  "gradov_lam_kim": {
+   "name": "Gradient Xanh lam → Vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#1fa2ff",
+    "color2": "#ffc94a"
+   }
+  },
+  "gradov_lam_mag": {
+   "name": "Gradient Xanh lam → Magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#1fa2ff",
+    "color2": "#ff2bd6"
+   }
+  },
+  "gradov_lam_cyan": {
+   "name": "Gradient Xanh lam → Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#1fa2ff",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_tim_hong": {
+   "name": "Gradient Tím → Hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_tim_trang": {
+   "name": "Gradient Tím → Trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#ffffff"
+   }
+  },
+  "gradov_tim_kim": {
+   "name": "Gradient Tím → Vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#ffc94a"
+   }
+  },
+  "gradov_tim_mag": {
+   "name": "Gradient Tím → Magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#ff2bd6"
+   }
+  },
+  "gradov_tim_cyan": {
+   "name": "Gradient Tím → Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#9b5cff",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_hong_trang": {
+   "name": "Gradient Hồng → Trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#ffffff"
+   }
+  },
+  "gradov_hong_kim": {
+   "name": "Gradient Hồng → Vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#ffc94a"
+   }
+  },
+  "gradov_hong_mag": {
+   "name": "Gradient Hồng → Magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#ff2bd6"
+   }
+  },
+  "gradov_hong_cyan": {
+   "name": "Gradient Hồng → Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff5fb0",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_trang_kim": {
+   "name": "Gradient Trắng → Vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#ffc94a"
+   }
+  },
+  "gradov_trang_mag": {
+   "name": "Gradient Trắng → Magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#ff2bd6"
+   }
+  },
+  "gradov_trang_cyan": {
+   "name": "Gradient Trắng → Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffffff",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_kim_mag": {
+   "name": "Gradient Vàng kim → Magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffc94a",
+    "color2": "#ff2bd6"
+   }
+  },
+  "gradov_kim_cyan": {
+   "name": "Gradient Vàng kim → Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ffc94a",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_mag_cyan": {
+   "name": "Gradient Magenta → Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "color": "#ff2bd6",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_h0_0": {
+   "name": "Gradient Hồng–Xanh lam ngang",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 0,
+    "color": "#ff5fb0",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_h0_90": {
+   "name": "Gradient Hồng–Xanh lam dọc lên",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 90,
+    "color": "#ff5fb0",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_h0_180": {
+   "name": "Gradient Hồng–Xanh lam ngang đảo",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 180,
+    "color": "#ff5fb0",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_h0_270": {
+   "name": "Gradient Hồng–Xanh lam dọc xuống",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 270,
+    "color": "#ff5fb0",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_n0": {
+   "name": "Phủ nhân Hồng–Xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 1,
+    "amount": 70,
+    "color": "#ff5fb0",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_o0": {
+   "name": "Phủ overlay Hồng–Xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 3,
+    "amount": 60,
+    "color": "#ff5fb0",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_m0": {
+   "name": "Phủ đậm Hồng–Xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 0,
+    "amount": 40,
+    "color": "#ff5fb0",
+    "color2": "#1fa2ff"
+   }
+  },
+  "gradov_h1_0": {
+   "name": "Gradient Cam–Tím ngang",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 0,
+    "color": "#ff8a1f",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_h1_90": {
+   "name": "Gradient Cam–Tím dọc lên",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 90,
+    "color": "#ff8a1f",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_h1_180": {
+   "name": "Gradient Cam–Tím ngang đảo",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 180,
+    "color": "#ff8a1f",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_h1_270": {
+   "name": "Gradient Cam–Tím dọc xuống",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 270,
+    "color": "#ff8a1f",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_n1": {
+   "name": "Phủ nhân Cam–Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 1,
+    "amount": 70,
+    "color": "#ff8a1f",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_o1": {
+   "name": "Phủ overlay Cam–Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 3,
+    "amount": 60,
+    "color": "#ff8a1f",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_m1": {
+   "name": "Phủ đậm Cam–Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 0,
+    "amount": 40,
+    "color": "#ff8a1f",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_h2_0": {
+   "name": "Gradient Vàng–Hồng ngang",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 0,
+    "color": "#ffd60a",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_h2_90": {
+   "name": "Gradient Vàng–Hồng dọc lên",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 90,
+    "color": "#ffd60a",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_h2_180": {
+   "name": "Gradient Vàng–Hồng ngang đảo",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 180,
+    "color": "#ffd60a",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_h2_270": {
+   "name": "Gradient Vàng–Hồng dọc xuống",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 270,
+    "color": "#ffd60a",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_n2": {
+   "name": "Phủ nhân Vàng–Hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 1,
+    "amount": 70,
+    "color": "#ffd60a",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_o2": {
+   "name": "Phủ overlay Vàng–Hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 3,
+    "amount": 60,
+    "color": "#ffd60a",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_m2": {
+   "name": "Phủ đậm Vàng–Hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 0,
+    "amount": 40,
+    "color": "#ffd60a",
+    "color2": "#ff5fb0"
+   }
+  },
+  "gradov_h3_0": {
+   "name": "Gradient Cyan–Tím ngang",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 0,
+    "color": "#22eaff",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_h3_90": {
+   "name": "Gradient Cyan–Tím dọc lên",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 90,
+    "color": "#22eaff",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_h3_180": {
+   "name": "Gradient Cyan–Tím ngang đảo",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 180,
+    "color": "#22eaff",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_h3_270": {
+   "name": "Gradient Cyan–Tím dọc xuống",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 270,
+    "color": "#22eaff",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_n3": {
+   "name": "Phủ nhân Cyan–Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 1,
+    "amount": 70,
+    "color": "#22eaff",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_o3": {
+   "name": "Phủ overlay Cyan–Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 3,
+    "amount": 60,
+    "color": "#22eaff",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_m3": {
+   "name": "Phủ đậm Cyan–Tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 0,
+    "amount": 40,
+    "color": "#22eaff",
+    "color2": "#9b5cff"
+   }
+  },
+  "gradov_h4_0": {
+   "name": "Gradient Đỏ–Vàng ngang",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 0,
+    "color": "#ff2d4a",
+    "color2": "#ffd60a"
+   }
+  },
+  "gradov_h4_90": {
+   "name": "Gradient Đỏ–Vàng dọc lên",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 90,
+    "color": "#ff2d4a",
+    "color2": "#ffd60a"
+   }
+  },
+  "gradov_h4_180": {
+   "name": "Gradient Đỏ–Vàng ngang đảo",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 180,
+    "color": "#ff2d4a",
+    "color2": "#ffd60a"
+   }
+  },
+  "gradov_h4_270": {
+   "name": "Gradient Đỏ–Vàng dọc xuống",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 270,
+    "color": "#ff2d4a",
+    "color2": "#ffd60a"
+   }
+  },
+  "gradov_n4": {
+   "name": "Phủ nhân Đỏ–Vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 1,
+    "amount": 70,
+    "color": "#ff2d4a",
+    "color2": "#ffd60a"
+   }
+  },
+  "gradov_o4": {
+   "name": "Phủ overlay Đỏ–Vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 3,
+    "amount": 60,
+    "color": "#ff2d4a",
+    "color2": "#ffd60a"
+   }
+  },
+  "gradov_m4": {
+   "name": "Phủ đậm Đỏ–Vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 0,
+    "amount": 40,
+    "color": "#ff2d4a",
+    "color2": "#ffd60a"
+   }
+  },
+  "gradov_h5_0": {
+   "name": "Gradient Xanh lá–Cyan ngang",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 0,
+    "color": "#2ee86b",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_h5_90": {
+   "name": "Gradient Xanh lá–Cyan dọc lên",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 90,
+    "color": "#2ee86b",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_h5_180": {
+   "name": "Gradient Xanh lá–Cyan ngang đảo",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 180,
+    "color": "#2ee86b",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_h5_270": {
+   "name": "Gradient Xanh lá–Cyan dọc xuống",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "angle": 270,
+    "color": "#2ee86b",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_n5": {
+   "name": "Phủ nhân Xanh lá–Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 1,
+    "amount": 70,
+    "color": "#2ee86b",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_o5": {
+   "name": "Phủ overlay Xanh lá–Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 3,
+    "amount": 60,
+    "color": "#2ee86b",
+    "color2": "#22eaff"
+   }
+  },
+  "gradov_m5": {
+   "name": "Phủ đậm Xanh lá–Cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "🌈",
+   "use": "gradov",
+   "def": {
+    "mode": 0,
+    "amount": 40,
+    "color": "#2ee86b",
+    "color2": "#22eaff"
+   }
+  },
+  "stripov": {
+   "name": "Sọc màu",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng",
+     "min": 0,
+     "max": 180,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "width",
+     "label": "Độ dày",
+     "min": 1,
+     "max": 100,
+     "def": 30,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Trôi",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float a = radians(angle); vec2 p = uv * vec2(u_res.x / u_res.y, 1.0);\n  float s = dot(p, vec2(cos(a), sin(a))) * (60.0 / (5.0 + width * 0.9)) + u_time * speed * 0.3; float f = fract(s);\n  float m = smoothstep(0.0, 0.04, f) * smoothstep(0.5, 0.46, f); return vec4(mix(c.rgb, color, m * amount * 0.01), c.a); }"
+  },
+  "stripov_do0": {
+   "name": "Sọc dọc đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#ff2d4a"
+   }
+  },
+  "stripov_do45": {
+   "name": "Sọc chéo đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#ff2d4a"
+   }
+  },
+  "stripov_do90": {
+   "name": "Sọc ngang đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#ff2d4a"
+   }
+  },
+  "stripov_do135": {
+   "name": "Sọc chéo ngược đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#ff2d4a"
+   }
+  },
+  "stripov_dotr": {
+   "name": "Sọc trôi đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#ff2d4a"
+   }
+  },
+  "stripov_domn": {
+   "name": "Sọc mảnh đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#ff2d4a"
+   }
+  },
+  "stripov_cam0": {
+   "name": "Sọc dọc cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#ff8a1f"
+   }
+  },
+  "stripov_cam45": {
+   "name": "Sọc chéo cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#ff8a1f"
+   }
+  },
+  "stripov_cam90": {
+   "name": "Sọc ngang cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#ff8a1f"
+   }
+  },
+  "stripov_cam135": {
+   "name": "Sọc chéo ngược cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#ff8a1f"
+   }
+  },
+  "stripov_camtr": {
+   "name": "Sọc trôi cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#ff8a1f"
+   }
+  },
+  "stripov_cammn": {
+   "name": "Sọc mảnh cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#ff8a1f"
+   }
+  },
+  "stripov_vang0": {
+   "name": "Sọc dọc vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#ffd60a"
+   }
+  },
+  "stripov_vang45": {
+   "name": "Sọc chéo vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#ffd60a"
+   }
+  },
+  "stripov_vang90": {
+   "name": "Sọc ngang vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#ffd60a"
+   }
+  },
+  "stripov_vang135": {
+   "name": "Sọc chéo ngược vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#ffd60a"
+   }
+  },
+  "stripov_vangtr": {
+   "name": "Sọc trôi vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#ffd60a"
+   }
+  },
+  "stripov_vangmn": {
+   "name": "Sọc mảnh vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#ffd60a"
+   }
+  },
+  "stripov_la0": {
+   "name": "Sọc dọc xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#2ee86b"
+   }
+  },
+  "stripov_la45": {
+   "name": "Sọc chéo xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#2ee86b"
+   }
+  },
+  "stripov_la90": {
+   "name": "Sọc ngang xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#2ee86b"
+   }
+  },
+  "stripov_la135": {
+   "name": "Sọc chéo ngược xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#2ee86b"
+   }
+  },
+  "stripov_latr": {
+   "name": "Sọc trôi xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#2ee86b"
+   }
+  },
+  "stripov_lamn": {
+   "name": "Sọc mảnh xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#2ee86b"
+   }
+  },
+  "stripov_ngoc0": {
+   "name": "Sọc dọc xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#14e0c4"
+   }
+  },
+  "stripov_ngoc45": {
+   "name": "Sọc chéo xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#14e0c4"
+   }
+  },
+  "stripov_ngoc90": {
+   "name": "Sọc ngang xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#14e0c4"
+   }
+  },
+  "stripov_ngoc135": {
+   "name": "Sọc chéo ngược xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#14e0c4"
+   }
+  },
+  "stripov_ngoctr": {
+   "name": "Sọc trôi xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#14e0c4"
+   }
+  },
+  "stripov_ngocmn": {
+   "name": "Sọc mảnh xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#14e0c4"
+   }
+  },
+  "stripov_lam0": {
+   "name": "Sọc dọc xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#1fa2ff"
+   }
+  },
+  "stripov_lam45": {
+   "name": "Sọc chéo xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#1fa2ff"
+   }
+  },
+  "stripov_lam90": {
+   "name": "Sọc ngang xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#1fa2ff"
+   }
+  },
+  "stripov_lam135": {
+   "name": "Sọc chéo ngược xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#1fa2ff"
+   }
+  },
+  "stripov_lamtr": {
+   "name": "Sọc trôi xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#1fa2ff"
+   }
+  },
+  "stripov_lammn": {
+   "name": "Sọc mảnh xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#1fa2ff"
+   }
+  },
+  "stripov_tim0": {
+   "name": "Sọc dọc tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#9b5cff"
+   }
+  },
+  "stripov_tim45": {
+   "name": "Sọc chéo tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#9b5cff"
+   }
+  },
+  "stripov_tim90": {
+   "name": "Sọc ngang tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#9b5cff"
+   }
+  },
+  "stripov_tim135": {
+   "name": "Sọc chéo ngược tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#9b5cff"
+   }
+  },
+  "stripov_timtr": {
+   "name": "Sọc trôi tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#9b5cff"
+   }
+  },
+  "stripov_timmn": {
+   "name": "Sọc mảnh tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#9b5cff"
+   }
+  },
+  "stripov_hong0": {
+   "name": "Sọc dọc hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#ff5fb0"
+   }
+  },
+  "stripov_hong45": {
+   "name": "Sọc chéo hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#ff5fb0"
+   }
+  },
+  "stripov_hong90": {
+   "name": "Sọc ngang hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#ff5fb0"
+   }
+  },
+  "stripov_hong135": {
+   "name": "Sọc chéo ngược hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#ff5fb0"
+   }
+  },
+  "stripov_hongtr": {
+   "name": "Sọc trôi hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#ff5fb0"
+   }
+  },
+  "stripov_hongmn": {
+   "name": "Sọc mảnh hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#ff5fb0"
+   }
+  },
+  "stripov_trang0": {
+   "name": "Sọc dọc trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#ffffff"
+   }
+  },
+  "stripov_trang45": {
+   "name": "Sọc chéo trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#ffffff"
+   }
+  },
+  "stripov_trang90": {
+   "name": "Sọc ngang trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#ffffff"
+   }
+  },
+  "stripov_trang135": {
+   "name": "Sọc chéo ngược trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#ffffff"
+   }
+  },
+  "stripov_trangtr": {
+   "name": "Sọc trôi trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#ffffff"
+   }
+  },
+  "stripov_trangmn": {
+   "name": "Sọc mảnh trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#ffffff"
+   }
+  },
+  "stripov_kim0": {
+   "name": "Sọc dọc vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#ffc94a"
+   }
+  },
+  "stripov_kim45": {
+   "name": "Sọc chéo vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#ffc94a"
+   }
+  },
+  "stripov_kim90": {
+   "name": "Sọc ngang vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#ffc94a"
+   }
+  },
+  "stripov_kim135": {
+   "name": "Sọc chéo ngược vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#ffc94a"
+   }
+  },
+  "stripov_kimtr": {
+   "name": "Sọc trôi vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#ffc94a"
+   }
+  },
+  "stripov_kimmn": {
+   "name": "Sọc mảnh vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#ffc94a"
+   }
+  },
+  "stripov_mag0": {
+   "name": "Sọc dọc magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#ff2bd6"
+   }
+  },
+  "stripov_mag45": {
+   "name": "Sọc chéo magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#ff2bd6"
+   }
+  },
+  "stripov_mag90": {
+   "name": "Sọc ngang magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#ff2bd6"
+   }
+  },
+  "stripov_mag135": {
+   "name": "Sọc chéo ngược magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#ff2bd6"
+   }
+  },
+  "stripov_magtr": {
+   "name": "Sọc trôi magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#ff2bd6"
+   }
+  },
+  "stripov_magmn": {
+   "name": "Sọc mảnh magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#ff2bd6"
+   }
+  },
+  "stripov_cyan0": {
+   "name": "Sọc dọc cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 0,
+    "color": "#22eaff"
+   }
+  },
+  "stripov_cyan45": {
+   "name": "Sọc chéo cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 45,
+    "color": "#22eaff"
+   }
+  },
+  "stripov_cyan90": {
+   "name": "Sọc ngang cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 90,
+    "color": "#22eaff"
+   }
+  },
+  "stripov_cyan135": {
+   "name": "Sọc chéo ngược cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "angle": 135,
+    "color": "#22eaff"
+   }
+  },
+  "stripov_cyantr": {
+   "name": "Sọc trôi cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "speed": 5,
+    "color": "#22eaff"
+   }
+  },
+  "stripov_cyanmn": {
+   "name": "Sọc mảnh cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "〰️",
+   "use": "stripov",
+   "def": {
+    "width": 8,
+    "amount": 30,
+    "color": "#22eaff"
+   }
+  },
+  "dotov": {
+   "name": "Chấm bi",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "params": [
+    {
+     "name": "size",
+     "label": "Cỡ ô",
+     "min": 1,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Trôi",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#ffffff"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 q = uv * vec2(u_res.x / u_res.y, 1.0) * (60.0 / (4.0 + size * 0.6)); q.y += u_time * speed * 0.1;\n  vec2 f = fract(q) - 0.5; float m = smoothstep(0.32, 0.28, length(f)); return vec4(mix(c.rgb, color, m * amount * 0.01), c.a); }"
+  },
+  "dotov_don": {
+   "name": "Chấm bi nhỏ đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#ff2d4a"
+   }
+  },
+  "dotov_dov": {
+   "name": "Chấm bi đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#ff2d4a"
+   }
+  },
+  "dotov_dol": {
+   "name": "Chấm bi to đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#ff2d4a"
+   }
+  },
+  "dotov_dot": {
+   "name": "Chấm bi trôi đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#ff2d4a"
+   }
+  },
+  "dotov_camn": {
+   "name": "Chấm bi nhỏ cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#ff8a1f"
+   }
+  },
+  "dotov_camv": {
+   "name": "Chấm bi cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#ff8a1f"
+   }
+  },
+  "dotov_caml": {
+   "name": "Chấm bi to cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#ff8a1f"
+   }
+  },
+  "dotov_camt": {
+   "name": "Chấm bi trôi cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#ff8a1f"
+   }
+  },
+  "dotov_vangn": {
+   "name": "Chấm bi nhỏ vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#ffd60a"
+   }
+  },
+  "dotov_vangv": {
+   "name": "Chấm bi vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#ffd60a"
+   }
+  },
+  "dotov_vangl": {
+   "name": "Chấm bi to vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#ffd60a"
+   }
+  },
+  "dotov_vangt": {
+   "name": "Chấm bi trôi vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#ffd60a"
+   }
+  },
+  "dotov_lan": {
+   "name": "Chấm bi nhỏ xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#2ee86b"
+   }
+  },
+  "dotov_lav": {
+   "name": "Chấm bi xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#2ee86b"
+   }
+  },
+  "dotov_lal": {
+   "name": "Chấm bi to xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#2ee86b"
+   }
+  },
+  "dotov_lat": {
+   "name": "Chấm bi trôi xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#2ee86b"
+   }
+  },
+  "dotov_ngocn": {
+   "name": "Chấm bi nhỏ xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#14e0c4"
+   }
+  },
+  "dotov_ngocv": {
+   "name": "Chấm bi xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#14e0c4"
+   }
+  },
+  "dotov_ngocl": {
+   "name": "Chấm bi to xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#14e0c4"
+   }
+  },
+  "dotov_ngoct": {
+   "name": "Chấm bi trôi xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#14e0c4"
+   }
+  },
+  "dotov_lamn": {
+   "name": "Chấm bi nhỏ xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#1fa2ff"
+   }
+  },
+  "dotov_lamv": {
+   "name": "Chấm bi xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#1fa2ff"
+   }
+  },
+  "dotov_laml": {
+   "name": "Chấm bi to xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#1fa2ff"
+   }
+  },
+  "dotov_lamt": {
+   "name": "Chấm bi trôi xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#1fa2ff"
+   }
+  },
+  "dotov_timn": {
+   "name": "Chấm bi nhỏ tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#9b5cff"
+   }
+  },
+  "dotov_timv": {
+   "name": "Chấm bi tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#9b5cff"
+   }
+  },
+  "dotov_timl": {
+   "name": "Chấm bi to tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#9b5cff"
+   }
+  },
+  "dotov_timt": {
+   "name": "Chấm bi trôi tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#9b5cff"
+   }
+  },
+  "dotov_hongn": {
+   "name": "Chấm bi nhỏ hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#ff5fb0"
+   }
+  },
+  "dotov_hongv": {
+   "name": "Chấm bi hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#ff5fb0"
+   }
+  },
+  "dotov_hongl": {
+   "name": "Chấm bi to hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#ff5fb0"
+   }
+  },
+  "dotov_hongt": {
+   "name": "Chấm bi trôi hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#ff5fb0"
+   }
+  },
+  "dotov_trangn": {
+   "name": "Chấm bi nhỏ trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#ffffff"
+   }
+  },
+  "dotov_trangv": {
+   "name": "Chấm bi trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#ffffff"
+   }
+  },
+  "dotov_trangl": {
+   "name": "Chấm bi to trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#ffffff"
+   }
+  },
+  "dotov_trangt": {
+   "name": "Chấm bi trôi trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#ffffff"
+   }
+  },
+  "dotov_kimn": {
+   "name": "Chấm bi nhỏ vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#ffc94a"
+   }
+  },
+  "dotov_kimv": {
+   "name": "Chấm bi vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#ffc94a"
+   }
+  },
+  "dotov_kiml": {
+   "name": "Chấm bi to vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#ffc94a"
+   }
+  },
+  "dotov_kimt": {
+   "name": "Chấm bi trôi vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#ffc94a"
+   }
+  },
+  "dotov_magn": {
+   "name": "Chấm bi nhỏ magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#ff2bd6"
+   }
+  },
+  "dotov_magv": {
+   "name": "Chấm bi magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#ff2bd6"
+   }
+  },
+  "dotov_magl": {
+   "name": "Chấm bi to magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#ff2bd6"
+   }
+  },
+  "dotov_magt": {
+   "name": "Chấm bi trôi magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#ff2bd6"
+   }
+  },
+  "dotov_cyann": {
+   "name": "Chấm bi nhỏ cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 14,
+    "color": "#22eaff"
+   }
+  },
+  "dotov_cyanv": {
+   "name": "Chấm bi cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "color": "#22eaff"
+   }
+  },
+  "dotov_cyanl": {
+   "name": "Chấm bi to cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "size": 80,
+    "color": "#22eaff"
+   }
+  },
+  "dotov_cyant": {
+   "name": "Chấm bi trôi cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "⚪",
+   "use": "dotov",
+   "def": {
+    "speed": 6,
+    "color": "#22eaff"
+   }
+  },
+  "gridov": {
+   "name": "Lưới kẻ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "params": [
+    {
+     "name": "size",
+     "label": "Cỡ ô",
+     "min": 1,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "thick",
+     "label": "Độ dày nét",
+     "min": 1,
+     "max": 100,
+     "def": 20,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 45,
+     "step": 1
+    },
+    {
+     "name": "speed",
+     "label": "Trôi",
+     "min": 0,
+     "max": 20,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#22eaff"
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 q = uv * vec2(u_res.x / u_res.y, 1.0) * (40.0 / (3.0 + size * 0.4)); q += vec2(u_time * speed * 0.05, u_time * speed * 0.03);\n  vec2 f = abs(fract(q) - 0.5); float w = 0.5 - (0.01 + thick * 0.0015); float m = max(smoothstep(w, w + 0.02, f.x), smoothstep(w, w + 0.02, f.y));\n  return vec4(mix(c.rgb, color, m * amount * 0.01), c.a); }"
+  },
+  "gridov_dom": {
+   "name": "Lưới mảnh đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#ff2d4a"
+   }
+  },
+  "gridov_dod": {
+   "name": "Lưới dày đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#ff2d4a"
+   }
+  },
+  "gridov_dot": {
+   "name": "Lưới trôi đỏ",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#ff2d4a"
+   }
+  },
+  "gridov_camm": {
+   "name": "Lưới mảnh cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#ff8a1f"
+   }
+  },
+  "gridov_camd": {
+   "name": "Lưới dày cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#ff8a1f"
+   }
+  },
+  "gridov_camt": {
+   "name": "Lưới trôi cam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#ff8a1f"
+   }
+  },
+  "gridov_vangm": {
+   "name": "Lưới mảnh vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#ffd60a"
+   }
+  },
+  "gridov_vangd": {
+   "name": "Lưới dày vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#ffd60a"
+   }
+  },
+  "gridov_vangt": {
+   "name": "Lưới trôi vàng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#ffd60a"
+   }
+  },
+  "gridov_lam": {
+   "name": "Lưới mảnh xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#2ee86b"
+   }
+  },
+  "gridov_lad": {
+   "name": "Lưới dày xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#2ee86b"
+   }
+  },
+  "gridov_lat": {
+   "name": "Lưới trôi xanh lá",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#2ee86b"
+   }
+  },
+  "gridov_ngocm": {
+   "name": "Lưới mảnh xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#14e0c4"
+   }
+  },
+  "gridov_ngocd": {
+   "name": "Lưới dày xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#14e0c4"
+   }
+  },
+  "gridov_ngoct": {
+   "name": "Lưới trôi xanh ngọc",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#14e0c4"
+   }
+  },
+  "gridov_lamm": {
+   "name": "Lưới mảnh xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#1fa2ff"
+   }
+  },
+  "gridov_lamd": {
+   "name": "Lưới dày xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#1fa2ff"
+   }
+  },
+  "gridov_lamt": {
+   "name": "Lưới trôi xanh lam",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#1fa2ff"
+   }
+  },
+  "gridov_timm": {
+   "name": "Lưới mảnh tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#9b5cff"
+   }
+  },
+  "gridov_timd": {
+   "name": "Lưới dày tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#9b5cff"
+   }
+  },
+  "gridov_timt": {
+   "name": "Lưới trôi tím",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#9b5cff"
+   }
+  },
+  "gridov_hongm": {
+   "name": "Lưới mảnh hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#ff5fb0"
+   }
+  },
+  "gridov_hongd": {
+   "name": "Lưới dày hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#ff5fb0"
+   }
+  },
+  "gridov_hongt": {
+   "name": "Lưới trôi hồng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#ff5fb0"
+   }
+  },
+  "gridov_trangm": {
+   "name": "Lưới mảnh trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#ffffff"
+   }
+  },
+  "gridov_trangd": {
+   "name": "Lưới dày trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#ffffff"
+   }
+  },
+  "gridov_trangt": {
+   "name": "Lưới trôi trắng",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#ffffff"
+   }
+  },
+  "gridov_kimm": {
+   "name": "Lưới mảnh vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#ffc94a"
+   }
+  },
+  "gridov_kimd": {
+   "name": "Lưới dày vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#ffc94a"
+   }
+  },
+  "gridov_kimt": {
+   "name": "Lưới trôi vàng kim",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#ffc94a"
+   }
+  },
+  "gridov_magm": {
+   "name": "Lưới mảnh magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#ff2bd6"
+   }
+  },
+  "gridov_magd": {
+   "name": "Lưới dày magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#ff2bd6"
+   }
+  },
+  "gridov_magt": {
+   "name": "Lưới trôi magenta",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#ff2bd6"
+   }
+  },
+  "gridov_cyanm": {
+   "name": "Lưới mảnh cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 6,
+    "color": "#22eaff"
+   }
+  },
+  "gridov_cyand": {
+   "name": "Lưới dày cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "thick": 60,
+    "size": 60,
+    "color": "#22eaff"
+   }
+  },
+  "gridov_cyant": {
+   "name": "Lưới trôi cyan",
+   "cat": "Phủ màu & Hoạ tiết",
+   "icon": "▦",
+   "use": "gridov",
+   "def": {
+    "speed": 6,
+    "color": "#22eaff"
+   }
+  },
+  "orbglow": {
+   "name": "Mặt trời / Trăng / Quầng sáng",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "params": [
+    {
+     "name": "ox",
+     "label": "Vị trí X",
+     "min": 0,
+     "max": 100,
+     "def": 75,
+     "step": 1
+    },
+    {
+     "name": "oy",
+     "label": "Vị trí Y",
+     "min": 0,
+     "max": 100,
+     "def": 80,
+     "step": 1
+    },
+    {
+     "name": "size",
+     "label": "Cỡ",
+     "min": 5,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#ffc94a"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 d = (uv - vec2(ox, oy) * 0.01) * vec2(u_res.x / u_res.y, 1.0); float r = length(d); float R = 0.01 + size * 0.0035;\n  float core = smoothstep(R, R * 0.6, r); float glow = exp(-r / (R * 3.0)) * (0.85 + 0.15 * sin(u_time * 1.5));\n  vec3 g = color * glow * amount * 0.012 + vec3(1.0) * core * 0.9 * amount * 0.01; return vec4(scr(c.rgb, g), c.a); }"
+  },
+  "orbglow_dotl": {
+   "name": "Quầng đỏ góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#ff2d4a"
+   }
+  },
+  "orbglow_dotr": {
+   "name": "Quầng đỏ góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#ff2d4a"
+   }
+  },
+  "orbglow_dobl": {
+   "name": "Quầng đỏ góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#ff2d4a"
+   }
+  },
+  "orbglow_dobr": {
+   "name": "Quầng đỏ góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#ff2d4a"
+   }
+  },
+  "orbglow_dotc": {
+   "name": "Quầng đỏ giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#ff2d4a"
+   }
+  },
+  "orbglow_doct": {
+   "name": "Quầng đỏ giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#ff2d4a"
+   }
+  },
+  "orbglow_camtl": {
+   "name": "Quầng cam góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#ff8a1f"
+   }
+  },
+  "orbglow_camtr": {
+   "name": "Quầng cam góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#ff8a1f"
+   }
+  },
+  "orbglow_cambl": {
+   "name": "Quầng cam góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#ff8a1f"
+   }
+  },
+  "orbglow_cambr": {
+   "name": "Quầng cam góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#ff8a1f"
+   }
+  },
+  "orbglow_camtc": {
+   "name": "Quầng cam giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#ff8a1f"
+   }
+  },
+  "orbglow_camct": {
+   "name": "Quầng cam giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#ff8a1f"
+   }
+  },
+  "orbglow_vangtl": {
+   "name": "Quầng vàng góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#ffd60a"
+   }
+  },
+  "orbglow_vangtr": {
+   "name": "Quầng vàng góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#ffd60a"
+   }
+  },
+  "orbglow_vangbl": {
+   "name": "Quầng vàng góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#ffd60a"
+   }
+  },
+  "orbglow_vangbr": {
+   "name": "Quầng vàng góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#ffd60a"
+   }
+  },
+  "orbglow_vangtc": {
+   "name": "Quầng vàng giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#ffd60a"
+   }
+  },
+  "orbglow_vangct": {
+   "name": "Quầng vàng giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#ffd60a"
+   }
+  },
+  "orbglow_latl": {
+   "name": "Quầng xanh lá góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#2ee86b"
+   }
+  },
+  "orbglow_latr": {
+   "name": "Quầng xanh lá góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#2ee86b"
+   }
+  },
+  "orbglow_labl": {
+   "name": "Quầng xanh lá góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#2ee86b"
+   }
+  },
+  "orbglow_labr": {
+   "name": "Quầng xanh lá góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#2ee86b"
+   }
+  },
+  "orbglow_latc": {
+   "name": "Quầng xanh lá giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#2ee86b"
+   }
+  },
+  "orbglow_lact": {
+   "name": "Quầng xanh lá giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#2ee86b"
+   }
+  },
+  "orbglow_ngoctl": {
+   "name": "Quầng xanh ngọc góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#14e0c4"
+   }
+  },
+  "orbglow_ngoctr": {
+   "name": "Quầng xanh ngọc góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#14e0c4"
+   }
+  },
+  "orbglow_ngocbl": {
+   "name": "Quầng xanh ngọc góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#14e0c4"
+   }
+  },
+  "orbglow_ngocbr": {
+   "name": "Quầng xanh ngọc góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#14e0c4"
+   }
+  },
+  "orbglow_ngoctc": {
+   "name": "Quầng xanh ngọc giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#14e0c4"
+   }
+  },
+  "orbglow_ngocct": {
+   "name": "Quầng xanh ngọc giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#14e0c4"
+   }
+  },
+  "orbglow_lamtl": {
+   "name": "Quầng xanh lam góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#1fa2ff"
+   }
+  },
+  "orbglow_lamtr": {
+   "name": "Quầng xanh lam góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#1fa2ff"
+   }
+  },
+  "orbglow_lambl": {
+   "name": "Quầng xanh lam góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#1fa2ff"
+   }
+  },
+  "orbglow_lambr": {
+   "name": "Quầng xanh lam góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#1fa2ff"
+   }
+  },
+  "orbglow_lamtc": {
+   "name": "Quầng xanh lam giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#1fa2ff"
+   }
+  },
+  "orbglow_lamct": {
+   "name": "Quầng xanh lam giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#1fa2ff"
+   }
+  },
+  "orbglow_timtl": {
+   "name": "Quầng tím góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#9b5cff"
+   }
+  },
+  "orbglow_timtr": {
+   "name": "Quầng tím góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#9b5cff"
+   }
+  },
+  "orbglow_timbl": {
+   "name": "Quầng tím góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#9b5cff"
+   }
+  },
+  "orbglow_timbr": {
+   "name": "Quầng tím góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#9b5cff"
+   }
+  },
+  "orbglow_timtc": {
+   "name": "Quầng tím giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#9b5cff"
+   }
+  },
+  "orbglow_timct": {
+   "name": "Quầng tím giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#9b5cff"
+   }
+  },
+  "orbglow_hongtl": {
+   "name": "Quầng hồng góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#ff5fb0"
+   }
+  },
+  "orbglow_hongtr": {
+   "name": "Quầng hồng góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#ff5fb0"
+   }
+  },
+  "orbglow_hongbl": {
+   "name": "Quầng hồng góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#ff5fb0"
+   }
+  },
+  "orbglow_hongbr": {
+   "name": "Quầng hồng góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#ff5fb0"
+   }
+  },
+  "orbglow_hongtc": {
+   "name": "Quầng hồng giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#ff5fb0"
+   }
+  },
+  "orbglow_hongct": {
+   "name": "Quầng hồng giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#ff5fb0"
+   }
+  },
+  "orbglow_trangtl": {
+   "name": "Quầng trắng góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#ffffff"
+   }
+  },
+  "orbglow_trangtr": {
+   "name": "Quầng trắng góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#ffffff"
+   }
+  },
+  "orbglow_trangbl": {
+   "name": "Quầng trắng góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#ffffff"
+   }
+  },
+  "orbglow_trangbr": {
+   "name": "Quầng trắng góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#ffffff"
+   }
+  },
+  "orbglow_trangtc": {
+   "name": "Quầng trắng giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#ffffff"
+   }
+  },
+  "orbglow_trangct": {
+   "name": "Quầng trắng giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#ffffff"
+   }
+  },
+  "orbglow_kimtl": {
+   "name": "Quầng vàng kim góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#ffc94a"
+   }
+  },
+  "orbglow_kimtr": {
+   "name": "Quầng vàng kim góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#ffc94a"
+   }
+  },
+  "orbglow_kimbl": {
+   "name": "Quầng vàng kim góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#ffc94a"
+   }
+  },
+  "orbglow_kimbr": {
+   "name": "Quầng vàng kim góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#ffc94a"
+   }
+  },
+  "orbglow_kimtc": {
+   "name": "Quầng vàng kim giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#ffc94a"
+   }
+  },
+  "orbglow_kimct": {
+   "name": "Quầng vàng kim giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#ffc94a"
+   }
+  },
+  "orbglow_magtl": {
+   "name": "Quầng magenta góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#ff2bd6"
+   }
+  },
+  "orbglow_magtr": {
+   "name": "Quầng magenta góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#ff2bd6"
+   }
+  },
+  "orbglow_magbl": {
+   "name": "Quầng magenta góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#ff2bd6"
+   }
+  },
+  "orbglow_magbr": {
+   "name": "Quầng magenta góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#ff2bd6"
+   }
+  },
+  "orbglow_magtc": {
+   "name": "Quầng magenta giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#ff2bd6"
+   }
+  },
+  "orbglow_magct": {
+   "name": "Quầng magenta giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#ff2bd6"
+   }
+  },
+  "orbglow_cyantl": {
+   "name": "Quầng cyan góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#22eaff"
+   }
+  },
+  "orbglow_cyantr": {
+   "name": "Quầng cyan góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#22eaff"
+   }
+  },
+  "orbglow_cyanbl": {
+   "name": "Quầng cyan góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#22eaff"
+   }
+  },
+  "orbglow_cyanbr": {
+   "name": "Quầng cyan góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#22eaff"
+   }
+  },
+  "orbglow_cyantc": {
+   "name": "Quầng cyan giữa phía trên",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 86,
+    "color": "#22eaff"
+   }
+  },
+  "orbglow_cyanct": {
+   "name": "Quầng cyan giữa khung",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 50,
+    "color": "#22eaff"
+   }
+  },
+  "orbglow_suntl": {
+   "name": "Mặt trời góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#ffb23a",
+    "size": 60,
+    "amount": 85
+   }
+  },
+  "orbglow_moontl": {
+   "name": "Trăng góc trên trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 84,
+    "color": "#dfe9ff",
+    "size": 36,
+    "amount": 75
+   }
+  },
+  "orbglow_suntr": {
+   "name": "Mặt trời góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#ffb23a",
+    "size": 60,
+    "amount": 85
+   }
+  },
+  "orbglow_moontr": {
+   "name": "Trăng góc trên phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 84,
+    "color": "#dfe9ff",
+    "size": 36,
+    "amount": 75
+   }
+  },
+  "orbglow_sunbl": {
+   "name": "Mặt trời góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#ffb23a",
+    "size": 60,
+    "amount": 85
+   }
+  },
+  "orbglow_moonbl": {
+   "name": "Trăng góc dưới trái",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 14,
+    "oy": 16,
+    "color": "#dfe9ff",
+    "size": 36,
+    "amount": 75
+   }
+  },
+  "orbglow_sunbr": {
+   "name": "Mặt trời góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#ffb23a",
+    "size": 60,
+    "amount": 85
+   }
+  },
+  "orbglow_moonbr": {
+   "name": "Trăng góc dưới phải",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 86,
+    "oy": 16,
+    "color": "#dfe9ff",
+    "size": 36,
+    "amount": 75
+   }
+  },
+  "orbglow_lan": {
+   "name": "Mặt trời lặn",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 50,
+    "oy": 22,
+    "color": "#ff6a2a",
+    "size": 90,
+    "amount": 90
+   }
+  },
+  "orbglow_bd": {
+   "name": "Trăng tròn đêm",
+   "cat": "Ánh sáng 2",
+   "icon": "🌙",
+   "use": "orbglow",
+   "def": {
+    "ox": 70,
+    "oy": 78,
+    "color": "#e8f0ff",
+    "size": 55,
+    "amount": 80
+   }
+  },
+  "edgelight": {
+   "name": "Ánh sáng viền / góc",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "params": [
+    {
+     "name": "side",
+     "label": "Cạnh (0 tất cả,1 trên,2 dưới,3 trái,4 phải,5-8 góc)",
+     "min": 0,
+     "max": 8,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "width",
+     "label": "Độ lan",
+     "min": 1,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Độ sáng",
+     "min": 0,
+     "max": 100,
+     "def": 60,
+     "step": 1
+    },
+    {
+     "name": "pulse",
+     "label": "Nhịp",
+     "min": 0,
+     "max": 20,
+     "def": 2,
+     "step": 1
+    },
+    {
+     "name": "color",
+     "label": "Màu",
+     "type": "color",
+     "def": "#ff5fb0"
+    }
+   ],
+   "glsl": "vec3 scr(vec3 a, vec3 b){ return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }\n\nvec4 effect(vec2 uv){ vec4 c = tex(uv); float asp = u_res.x / u_res.y; float dT = 1.0 - uv.y, dB = uv.y, dL = uv.x * asp * 0.56, dR = (1.0 - uv.x) * asp * 0.56; float d;\n  if (side < 0.5) d = min(min(dT, dB), min(dL, dR)); else if (side < 1.5) d = dT; else if (side < 2.5) d = dB; else if (side < 3.5) d = dL; else if (side < 4.5) d = dR;\n  else if (side < 5.5) d = length(vec2(dL, dT)) * 0.8; else if (side < 6.5) d = length(vec2(dR, dT)) * 0.8; else if (side < 7.5) d = length(vec2(dL, dB)) * 0.8; else d = length(vec2(dR, dB)) * 0.8;\n  float glow = exp(-d / (0.02 + width * 0.003)) * (0.78 + 0.22 * sin(u_time * pulse)); return vec4(scr(c.rgb, color * glow * amount * 0.03), c.a); }"
+  },
+  "edgelight_do0": {
+   "name": "Sáng viền đỏ",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#ff2d4a"
+   }
+  },
+  "edgelight_do1": {
+   "name": "Sáng cạnh trên đỏ",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#ff2d4a"
+   }
+  },
+  "edgelight_do2": {
+   "name": "Sáng cạnh dưới đỏ",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#ff2d4a"
+   }
+  },
+  "edgelight_do3": {
+   "name": "Sáng cạnh trái đỏ",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#ff2d4a"
+   }
+  },
+  "edgelight_do4": {
+   "name": "Sáng cạnh phải đỏ",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#ff2d4a"
+   }
+  },
+  "edgelight_do5": {
+   "name": "Sáng góc trên trái đỏ",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#ff2d4a"
+   }
+  },
+  "edgelight_do6": {
+   "name": "Sáng góc trên phải đỏ",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#ff2d4a"
+   }
+  },
+  "edgelight_do7": {
+   "name": "Sáng góc dưới trái đỏ",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#ff2d4a"
+   }
+  },
+  "edgelight_do8": {
+   "name": "Sáng góc dưới phải đỏ",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#ff2d4a"
+   }
+  },
+  "edgelight_cam0": {
+   "name": "Sáng viền cam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#ff8a1f"
+   }
+  },
+  "edgelight_cam1": {
+   "name": "Sáng cạnh trên cam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#ff8a1f"
+   }
+  },
+  "edgelight_cam2": {
+   "name": "Sáng cạnh dưới cam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#ff8a1f"
+   }
+  },
+  "edgelight_cam3": {
+   "name": "Sáng cạnh trái cam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#ff8a1f"
+   }
+  },
+  "edgelight_cam4": {
+   "name": "Sáng cạnh phải cam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#ff8a1f"
+   }
+  },
+  "edgelight_cam5": {
+   "name": "Sáng góc trên trái cam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#ff8a1f"
+   }
+  },
+  "edgelight_cam6": {
+   "name": "Sáng góc trên phải cam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#ff8a1f"
+   }
+  },
+  "edgelight_cam7": {
+   "name": "Sáng góc dưới trái cam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#ff8a1f"
+   }
+  },
+  "edgelight_cam8": {
+   "name": "Sáng góc dưới phải cam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#ff8a1f"
+   }
+  },
+  "edgelight_vang0": {
+   "name": "Sáng viền vàng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#ffd60a"
+   }
+  },
+  "edgelight_vang1": {
+   "name": "Sáng cạnh trên vàng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#ffd60a"
+   }
+  },
+  "edgelight_vang2": {
+   "name": "Sáng cạnh dưới vàng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#ffd60a"
+   }
+  },
+  "edgelight_vang3": {
+   "name": "Sáng cạnh trái vàng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#ffd60a"
+   }
+  },
+  "edgelight_vang4": {
+   "name": "Sáng cạnh phải vàng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#ffd60a"
+   }
+  },
+  "edgelight_vang5": {
+   "name": "Sáng góc trên trái vàng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#ffd60a"
+   }
+  },
+  "edgelight_vang6": {
+   "name": "Sáng góc trên phải vàng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#ffd60a"
+   }
+  },
+  "edgelight_vang7": {
+   "name": "Sáng góc dưới trái vàng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#ffd60a"
+   }
+  },
+  "edgelight_vang8": {
+   "name": "Sáng góc dưới phải vàng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#ffd60a"
+   }
+  },
+  "edgelight_la0": {
+   "name": "Sáng viền xanh lá",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#2ee86b"
+   }
+  },
+  "edgelight_la1": {
+   "name": "Sáng cạnh trên xanh lá",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#2ee86b"
+   }
+  },
+  "edgelight_la2": {
+   "name": "Sáng cạnh dưới xanh lá",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#2ee86b"
+   }
+  },
+  "edgelight_la3": {
+   "name": "Sáng cạnh trái xanh lá",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#2ee86b"
+   }
+  },
+  "edgelight_la4": {
+   "name": "Sáng cạnh phải xanh lá",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#2ee86b"
+   }
+  },
+  "edgelight_la5": {
+   "name": "Sáng góc trên trái xanh lá",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#2ee86b"
+   }
+  },
+  "edgelight_la6": {
+   "name": "Sáng góc trên phải xanh lá",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#2ee86b"
+   }
+  },
+  "edgelight_la7": {
+   "name": "Sáng góc dưới trái xanh lá",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#2ee86b"
+   }
+  },
+  "edgelight_la8": {
+   "name": "Sáng góc dưới phải xanh lá",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#2ee86b"
+   }
+  },
+  "edgelight_ngoc0": {
+   "name": "Sáng viền xanh ngọc",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#14e0c4"
+   }
+  },
+  "edgelight_ngoc1": {
+   "name": "Sáng cạnh trên xanh ngọc",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#14e0c4"
+   }
+  },
+  "edgelight_ngoc2": {
+   "name": "Sáng cạnh dưới xanh ngọc",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#14e0c4"
+   }
+  },
+  "edgelight_ngoc3": {
+   "name": "Sáng cạnh trái xanh ngọc",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#14e0c4"
+   }
+  },
+  "edgelight_ngoc4": {
+   "name": "Sáng cạnh phải xanh ngọc",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#14e0c4"
+   }
+  },
+  "edgelight_ngoc5": {
+   "name": "Sáng góc trên trái xanh ngọc",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#14e0c4"
+   }
+  },
+  "edgelight_ngoc6": {
+   "name": "Sáng góc trên phải xanh ngọc",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#14e0c4"
+   }
+  },
+  "edgelight_ngoc7": {
+   "name": "Sáng góc dưới trái xanh ngọc",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#14e0c4"
+   }
+  },
+  "edgelight_ngoc8": {
+   "name": "Sáng góc dưới phải xanh ngọc",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#14e0c4"
+   }
+  },
+  "edgelight_lam0": {
+   "name": "Sáng viền xanh lam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#1fa2ff"
+   }
+  },
+  "edgelight_lam1": {
+   "name": "Sáng cạnh trên xanh lam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#1fa2ff"
+   }
+  },
+  "edgelight_lam2": {
+   "name": "Sáng cạnh dưới xanh lam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#1fa2ff"
+   }
+  },
+  "edgelight_lam3": {
+   "name": "Sáng cạnh trái xanh lam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#1fa2ff"
+   }
+  },
+  "edgelight_lam4": {
+   "name": "Sáng cạnh phải xanh lam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#1fa2ff"
+   }
+  },
+  "edgelight_lam5": {
+   "name": "Sáng góc trên trái xanh lam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#1fa2ff"
+   }
+  },
+  "edgelight_lam6": {
+   "name": "Sáng góc trên phải xanh lam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#1fa2ff"
+   }
+  },
+  "edgelight_lam7": {
+   "name": "Sáng góc dưới trái xanh lam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#1fa2ff"
+   }
+  },
+  "edgelight_lam8": {
+   "name": "Sáng góc dưới phải xanh lam",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#1fa2ff"
+   }
+  },
+  "edgelight_tim0": {
+   "name": "Sáng viền tím",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#9b5cff"
+   }
+  },
+  "edgelight_tim1": {
+   "name": "Sáng cạnh trên tím",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#9b5cff"
+   }
+  },
+  "edgelight_tim2": {
+   "name": "Sáng cạnh dưới tím",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#9b5cff"
+   }
+  },
+  "edgelight_tim3": {
+   "name": "Sáng cạnh trái tím",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#9b5cff"
+   }
+  },
+  "edgelight_tim4": {
+   "name": "Sáng cạnh phải tím",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#9b5cff"
+   }
+  },
+  "edgelight_tim5": {
+   "name": "Sáng góc trên trái tím",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#9b5cff"
+   }
+  },
+  "edgelight_tim6": {
+   "name": "Sáng góc trên phải tím",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#9b5cff"
+   }
+  },
+  "edgelight_tim7": {
+   "name": "Sáng góc dưới trái tím",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#9b5cff"
+   }
+  },
+  "edgelight_tim8": {
+   "name": "Sáng góc dưới phải tím",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#9b5cff"
+   }
+  },
+  "edgelight_hong0": {
+   "name": "Sáng viền hồng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#ff5fb0"
+   }
+  },
+  "edgelight_hong1": {
+   "name": "Sáng cạnh trên hồng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#ff5fb0"
+   }
+  },
+  "edgelight_hong2": {
+   "name": "Sáng cạnh dưới hồng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#ff5fb0"
+   }
+  },
+  "edgelight_hong3": {
+   "name": "Sáng cạnh trái hồng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#ff5fb0"
+   }
+  },
+  "edgelight_hong4": {
+   "name": "Sáng cạnh phải hồng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#ff5fb0"
+   }
+  },
+  "edgelight_hong5": {
+   "name": "Sáng góc trên trái hồng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#ff5fb0"
+   }
+  },
+  "edgelight_hong6": {
+   "name": "Sáng góc trên phải hồng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#ff5fb0"
+   }
+  },
+  "edgelight_hong7": {
+   "name": "Sáng góc dưới trái hồng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#ff5fb0"
+   }
+  },
+  "edgelight_hong8": {
+   "name": "Sáng góc dưới phải hồng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#ff5fb0"
+   }
+  },
+  "edgelight_trang0": {
+   "name": "Sáng viền trắng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#ffffff"
+   }
+  },
+  "edgelight_trang1": {
+   "name": "Sáng cạnh trên trắng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#ffffff"
+   }
+  },
+  "edgelight_trang2": {
+   "name": "Sáng cạnh dưới trắng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#ffffff"
+   }
+  },
+  "edgelight_trang3": {
+   "name": "Sáng cạnh trái trắng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#ffffff"
+   }
+  },
+  "edgelight_trang4": {
+   "name": "Sáng cạnh phải trắng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#ffffff"
+   }
+  },
+  "edgelight_trang5": {
+   "name": "Sáng góc trên trái trắng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#ffffff"
+   }
+  },
+  "edgelight_trang6": {
+   "name": "Sáng góc trên phải trắng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#ffffff"
+   }
+  },
+  "edgelight_trang7": {
+   "name": "Sáng góc dưới trái trắng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#ffffff"
+   }
+  },
+  "edgelight_trang8": {
+   "name": "Sáng góc dưới phải trắng",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#ffffff"
+   }
+  },
+  "edgelight_kim0": {
+   "name": "Sáng viền vàng kim",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#ffc94a"
+   }
+  },
+  "edgelight_kim1": {
+   "name": "Sáng cạnh trên vàng kim",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#ffc94a"
+   }
+  },
+  "edgelight_kim2": {
+   "name": "Sáng cạnh dưới vàng kim",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#ffc94a"
+   }
+  },
+  "edgelight_kim3": {
+   "name": "Sáng cạnh trái vàng kim",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#ffc94a"
+   }
+  },
+  "edgelight_kim4": {
+   "name": "Sáng cạnh phải vàng kim",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#ffc94a"
+   }
+  },
+  "edgelight_kim5": {
+   "name": "Sáng góc trên trái vàng kim",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#ffc94a"
+   }
+  },
+  "edgelight_kim6": {
+   "name": "Sáng góc trên phải vàng kim",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#ffc94a"
+   }
+  },
+  "edgelight_kim7": {
+   "name": "Sáng góc dưới trái vàng kim",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#ffc94a"
+   }
+  },
+  "edgelight_kim8": {
+   "name": "Sáng góc dưới phải vàng kim",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#ffc94a"
+   }
+  },
+  "edgelight_mag0": {
+   "name": "Sáng viền magenta",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#ff2bd6"
+   }
+  },
+  "edgelight_mag1": {
+   "name": "Sáng cạnh trên magenta",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#ff2bd6"
+   }
+  },
+  "edgelight_mag2": {
+   "name": "Sáng cạnh dưới magenta",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#ff2bd6"
+   }
+  },
+  "edgelight_mag3": {
+   "name": "Sáng cạnh trái magenta",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#ff2bd6"
+   }
+  },
+  "edgelight_mag4": {
+   "name": "Sáng cạnh phải magenta",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#ff2bd6"
+   }
+  },
+  "edgelight_mag5": {
+   "name": "Sáng góc trên trái magenta",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#ff2bd6"
+   }
+  },
+  "edgelight_mag6": {
+   "name": "Sáng góc trên phải magenta",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#ff2bd6"
+   }
+  },
+  "edgelight_mag7": {
+   "name": "Sáng góc dưới trái magenta",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#ff2bd6"
+   }
+  },
+  "edgelight_mag8": {
+   "name": "Sáng góc dưới phải magenta",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#ff2bd6"
+   }
+  },
+  "edgelight_cyan0": {
+   "name": "Sáng viền cyan",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 0,
+    "color": "#22eaff"
+   }
+  },
+  "edgelight_cyan1": {
+   "name": "Sáng cạnh trên cyan",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 1,
+    "color": "#22eaff"
+   }
+  },
+  "edgelight_cyan2": {
+   "name": "Sáng cạnh dưới cyan",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 2,
+    "color": "#22eaff"
+   }
+  },
+  "edgelight_cyan3": {
+   "name": "Sáng cạnh trái cyan",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 3,
+    "color": "#22eaff"
+   }
+  },
+  "edgelight_cyan4": {
+   "name": "Sáng cạnh phải cyan",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 4,
+    "color": "#22eaff"
+   }
+  },
+  "edgelight_cyan5": {
+   "name": "Sáng góc trên trái cyan",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 5,
+    "color": "#22eaff"
+   }
+  },
+  "edgelight_cyan6": {
+   "name": "Sáng góc trên phải cyan",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 6,
+    "color": "#22eaff"
+   }
+  },
+  "edgelight_cyan7": {
+   "name": "Sáng góc dưới trái cyan",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 7,
+    "color": "#22eaff"
+   }
+  },
+  "edgelight_cyan8": {
+   "name": "Sáng góc dưới phải cyan",
+   "cat": "Ánh sáng 2",
+   "icon": "💡",
+   "use": "edgelight",
+   "def": {
+    "side": 8,
+    "color": "#22eaff"
+   }
+  },
+  "prism": {
+   "name": "Lăng kính cầu vồng",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "params": [
+    {
+     "name": "angle",
+     "label": "Hướng",
+     "min": 0,
+     "max": 360,
+     "def": 0,
+     "step": 1
+    },
+    {
+     "name": "spread",
+     "label": "Độ toả",
+     "min": 1,
+     "max": 100,
+     "def": 40,
+     "step": 1
+    },
+    {
+     "name": "amount",
+     "label": "Mức",
+     "min": 0,
+     "max": 100,
+     "def": 70,
+     "step": 1
+    }
+   ],
+   "glsl": "vec4 effect(vec2 uv){ vec4 c = tex(uv); float a = radians(angle); vec2 o = vec2(cos(a), sin(a) * u_res.x / u_res.y) * spread * 0.0006; vec3 s = vec3(0.0), ws = vec3(0.0);\n  for (int i = 0; i < 7; i++) { float t = float(i) / 6.0; vec3 w = hsv2rgb(vec3(t * 0.8, 0.9, 1.0)); s += tex(uv + o * (t - 0.5)).rgb * w; ws += w; }\n  return vec4(mix(c.rgb, s / ws, amount * 0.01), c.a); }"
+  },
+  "prism_a0": {
+   "name": "Lăng kính 0°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 0
+   }
+  },
+  "prism_m0": {
+   "name": "Lăng kính mạnh 0°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 0,
+    "spread": 90
+   }
+  },
+  "prism_n0": {
+   "name": "Lăng kính nhẹ 0°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 0,
+    "spread": 15,
+    "amount": 55
+   }
+  },
+  "prism_a45": {
+   "name": "Lăng kính 45°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 45
+   }
+  },
+  "prism_m45": {
+   "name": "Lăng kính mạnh 45°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 45,
+    "spread": 90
+   }
+  },
+  "prism_n45": {
+   "name": "Lăng kính nhẹ 45°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 45,
+    "spread": 15,
+    "amount": 55
+   }
+  },
+  "prism_a90": {
+   "name": "Lăng kính 90°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 90
+   }
+  },
+  "prism_m90": {
+   "name": "Lăng kính mạnh 90°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 90,
+    "spread": 90
+   }
+  },
+  "prism_n90": {
+   "name": "Lăng kính nhẹ 90°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 90,
+    "spread": 15,
+    "amount": 55
+   }
+  },
+  "prism_a135": {
+   "name": "Lăng kính 135°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 135
+   }
+  },
+  "prism_m135": {
+   "name": "Lăng kính mạnh 135°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 135,
+    "spread": 90
+   }
+  },
+  "prism_n135": {
+   "name": "Lăng kính nhẹ 135°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 135,
+    "spread": 15,
+    "amount": 55
+   }
+  },
+  "prism_a180": {
+   "name": "Lăng kính 180°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 180
+   }
+  },
+  "prism_m180": {
+   "name": "Lăng kính mạnh 180°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 180,
+    "spread": 90
+   }
+  },
+  "prism_n180": {
+   "name": "Lăng kính nhẹ 180°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 180,
+    "spread": 15,
+    "amount": 55
+   }
+  },
+  "prism_a225": {
+   "name": "Lăng kính 225°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 225
+   }
+  },
+  "prism_m225": {
+   "name": "Lăng kính mạnh 225°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 225,
+    "spread": 90
+   }
+  },
+  "prism_n225": {
+   "name": "Lăng kính nhẹ 225°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 225,
+    "spread": 15,
+    "amount": 55
+   }
+  },
+  "prism_a270": {
+   "name": "Lăng kính 270°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 270
+   }
+  },
+  "prism_m270": {
+   "name": "Lăng kính mạnh 270°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 270,
+    "spread": 90
+   }
+  },
+  "prism_n270": {
+   "name": "Lăng kính nhẹ 270°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 270,
+    "spread": 15,
+    "amount": 55
+   }
+  },
+  "prism_a315": {
+   "name": "Lăng kính 315°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 315
+   }
+  },
+  "prism_m315": {
+   "name": "Lăng kính mạnh 315°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 315,
+    "spread": 90
+   }
+  },
+  "prism_n315": {
+   "name": "Lăng kính nhẹ 315°",
+   "cat": "Ánh sáng 2",
+   "icon": "🔺",
+   "use": "prism",
+   "def": {
+    "angle": 315,
+    "spread": 15,
+    "amount": 55
+   }
+  }
+ },
+ "author": "MinkProCut",
+ "license": "MIT (tự viết cho MinkProCut)",
+ "transitions": {},
+ "filters": {}
+}

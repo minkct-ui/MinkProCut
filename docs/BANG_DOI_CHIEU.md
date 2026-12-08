@@ -82,7 +82,7 @@
 
 | Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Hiệu ứng video dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | ~1093 kiểu (1.9: phần lớn là biến thể tham số của ~100 họ shader); CapCut vẫn có nhiều hiệu ứng thiết kế riêng hơn |
+| Hiệu ứng video dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | ~2075 kiểu (1.9.1: phần lớn là biến thể tham số của ~120 họ shader); CapCut vẫn có nhiều hiệu ứng thiết kế riêng hơn |
 | Chuyển cảnh dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  | ~469 kiểu (1.9: 25 họ mới ≈ 308 biến thể) |
 | Tuỳ chọn màu / cường độ cho hiệu ứng và chuyển cảnh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Chuyển cảnh: 14 kiểu có tuỳ chọn; hiệu ứng: đủ |
 | Xem trước động khi rê chuột lên ô hiệu ứng | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Cao | Đã làm (Đợt 1): hiệu ứng, chuyển cảnh, bộ lọc, mẫu chữ, hoạt ảnh |
