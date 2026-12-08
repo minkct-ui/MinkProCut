@@ -3,27 +3,63 @@ import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target, StreamTarget as Mp4S
 import { Muxer as WebmMuxer, ArrayBufferTarget as WebmTarget, StreamTarget as WebmStream } from '../../vendor/webm-muxer/webm-muxer.mjs';
 import { Compositor, clipWindow } from '../render/compositor.js';
 import { MediaPool } from './playback.js';
-import { ensureAudio, releaseAudio } from '../media/library.js';
+import { ensureAudio, releaseAudio, runtime } from '../media/library.js';
+import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, AudioReader, resample, FrameReader } from '../media/decoder.js';
 import { sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration } from '../core/model.js';
 import { clamp, waitEvent, sleep } from '../core/util.js';
 
 const SR = 48000;
 
-/** Trộn toàn bộ âm thanh của dự án (offline, chính xác từng mẫu) */
-export async function mixAudio(project, t0, t1) {
+/**
+ * Trộn âm thanh của dự án trong [t0, t1) (offline, chính xác từng mẫu).
+ * readers: Map clip.id → AudioReader giữ qua nhiều lần gọi (xuất theo từng đoạn 10s liền mạch).
+ */
+export async function mixAudio(project, t0, t1, { streaming = true, readers } = {}) {
+  const own = !readers;
+  readers ||= new Map();
   const len = Math.max(1, Math.ceil((t1 - t0) * SR));
   const ctx = new OfflineAudioContext(2, len, SR);
   const voice = voiceIntervals(project);
+  try {
   for (const track of project.tracks) {
     if (track.muted) continue;
     for (const clip of track.clips) {
       if (clip.type !== 'audio' && clip.type !== 'video') continue;
       if (clip.muted || clipEnd(clip) <= t0 || clip.start >= t1) continue;
-      const buf = await ensureAudio(clip.mediaId);
-      if (!buf) continue;
       const cs = Math.max(clip.start, t0), ce = Math.min(clipEnd(clip), t1);
       const dur = ce - cs;
       if (dur <= 0.001) continue;
+      const speed = clip.speed || 1;
+      // chỉ giải mã đúng đoạn cần (vài giây) thay vì cả file → RAM khi xuất video dài luôn thấp
+      let buf = null, off = sourceTime(clip, cs);
+      const rt = runtime.get(clip.mediaId);
+      if (streaming && !rt?.audioBuffer) {
+        let rd = readers.get(clip.id);
+        if (rd === undefined) {
+          const asrc = await openAudioSource(rt?.blob);
+          rd = asrc ? new AudioReader(asrc) : null;
+          readers.set(clip.id, rd);
+        }
+        if (rd) {
+          try {
+            const PAD = 0.01, sa = sourceTime(clip, cs), sb = sourceTime(clip, ce);
+            const planes = await rd.read(sa - PAD, sb + PAD);
+            if (speed === 1) { // khớp lưới mẫu 48kHz của dự án, lọc sinc chất lượng cao
+              const n = Math.round(dur * SR);
+              buf = new AudioBuffer({ length: n, numberOfChannels: planes.length, sampleRate: SR });
+              planes.forEach((pl, c) => buf.copyToChannel(rd.sr === SR ? pl.subarray(Math.round(PAD * SR), Math.round(PAD * SR) + n) : resample(pl, rd.sr, SR, PAD, n), c));
+              off = 0;
+            } else {
+              buf = new AudioBuffer({ length: planes[0].length, numberOfChannels: planes.length, sampleRate: rd.sr });
+              planes.forEach((pl, c) => buf.copyToChannel(pl, c));
+              off = PAD;
+            }
+          } catch (e) { console.warn('AudioReader → giải mã cả file', e); rd.close(); readers.set(clip.id, null); buf = null; off = sourceTime(clip, cs); }
+        }
+      }
+      if (!buf && clip.type === 'video' && (await hasAudioTrack(rt?.blob)) === false) continue; // video không có tiếng
+      if (!buf) buf = await ensureAudio(clip.mediaId);
+      if (!buf) continue;
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.playbackRate.value = clip.speed || 1;
@@ -38,24 +74,83 @@ export async function mixAudio(project, t0, t1) {
         curve[i] = g;
       }
       gain.gain.setValueCurveAtTime(curve, cs - t0, dur);
-      const off = sourceTime(clip, cs);
       if (off >= buf.duration) continue;
-      src.start(cs - t0, off, dur * (clip.speed || 1));
+      src.start(cs - t0, off, dur * speed);
     }
   }
-  return ctx.startRendering();
+  return await ctx.startRendering();
+  } finally {
+    if (own) for (const rd of readers.values()) rd?.close();
+  }
 }
 
-async function pickVideoCodec(format, w, h, fps, bitrate) {
-  const cands = format === 'mp4'
-    ? [['avc1.640033', 'avc'], ['avc1.4d0033', 'avc'], ['vp09.00.51.08', 'vp9'], ['av01.0.12M.08', 'av1']]
-    : [['vp09.00.51.08', 'V_VP9'], ['vp8', 'V_VP8'], ['av01.0.12M.08', 'V_AV1']];
-  for (const [codec, mux] of cands) {
-    const cfg = { codec, width: w, height: h, bitrate, framerate: fps, latencyMode: 'quality' };
-    if (codec.startsWith('avc')) cfg.avc = { format: 'avc' };
-    try { const r = await VideoEncoder.isConfigSupported(cfg); if (r.supported) return { cfg, mux }; } catch {}
+// Danh sách codec theo lựa chọn; mỗi codec thử GPU (phần cứng) trước rồi tới phần mềm
+const CODECS = {
+  h264: [['avc1.640034', 'avc'], ['avc1.640033', 'avc'], ['avc1.4d0033', 'avc'], ['avc1.42e01f', 'avc']],
+  hevc: [['hvc1.1.6.L153.B0', 'hevc'], ['hvc1.1.6.L150.B0', 'hevc'], ['hvc1.1.6.L123.B0', 'hevc']],
+  av1: [['av01.0.13M.08', 'av1'], ['av01.0.12M.08', 'av1'], ['av01.0.08M.08', 'av1']],
+  vp9: [['vp09.00.51.08', 'vp9'], ['vp09.00.41.08', 'vp9']],
+};
+const WEBM_MUX = { vp9: 'V_VP9', av1: 'V_AV1', vp8: 'V_VP8' };
+
+/** Thử mã hoá 1 khung thật: một số GPU báo "hỗ trợ" nhưng lỗi khi tạo bộ mã hoá → phát hiện sớm */
+async function probeEncoder(cfg) {
+  let ok = true;
+  const enc = new VideoEncoder({ output: () => {}, error: () => { ok = false; } });
+  try {
+    enc.configure(cfg);
+    const c = new OffscreenCanvas(cfg.width, cfg.height);
+    c.getContext('2d').fillRect(0, 0, 1, 1);
+    const f = new VideoFrame(c, { timestamp: 0 });
+    enc.encode(f, { keyFrame: true }); f.close();
+    await enc.flush();
+  } catch { ok = false; }
+  try { enc.close(); } catch {}
+  return ok;
+}
+
+/** Chọn codec video. pref: 'h264' | 'hevc' | 'av1' | 'vp9'; hardware: ưu tiên GPU */
+export async function pickVideoCodec(format, w, h, fps, bitrate, pref = 'h264', hardware = true, probe = true) {
+  const order = format === 'mp4' ? [pref, 'h264', 'hevc', 'av1', 'vp9'] : [pref, 'vp9', 'av1'];
+  const tried = new Set();
+  for (const name of order) {
+    if (tried.has(name) || !CODECS[name] || (format === 'webm' && !WEBM_MUX[name])) continue;
+    tried.add(name);
+    for (const accel of hardware ? ['prefer-hardware', 'no-preference'] : ['prefer-software', 'no-preference']) {
+      for (const [codec, mux] of CODECS[name]) {
+        const cfg = { codec, width: w, height: h, bitrate, framerate: fps, latencyMode: 'quality', bitrateMode: 'variable', hardwareAcceleration: accel };
+        if (name === 'h264') cfg.avc = { format: 'avc' };
+        if (name === 'hevc') cfg.hevc = { format: 'hevc' };
+        let r;
+        try { r = await VideoEncoder.isConfigSupported(cfg); } catch { continue; }
+        if (!r?.supported) continue;
+        if (probe && accel === 'prefer-hardware' && !(await probeEncoder(cfg))) continue;
+        return { cfg, mux: format === 'mp4' ? mux : WEBM_MUX[name], name, gpu: accel === 'prefer-hardware' };
+      }
+    }
   }
   return null;
+}
+
+/** Codec nào máy này mã hoá được (để hiện trong hộp thoại xuất) */
+export async function codecSupport(format, w = 1920, h = 1080, fps = 30) {
+  const out = {};
+  for (const name of format === 'mp4' ? ['h264', 'hevc', 'av1'] : ['vp9', 'av1']) {
+    const r = await pickVideoCodec(format, w, h, fps, 8e6, name, true, false);
+    out[name] = r && r.name === name ? (r.gpu ? 'gpu' : 'cpu') : null;
+  }
+  return out;
+}
+
+/** Chờ bộ mã hoá rút bớt hàng đợi (sự kiện dequeue) – không dùng setTimeout nên không bị chậm khi thu nhỏ cửa sổ */
+function encoderRoom(enc, max) {
+  if (enc.encodeQueueSize <= max) return null;
+  return new Promise((resolve) => {
+    const done = () => { enc.removeEventListener?.('dequeue', check); clearTimeout(tm); resolve(); };
+    const check = () => { if (enc.encodeQueueSize <= max || enc.state !== 'configured') done(); };
+    enc.addEventListener?.('dequeue', check);
+    const tm = setTimeout(done, 250); // an toàn nếu trình duyệt cũ không có sự kiện dequeue
+  });
 }
 
 async function pickAudioCodec(format) {
@@ -67,11 +162,73 @@ async function pickAudioCodec(format) {
   return null;
 }
 
-/** Nhà cung cấp nguồn video riêng cho xuất file (tua chính xác từng khung) */
+/**
+ * Nhà cung cấp nguồn video cho xuất file.
+ * Đường nhanh: giải mã tuần tự bằng WebCodecs (mỗi khung giải mã đúng 1 lần, GPU nếu có).
+ * Dự phòng: tua <video> chính xác từng khung (định dạng lạ, video xoay, codec không hỗ trợ).
+ */
 class ExportProvider {
-  constructor(project) { this.project = project; this.pool = new MediaPool({ muted: true }); }
+  constructor(project, { fastDecode = true } = {}) {
+    this.project = project;
+    this.pool = new MediaPool({ muted: true });
+    this.fast = fastDecode;
+    this.readers = new Map(); // clip.id -> FrameReader | null (null = dùng <video>)
+    this.opening = new Map();
+    this.frames = new Map(); // clip.id -> VideoFrame hoặc { data (RGBA), w, h, stamp } của khung hiện tại
+    this.rgba = new Map();   // clip.id -> bộ đệm RGBA tái sử dụng
+    this.copyOk = true;
+    this.stats = { fast: 0, fallback: 0 };
+  }
   videoFor(clip) { return this.pool.items.get(clip.id)?.el; }
-  /** Chuẩn bị các clip video quanh thời điểm t (nạp trước 2s, giải phóng clip đã qua) */
+  frameFor(clip) { return this.frames.get(clip.id); }
+
+  async openReader(clip) {
+    if (this.readers.has(clip.id)) return this.readers.get(clip.id);
+    if (!this.opening.has(clip.id)) {
+      this.opening.set(clip.id, (async () => {
+        let rd = null;
+        if (this.fast && (clip.speed || 1) > 0) {
+          const src = await openVideoSource(runtime.get(clip.mediaId)?.blob);
+          if (src) { try { rd = new FrameReader(src, { software: await softwareDecodable(src) }); } catch (e) { console.warn(e); } }
+        }
+        this.readers.set(clip.id, rd);
+        this.opening.delete(clip.id);
+        rd ? this.stats.fast++ : this.stats.fallback++;
+        return rd;
+      })());
+    }
+    return this.opening.get(clip.id);
+  }
+
+  /**
+   * Khung giải mã bằng CPU: chép sang RGBA vào bộ đệm dùng lại rồi tải lên GPU.
+   * (texImage2D(VideoFrame) của Chromium tạo bản đệm ẩn ~500 MB khi xuất 1080p – cách này chỉ ~8 MB/clip)
+   */
+  async present(id, rd, f) {
+    if (!rd.software || !this.copyOk) { this.frames.set(id, f); return; }
+    const prev = this.frames.get(id);
+    if (prev && prev.stamp === f.timestamp) return;
+    const vr = f.visibleRect, w = vr.width, h = vr.height;
+    let buf = this.rgba.get(id);
+    if (!buf || buf.length !== w * h * 4) { buf = new Uint8Array(w * h * 4); this.rgba.set(id, buf); }
+    try {
+      await f.copyTo(buf, { format: 'RGBA', colorSpace: 'srgb' });
+      this.frames.set(id, { data: buf, w, h, stamp: f.timestamp });
+    } catch (e) { // trình duyệt cũ chưa hỗ trợ chuyển định dạng khi chép
+      console.warn('copyTo RGBA', e); this.copyOk = false; this.frames.set(id, f);
+    }
+  }
+
+  dropClip(id) {
+    this.rgba.delete(id);
+    const rd = this.readers.get(id);
+    if (rd) rd.close();
+    this.readers.delete(id);
+    this.frames.delete(id);
+    if (this.pool.items.has(id)) this.pool.drop(id);
+  }
+
+  /** Chuẩn bị các clip video quanh thời điểm t (mở trước 2s, giải phóng clip đã qua) */
   async load(t) {
     const waits = [];
     for (const track of this.project.tracks) {
@@ -79,12 +236,15 @@ class ExportProvider {
       track.clips.forEach((c, i) => {
         if (c.type !== 'video') return;
         const [s, e] = clipWindow(track, i);
-        if (t > e + 0.25) { if (this.pool.items.has(c.id)) this.pool.drop(c.id); return; }
+        if (t > e + 0.25) { if (this.readers.has(c.id) || this.pool.items.has(c.id)) this.dropClip(c.id); return; }
         if (t < s - 2) return;
-        const it = this.pool.get(c);
-        if (!it) return;
-        it.used = performance.now();
-        if (it.el.readyState < 2) waits.push(waitEvent(it.el, 'loadeddata', 15000));
+        waits.push(this.openReader(c).then((rd) => {
+          if (rd) return;
+          const it = this.pool.get(c);
+          if (!it) return;
+          it.used = performance.now();
+          if (it.el.readyState < 2) return waitEvent(it.el, 'loadeddata', 15000);
+        }));
       });
     }
     if (waits.length) await Promise.all(waits);
@@ -100,11 +260,23 @@ class ExportProvider {
         if (c.type !== 'video') return;
         const [s, e] = clipWindow(track, i);
         if (t < s || t >= e) return;
+        const mdur = p.media[c.mediaId]?.duration;
+        const rd = this.readers.get(c.id);
+        if (rd) {
+          const want = clamp(sourceTime(c, t), 0, Math.max(0, (mdur || 1e9) - 0.001));
+          waits.push(rd.frameAt(want).then((f) => this.present(c.id, rd, f), (err) => {
+            // giải mã lỗi giữa chừng → chuyển clip này sang đường dự phòng
+            console.warn('decoder → fallback', err);
+            rd.close(); this.readers.set(c.id, null); this.frames.delete(c.id);
+            this.stats.fast--; this.stats.fallback++;
+            return this.prepare(t);
+          }));
+          return;
+        }
         const it = this.pool.items.get(c.id);
         if (!it) return;
         const el = it.el;
-        const mdur = p.media[c.mediaId]?.duration || el.duration;
-        const want = clamp(sourceTime(c, t), 0, Math.max(0, mdur - 0.02)) + 0.0005;
+        const want = clamp(sourceTime(c, t), 0, Math.max(0, (mdur || el.duration) - 0.02)) + 0.0005;
         if (Math.abs(el.currentTime - want) > 0.001 || el.readyState < 2) {
           el.currentTime = want;
           waits.push(waitEvent(el, 'seeked', 5000));
@@ -113,7 +285,9 @@ class ExportProvider {
     }
     if (waits.length) await Promise.all(waits);
   }
-  dispose() { for (const id of [...this.pool.items.keys()]) this.pool.drop(id); }
+  dispose() {
+    for (const id of [...new Set([...this.readers.keys(), ...this.pool.items.keys()])]) this.dropClip(id);
+  }
 }
 
 /**
@@ -127,7 +301,7 @@ export async function exportVideo(project, opts) {
   if (t1 - t0 <= 0) throw new Error('Dự án trống – chưa có gì để xuất');
   if (!('VideoEncoder' in window)) return exportRealtime(project, { ...opts, width: w, height: h, t0, t1 });
 
-  const vc = await pickVideoCodec(format, w, h, fps, opts.bitrate);
+  const vc = await pickVideoCodec(format, w, h, fps, opts.bitrate, opts.codec || (format === 'mp4' ? 'h264' : 'vp9'), opts.hardware !== false);
   if (!vc) throw new Error('Trình duyệt không có bộ mã hoá video phù hợp cho định dạng này. Hãy thử WebM hoặc độ phân giải thấp hơn.');
   const ac = opts.audio === false ? null : await pickAudioCodec(format);
 
@@ -150,6 +324,7 @@ export async function exportVideo(project, opts) {
 
   // ----- âm thanh: trộn & mã hoá từng đoạn 10s xen kẽ với hình → RAM ổn định với video dài -----
   const SEG = 10;
+  const audioReaders = new Map();
   let aenc = null, audioDone = t0, sampleIdx = 0;
   if (ac) {
     aenc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: (e) => { encErr = e; } });
@@ -158,7 +333,11 @@ export async function exportVideo(project, opts) {
   const pumpAudio = async (upTo) => {
     while (aenc && audioDone < Math.min(upTo, t1) - 1e-6) {
       const a = audioDone, b = Math.min(t1, a + SEG);
-      const buf = await mixAudio(project, a, b);
+      const buf = await mixAudio(project, a, b, { readers: audioReaders });
+      for (const [id, rd] of audioReaders) { // đóng bộ đọc của clip đã qua
+        const c = project.tracks.flatMap((t) => t.clips).find((x) => x.id === id);
+        if (!c || clipEnd(c) <= b) { rd?.close(); audioReaders.delete(id); }
+      }
       const len = Math.min(buf.length, Math.round((b - a) * SR));
       const L = buf.getChannelData(0), R = buf.getChannelData(1);
       const N = 4096;
@@ -178,28 +357,38 @@ export async function exportVideo(project, opts) {
   const canvas = document.createElement('canvas');
   const comp = new Compositor(canvas);
   comp.resize(w, h);
-  const prov = new ExportProvider(project);
+  const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });
   await document.fonts?.ready;
   await prov.preload(t0);
   const total = Math.max(1, Math.round((t1 - t0) * fps));
+  const label = `${vc.name.toUpperCase()} ${vc.gpu ? '(GPU)' : '(CPU)'}${ac ? ' + ' + ac.mux.toUpperCase().replace('A_', '') : ''}`;
   const tStart = performance.now();
+  const prof = { audio: 0, decode: 0, render: 0, frame: 0, encodeWait: 0 }; // thời gian từng công đoạn (ms)
   try {
     for (let i = 0; i < total; i++) {
       if (opts.signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
       if (encErr) throw encErr;
       const t = t0 + i / fps;
+      let q = performance.now();
       if (aenc && t + 1 > audioDone) await pumpAudio(t + SEG);
+      prof.audio += performance.now() - q; q = performance.now();
       await prov.prepare(t);
+      prof.decode += performance.now() - q; q = performance.now();
       comp.render(project, t, prov);
+      prof.render += performance.now() - q; q = performance.now();
       const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
       venc.encode(frame, { keyFrame: i % (fps * 2) === 0 });
       frame.close();
-      while (venc.encodeQueueSize > 6) await sleep(4);
+      prof.frame += performance.now() - q; q = performance.now();
+      const room = encoderRoom(venc, 4);
+      if (room) await room;
+      prof.encodeWait += performance.now() - q;
       if (sink && i % 30 === 0) await sink.drain();
       if (i % 5 === 0) {
         const el = (performance.now() - tStart) / 1000;
         const eta = (el / (i + 1)) * (total - i - 1);
-        opts.onProgress?.((i + 1) / total, `Khung ${i + 1}/${total} · còn ~${Math.ceil(eta)} giây · ${vc.cfg.codec}${ac ? ' + ' + ac.cfg.codec : ''}`);
+        const speed = (i + 1) / fps / Math.max(0.001, el);
+        opts.onProgress?.((i + 1) / total, `Khung ${i + 1}/${total} · ${speed.toFixed(1)}× thời gian thực · còn ~${Math.ceil(eta)} giây · ${label}`);
       }
     }
     await pumpAudio(t1);
@@ -215,12 +404,13 @@ export async function exportVideo(project, opts) {
     try { venc.close(); } catch {}
     try { aenc?.close(); } catch {}
     prov.dispose();
+    for (const rd of audioReaders.values()) rd?.close();
     releaseAudio();
     comp.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
   const mime = format === 'mp4' ? 'video/mp4' : 'video/webm';
   const blob = sink ? null : new Blob([target.buffer], { type: mime });
-  return { blob, sink, mime, codec: vc.cfg.codec, audioCodec: ac?.cfg.codec };
+  return { blob, sink, mime, codec: vc.cfg.codec, audioCodec: ac?.cfg.codec, gpu: vc.gpu, codecName: vc.name, decode: prov.stats, prof, seconds: (performance.now() - tStart) / 1000 };
 }
 
 /** Dự phòng khi không có WebCodecs: ghi thời gian thực bằng MediaRecorder */

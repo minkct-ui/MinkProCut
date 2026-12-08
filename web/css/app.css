@@ -330,3 +330,6 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 .perfchip.eco { color: #22c55e; border-color: #22c55e66; }
 /* Chế độ tiết kiệm: tắt hiệu ứng nền mờ/chuyển động của giao diện để GPU chỉ lo dựng video */
 [data-eco="1"] *, [data-eco="1"] *::before, [data-eco="1"] *::after { animation: none !important; transition: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.hint.warn { color: var(--text); background: color-mix(in srgb, #f5a524 16%, transparent); border: 1px solid color-mix(in srgb, #f5a524 40%, transparent); border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hint.warn.hidden { display: none; }
+label.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }

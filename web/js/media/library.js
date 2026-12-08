@@ -3,6 +3,7 @@ import { uid, fileExt, waitEvent } from '../core/util.js';
 import { state, bus, toast } from '../core/store.js';
 import { dbPut, dbGet, dbDel } from '../core/db.js';
 import { perf, audioBudget, stats } from '../core/perf.js';
+import { openVideoSource, openAudioSource, hasAudioTrack, decodeAudio, keyframeThumbs, frameToCanvas } from './decoder.js';
 
 export const runtime = new Map(); // id -> { blob, url, img, thumbs, peaks, audioBuffer }
 const SR = 48000;
@@ -120,33 +121,67 @@ async function loadWave(meta, rt) {
     bus.emit('thumbs', meta.id);
     return;
   }
-  if (rt.blob.size > AUTO_WAVE_LIMIT) { meta.hasAudio = meta.type === 'audio' || meta.hasAudio !== false; return; }
-  const buf = await ensureAudio(meta.id);
-  meta.hasAudio = !!buf;
-  if (buf) rt.peaks = computePeaks(buf, 100);
-  dbPut('kv', 'peaks:' + meta.id, { hasAudio: !!buf, data: rt.peaks?.data || null, rate: 100 }).catch(() => {});
+  // đường nhẹ: giải mã từng khối và tính đỉnh ngay → RAM không phụ thuộc độ dài file (video 1 giờ vẫn ~vài MB)
+  const asrc = meta.type === 'video' ? await openAudioSource(rt.blob) : null;
+  if (asrc) {
+    try { rt.peaks = await streamPeaks(asrc, meta.duration, 100); meta.hasAudio = true; }
+    catch (e) { console.warn('peaks', e); rt.peaks = null; }
+  }
+  if (!rt.peaks && meta.type === 'video' && (await hasAudioTrack(rt.blob)) === false) { meta.hasAudio = false; rt.noAudio = true; }
+  else if (!rt.peaks) {
+    if (rt.blob.size > AUTO_WAVE_LIMIT) { meta.hasAudio = meta.type === 'audio' || meta.hasAudio !== false; return; }
+    const buf = await ensureAudio(meta.id);
+    meta.hasAudio = !!buf;
+    if (buf) rt.peaks = computePeaks(buf, 100);
+  }
+  dbPut('kv', 'peaks:' + meta.id, { hasAudio: !!meta.hasAudio, data: rt.peaks?.data || null, rate: 100 }).catch(() => {});
   bus.emit('thumbs', meta.id);
 }
 
 async function genThumbs(meta, rt) {
+  const n = Math.min(perf.eco ? 16 : 32, Math.max(2, Math.ceil(meta.duration / 2)));
+  const h = 64, w = Math.max(1, Math.round((h * meta.width) / Math.max(1, meta.height)));
+  const times = Array.from({ length: n }, (_, i) => Math.max(0, Math.min(meta.duration - 0.05, (i + 0.5) * (meta.duration / n))));
+  const thumbs = [];
+  const add = (src, t, c = document.createElement('canvas')) => {
+    if (src) { c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h); }
+    thumbs.push({ t, img: c });
+    if (thumbs.length === 1) rt.poster = c.toDataURL('image/jpeg', 0.7);
+    rt.thumbs = thumbs;
+    if (thumbs.length % 8 === 0) bus.emit('thumbs', meta.id);
+  };
+  // đường nhanh: chỉ giải mã keyframe (không tạo <video>, không đệm cả file)
+  const vsrc = await openVideoSource(rt.blob);
+  if (vsrc) {
+    try { await keyframeThumbs(vsrc, times, async (f, t) => add(null, t, await frameToCanvas(f, w, h))); if (thumbs.length) return; }
+    catch (e) { console.warn('thumbs', e); thumbs.length = 0; }
+  }
   const v = document.createElement('video');
   v.muted = true; v.preload = 'auto'; v.src = rt.url;
   await waitEvent(v, 'loadeddata', 15000);
-  const n = Math.min(perf.eco ? 16 : 32, Math.max(2, Math.ceil(meta.duration / 2)));
-  const h = 64, w = Math.max(1, Math.round((h * meta.width) / Math.max(1, meta.height)));
-  rt.thumbs = [];
-  for (let i = 0; i < n; i++) {
-    const t = Math.min(meta.duration - 0.05, (i + 0.5) * (meta.duration / n));
-    v.currentTime = Math.max(0, t);
+  for (const t of times) {
+    v.currentTime = t;
     await waitEvent(v, 'seeked', 4000);
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    c.getContext('2d').drawImage(v, 0, 0, w, h);
-    rt.thumbs.push({ t, img: c });
-    if (i === 0) rt.poster = c.toDataURL('image/jpeg', 0.7);
-    if (i % 8 === 7) bus.emit('thumbs', meta.id);
+    add(v, t);
   }
   v.removeAttribute('src'); v.load();
+}
+
+/** Dạng sóng tính theo luồng: mỗi 1/rate giây lấy biên độ lớn nhất */
+async function streamPeaks(src, duration, rate) {
+  const n = Math.ceil((duration || src.duration || 1) * rate) + 1;
+  const peaks = new Float32Array(n);
+  await decodeAudio(src, 0, 1e9, (planes, frames, t0, sr) => {
+    const step = sr / rate;
+    for (let j = 0; j < frames; j += 4) {
+      const i = Math.floor((t0 * sr + j) / step);
+      if (i < 0 || i >= n) continue;
+      let m = peaks[i];
+      for (const ch of planes) { const v = Math.abs(ch[j]); if (v > m) m = v; }
+      peaks[i] = m;
+    }
+  });
+  return { data: peaks, rate };
 }
 
 // ---- Bộ đệm âm thanh đã giải mã: giới hạn dung lượng, bỏ bản ít dùng nhất (LRU) ----

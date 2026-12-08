@@ -294,11 +294,22 @@ updateChip();
 
 // Thu nhỏ / ẩn cửa sổ: dừng phát, ngừng cập nhật, trả bộ nhớ đệm sau 30 giây
 let hiddenTimer = null;
+// Trong lúc xuất: trả lại bộ nhớ của khung xem trước (video đang mở, texture GPU) cho quá trình xuất
+let exporting = false;
+bus.on('export', (on) => {
+  exporting = on;
+  if (on) {
+    player.pause();
+    for (const id of [...player.pool.items.keys()]) player.pool.drop(id);
+    preview.comp.trim();
+  } else player.requestRender();
+});
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     player.pause();
     clearInterval(chipTimer);
-    hiddenTimer = setTimeout(() => { releaseAudio(); preview.comp.gc(0); }, 30000);
+    if (!exporting) hiddenTimer = setTimeout(() => { if (!exporting) { releaseAudio(); preview.comp.gc(0); } }, 30000);
   } else {
     clearTimeout(hiddenTimer);
     chipTimer = setInterval(updateChip, 1000);

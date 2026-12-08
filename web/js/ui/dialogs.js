@@ -1,9 +1,9 @@
 // Hộp thoại: xuất video, cài đặt dự án, giao diện (theme), trợ giúp
-import { state, commit, toast } from '../core/store.js';
+import { state, commit, toast, bus } from '../core/store.js';
 import { h, fmtTime } from '../core/util.js';
 import { pickSaveTarget, saveBlob, revealFile, isDesktop } from '../core/native.js';
 import { projectDuration, ASPECTS } from '../core/model.js';
-import { exportVideo, mixAudio } from '../engine/exporter.js';
+import { exportVideo, mixAudio, codecSupport } from '../engine/exporter.js';
 import { audioBufferToWav } from '../media/library.js';
 import { changeAspect } from '../core/actions.js';
 import { player } from '../engine/playback.js';
@@ -25,17 +25,45 @@ export function openDialog(title, body, foot = [], { onClose, width } = {}) {
 }
 
 // ---------- Xuất video ----------
+const CODEC_NAMES = { h264: 'H.264 (tương thích nhất)', hevc: 'H.265/HEVC (nhẹ hơn ~40%)', av1: 'AV1 (nhẹ nhất, mới)', vp9: 'VP9' };
+const CODEC_RATE = { h264: 1, hevc: 0.6, av1: 0.55, vp9: 0.7 }; // cùng chất lượng, codec mới cần ít bitrate hơn
+// Thiết lập sẵn theo nền tảng (tham khảo khuyến nghị tải lên của từng nền tảng)
+const PRESETS = {
+  custom: { name: 'Tuỳ chỉnh' },
+  tiktok: { name: 'TikTok · Reels · Shorts', res: '1080', fps: 30, quality: 'high', format: 'mp4', codec: 'h264', aspect: 'dọc 9:16' },
+  yt1080: { name: 'YouTube 1080p', res: '1080', fps: 'project', quality: 'high', format: 'mp4', codec: 'h264' },
+  yt4k: { name: 'YouTube 4K (HEVC/AV1 nếu có)', res: '2160', fps: 'project', quality: 'high', format: 'mp4', codec: ['hevc', 'av1', 'h264'] },
+  facebook: { name: 'Facebook', res: '1080', fps: 30, quality: 'medium', format: 'mp4', codec: 'h264' },
+  zalo: { name: 'Zalo / Messenger (nhẹ, gửi nhanh)', res: '720', fps: 30, quality: 'medium', format: 'mp4', codec: 'h264' },
+  archive: { name: 'Lưu trữ chất lượng cao', res: 'project', fps: 'project', quality: 'max', format: 'mp4', codec: ['hevc', 'av1', 'h264'] },
+  web: { name: 'Web (WebM nhẹ)', res: '1080', fps: 30, quality: 'medium', format: 'webm', codec: ['av1', 'vp9'] },
+};
+
 export function exportDialog() {
   const p = state.project;
   const dur = projectDuration(p);
   if (dur <= 0) return toast('Timeline trống – hãy thêm media trước', 'warn');
   const short = Math.min(p.width, p.height);
   const res = [['project', `Gốc dự án (${p.width}×${p.height})`], ['480', '480p'], ['720', '720p HD'], ['1080', '1080p Full HD'], ['1440', '2K'], ['2160', '4K UHD']];
-  const o = { res: short >= 1080 ? '1080' : 'project', fps: p.fps, quality: 'high', format: 'mp4', range: 'all' };
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('mink-export')) || {}; } catch { return {}; } })();
+  const o = Object.assign({ preset: 'custom', res: short >= 1080 ? '1080' : 'project', fps: p.fps, quality: 'high', format: 'mp4', codec: 'h264', gpu: true, range: 'all' }, saved, { range: 'all' });
+  let support = null; // { h264: 'gpu'|'cpu'|null, ... }
+  const sels = {};
   const mk = (label, opts, key) => {
     const s = h('select', {}, opts.map(([k, l]) => h('option', { value: k, selected: String(k) === String(o[key]) }, l)));
-    s.addEventListener('change', () => { o[key] = s.value; info(); });
+    s.addEventListener('change', () => { o[key] = s.value; if (key !== 'preset' && key !== 'range') { o.preset = 'custom'; sels.preset.value = 'custom'; } if (key === 'format') fillCodecs(); info(); });
+    sels[key] = s;
     return h('div', { class: 'row' }, h('label', {}, label), h('div', { class: 'ctl' }, s));
+  };
+  const codecRow = mk('Codec', [], 'codec');
+  const fillCodecs = () => {
+    const list = o.format === 'mp4' ? ['h264', 'hevc', 'av1'] : ['vp9', 'av1'];
+    if (!list.includes(o.codec)) o.codec = list[0];
+    sels.codec.replaceChildren(...list.map((k) => {
+      const st = support?.[o.format]?.[k];
+      const tag = !support ? '' : st === 'gpu' ? ' · GPU' : st === 'cpu' ? ' · CPU' : ' · máy chưa hỗ trợ';
+      return h('option', { value: k, selected: k === o.codec, disabled: support && !st }, CODEC_NAMES[k] + tag);
+    }));
   };
   const sizeOf = () => {
     if (o.res === 'project') return [p.width, p.height];
@@ -45,25 +73,58 @@ export function exportDialog() {
   const bitrate = () => {
     const [w, hh] = sizeOf();
     const bpp = { low: 0.05, medium: 0.08, high: 0.12, max: 0.2 }[o.quality];
-    return Math.round(w * hh * o.fps * bpp);
+    return Math.round(w * hh * o.fps * bpp * (CODEC_RATE[o.codec] || 1));
   };
   const infoEl = h('div', { class: 'hint' });
+  const warnEl = h('div', { class: 'hint warn hidden' });
   const range = () => (o.range === 'io' && (p.inPoint != null || p.outPoint != null) ? [p.inPoint ?? 0, p.outPoint ?? dur] : [0, dur]);
   const info = () => {
     const [w, hh] = sizeOf(); const [a, b] = range();
-    infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ~${(bitrate() / 1e6).toFixed(1)} Mbps · ${fmtTime(b - a, o.fps)} · dung lượng ước tính ~${(((bitrate() + 192000) * (b - a)) / 8 / 1048576).toFixed(0)} MB`;
+    infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ${o.codec.toUpperCase()} ~${(bitrate() / 1e6).toFixed(1)} Mbps · ${fmtTime(b - a, o.fps)} · dung lượng ước tính ~${(((bitrate() + 192000) * (b - a)) / 8 / 1048576).toFixed(0)} MB`;
+    const pr = PRESETS[o.preset];
+    const vertical = p.height > p.width;
+    if (pr?.aspect && !vertical) {
+      warnEl.classList.remove('hidden');
+      warnEl.replaceChildren(`⚠️ ${pr.name} hiển thị đẹp nhất ở khung ${pr.aspect}. Dự án đang ${p.width}×${p.height}. `,
+        h('button', { class: 'btn small', onclick: () => { const [w2, h2] = ASPECTS['9:16']; changeAspect(w2, h2); dlg().close(); exportDialog(); } }, 'Đổi sang 9:16'));
+    } else warnEl.classList.add('hidden');
   };
+  const applyPreset = (k) => {
+    const pr = PRESETS[k];
+    o.preset = k;
+    if (k === 'custom') return info();
+    o.res = pr.res; o.fps = pr.fps === 'project' ? Math.min(60, p.fps) : pr.fps; o.quality = pr.quality; o.format = pr.format;
+    const want = [].concat(pr.codec);
+    o.codec = want.find((c) => !support || support[o.format]?.[c]) || want[want.length - 1];
+    for (const key of ['res', 'fps', 'quality', 'format']) sels[key].value = String(o[key]);
+    fillCodecs(); info();
+  };
+  const presetRow = mk('Nền tảng', Object.entries(PRESETS).map(([k, v]) => [k, v.name]), 'preset');
+  sels.preset.addEventListener('change', () => applyPreset(sels.preset.value));
+  const gpu = h('input', { type: 'checkbox', checked: o.gpu !== false });
+  gpu.addEventListener('change', () => { o.gpu = gpu.checked; });
   const prog = h('div', { class: 'progress' }, h('div'));
   const status = h('div', { class: 'dim small' }, 'Sẵn sàng. Video xuất KHÔNG có watermark.');
   const work = h('div', { class: 'mascot-card hidden' }, mascot('doc', 90));
   const body = h('div', {},
-    mk('Định dạng', [['mp4', 'MP4 (H.264/AAC – phổ biến nhất)'], ['webm', 'WebM (VP9/Opus)']], 'format'),
+    presetRow,
+    mk('Định dạng', [['mp4', 'MP4'], ['webm', 'WebM']], 'format'),
+    codecRow,
     mk('Độ phân giải', res, 'res'),
     mk('Khung hình/giây', [[24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']], 'fps'),
     mk('Chất lượng', [['low', 'Thấp (nhẹ)'], ['medium', 'Trung bình'], ['high', 'Cao (khuyên dùng)'], ['max', 'Rất cao']], 'quality'),
     mk('Phạm vi', [['all', 'Toàn bộ'], ['io', 'Vùng In/Out']], 'range'),
-    infoEl, work, prog, status);
+    h('div', { class: 'row' }, h('label', {}, 'Tăng tốc'), h('div', { class: 'ctl' }, h('label', { class: 'check' }, gpu, ' Dùng GPU (mã hoá phần cứng) khi máy hỗ trợ – nhanh hơn, CPU mát hơn'))),
+    warnEl, infoEl, work, prog, status);
+  fillCodecs();
+  if (o.preset !== 'custom') sels.preset.value = o.preset;
   info();
+  // dò codec máy hỗ trợ (GPU/CPU) – chạy nền, không chặn hộp thoại
+  Promise.all([codecSupport('mp4'), codecSupport('webm')]).then(([mp4, webm]) => {
+    support = { mp4, webm };
+    if (!support[o.format]?.[o.codec]) o.codec = o.format === 'mp4' ? 'h264' : 'vp9';
+    fillCodecs(); info();
+  }).catch(() => {});
   let ctrl = null;
   const go = h('button', { class: 'btn primary', html: icon('download', 16) + '<span>Bắt đầu xuất</span>' });
   const cancel = h('button', { class: 'btn', onclick: () => { if (ctrl) ctrl.abort(); else dlg().close(); } }, 'Huỷ');
@@ -82,6 +143,7 @@ export function exportDialog() {
   ];
   go.addEventListener('click', async () => {
     go.disabled = true; player.pause();
+    try { localStorage.setItem('mink-export', JSON.stringify({ preset: o.preset, res: o.res, fps: o.fps, quality: o.quality, format: o.format, codec: o.codec, gpu: o.gpu })); } catch {}
     // chọn nơi lưu trước: video được ghi thẳng xuống ổ đĩa trong lúc xuất (không giữ trong RAM)
     let sink;
     try { sink = await pickSaveTarget(p.name, o.format); }
@@ -91,9 +153,11 @@ export function exportDialog() {
     work.classList.remove('hidden');
     const [w, hh] = sizeOf(); const [a, b] = range();
     const t0 = performance.now();
+    bus.emit('export', true); // giải phóng bộ nhớ của khung xem trước trong lúc xuất
     try {
       const out = await exportVideo(JSON.parse(JSON.stringify(p)), {
-        width: w, height: hh, fps: +o.fps, bitrate: bitrate(), format: o.format, t0: a, t1: b, signal: ctrl.signal, sink,
+        width: w, height: hh, fps: +o.fps, bitrate: bitrate(), format: o.format, codec: o.codec, hardware: o.gpu !== false,
+        t0: a, t1: b, signal: ctrl.signal, sink,
         onProgress: (k, msg) => { prog.firstChild.style.width = k * 100 + '%'; status.textContent = msg; },
       });
       let name = sink?.name;
@@ -101,13 +165,14 @@ export function exportDialog() {
       prog.firstChild.style.width = '100%';
       const openBtn = sink?.path && isDesktop() ? h('button', { class: 'btn small', onclick: () => revealFile(sink.path) }, '📂 Mở thư mục') : '';
       work.replaceChildren(mascot('mung', 100), h('div', {}, h('b', {}, 'Xuất xong! 🎉'), h('div', { class: 'dim small' }, name || ''), openBtn));
-      status.textContent = `✅ Hoàn tất trong ${((performance.now() - t0) / 1000).toFixed(1)}s · ${out.codec}${out.audioCodec ? ' + ' + out.audioCodec : ''}${sink ? ' · ghi trực tiếp xuống ổ đĩa' : ''}`;
+      const secs = (performance.now() - t0) / 1000;
+      status.textContent = `✅ Hoàn tất trong ${secs.toFixed(1)}s (${((b - a) / secs).toFixed(1)}× thời gian thực) · ${out.codecName.toUpperCase()} ${out.gpu ? 'GPU' : 'CPU'}${out.audioCodec ? ' + ' + out.audioCodec : ''}${sink ? ' · ghi trực tiếp xuống ổ đĩa' : ''}`;
       toast('Đã xuất video!', 'ok');
     } catch (e) {
       console.error(e);
       work.replaceChildren(mascot('loi', 90));
       status.textContent = e.name === 'AbortError' ? 'Đã huỷ.' : '❌ ' + e.message;
-    } finally { go.disabled = false; ctrl = null; }
+    } finally { go.disabled = false; ctrl = null; bus.emit('export', false); }
   });
   openDialog('Xuất video', body, [...extra, h('div', { class: 'grow' }), cancel, go]);
 }

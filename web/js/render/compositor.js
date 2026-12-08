@@ -120,13 +120,31 @@ export class Compositor {
       if (!src || src.complete === false) return null;
       key = 'm:' + clip.mediaId; el = src; w = el.naturalWidth || el.width; h = el.naturalHeight || el.height; stamp = 1;
     } else if (clip.type === 'video') {
-      el = provider.videoFor(clip);
       key = 'v:' + clip.id;
-      if (!el) return null;
-      w = el.videoWidth; h = el.videoHeight;
-      const ready = el.readyState >= 2 && !el.seeking && w > 0;
-      stamp = ready ? `${el.currentTime}|${w}` : null;
-      if (!ready) { const ex = this.textures.get(key); if (ex) ex.used = this.frameNo; return ex && ex.w ? ex : null; }
+      const vf = provider.frameFor?.(clip); // VideoFrame từ bộ giải mã tuần tự (khi xuất file)
+      if (vf?.data) { // điểm ảnh RGBA đã chép sẵn (xuất file)
+        let tx = this.textures.get(key);
+        if (!tx) { tx = { tex: createTexture(gl), stamp: null, w: 0, h: 0 }; this.textures.set(key, tx); }
+        tx.used = this.frameNo;
+        if (tx.stamp !== 'r' + vf.stamp) {
+          gl.bindTexture(gl.TEXTURE_2D, tx.tex);
+          gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, vf.w, vf.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, vf.data);
+          tx.stamp = 'r' + vf.stamp;
+        }
+        tx.w = vf.w; tx.h = vf.h;
+        return tx;
+      }
+      if (vf) {
+        el = vf; w = vf.displayWidth; h = vf.displayHeight; stamp = 'f' + vf.timestamp;
+      } else {
+        el = provider.videoFor(clip);
+        if (!el) return null;
+        w = el.videoWidth; h = el.videoHeight;
+        const ready = el.readyState >= 2 && !el.seeking && w > 0;
+        stamp = ready ? `${el.currentTime}|${w}` : null;
+        if (!ready) { const ex = this.textures.get(key); if (ex) ex.used = this.frameNo; return ex && ex.w ? ex : null; }
+      }
     } else return null;
     let tx = this.textures.get(key);
     if (!tx) { tx = { tex: createTexture(gl), stamp: null, w: 0, h: 0 }; this.textures.set(key, tx); }
