@@ -30,7 +30,7 @@ import { runtime } from '../media/library.js';
 import { autoBeautify, removeRedEye, alignFace, removeFaceAlign, reshapeFace } from '../tools/facetools.js';
 import { faceState, onFaceState, loadFace } from '../tools/face.js';
 import { defaultAudioFx, defaultReverb, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
-const trackPrefs = { size: 0.14 };
+const trackPrefs = { size: 0.14, rotate: false, zoom: false };
 
 /** Họ biến thể: mục có `fam` thuộc họ đó; mục không có `fam` tự là một họ. */
 const famOf = (tbl, id) => tbl[id]?.fam || id;
@@ -291,18 +291,21 @@ export class Inspector {
     if (clip.type === 'audio' || clip.type === 'adjust') return;
     const tgt = findTarget(state.project, clip);
     const st = trackPrefs;
+    const checkRow = (label, text, value, set) => { const c = h('input', { type: 'checkbox', checked: !!value }); c.addEventListener('change', () => set(c.checked)); return row(label, h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, c, text)); };
     const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
     const btn = h('button', { class: 'btn block', disabled: !tgt, onclick: async () => {
       btn.disabled = true; bar.style.display = '';
-      try { await trackOverlay(clip.id, { size: st.size, onProgress: (p) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ Đang bám… ${Math.round(p * 100)}%`; } }); }
+      try { await trackOverlay(clip.id, { size: st.size, rotate: st.rotate, zoom: st.zoom, onProgress: (p) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ Đang bám… ${Math.round(p * 100)}%`; } }); }
       catch (e) { console.error(e); toast('Bám vật thể thất bại: ' + (e.message || e), 'error'); }
       btn.disabled = false; btn.textContent = '🎯 Bám vật thể'; bar.style.display = 'none';
     } }, '🎯 Bám vật thể');
     b.append(section('Bám vật thể',
       slider({ label: 'Vùng bám (% khung)', min: 4, max: 40, scale: 100, value: st.size, set: (v) => { st.size = v; } }),
+      checkRow('Bám xoay', 'Xoay theo vật (dùng thêm một điểm neo phụ)', st.rotate, (v) => { st.rotate = v; }),
+      checkRow('Bám phóng to', 'Phóng to / thu nhỏ theo vật khi nó lại gần / ra xa', st.zoom, (v) => { st.zoom = v; }),
       btn, bar,
       h('div', { class: 'hint' }, tgt
-        ? 'Đặt tâm clip này lên đúng điểm cần bám trên video (ở khung đầu của clip). “Vùng bám” nên nằm GỌN trong vật, không lấn ra nền (vật có hoa văn/tương phản rõ thì bám tốt nhất). Bấm → clip đi theo suốt đoạn chồng lên video, ghi thành keyframe X/Y (sửa được). Chỉ bám vị trí, không bám xoay/phóng to; vật bị che hoặc ra khỏi khung sẽ mất dấu.'
+        ? 'Đặt tâm clip này lên đúng điểm cần bám trên video (ở khung đầu của clip). “Vùng bám” nên nằm GỌN trong vật, không lấn ra nền (vật có hoa văn/tương phản rõ thì bám tốt nhất). Bấm → clip đi theo suốt đoạn chồng lên video, ghi thành keyframe X/Y (sửa được). Bật “Bám xoay” / “Bám phóng to” để clip nghiêng và to nhỏ theo vật (cần thêm một chỗ có hoa văn trong khoảng ~24% bề rộng khung quanh điểm bám; vật xoay quá nhanh hoặc đổi góc nhìn mạnh sẽ kém chính xác). Vật bị che hoặc ra khỏi khung sẽ mất dấu.'
         : 'Đặt clip này chồng lên một clip video ở track bên dưới để dùng chức năng này.')));
   }
 

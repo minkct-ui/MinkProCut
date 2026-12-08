@@ -2,6 +2,9 @@
 // Cách làm (không dùng AI): giải mã video thành ảnh xám nhỏ (320 px), lấy mẫu (patch) quanh điểm bắt đầu rồi
 // tìm vị trí khớp nhất ở mỗi khung kế tiếp bằng tương quan chuẩn hoá (NCC), cho kết quả dưới điểm ảnh (parabol).
 // Kết quả được làm mượt, rút gọn (Ramer–Douglas–Peucker) và ghi thành keyframe x/y của clip phủ.
+// Bám cả XOAY và PHÓNG TO: bám thêm một điểm neo thứ hai (cách điểm chính ~24% bề rộng khung, chọn nơi nhiều hoa văn nhất); vectơ nối hai
+// điểm cho góc xoay (hiệu góc so với khung đầu) và hệ số phóng (tỉ lệ độ dài so với khung đầu) — phép biến đổi đồng dạng, ghi thành
+// keyframe rotation / scale. Điểm neo phụ mất dấu thì giữ giá trị xoay / phóng gần nhất.
 import { state, commit, toast, select } from '../core/store.js';
 import { findClip, clipEnd, sourceTime, timelineTime, propValue, visualTracks } from '../core/model.js';
 import { runtime } from '../media/library.js';
@@ -151,6 +154,68 @@ export function simplifyPath(pts, tol = 0.6) {
   return sm.filter((_, i) => keep[i]);
 }
 
+/** Rút gọn một chuỗi số theo thời gian bằng Ramer–Douglas–Peucker: trả về [{t,v}] */
+export function simplifySeries(ts, vs, tol) {
+  const n = ts.length;
+  if (n < 3) return ts.map((t, i) => ({ t, v: vs[i] }));
+  const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1;
+  const rec = (a, b) => {
+    if (b <= a + 1) return;
+    let md = -1, mi = -1;
+    for (let i = a + 1; i < b; i++) {
+      const k = (ts[i] - ts[a]) / Math.max(1e-9, ts[b] - ts[a]);
+      const d = Math.abs(vs[i] - (vs[a] + (vs[b] - vs[a]) * k));
+      if (d > md) { md = d; mi = i; }
+    }
+    if (md > tol) { keep[mi] = 1; rec(a, mi); rec(mi, b); }
+  };
+  rec(0, n - 1);
+  const out = []; for (let i = 0; i < n; i++) if (keep[i]) out.push({ t: ts[i], v: vs[i] });
+  return out;
+}
+
+/**
+ * Chọn điểm neo thứ hai: thử 8 hướng quanh `start` ở khoảng cách `dist`, lấy nơi có độ lệch chuẩn (hoa văn) lớn nhất
+ * trong khung đầu; ưu tiên hướng ngang khi ngang bằng. Trả về [x,y] hoặc null nếu không đủ hoa văn.
+ */
+export function pickAnchor(frame, start, size, dist) {
+  const n = Math.max(9, size | 1), half = n >> 1, { w, h, d } = frame;
+  const tmp = new Float32Array(n * n);
+  let best = null, bestE = 0;
+  for (const ang of [0, Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4, -Math.PI / 4, (3 * Math.PI) / 4, (-3 * Math.PI) / 4]) {
+    const x = Math.round(start[0] + dist * Math.cos(ang)), y = Math.round(start[1] + dist * Math.sin(ang));
+    if (x - half < 0 || y - half < 0 || x + half >= w || y + half >= h) continue;
+    // hoa văn × ưu tiên chỗ còn nhiều khoảng trống tới mép (cảnh phóng to / xoay sẽ đẩy điểm neo ra xa tâm)
+    const room = Math.min(1, Math.min(x, w - 1 - x, y, h - 1 - y) / (0.5 * Math.min(w, h)));
+    const raw = patchStats(d, w, x - half, y - half, n, tmp);
+    if (raw <= 10 * n) continue; // quá phẳng (độ lệch chuẩn mức xám < ~10)
+    const e = raw * (Math.abs(Math.sin(ang)) < 0.01 ? 1.15 : 1) * (0.05 + room * room);
+    if (e > bestE) { bestE = e; best = [x, y]; }
+  }
+  return best; 
+}
+
+/**
+ * Từ đường đi của điểm chính A và điểm neo phụ B (mỗi phần tử {x,y,score}) tính xoay + phóng so với khung đầu:
+ * [{rot (rad, + = theo chiều kim đồng hồ trên ảnh), scale}]. Góc được "mở" liên tục (không nhảy ±π); khung B mất dấu giữ giá trị trước.
+ */
+export function similarityFromAnchors(A, B, { w = 0, h = 0, margin = 0 } = {}) {
+  // điểm sát mép khung (trong `margin` px) coi như mất dấu: mẫu bị cắt nên khớp sai, giữ giá trị trước
+  const edge = (p) => margin > 0 && (p.x < margin || p.y < margin || p.x > w - 1 - margin || p.y > h - 1 - margin);
+  const out = [], v0x = B[0].x - A[0].x, v0y = B[0].y - A[0].y, L0 = Math.hypot(v0x, v0y) || 1, a0 = Math.atan2(v0y, v0x);
+  let prevRot = 0, prevScale = 1;
+  for (let i = 0; i < A.length; i++) {
+    if (B[i].score < 0.45 || A[i].score < 0.45 || edge(B[i]) || edge(A[i])) { out.push({ rot: prevRot, scale: prevScale, held: true }); continue; }
+    const vx = B[i].x - A[i].x, vy = B[i].y - A[i].y;
+    let r = Math.atan2(vy, vx) - a0;
+    while (r - prevRot > Math.PI) r -= 2 * Math.PI;
+    while (r - prevRot < -Math.PI) r += 2 * Math.PI;
+    const sc = Math.hypot(vx, vy) / L0;
+    out.push({ rot: r, scale: sc }); prevRot = r; prevScale = sc;
+  }
+  return out;
+}
+
 /** Video bên dưới clip phủ tại thời điểm bắt đầu của nó */
 export function findTarget(P, overlay) {
   const vt = visualTracks(P);
@@ -169,7 +234,7 @@ export function findTarget(P, overlay) {
  * Bám vật thể cho clip phủ `overlayId`: vị trí hiện tại của nó trên video bên dưới là điểm bắt đầu.
  * size: cạnh patch theo tỉ lệ chiều rộng khung (0.04 … 0.4).
  */
-export async function trackOverlay(overlayId, { size = 0.14, onProgress, signal } = {}) {
+export async function trackOverlay(overlayId, { size = 0.14, rotate = false, zoom = false, onProgress, signal } = {}) {
   const P = state.project;
   const f = findClip(P, overlayId);
   if (!f) return null;
@@ -206,9 +271,24 @@ export async function trackOverlay(overlayId, { size = 0.14, onProgress, signal 
   });
   grays.sort((a, b) => a.t - b.t);
   if (grays.length < 3) { toast('Không đọc đủ khung hình để bám', 'warn'); return null; }
-  const pts = trackPoints(grays, [u0 * GW, v0 * gh], Math.round(size * GW), {
-    signal, onProgress: (x) => onProgress?.(0.5 + 0.5 * x),
+  const wantSim = rotate || zoom;
+  const patch = Math.round(size * GW);
+  const pts = trackPoints(grays, [u0 * GW, v0 * gh], patch, {
+    signal, onProgress: (x) => onProgress?.(0.5 + (wantSim ? 0.25 : 0.5) * x),
   });
+  // điểm neo thứ hai → xoay + phóng
+  let sim = null, simNote = '', anchorInfo = null;
+  if (wantSim) {
+    const b0 = pickAnchor(grays[0], [u0 * GW, v0 * gh], patch, 0.24 * GW);
+    if (!b0) simNote = ' Không tìm được điểm neo phụ đủ hoa văn nên chỉ bám vị trí.';
+    else {
+      const ptsB = trackPoints(grays, b0, patch, { signal, onProgress: (x) => onProgress?.(0.75 + 0.25 * x) });
+      const lostB = (100 * ptsB.lost) / ptsB.length;
+      anchorInfo = { b0, lostB: Math.round(lostB), scores: ptsB.map((q) => +q.score.toFixed(2)), pos: ptsB.map((q) => [Math.round(q.x), Math.round(q.y)]) };
+      if (lostB > 40) simNote = ` Điểm neo phụ mất dấu ${Math.round(lostB)}% nên bỏ qua xoay / phóng.`;
+      else sim = similarityFromAnchors(pts, ptsB, { w: GW, h: gh, margin: (patch >> 1) + 4 });
+    }
+  }
   const path = pts.map((p, i) => {
     const T = grays[i].t;
     const [X, Y] = uvToProject(vc, mw, mh, W, H, Math.max(0, T - vc.start), p.x / GW, p.y / gh);
@@ -223,11 +303,30 @@ export async function trackOverlay(overlayId, { size = 0.14, onProgress, signal 
     ov.keyframes.x.push({ t, v: +k.x.toFixed(2), e: 'linear' });
     ov.keyframes.y.push({ t, v: +k.y.toFixed(2), e: 'linear' });
   }
+  // xoay / phóng: thêm phần xoay / phóng của chính clip video (nếu nó có keyframe) rồi cộng vào giá trị gốc của clip phủ
+  ov.trackBase ||= { rotation: ov.transform?.rotation ?? 0, scale: ov.transform?.scale ?? 1 };
+  const tsAll = grays.map((g) => Math.max(0, +(g.t - ov.start).toFixed(3)));
+  const writeSeries = (prop, vals, tol, round) => {
+    const ser = simplifySeries(tsAll, vals, tol);
+    ov.keyframes[prop] = ser.map((k) => ({ t: k.t, v: +k.v.toFixed(round), e: 'linear' }));
+  };
+  let rotKeys = 0, scaleKeys = 0;
+  if (sim) {
+    const g0 = vgeo(vc, mw, mh, W, H, Math.max(0, grays[0].t - vc.start));
+    const flipSign = g0.fx * g0.fy < 0 ? -1 : 1;
+    const rels = grays.map((g) => { const gt = vgeo(vc, mw, mh, W, H, Math.max(0, g.t - vc.start)); return { dr: ((gt.rot - g0.rot) * 180) / Math.PI, ds: gt.w / g0.w }; });
+    if (rotate) { writeSeries('rotation', sim.map((q, i) => ov.trackBase.rotation + flipSign * (q.rot * 180) / Math.PI + rels[i].dr), 0.15, 3); rotKeys = ov.keyframes.rotation.length; ov.trackRot = true; }
+    if (zoom) { writeSeries('scale', sim.map((q, i) => ov.trackBase.scale * q.scale * rels[i].ds), 0.004, 4); scaleKeys = ov.keyframes.scale.length; ov.trackZoom = true; }
+  }
+  if (!(sim && rotate) && ov.trackRot) { delete ov.keyframes.rotation; delete ov.trackRot; }  // lần bám trước có xoay, lần này không → gỡ
+  if (!(sim && zoom) && ov.trackZoom) { delete ov.keyframes.scale; delete ov.trackZoom; }
+  if (!ov.trackRot && !ov.trackZoom) delete ov.trackBase;
   commit('Bám vật thể');
   select([ov.id]);
   const lostPct = Math.round((100 * pts.lost) / pts.length);
-  toast(lostPct > 25 ? `Đã bám, nhưng mất dấu ${lostPct}% số khung – thử tăng kích thước vùng bám hoặc chọn vật có hoa văn rõ hơn`
-    : `Đã bám vật thể: ${keys.length} keyframe từ ${grays.length} khung${lostPct ? ` (mất dấu ${lostPct}%)` : ''}`, lostPct > 25 ? 'warn' : 'ok');
+  const extra = (rotKeys ? `, xoay ${rotKeys} keyframe` : '') + (scaleKeys ? `, phóng ${scaleKeys} keyframe` : '');
+  toast((lostPct > 25 ? `Đã bám, nhưng mất dấu ${lostPct}% số khung – thử tăng kích thước vùng bám hoặc chọn vật có hoa văn rõ hơn`
+    : `Đã bám vật thể: ${keys.length} keyframe từ ${grays.length} khung${lostPct ? ` (mất dấu ${lostPct}%)` : ''}${extra}`) + simNote, lostPct > 25 || simNote ? 'warn' : 'ok');
   onProgress?.(1);
-  return { keys: keys.length, frames: grays.length, lostPct };
+  return { keys: keys.length, frames: grays.length, lostPct, rotKeys, scaleKeys, simNote, anchorInfo };
 }
