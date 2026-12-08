@@ -5,7 +5,7 @@
 - **Hiệu ứng dựng sẵn nay có tối đa 6 tham số** (`p0..p5`; gói trong Kho vẫn ≤ 4).
 - **Gói “Trending”** (`tools/store/fx_d6.py`) — 12 họ hiệu ứng MỚI (mỗi họ một thuật toán riêng, chỉ kèm vài biến thể): Quét Time Warp, Sóng lá cờ, Sắc sai ống kính, Quầng đỏ phim (Halation), Sao 4 cánh trên vùng sáng, Giật khung (Stutter), Kính lúp di chuyển, Vạch tốc độ Manga, Sắp xếp điểm ảnh (Pixel sort), Xoáy ảo giác (Trippy), Mờ ảo điện ảnh (Pro-Mist), Camera giám sát (CCTV); và 9 họ chuyển cảnh MỚI: Cuộn phim, Lật trang, Ép dẹt, Kéo giãn xuyên, Zoom RGB đấm, Ảnh rơi Polaroid, Quét khe thời gian, Lật dải rèm. Tất cả xem ảnh mẫu bằng mắt và sửa các lỗi (halation cháy trắng, trippy không hiện do tham số trùng tên hàm `mix`, polaroid bị lật gương, quét khe lệch quá…).
 - **Ghi chú “trending”:** danh sách chọn theo các kiểu đang thấy nhiều trên video ngắn (tham khảo công khai), tự viết lại shader, không chép tài nguyên của CapCut. Không có số liệu xếp hạng chính thức nên “thịnh hành” là nhận định, không phải thống kê.
-- **Kiểm thử lượt cuối:** chạy toàn bộ `tests/browser/*.cjs` trên bản cuối (kết quả ở `docs/BAN_GIAO.md`).
+- **Kiểm thử lượt cuối:** 39/39 bài trong `tests/browser/` đạt (không lỗi trang, biên dịch 2117 hiệu ứng + 471 chuyển cảnh của Kho: 0 lỗi, 0 ảnh đen); đã chạy thử trên chính trang web đã deploy (tải mô hình khuôn mặt + xoá phông từ CDN, dò mặt, ra mặt nạ người). Chưa thử Windows / điện thoại / GPU thật.
 
 ## 1.11.0 — Nút Dừng / Về đầu, chuyển cảnh cộng đồng, công cụ khuôn mặt AI
 - **⏹ Nút Dừng** (cạnh Phát): dừng và quay về chỗ bắt đầu phát; khi đang dừng, bấm lần nữa để về điểm vào / đầu dự án. Phím `Shift+K`. Nút ⏮ nay cũng cuộn timeline về đầu.
