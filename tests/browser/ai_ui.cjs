@@ -49,7 +49,7 @@ const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'te
     return o;
   });
   await b.close();
-  let ok = true; const chk = (name, cond, info) => { if (!cond) ok = false; console.log((cond ? 'OK  ' : 'LỖI') + ' ' + name + (cond ? '' : '  → ' + JSON.stringify(info))); };
+  let ok = true; const failed = []; const chk = (name, cond, info) => { if (!cond) { ok = false; failed.push(name + ' → ' + JSON.stringify(info).slice(0, 220)); } console.log((cond ? 'OK  ' : 'LỖI') + ' ' + name + (cond ? '' : '  → ' + JSON.stringify(info))); };
   chk('tab Cơ bản của clip ảnh: mục “AI tăng độ phân giải ×2” có kích thước, ước tính, nút', R.up.shown && /48×32 → 96×64/.test(R.up.hint) && /Ước tính/.test(R.up.hint) && R.up.btn && R.up.cancelHidden, R.up);
   chk('đang chạy: nút bị khoá và hiện nút Huỷ', R.up.running.disabled === true && R.up.running.cancelShown, R.up);
   chk('xong: media mới 96×64 (generated=upscale), tên clip đổi; hoàn tác được', R.up.done.dims[0] === 96 && R.up.done.dims[1] === 64 && R.up.done.generated === 'upscale' && /🔍/.test(R.up.done.name) && R.up.undone, R.up);
@@ -59,5 +59,6 @@ const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'te
   chk('bấm Huỷ: nút bật lại, project không đổi', R.cancel.reEnabled && R.cancel.untouched, R.cancel);
   chk('clip văn bản: không có mục AI', R.textNo, R.textNo);
   chk('không có lỗi trang', errs.length === 0, errs);
+  if (!ok) console.log('FAIL ' + 'ai_ui' + ': ' + failed.join(' ¦ '));
   process.exit(ok ? 0 : 1);
-})().catch((e) => { console.error(e); process.exit(2); });
+})().catch((e) => { console.error('FAIL ' + 'ai_ui' + ': ngoại lệ — ' + String(e && e.message || e).split('\n').slice(0, 3).join(' | ').slice(0, 400)); process.exit(2); });

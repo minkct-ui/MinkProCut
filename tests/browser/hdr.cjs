@@ -120,7 +120,7 @@ fs.rmSync(TMP, { recursive: true, force: true });
   }, files);
   await b.close();
   if (R.dump) { fs.writeFileSync(process.env.HDR_DUMP, Buffer.from(R.dump, 'base64')); delete R.dump; }
-  let ok = true; const chk = (name, cond, info) => { if (!cond) ok = false; console.log((cond ? 'OK  ' : 'LỖI') + ' ' + name + (cond ? '' : '  → ' + JSON.stringify(info))); };
+  let ok = true; const failed = []; const chk = (name, cond, info) => { if (!cond) { ok = false; failed.push(name + ' → ' + JSON.stringify(info).slice(0, 220)); } console.log((cond ? 'OK  ' : 'LỖI') + ' ' + name + (cond ? '' : '  → ' + JSON.stringify(info))); };
   chk('PQ: 50,8% ≈ 100 nit · 58% ≈ 203 nit · 75,2% ≈ 1000 nit', Math.abs(R.pq[0] - 100) < 2 && Math.abs(R.pq[1] - 203) < 3 && Math.abs(R.pq[2] - 1000) < 8, R.pq);
   chk('HLG 75% = trắng chuẩn (255 khi không nén; mobius hạ nhẹ xuống 215–240), PQ 0 = đen', R.hlgWhite >= 253 && R.hlgWhiteMobius >= 215 && R.hlgWhiteMobius <= 240 && R.pqBlack === 0, [R.hlgWhite, R.hlgWhiteMobius, R.pqBlack]);
   chk('mobius: giữ vùng tối, 1 → <1, đỉnh → 1', R.mobius[0] === 0.2 && R.mobius[1] < 1 && R.mobius[1] > 0.7 && Math.abs(R.mobius[2] - 1) < 0.01, R.mobius);
@@ -141,5 +141,6 @@ fs.rmSync(TMP, { recursive: true, force: true });
   chk('Inspector: đổi trắng chuẩn / cách nén ghi vào clip.hdr, hoàn tác được', R.ui.white === 300 && R.ui.method === 'clip' && R.ui.undone, R.ui);
   chk('Inspector: clip SDR không có mục HDR', R.ui.sdrShown === false, R.ui);
   chk('không có lỗi / cảnh báo HDR', errs.length === 0, errs);
+  if (!ok) console.log('FAIL ' + 'hdr' + ': ' + failed.join(' ¦ '));
   process.exit(ok ? 0 : 1);
-})().catch((e) => { console.error(e); process.exit(2); });
+})().catch((e) => { console.error('FAIL ' + 'hdr' + ': ngoại lệ — ' + String(e && e.message || e).split('\n').slice(0, 3).join(' | ').slice(0, 400)); process.exit(2); });

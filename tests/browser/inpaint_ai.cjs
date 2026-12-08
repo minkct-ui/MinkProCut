@@ -88,7 +88,7 @@ const VID = fs.readFileSync(vf).toString('base64'); fs.rmSync(TMP, { recursive: 
     return o;
   }, VID);
   await b.close();
-  let ok = true; const chk = (name, cond, info) => { if (!cond) ok = false; console.log((cond ? 'OK  ' : 'LỖI') + ' ' + name + (cond ? '' : '  → ' + JSON.stringify(info))); };
+  let ok = true; const failed = []; const chk = (name, cond, info) => { if (!cond) { ok = false; failed.push(name + ' → ' + JSON.stringify(info).slice(0, 220)); } console.log((cond ? 'OK  ' : 'LỖI') + ' ' + name + (cond ? '' : '  → ' + JSON.stringify(info))); };
   console.log(`   (ảnh: ${R.imgSecs.toFixed(1)} s · lỗi trong vùng ${R.img.errIn.toFixed(1)} so với ${R.img.errScene.toFixed(1)} khi chưa xoá · video 6 khung: ${R.vid.secs.toFixed(1)} s)`);
   chk('vùng chữ nhật: đúng diện tích và vị trí', Math.abs(R.rect.area - R.rect.expect) < R.rect.expect * 0.03 && R.rect.centre && R.rect.edgeIn && !R.rect.edgeOut && !R.rect.above, R.rect);
   chk('vùng chữ nhật xoay 90°: thành cột dọc', R.rot.tallIn && !R.rot.wideOut && Math.abs(R.rot.area - 1600) < 60, R.rot);
@@ -106,5 +106,6 @@ const VID = fs.readFileSync(vf).toString('base64'); fs.rmSync(TMP, { recursive: 
   chk('video: cùng cỡ & độ dài, clip trỏ media mới, bỏ mặt nạ + maskKeys, tiến độ theo khung', R.vid.dims[0] === 160 && R.vid.dims[1] === 96 && Math.abs(R.vid.dur - 0.6) < 0.2 && R.vid.replaced && R.vid.maskGone && R.vid.lastP === 1 && R.vid.steps >= 6, R.vid);
   chk('huỷ giữa chừng → AbortError, project không đổi', R.abort === 'AbortError' && R.abortUntouched, [R.abort, R.abortUntouched]);
   chk('không có lỗi trang', errs.length === 0, errs);
+  if (!ok) console.log('FAIL ' + 'inpaint_ai' + ': ' + failed.join(' ¦ '));
   process.exit(ok ? 0 : 1);
-})().catch((e) => { console.error(e); process.exit(2); });
+})().catch((e) => { console.error('FAIL ' + 'inpaint_ai' + ': ngoại lệ — ' + String(e && e.message || e).split('\n').slice(0, 3).join(' | ').slice(0, 400)); process.exit(2); });

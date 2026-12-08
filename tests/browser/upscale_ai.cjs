@@ -68,7 +68,7 @@ const VID = fs.readFileSync(vf).toString('base64'); fs.rmSync(TMP, { recursive: 
     return o;
   }, VID);
   await b.close();
-  let ok = true; const chk = (name, cond, info) => { if (!cond) ok = false; console.log((cond ? 'OK  ' : 'LỖI') + ' ' + name + (cond ? '' : '  → ' + JSON.stringify(info))); };
+  let ok = true; const failed = []; const chk = (name, cond, info) => { if (!cond) { ok = false; failed.push(name + ' → ' + JSON.stringify(info).slice(0, 220)); } console.log((cond ? 'OK  ' : 'LỖI') + ' ' + name + (cond ? '' : '  → ' + JSON.stringify(info))); };
   console.log('   (ảnh 80×56: ' + R.secs.toFixed(1) + ' s · PSNR AI ' + R.psnrAI.toFixed(2) + ' dB vs hai tuyến ' + R.psnrBilinear.toFixed(2) + ' dB)');
   chk('ảnh ra đúng ×2 và tiến độ chạy tới 100%', R.size[0] === 160 && R.size[1] === 112 && R.progress.lastP === 1 && R.progress.calls >= 2, [R.size, R.progress]);
   chk('chất lượng: PSNR cao hơn nội suy hai tuyến ít nhất 0,5 dB', R.psnrAI > R.psnrBilinear + 0.5, [R.psnrAI, R.psnrBilinear]);
@@ -81,5 +81,6 @@ const VID = fs.readFileSync(vf).toString('base64'); fs.rmSync(TMP, { recursive: 
   chk('clip video: có nội dung (không đen), có tiến độ theo khung', R.vid.out.meanLum > 10 && R.vid.out.progressSteps >= 8 && R.vid.out.lastP === 1, R.vid.out);
   chk('huỷ giữa chừng → AbortError, project không đổi', R.abort === 'AbortError' && R.abortUntouched, [R.abort, R.abortUntouched]);
   chk('không có lỗi trang', errs.length === 0, errs);
+  if (!ok) console.log('FAIL ' + 'upscale_ai' + ': ' + failed.join(' ¦ '));
   process.exit(ok ? 0 : 1);
-})().catch((e) => { console.error(e); process.exit(2); });
+})().catch((e) => { console.error('FAIL ' + 'upscale_ai' + ': ngoại lệ — ' + String(e && e.message || e).split('\n').slice(0, 3).join(' | ').slice(0, 400)); process.exit(2); });
