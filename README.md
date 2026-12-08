@@ -1,5 +1,12 @@
 # 🐵 MinkProCut — Trình biên tập video miễn phí, nhẹ, cho Windows
 
+> ## ⚠️ LƯU Ý QUAN TRỌNG NẾU ĐỊNH THƯƠNG MẠI HOÁ PHẦN MỀM
+> Hai vấn đề giấy phép **chưa được xử lý** (giữ lại tạm thời vì giọng đọc tiếng Việt là chức năng quan trọng). Xử lý chúng **trước khi** bán, thu phí, hoặc phát hành rộng:
+> 1. **espeak-ng (GPL-3.0) nằm trong `web/vendor/piper/piper_phonemize.js`.** Gói npm ghi MIT nhưng bản dựng nhúng espeak-ng. GPL có thể buộc cả chương trình phân phối kèm nó phải theo GPL (mở mã nguồn), mâu thuẫn với `LICENSE` “All rights reserved”. Cách xử lý: thay bộ phiên âm không GPL, hoặc chuyển giấy phép app sang GPL-3.0, hoặc xin ý kiến người am hiểu giấy phép; chưa xác nhận đây có phải vi phạm thật hay không.
+> 2. **Giấy phép từng giọng Piper tiếng Việt** (`vais1000`, `25hours`, `vivos`): mỗi giọng từ một bộ dữ liệu có điều kiện riêng (có loại chỉ phi thương mại hoặc yêu cầu ghi công / chia sẻ tương tự). Đối chiếu model card trên Hugging Face trước khi dùng giọng cho video thương mại.
+>
+> Chi tiết và các điểm cần xác minh khác: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) mục 4. Đây là ghi chú kỹ thuật, không phải tư vấn pháp lý.
+
 ![MinkProCut](docs/screenshots/01_tong_quan.jpg)
 
 MinkProCut là trình biên tập video kiểu CapCut: **miễn phí 100%**, **không watermark**, **không cần tài khoản**, có **giọng đọc AI tiếng Việt**.

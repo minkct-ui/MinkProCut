@@ -26,3 +26,5 @@ licences give you. See THIRD_PARTY_NOTICES.md and the LICENSE files under web/ve
 
 Phần mềm được cung cấp "nguyên trạng", không bảo hành dưới bất kỳ hình thức nào.
 The software is provided "as is", without warranty of any kind.
+
+Lưu ý thương mại / Commercial note: espeak-ng (GPL-3.0) trong web/vendor/piper/piper_phonemize.js và giấy phép từng giọng Piper chưa được xử lý; xem README.md và THIRD_PARTY_NOTICES.md mục 4 trước khi thương mại hoá. / The espeak-ng (GPL-3.0) code inside web/vendor/piper/piper_phonemize.js and the per-voice Piper licences are unresolved; see README.md and THIRD_PARTY_NOTICES.md section 4 before any commercial use.

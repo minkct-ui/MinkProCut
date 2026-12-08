@@ -40,6 +40,8 @@ Cột "Nơi" cho biết thành phần **nằm trong repo** (đi kèm bản cài)
 
 ## 4. Cần xác minh trước khi phân phối rộng hoặc thương mại
 
+> **⚠️ Nếu định thương mại hoá, mục 1 và 2 dưới đây là hai vấn đề QUAN TRỌNG NHẤT và đang để ngỏ (giữ tạm vì giọng đọc tiếng Việt là chức năng quan trọng).**
+
 Các điểm dưới đây tôi **chưa kiểm được từ nguồn gốc** trong phiên này; hãy đối chiếu trước khi đăng công khai hoặc kiếm tiền.
 
 1. **espeak-ng (GPL-3.0) bên trong `piper_phonemize.js`.** Gói npm ghi MIT nhưng bản build Emscripten nhúng espeak-ng. Nếu cần chắc chắn về nghĩa vụ GPL khi phân phối bộ cài, hãy xin ý kiến người am hiểu giấy phép hoặc chuyển phần này sang tải lúc chạy thay vì đóng gói.

@@ -3,6 +3,7 @@
 Tài liệu này dành cho người (hoặc phiên Claude) tiếp tục dự án trên tài khoản khác, khi phiên cũ đã bị xoá. **Đọc file này trước, rồi `docs/BANG_DOI_CHIEU.md` (bảng so sánh tính năng và những gì còn thiếu).**
 
 ## Trạng thái
+- **⚠️ Thương mại hoá: 2 vấn đề giấy phép còn ngỏ** (espeak-ng GPL-3.0 trong `piper_phonemize.js`; giấy phép từng giọng Piper). Chủ dự án chủ động giữ tạm vì giọng đọc là chức năng quan trọng. Xem khung cảnh báo ở đầu `README.md` và `THIRD_PARTY_NOTICES.md` mục 4.
 - Phiên bản hiện tại: **1.15.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
 - **Nhánh chính và nhánh mặc định là `main`** (chủ repo đã đổi nhánh mặc định và xoá các nhánh `ccr-*` cũ; `pages.yml` chạy mỗi lần đẩy lên `main`). Phiên mới tạo nhánh riêng từ `origin/main`, gộp vào `main` khi CI xanh.
 - Đợt 1, 2, 3 của lộ trình (`docs/BANG_DOI_CHIEU.md`, mục “Đề xuất lộ trình”) đã xong phần chính. Những gì chưa làm xem mục “Việc còn lại” dưới đây.
