@@ -1,0 +1,249 @@
+# MinkProCut — Bảng đối chiếu tính năng với các phần mềm dựng video phổ biến
+
+> Ngày: 08/12/2026 · Bản đối chiếu tại commit hiện tại của nhánh `ccr-10821a79-ezlq9t`.
+
+## Cách đọc và độ tin cậy
+
+- **Cột MinkProCut** được kiểm tra bằng cách đọc mã nguồn (`web/js/…`), không phải bằng trí nhớ. “Không thấy trong mã” nghĩa là đã tìm theo từ khoá và danh sách chức năng mà không gặp; vẫn có khả năng sót nếu tính năng đặt tên khác. Những chỗ này được ghi rõ ở cột ghi chú.
+- **Các cột phần mềm khác** dựa trên hiểu biết chung về sản phẩm, **chưa kiểm chứng trên bản hiện hành**. Gói miễn phí, gói trả phí và tính năng AI của họ thay đổi liên tục; “🟡” thường nghĩa là *có nhưng phụ thuộc gói, hạn chế, hoặc làm gián tiếp*. Hãy dùng bảng để xác định *hướng*, không dùng làm số liệu chính xác.
+- Ký hiệu: ✅ có · 🟡 một phần / tuỳ gói · ❌ không có · — không so sánh được.
+- Cột “Ưu tiên” chỉ điền cho chỗ MinkProCut còn thiếu: **Cao** = nhiều người dùng sẽ cần và hợp hướng sản phẩm; **Trung bình** = đáng làm sau; **Thấp** = không cần gấp hoặc trái hướng (nặng, cần đám mây, cần nội dung bản quyền).
+- Mình chưa đo hiệu năng trên GPU thật hay dự án dài, nên các dòng về hiệu năng là suy luận từ kiến trúc, không phải số đo.
+
+**Các phần mềm so sánh:** CapCut (bản máy tính), DaVinci Resolve (bản miễn phí và Studio), Adobe Premiere Pro, Filmora, Kdenlive (đại diện cho Shotcut / phần mềm mã nguồn mở).
+
+## Tóm tắt nhanh
+
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **62 có**, **4 một phần**, **44 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Chỗ thiếu: **11 mục ưu tiên cao**, 23 trung bình, 15 thấp.
+- **Khoảng 56% số dòng so sánh được đã có** (62 / 110). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; nhóm thiếu nhiều nhất là **dựng nâng cao và chuyển động (nhóm A và B: 20 dòng chưa có)**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
+- **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
+
+## A. Dựng & timeline
+
+| Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| Timeline nhiều track hình + âm | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Khoá / ẩn / tắt tiếng từng track | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Hít dính (snap), chọn khung nhiều clip | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Tách, xoá, nhân bản, sao chép–dán | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Xoá & dồn khoảng trống (ripple delete) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Cắt ripple / roll / slip / slide | ❌ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Trung bình | Không thấy trong mã; người dựng chuyên nghiệp hay dùng |
+| Liên kết / nhóm clip (link, group) | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | Hiện chỉ có “Tách âm thanh khỏi video” |
+| Clip lồng nhau (nested / compound) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Cần cho dự án dài, gom nhiều lớp thành một |
+| Dựng đa camera (multicam) | ❌ | 🟡 | ✅ | ✅ | 🟡 | 🟡 | Thấp |  |
+| Mốc / chương, vùng In–Out | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Mốc xuất ra chương YouTube |
+| Hoàn tác nhiều bước | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 120 bước |
+| Bản nháp (proxy) cho video nặng | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Tự tạo 540p cho video ≥ 1080p |
+| Tự lưu và khôi phục dự án | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | IndexedDB, mỗi 0,8 giây sau thay đổi |
+| Lưu dự án kèm media (một file) | ✅ | 🟡 | ✅ | ✅ | ✅ | 🟡 |  | Định dạng .mink |
+| Mẫu dự án / template | ❌ | ✅ | ❌ | ✅ | ✅ | 🟡 | Trung bình | Hợp với người làm nội dung đều tay |
+| Làm việc nhóm / đám mây | ❌ | 🟡 | ✅ | ✅ | 🟡 | ❌ | Thấp | Trái hướng “riêng tư, offline” |
+| Phím tắt tuỳ chỉnh | ❌ | 🟡 | ✅ | ✅ | ✅ | ✅ | Trung bình | Có ~25 phím cố định, không đổi được |
+| Nhiều tỉ lệ khung (16:9, 9:16, 1:1, 4:5, 21:9…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 7 tỉ lệ + tuỳ chỉnh |
+| Tự đổi khung theo chủ thể (auto reframe) | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Mới có đổi khung + nền mờ, chưa bám chủ thể |
+| Ghi âm lồng tiếng bằng micro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Ghi màn hình | ❌ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Video hướng dẫn / game; không thấy trong mã |
+| Ghi webcam | ❌ | ✅ | ❌ | ❌ | ✅ | 🟡 | Cao | Hợp với ghi màn hình |
+
+## B. Hình ảnh & chuyển động
+
+| Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| Vị trí, tỉ lệ, xoay, độ mờ đục, lật | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Cắt khung (crop), chế độ vừa khung | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Chế độ hoà trộn (blend) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 12 chế độ |
+| Lớp điều chỉnh (adjustment layer) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Keyframe vị trí / tỉ lệ / xoay / mờ đục / âm lượng | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 6 thuộc tính + 8 kiểu easing |
+| Đường cong keyframe (Bezier) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Chỉ chọn kiểu easing, không kéo đường cong |
+| Keyframe cho tham số hiệu ứng / màu | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | Hiệu ứng chỉ đặt giá trị cố định cả clip |
+| Tốc độ đều (0,1–10×) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Đường cong tốc độ (speed ramp) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  |  |
+| Phát ngược clip (reverse) | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | Nhỏ, hay dùng |
+| Đóng băng khung hình | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Làm mượt slow-motion (nội suy khung / optical flow) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Chuyển động chậm bị giật nếu quay 30 fps |
+| Ổn định hình | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình |  |
+| Theo dõi chuyển động (tracking) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Cao | Cho chữ / nhãn dán / mặt nạ bám theo vật thể |
+| Mặt nạ hình học (chữ nhật, elip, đường, dải) + làm mềm | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 4 hình |
+| Mặt nạ vẽ tự do (pen / Bezier) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình |  |
+| Chroma key (phông xanh) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Có khử viền màu |
+| Tách nền bằng AI (không cần phông xanh) | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | Cao | Khoảng cách lớn nhất về hiệu ứng so với CapCut |
+| Xoá vật thể bằng AI | ❌ | ✅ | ✅ | 🟡 | ✅ | ❌ | Thấp |  |
+| Hình trong hình (PiP), nhiều lớp phủ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Nền mờ / nền màu / nền gradient | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 |  |  |
+| Ken Burns tự động cho ảnh | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 |  |  |
+| Hoạt ảnh vào / ra / lặp cho video và ảnh | 🟡 | ✅ | 🟡 | 🟡 | ✅ | 🟡 | Cao | Chỉ có 11 vào / 9 ra / 8 lặp; CapCut có hàng trăm (vào, ra, kết hợp) |
+| Tách cảnh tự động trong video dài | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ |  |  |
+| Tăng độ phân giải / làm nét bằng AI | ❌ | ✅ | ✅ | 🟡 | ✅ | ❌ | Thấp |  |
+| Làm đẹp khuôn mặt (beauty) | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | Thấp | Hợp bản điện thoại hơn |
+
+## C. Hiệu ứng, chuyển cảnh, màu
+
+| Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| Hiệu ứng video dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 79 kiểu / 11 nhóm; CapCut, Filmora có kho lớn hơn nhiều |
+| Chuyển cảnh dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  | 135 kiểu / 9 nhóm |
+| Tuỳ chọn màu / cường độ cho hiệu ứng và chuyển cảnh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Chuyển cảnh: 14 kiểu có tuỳ chọn; hiệu ứng: đủ |
+| Xem trước động khi rê chuột lên ô hiệu ứng | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Cao | Ô hiện chỉ có icon; khó chọn trong 200+ mục |
+| Kho hiệu ứng tải thêm / plugin | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | Có GLSL tự viết nhưng chưa có cách chia sẻ |
+| Viết hiệu ứng bằng mã (GLSL) | ✅ | ❌ | 🟡 | ❌ | ❌ | ❌ |  | Hiếm có trong phần mềm phổ thông |
+| Bộ lọc màu dựng sẵn | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 |  | 30 bộ lọc / 4 nhóm |
+| Chỉnh màu cơ bản (sáng, tương phản, nhiệt…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 14 thông số |
+| Chỉnh màu nâng cao (bánh xe màu, curves, HSL) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Không thấy curves / bánh xe màu trong mã |
+| Nạp LUT .cube | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Nội suy 3D trên GPU |
+| Biểu đồ màu / scopes | 🟡 | 🟡 | ✅ | ✅ | 🟡 | ✅ | Thấp | Chỉ có biểu đồ RGB |
+| Tự cân màu / khớp màu giữa các clip | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | Thấp |  |
+| HDR, 10-bit, quản lý màu | ❌ | 🟡 | ✅ | ✅ | 🟡 | 🟡 | Thấp | Phụ thuộc WebView2 và codec của hệ điều hành |
+| Chỉnh màu theo node | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | Thấp | Không nên đặt làm mục tiêu |
+
+## D. Chữ, phụ đề & đồ hoạ
+
+| Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| Chữ có viền, bóng, nền, gradient | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Mẫu chữ dựng sẵn | ✅ | ✅ | 🟡 | ✅ | ✅ | 🟡 |  | 58 mẫu / 9 nhóm |
+| Hoạt ảnh chữ theo ký tự / từ | ✅ | ✅ | ✅ | 🟡 | ✅ | 🟡 |  | 31 kiểu |
+| Chữ cong, khối 3D, viền kép, glitch RGB | ✅ | ✅ | ✅ | 🟡 | ✅ | 🟡 |  |  |
+| Phông tiếng Việt đóng gói sẵn | ✅ | ✅ | ❌ | 🟡 | ✅ | ❌ |  | 27 phông, dùng được khi không có mạng |
+| Nhập phông riêng (.ttf / .otf) | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | Giao diện chỉ cho chọn trong danh sách phông đóng gói |
+| Karaoke / sáng từng từ theo lời | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ |  |  |
+| Nhập phụ đề SRT / VTT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Xuất phụ đề SRT / VTT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Phụ đề tự động từ giọng nói | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Cao | Tính năng CapCut được dùng nhiều nhất; đề xuất Whisper offline |
+| Dịch phụ đề sang ngôn ngữ khác | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Trung bình |  |
+| Chỉnh sửa video bằng văn bản (xoá chữ = xoá đoạn) | ❌ | ✅ | ✅ | ✅ | 🟡 | ❌ | Trung bình | Đi kèm phụ đề tự động |
+| Nhãn dán emoji và nhân vật Mink | ✅ | ✅ | ❌ | 🟡 | ✅ | ❌ |  |  |
+| Nhãn dán động / GIF động | ❌ | ✅ | 🟡 | 🟡 | ✅ | 🟡 | Trung bình | Chưa thấy bộ giải mã ảnh động; ảnh GIF có thể chỉ hiện khung đầu (chưa thử) |
+| Hình vẽ vector (khung, mũi tên, hình học) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình |  |
+| Lớp phủ dạng video (bụi, light leak, hạt…) | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Thấp | Một phần đã có qua hiệu ứng shader |
+
+## E. Âm thanh
+
+| Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| Âm lượng, mờ vào / ra, keyframe âm lượng | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Tự giảm nhạc khi có thoại (ducking) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  |  |
+| Khử ồn AI chạy trên máy | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  | RNNoise + GTCRN, không upload |
+| Đổi giọng / hiệu ứng giọng | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 |  | 14 kiểu |
+| Giọng đọc tiếng Việt AI (TTS) | ✅ | ✅ | ❌ | ❌ | 🟡 | ❌ |  | Offline, không giới hạn ký tự |
+| Đo và chuẩn hoá độ to (LUFS) | ✅ | 🟡 | ✅ | ✅ | 🟡 | 🟡 |  | EBU R128 + True Peak |
+| Dò nhịp nhạc, cắt theo nhịp | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ |  |  |
+| Xoá khoảng lặng tự động | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ |  |  |
+| Tách giọng / nhạc nền (voice isolation, stem) | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình |  |
+| EQ, nén (compressor), limiter, vang | ❌ | 🟡 | ✅ | ✅ | ✅ | ✅ | Trung bình | Không có bộ chỉnh âm cho người dùng |
+| Thư viện nhạc / hiệu ứng âm thanh bản quyền | ❌ | ✅ | 🟡 | ✅ | ✅ | ❌ | Cao | Cần nguồn nội dung có giấy phép; không thể thêm chỉ bằng mã |
+| Âm thanh vòm, mixer nhiều kênh | ❌ | ❌ | ✅ | ✅ | 🟡 | 🟡 | Thấp |  |
+| Tự đồng bộ âm thanh giữa các nguồn | ❌ | 🟡 | ✅ | ✅ | ✅ | ✅ | Thấp |  |
+
+## F. Xuất & phân phối
+
+| Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| MP4 (H.264 / HEVC / AV1), WebM (VP9 / AV1) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Tuỳ bộ mã hoá của máy |
+| Độ phân giải tới 4K, 60 fps, tuỳ chỉnh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Mã hoá bằng GPU | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Có kiểm tra thật trước khi dùng |
+| Preset nền tảng (TikTok, YouTube, Facebook, Zalo…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Bitrate tuỳ chỉnh, AAC 128–320 kbps | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ |  |  |
+| Xuất theo vùng In–Out | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Xuất kèm file phụ đề | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | SRT |
+| Xuất riêng âm thanh WAV, ảnh khung PNG | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
+| Xuất MP3 / AAC rời | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Thấp |  |
+| Xuất GIF / chuỗi ảnh | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình |  |
+| ProRes / DNxHD / alpha / 10-bit | ❌ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Trung bình | Qua FFmpeg tải riêng, giữ bộ cài nhẹ |
+| Hàng đợi xuất / nhiều tệp một lần | ❌ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Trung bình | Hiện mỗi lần một file |
+| Đăng thẳng lên YouTube / TikTok | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | Thấp | Cần đăng ký khoá API từng nền tảng |
+| Ghi thẳng xuống ổ đĩa (RAM không tăng theo độ dài) | ✅ | — | — | — | — | — |  | Chưa so sánh được |
+
+## G. Nền tảng & trải nghiệm
+
+| Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| Xử lý hoàn toàn trên máy (không upload) | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ |  |  |
+| Dung lượng cài | 3,5 MB | ~hàng trăm MB | vài GB | vài GB | ~vài trăm MB | ~vài trăm MB |  | MinkProCut đo thật trên CI; còn lại là ước tính |
+| Giá | Miễn phí | Miễn phí + gói | Miễn phí + Studio | Thuê bao | Trả phí | Miễn phí |  | Chưa kiểm chứng giá hiện tại |
+| Windows / macOS / Linux | Windows + trình duyệt | Win, Mac, web, mobile | Win, Mac, Linux | Win, Mac | Win, Mac, mobile | Win, Mac, Linux | Trung bình | macOS / Linux chỉ chạy qua trình duyệt |
+| Ứng dụng điện thoại | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Thấp | Bản web chạy được trên điện thoại nhưng chưa tối ưu cảm ứng (chưa kiểm chứng) |
+| Dự án nhiều giờ, nhiều lớp 4K | 🟡 | ✅ | ✅ | ✅ | 🟡 | 🟡 | Cao | Chưa đo trên máy thật; là rủi ro lớn nhất của kiến trúc web |
+| Giao diện tiếng Việt | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ |  |  |
+| Chủ đề giao diện (sáng / tối / tuỳ chỉnh) | ✅ | 🟡 | 🟡 | 🟡 | 🟡 | 🟡 |  |  |
+
+## Danh sách chỗ thiếu theo ưu tiên
+
+### Cao
+- Ghi màn hình — Video hướng dẫn / game; không thấy trong mã
+- Ghi webcam — Hợp với ghi màn hình
+- Keyframe cho tham số hiệu ứng / màu — Hiệu ứng chỉ đặt giá trị cố định cả clip
+- Phát ngược clip (reverse) — Nhỏ, hay dùng
+- Theo dõi chuyển động (tracking) — Cho chữ / nhãn dán / mặt nạ bám theo vật thể
+- Tách nền bằng AI (không cần phông xanh) — Khoảng cách lớn nhất về hiệu ứng so với CapCut
+- Hoạt ảnh vào / ra / lặp cho video và ảnh — Chỉ có 11 vào / 9 ra / 8 lặp; CapCut có hàng trăm (vào, ra, kết hợp)
+- Xem trước động khi rê chuột lên ô hiệu ứng — Ô hiện chỉ có icon; khó chọn trong 200+ mục
+- Phụ đề tự động từ giọng nói — Tính năng CapCut được dùng nhiều nhất; đề xuất Whisper offline
+- Thư viện nhạc / hiệu ứng âm thanh bản quyền — Cần nguồn nội dung có giấy phép; không thể thêm chỉ bằng mã
+- Dự án nhiều giờ, nhiều lớp 4K — Chưa đo trên máy thật; là rủi ro lớn nhất của kiến trúc web
+
+### Trung bình
+- Cắt ripple / roll / slip / slide — Không thấy trong mã; người dựng chuyên nghiệp hay dùng
+- Liên kết / nhóm clip (link, group) — Hiện chỉ có “Tách âm thanh khỏi video”
+- Clip lồng nhau (nested / compound) — Cần cho dự án dài, gom nhiều lớp thành một
+- Mẫu dự án / template — Hợp với người làm nội dung đều tay
+- Phím tắt tuỳ chỉnh — Có ~25 phím cố định, không đổi được
+- Tự đổi khung theo chủ thể (auto reframe) — Mới có đổi khung + nền mờ, chưa bám chủ thể
+- Đường cong keyframe (Bezier) — Chỉ chọn kiểu easing, không kéo đường cong
+- Làm mượt slow-motion (nội suy khung / optical flow) — Chuyển động chậm bị giật nếu quay 30 fps
+- Ổn định hình
+- Mặt nạ vẽ tự do (pen / Bezier)
+- Kho hiệu ứng tải thêm / plugin — Có GLSL tự viết nhưng chưa có cách chia sẻ
+- Chỉnh màu nâng cao (bánh xe màu, curves, HSL) — Không thấy curves / bánh xe màu trong mã
+- Nhập phông riêng (.ttf / .otf) — Giao diện chỉ cho chọn trong danh sách phông đóng gói
+- Dịch phụ đề sang ngôn ngữ khác
+- Chỉnh sửa video bằng văn bản (xoá chữ = xoá đoạn) — Đi kèm phụ đề tự động
+- Nhãn dán động / GIF động — Chưa thấy bộ giải mã ảnh động; ảnh GIF có thể chỉ hiện khung đầu (chưa thử)
+- Hình vẽ vector (khung, mũi tên, hình học)
+- Tách giọng / nhạc nền (voice isolation, stem)
+- EQ, nén (compressor), limiter, vang — Không có bộ chỉnh âm cho người dùng
+- Xuất GIF / chuỗi ảnh
+- ProRes / DNxHD / alpha / 10-bit — Qua FFmpeg tải riêng, giữ bộ cài nhẹ
+- Hàng đợi xuất / nhiều tệp một lần — Hiện mỗi lần một file
+- Windows / macOS / Linux — macOS / Linux chỉ chạy qua trình duyệt
+
+### Thấp
+- Dựng đa camera (multicam)
+- Làm việc nhóm / đám mây — Trái hướng “riêng tư, offline”
+- Xoá vật thể bằng AI
+- Tăng độ phân giải / làm nét bằng AI
+- Làm đẹp khuôn mặt (beauty) — Hợp bản điện thoại hơn
+- Biểu đồ màu / scopes — Chỉ có biểu đồ RGB
+- Tự cân màu / khớp màu giữa các clip
+- HDR, 10-bit, quản lý màu — Phụ thuộc WebView2 và codec của hệ điều hành
+- Chỉnh màu theo node — Không nên đặt làm mục tiêu
+- Lớp phủ dạng video (bụi, light leak, hạt…) — Một phần đã có qua hiệu ứng shader
+- Âm thanh vòm, mixer nhiều kênh
+- Tự đồng bộ âm thanh giữa các nguồn
+- Xuất MP3 / AAC rời
+- Đăng thẳng lên YouTube / TikTok — Cần đăng ký khoá API từng nền tảng
+- Ứng dụng điện thoại — Bản web chạy được trên điện thoại nhưng chưa tối ưu cảm ứng (chưa kiểm chứng)
+
+## Đề xuất lộ trình (từ bảng trên)
+
+**Đợt 1 — nhỏ, thấy hiệu quả ngay (vài ngày mỗi mục)**
+1. **Phát ngược clip.**
+2. **Ghi màn hình và webcam** (trình duyệt và WebView2 đều có sẵn API ghi hình, không cần thêm thư viện lớn).
+3. **Ảnh xem trước động** cho ô hiệu ứng, chuyển cảnh, chữ.
+4. **Thêm hoạt ảnh vào / ra / lặp cho video và ảnh** (tái dùng cách làm của hoạt ảnh chữ để lên 30–40 kiểu).
+5. **Keyframe cho tham số hiệu ứng** (tận dụng 79 hiệu ứng và phần tuỳ chọn màu chuyển cảnh vừa làm).
+
+**Đợt 2 — AI chạy trên máy (mô hình tải khi cần, giữ bộ cài nhẹ)**
+6. **Phụ đề tự động bằng Whisper offline**, sau đó mở rộng sang dịch phụ đề và chỉnh video bằng văn bản.
+7. **Tách nền AI**, rồi **tracking** dùng chung hạ tầng ONNX.
+8. Tách giọng / nhạc nền.
+
+**Đợt 3 — dựng nâng cao**
+9. Nhóm / liên kết clip, clip lồng nhau, cắt ripple–roll–slip, phím tắt tuỳ chỉnh.
+10. Đường cong keyframe Bezier, mặt nạ vẽ tự do, EQ / nén âm thanh, nhập phông riêng.
+11. Xuất GIF, hàng đợi xuất, FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
+
+**Cần nguồn nội dung, không chỉ viết mã:** kho nhạc / hiệu ứng âm thanh có giấy phép rõ ràng, mẫu dự án, hiệu ứng cộng đồng.
+
+**Trước khi tối ưu tốc độ:** đo trên máy Windows có GPU thật với dự án dài nhiều lớp 4K. Đây là rủi ro lớn nhất của kiến trúc web mà bảng này không đo được.

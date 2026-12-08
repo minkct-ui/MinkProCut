@@ -96,6 +96,8 @@ Ký hiệu: ✅ có · 🟡 có một phần / tuỳ gói · ❌ không có · �
 
 ---
 
+> Bảng đối chiếu đầy đủ 113 dòng với CapCut, Resolve, Premiere, Filmora, Kdenlive: xem [`BANG_DOI_CHIEU.md`](BANG_DOI_CHIEU.md).
+
 ## 5. Đề xuất nâng cấp tiếp theo (xếp theo giá trị / công sức)
 
 | # | Hạng mục | Vì sao | Công sức |
