@@ -20,6 +20,7 @@ import { removeSilence, beatMarkers, normalizeClips, voiceChange, stemSplit, tra
 import { VOICE_FX } from '../tools/audio-tools.js';
 import { denoiseClip, DENOISE_MODELS } from '../tools/denoise.js';
 import { demucsSplit, DEMUCS_MODEL_SIZE } from '../tools/demucs.js';
+import { matchClipColor } from '../tools/colormatch.js';
 import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget } from '../tools/tracker.js';
@@ -105,6 +106,14 @@ export class Inspector {
     if (media.length) {
       body.append(slider({ label: 'Âm lượng', min: 0, max: 200, value: 1, scale: 100, set: (v) => { for (const { clip } of media) clip.volume = v; } }));
       body.append(row(null, h('button', { class: 'btn small', onclick: () => normalizeClips(media.map((x) => x.clip.id)) }, 'Chuẩn hoá độ to (-14 LUFS)')));
+    }
+    const vis2 = visual.filter((x) => x.clip.type === 'video' || x.clip.type === 'image');
+    if (vis2.length === 2 && vis2.length === items.length) {
+      const nm = (x) => x.clip.name || state.project.media[x.clip.mediaId]?.name || 'clip';
+      body.append(section('Khớp màu giữa 2 clip',
+        h('button', { class: 'btn block', onclick: () => matchClipColor(vis2[0].clip.id, vis2[1].clip.id) }, `🎨 Đưa “${nm(vis2[1])}” về màu của “${nm(vis2[0])}”`),
+        h('button', { class: 'btn block', onclick: () => matchClipColor(vis2[1].clip.id, vis2[0].clip.id) }, `🎨 Đưa “${nm(vis2[0])}” về màu của “${nm(vis2[1])}”`),
+        h('div', { class: 'hint' }, 'Chuyển thống kê màu (trung bình và độ tương phản từng kênh) của clip này về clip kia, ghi thành đường cong màu để chỉnh tiếp. Hợp để làm đồng đều màu giữa các cảnh quay khác máy / khác ánh sáng; không thay được chỉnh màu tay khi cảnh khác hẳn nội dung.')));
     }
     body.append(row(null, h('button', { class: 'btn small danger', onclick: () => deleteSelection() }, 'Xoá tất cả')));
     this.el.append(h('div', { class: 'insp-head' }, h('div', { class: 'insp-title' }, h('span', { class: 'pro-tag' }, 'Nhiều clip'))), body);

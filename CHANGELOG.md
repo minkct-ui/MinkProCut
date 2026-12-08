@@ -4,6 +4,8 @@
 - **Slide** (Alt+Shift+kéo thân clip): đổi chỗ clip, clip kề hai bên co / dãn theo, tổng độ dài giữ nguyên.
 - **Mặt nạ vẽ tay có cạnh cong** (thanh “Độ cong cạnh”, spline Catmull-Rom → Bezier).
 - **Tách giọng AI 4 nguồn**: giọng, trống, bass, nhạc cụ khác (clip tối đa 8 phút).
+- **Scopes**: waveform và vectorscope bên cạnh biểu đồ RGB (nhấp vào biểu đồ để đổi kiểu).
+- **Khớp màu giữa 2 clip** (chọn 2 clip → đưa về màu clip kia, ghi thành đường cong R/G/B).
 - Thêm thư mục `tests/` (kịch bản Chromium không giao diện) và `docs/BAN_GIAO.md`.
 
 ## 1.1.0

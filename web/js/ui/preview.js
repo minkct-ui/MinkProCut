@@ -33,6 +33,11 @@ export class Preview {
     });
     bus.on('resize', () => this.layout());
     bus.on('rendered', () => { this.drawOverlay(); this.scopes(); });
+    const sc = document.getElementById('histo'); // nhấp vào biểu đồ để đổi kiểu: histogram → waveform → vectorscope
+    if (sc) {
+      sc.style.cursor = 'pointer'; sc.title = 'Nhấp để đổi kiểu: biểu đồ RGB / waveform / vectorscope';
+      sc.addEventListener('click', () => { state.scopeMode = ({ histo: 'wave', wave: 'vector', vector: 'histo' })[state.scopeMode || 'histo']; this.lastScope = 0; this.scopes(); });
+    }
     bus.on('selection', () => this.drawOverlay());
     bus.on('meter', (pk) => { this.meter.style.height = Math.min(100, Math.sqrt(pk) * 100) + '%'; });
     bus.on('playstate', () => { if (!state.playing) this.meter.style.height = '0'; });
@@ -186,14 +191,19 @@ export class Preview {
     this.lastScope = now;
     const px = this.comp.readSmall(160, 90);
     if (!px) return;
+    const c = document.getElementById('histo');
+    const mode = state.scopeMode || 'histo';
+    const label = document.querySelector('#scopes .scope-label');
+    if (label) label.textContent = { histo: 'Biểu đồ RGB', wave: 'Waveform (độ sáng)', vector: 'Vectorscope (màu)' }[mode] + ' · nhấp để đổi';
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 110);
+    if (mode === 'wave') return drawWaveform(g, px, 160, 90);
+    if (mode === 'vector') return drawVectorscope(g, px);
     const bins = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
     for (let i = 0; i < px.length; i += 4) {
       bins[0][px[i]]++; bins[1][px[i + 1]]++; bins[2][px[i + 2]]++;
       bins[3][Math.round(px[i] * 0.2126 + px[i + 1] * 0.7152 + px[i + 2] * 0.0722)]++;
     }
-    const c = document.getElementById('histo');
-    const g = c.getContext('2d');
-    g.clearRect(0, 0, 256, 110);
     g.globalCompositeOperation = 'lighter';
     const max = Math.max(1, ...bins.slice(0, 3).map((b) => Math.max(...b.slice(2, 254))));
     const cols = ['#ff3b3b', '#3bff6a', '#3b8bff', '#ffffff55'];
@@ -209,4 +219,52 @@ export class Preview {
   snapshot() {
     return new Promise((res) => this.canvas.toBlob(res, 'image/png'));
   }
+}
+
+/** Waveform: mỗi cột ảnh → độ sáng (Rec.709) theo chiều dọc; vùng sáng đậm = nhiều điểm ảnh ở mức đó */
+export function waveformData(px, w, h, W = 256, H = 110) {
+  const acc = new Float32Array(W * H);
+  for (let x = 0; x < w; x++) {
+    const X = Math.min(W - 1, Math.floor((x * W) / w));
+    for (let y = 0; y < h; y++) {
+      const i = (y * w + x) * 4;
+      const l = (px[i] * 0.2126 + px[i + 1] * 0.7152 + px[i + 2] * 0.0722) / 255;
+      acc[(H - 1 - Math.min(H - 1, Math.round(l * (H - 1)))) * W + X] += 1;
+    }
+  }
+  return acc;
+}
+function drawWaveform(g, px, w, h) {
+  const W = 256, H = 110, acc = waveformData(px, w, h, W, H);
+  const img = g.createImageData(W, H);
+  let max = 1; for (const v of acc) if (v > max) max = v;
+  for (let k = 0; k < acc.length; k++) {
+    const a = Math.min(1, Math.sqrt(acc[k] / max) * 1.6);
+    img.data[k * 4] = 90; img.data[k * 4 + 1] = 255; img.data[k * 4 + 2] = 140; img.data[k * 4 + 3] = a * 255;
+  }
+  g.putImageData(img, 0, 0);
+  g.strokeStyle = '#ffffff30'; g.lineWidth = 1;
+  for (const f of [0, 0.25, 0.5, 0.75, 1]) { const y = Math.round(5 + (1 - f) * 100) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+}
+
+/** Vectorscope: Cb/Cr (BT.709) của từng điểm ảnh, tâm = không màu, càng xa tâm càng bão hoà */
+export function vectorPoint(r, gg, b) {
+  const cb = (-0.1146 * r - 0.3854 * gg + 0.5 * b) / 128, cr = (0.5 * r - 0.4542 * gg - 0.0458 * b) / 128;
+  return [cb, cr]; // −1..1
+}
+function drawVectorscope(g, px) {
+  const S = 110, cx = 128, cy = S / 2, R = 50;
+  g.strokeStyle = '#ffffff30'; g.lineWidth = 1;
+  g.beginPath(); g.arc(cx, cy, R, 0, 7); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.stroke();
+  // vạch màu chuẩn: R, G, B, Cy, Mg, Yl (ở 75 % bão hoà)
+  const marks = [[255, 0, 0, 'R'], [0, 255, 0, 'G'], [0, 0, 255, 'B'], [0, 255, 255, 'C'], [255, 0, 255, 'M'], [255, 255, 0, 'Y']];
+  g.font = '9px sans-serif'; g.fillStyle = '#ffffff90'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [r, gg, b, t] of marks) { const [u, v] = vectorPoint(r, gg, b); g.fillText(t, cx + u * R, cy - v * R); }
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < px.length; i += 4) {
+    const [u, v] = vectorPoint(px[i], px[i + 1], px[i + 2]);
+    g.fillStyle = `rgba(${px[i]},${px[i + 1]},${px[i + 2]},.55)`;
+    g.fillRect(Math.round(cx + u * R), Math.round(cy - v * R), 2, 2);
+  }
+  g.globalCompositeOperation = 'source-over';
 }

@@ -11,6 +11,7 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 
 | File | Kiểm tra |
 |---|---|
+| `scopes.cjs`, `colormatch.cjs` | Waveform / vectorscope (nhấp đổi kiểu); khớp màu 2 clip |
 | `smoke.cjs` | App đầy đủ khởi động không lỗi, hộp thoại Mẫu, tab Nhãn dán / Văn bản |
 | `curves_test.cjs`, `curve_ui.cjs` | Đường cong màu (shader) và trình chỉnh kéo điểm |
 | `hsl_test.cjs`, `color_ui.cjs` | Cân bằng màu 3 vùng + HSL theo dải (shader, giá trị điểm ảnh) và giao diện Inspector |

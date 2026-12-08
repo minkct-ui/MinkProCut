@@ -14,9 +14,9 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **84 có**, **8 một phần**, **18 chưa có** (còn 3 dòng là thông tin, không phải có/không).
-- Chỗ thiếu: **2 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 8 trung bình, 15 thấp.
-- **Khoảng 76% số dòng so sánh được đã có** (84 / 110, chưa tính 8 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **85 có**, **9 một phần**, **17 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Chỗ thiếu: **2 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 8 trung bình, 14 thấp.
+- **Khoảng 77% số dòng so sánh được đã có** (85 / 110, chưa tính 9 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
@@ -92,8 +92,8 @@
 | Chỉnh màu cơ bản (sáng, tương phản, nhiệt…) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 14 thông số |
 | Chỉnh màu nâng cao (bánh xe màu, curves, HSL) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình | Đường cong RGB + sáng chung (kéo điểm, nội suy đơn điệu), cân bằng màu 3 vùng tối / giữa / sáng (chọn sắc + độ mạnh + sáng tối, dạng thanh trượt chứ chưa phải bánh xe vẽ), HSL theo 8 dải màu (sắc / bão hoà / sáng). Kiểm thử WebGL ra đúng giá trị (đỏ→cam, xanh và xám không đổi…). Chưa keyframe được các thông số này |
 | Nạp LUT .cube | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Nội suy 3D trên GPU |
-| Biểu đồ màu / scopes | 🟡 | 🟡 | ✅ | ✅ | 🟡 | ✅ | Thấp | Chỉ có biểu đồ RGB |
-| Tự cân màu / khớp màu giữa các clip | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | Thấp |  |
+| Biểu đồ màu / scopes | ✅ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Thấp | Biểu đồ RGB, waveform (độ sáng) và vectorscope (màu) trên khung xem trước, nhấp vào biểu đồ để đổi kiểu; lấy mẫu 160×90 nên là bản xem nhanh, không thay máy đo chuẩn. Chưa có RGB parade. Đã thử với clip đỏ thuần: waveform đúng hàng độ sáng, vectorscope đúng hướng đỏ |
+| Tự cân màu / khớp màu giữa các clip | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | Thấp | Chọn 2 clip ảnh / video → “Đưa clip này về màu clip kia”: chuyển trung bình và độ tương phản từng kênh RGB (kiểu Reinhard), ghi thành đường cong R/G/B chỉnh tiếp được. Đã thử 2 ảnh ấm / lạnh: màu trung bình khớp trong ~9/255. Lấy mẫu từ ảnh xem nhanh nên chỉ đại diện một khung; chưa có tự cân trắng / tự cân màu một clip |
 | HDR, 10-bit, quản lý màu | ❌ | 🟡 | ✅ | ✅ | 🟡 | 🟡 | Thấp | Phụ thuộc WebView2 và codec của hệ điều hành |
 | Chỉnh màu theo node | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | Thấp | Không nên đặt làm mục tiêu |
 
@@ -191,8 +191,7 @@
 - Xoá vật thể bằng AI
 - Tăng độ phân giải / làm nét bằng AI
 - Làm đẹp khuôn mặt (beauty) — Hợp bản điện thoại hơn
-- Biểu đồ màu / scopes — Chỉ có biểu đồ RGB
-- Tự cân màu / khớp màu giữa các clip
+- Tự cân màu / khớp màu giữa các clip — Đã có khớp 2 clip theo thống kê; chưa có tự cân trắng một clip và khớp theo nhiều khung
 - HDR, 10-bit, quản lý màu — Phụ thuộc WebView2 và codec của hệ điều hành
 - Chỉnh màu theo node — Không nên đặt làm mục tiêu
 - Lớp phủ dạng video (bụi, light leak, hạt…) — Một phần đã có qua hiệu ứng shader

@@ -4,7 +4,7 @@ Tài liệu này dành cho người (hoặc phiên Claude) tiếp tục dự án
 
 ## Trạng thái
 - Phiên bản hiện tại: **1.2.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
-- Nhánh mặc định của repo là **`ccr-f034d71e-c7kexc`** (không có nhánh tên `main`). Mọi thứ đã gộp vào đó; phiên mới nên tạo nhánh riêng rồi mở PR vào nhánh này.
+- **Nhánh chính là `main`** (tạo từ nhánh mặc định cũ `ccr-f034d71e-c7kexc` tại commit `1d9586e` rồi làm tiếp trực tiếp trên `main`). Các nhánh `ccr-*` cũ đều đã nằm trọn trong `main` và chỉ còn tồn tại vì môi trường phiên không có quyền xoá nhánh / đổi nhánh mặc định. **Việc cần chủ repo làm một lần trên GitHub:** Settings → Branches → đổi *Default branch* sang `main`, rồi xoá các nhánh `ccr-*`. Làm vậy thì `pages.yml` (chỉ chạy khi đẩy lên `main`) cũng bắt đầu hoạt động.
 - Đợt 1, 2, 3 của lộ trình (`docs/BANG_DOI_CHIEU.md`, mục “Đề xuất lộ trình”) đã xong phần chính. Những gì chưa làm xem mục “Việc còn lại” dưới đây.
 
 ## Kiến trúc nhanh (thư mục `web/`)
@@ -43,7 +43,7 @@ Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa
 Làm được bằng mã:
 - Sửa trực tiếp bên trong clip lồng (hiện: mở ra → sửa → gom lại).
 - Mặt nạ: tay cầm Bezier riêng từng điểm + keyframe điểm; Demucs đa luồng / WebGPU (cần COOP/COEP trong Tauri, chưa đổi).
-- Scopes (waveform / vectorscope), tự khớp màu, tracking xoay / phóng to, tự đổi khung theo chủ thể, ô thay nội dung cho mẫu dự án.
+- RGB parade, tự cân trắng một clip, tracking xoay / phóng to, tự đổi khung theo chủ thể, ô thay nội dung cho mẫu dự án.
 - FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
 
 Không làm / cần quyết định của chủ dự án:
@@ -51,7 +51,7 @@ Không làm / cần quyết định của chủ dự án:
 - Làm mượt slow-motion, ổn định hình, tăng độ phân giải / xoá vật thể bằng AI: nặng, chưa có mô hình chạy được trong trình duyệt đã kiểm chứng.
 
 ## Quy trình đề xuất cho phiên mới
-1. `git fetch` rồi `git switch -c <nhánh-mới> origin/ccr-f034d71e-c7kexc`.
+1. `git fetch` rồi `git switch -c <nhánh-mới> origin/main` (hoặc làm thẳng trên `main` nếu chủ repo cho phép).
 2. Chạy `tests/browser/smoke.cjs` để chắc nền tảng vẫn sạch.
 3. Làm từng tính năng nhỏ, tự kiểm thử trong trình duyệt, cập nhật `docs/BANG_DOI_CHIEU.md` (số đếm đầu file + dòng tính năng) và `CHANGELOG.md`.
-4. Đẩy nhánh, mở PR (nháp) vào nhánh mặc định, chờ CI `Build Windows app` xanh rồi gộp.
+4. Đẩy nhánh, mở PR (nháp) vào `main`, chờ CI `Build Windows app` xanh rồi gộp.
