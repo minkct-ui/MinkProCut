@@ -483,7 +483,8 @@ export async function exportVideo(project, opts) {
   // ----- hình ảnh -----
   const canvas = document.createElement('canvas');
   const comp = new Compositor(canvas); comp.syncOnly = true;
-  comp.resize(w, h);
+  // renderWidth/renderHeight + post: dựng ở một cỡ rồi cho `post(canvas, i, t)` đổi thành ảnh cỡ w×h trước khi mã hoá (AI tăng độ phân giải, xoá vật thể…)
+  comp.resize(opts.post ? Math.round((opts.renderWidth || w) / 2) * 2 : w, opts.post ? Math.round((opts.renderHeight || h) / 2) * 2 : h);
   const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });
   await document.fonts?.ready;
   await prov.preload(t0);
@@ -503,7 +504,7 @@ export async function exportVideo(project, opts) {
       prof.decode += performance.now() - q; q = performance.now();
       comp.render(project, t, prov);
       prof.render += performance.now() - q; q = performance.now();
-      const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
+      const frame = new VideoFrame(opts.post ? await opts.post(canvas, i, t) : canvas, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
       venc.encode(frame, { keyFrame: i % (fps * 2) === 0 });
       frame.close();
       prof.frame += performance.now() - q; q = performance.now();
