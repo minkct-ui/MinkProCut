@@ -86,12 +86,26 @@ export function loadProject(p) {
   bus.emit('history');
 }
 
+/** Các id cùng nhóm với id đã cho (kể cả chính nó) */
+function withGroup(ids) {
+  const p = state.project;
+  const groups = new Set();
+  const byId = new Map();
+  for (const t of p.tracks) for (const c of t.clips) { byId.set(c.id, c); }
+  for (const id of ids) { const g = byId.get(id)?.group; if (g) groups.add(g); }
+  if (!groups.size) return ids;
+  const out = new Set(ids);
+  for (const c of byId.values()) if (c.group && groups.has(c.group)) out.add(c.id);
+  return [...out];
+}
+
 export function select(ids, additive = false) {
-  const arr = Array.isArray(ids) ? ids : ids ? [ids] : [];
+  const arr = withGroup(Array.isArray(ids) ? ids : ids ? [ids] : []);
   if (additive) {
+    const allIn = arr.length && arr.every((id) => state.selection.includes(id));
     for (const id of arr) {
       const i = state.selection.indexOf(id);
-      if (i >= 0) state.selection.splice(i, 1); else state.selection.push(id);
+      if (allIn) { if (i >= 0) state.selection.splice(i, 1); } else if (i < 0) state.selection.push(id);
     }
   } else state.selection = arr;
   bus.emit('selection');

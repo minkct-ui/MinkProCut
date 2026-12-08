@@ -113,9 +113,10 @@ export function newEffect(type, def) {
   return { id: uid('fx'), type, enabled: true, intensity: 1, params };
 }
 
-export function splitAt(clip, track, t) {
+export function splitAt(clip, track, t, gmap = null) {
   if (t <= clip.start + 0.02 || t >= clipEnd(clip) - 0.02) return null;
   const right = cloneClip(clip);
+  if (clip.group && gmap) { if (!gmap.has(clip.group)) gmap.set(clip.group, uid('grp')); right.group = gmap.get(clip.group); }
   const d = t - clip.start;
   right.start = t;
   right.in = sourceTime(clip, t);
@@ -155,8 +156,8 @@ export function splitAtPlayhead() {
     targets = [];
     for (const track of p.tracks) if (!track.locked) for (const clip of track.clips) if (t > clip.start && t < clipEnd(clip)) targets.push({ clip, track });
   }
-  let n = 0; const newSel = [];
-  for (const { clip, track } of targets) { const r = splitAt(clip, track, t); if (r) { n++; newSel.push(r.id); } }
+  let n = 0; const newSel = []; const gmap = new Map();
+  for (const { clip, track } of targets) { const r = splitAt(clip, track, t, gmap); if (r) { n++; newSel.push(r.id); } }
   if (n) { commit('Tách clip'); select(newSel); } else toast('Đặt đầu phát nằm giữa một clip để tách', 'warn');
 }
 
@@ -176,8 +177,10 @@ export function deleteSelection(ripple = false) {
 export function duplicateSelection() {
   const items = selectedClips();
   const ids = [];
+  const gmap = new Map();
   for (const { clip, track } of items) {
     const c = cloneClip(clip);
+    if (clip.group) { if (!gmap.has(clip.group)) gmap.set(clip.group, uid('grp')); c.group = gmap.get(clip.group); }
     c.start = clipEnd(clip);
     placeClip(c, track);
     ids.push(c.id);
@@ -196,8 +199,10 @@ export function copySelection() {
 export function paste() {
   if (!clipboard.length) return;
   const ids = [];
+  const gmap = new Map();
   for (const it of clipboard) {
     const c = cloneClip(it.clip);
+    if (it.clip.group) { if (!gmap.has(it.clip.group)) gmap.set(it.clip.group, uid('grp')); c.group = gmap.get(it.clip.group); }
     c.start = state.time + it.off;
     placeClip(c, P().tracks.find((t) => t.id === it.trackId));
     ids.push(c.id);
@@ -309,3 +314,21 @@ export function changeAspect(w, h) {
 }
 
 export function totalDuration() { return projectDuration(P()); }
+
+/** Nhóm các clip đang chọn: chọn / di chuyển / tách / xoá cùng nhau (Ctrl+G) */
+export function groupSelection() {
+  const items = selectedClips();
+  if (items.length < 2) return toast('Chọn ít nhất 2 clip để nhóm', 'warn');
+  const g = uid('grp');
+  for (const { clip } of items) clip.group = g;
+  commit('Nhóm clip');
+  toast(`Đã nhóm ${items.length} clip`, 'ok');
+}
+
+export function ungroupSelection() {
+  const items = selectedClips().filter((x) => x.clip.group);
+  if (!items.length) return toast('Các clip đang chọn chưa thuộc nhóm nào', 'warn');
+  for (const { clip } of items) delete clip.group;
+  commit('Bỏ nhóm');
+  toast('Đã bỏ nhóm', 'ok');
+}

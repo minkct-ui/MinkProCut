@@ -356,7 +356,15 @@ export function voiceIntervals(p) {
   return merged;
 }
 
-export function cloneClip(c) { const n = deepClone(c); n.id = uid('clp'); return n; }
+export function cloneClip(c) { const n = deepClone(c); n.id = uid('clp'); delete n.group; return n; }
+
+/** Các clip cùng nhóm (kể cả chính nó); clip không thuộc nhóm → chỉ chính nó */
+export function groupMembers(p, clip) {
+  if (!clip?.group) return clip ? [clip] : [];
+  const out = [];
+  for (const t of p.tracks) for (const c of t.clips) if (c.group === clip.group) out.push(c);
+  return out;
+}
 
 /** Kiểm tra/sửa dự án cũ khi tải */
 export function migrateProject(p) {

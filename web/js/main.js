@@ -8,7 +8,7 @@ import { importFiles, restoreMedia, runtime, unloadMedia, releaseAudio } from '.
 import { requestProxy, restoreProxies, proxyWorthy, removeProxy } from './media/proxy.js';
 import {
   splitAtPlayhead, deleteSelection, duplicateSelection, copySelection, paste, detachAudio, freezeFrame, addMarker,
-  setInOut, selectAll, changeAspect, addMediaClip,
+  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection,
 } from './core/actions.js';
 import { packProject, unpackProject } from './core/projectfile.js';
 import { player } from './engine/playback.js';
@@ -169,6 +169,8 @@ $('#tRipple').onclick = () => deleteSelection(true);
 $('#tDup').onclick = duplicateSelection;
 $('#tFreeze').onclick = () => freezeFrame((c) => player.pool.get(c)?.el);
 $('#tDetach').onclick = detachAudio;
+$('#tGroup').onclick = groupSelection;
+$('#tUngroup').onclick = ungroupSelection;
 $('#tMarker').onclick = () => addMarker();
 $('#tIn').onclick = () => setInOut('in');
 $('#tOut').onclick = () => setInOut('out');
@@ -228,6 +230,7 @@ addEventListener('keydown', (e) => {
   if (mod && k === 'e') return run(exportDialog);
   if (mod && k === 's') return run(() => $('#btnSave').click());
   if (mod && k === 'b') return run(splitAtPlayhead);
+  if (mod && k === 'g') return run(e.shiftKey ? ungroupSelection : groupSelection);
   if (mod) return;
   if (k === 's') return run(splitAtPlayhead);
   if (k === 'delete' || k === 'backspace') return run(() => deleteSelection(e.shiftKey));

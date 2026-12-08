@@ -149,7 +149,7 @@ export class Timeline {
     const p = state.project;
     const w = Math.max(4, clip.duration * z);
     const voice = clip.type === 'audio' && clip.role === 'voice';
-    const el = h('div', { class: `clip ${clip.type} ${voice ? 'voice' : ''} ${clip.muted ? 'muted' : ''}`, 'data-id': clip.id,
+    const el = h('div', { class: `clip ${clip.type} ${voice ? 'voice' : ''} ${clip.muted ? 'muted' : ''} ${clip.group ? 'grouped' : ''}`, 'data-id': clip.id,
       style: { left: clip.start * z + 'px', width: w + 'px' } });
     const meta = p.media[clip.mediaId];
     const rt = runtime.get(clip.mediaId);
@@ -168,6 +168,7 @@ export class Timeline {
     if (clip.speedCurve) label = `〰 ${SPEED_CURVE_NAME(clip)} · ` + label;
     else if (clip.speed && clip.speed !== 1) label = `${clip.speed}× · ` + label;
     if (clip.reverse) label = '⏪ ' + label;
+    if (clip.group) label = '🔗 ' + label;
     el.append(h('div', { class: 'lbl' }, label));
     const badges = [];
     if (clip.effects?.length) badges.push('✨' + clip.effects.length);
@@ -320,17 +321,21 @@ export class Timeline {
     e.stopPropagation();
     const f = findClip(state.project, clip.id);
     if (!f) return;
+    const isTrim = e.target.classList.contains('trim') ? (e.target.classList.contains('l') ? 'l' : 'r') : null;
     const additive = e.shiftKey || e.ctrlKey || e.metaKey;
-    if (additive) { select(clip.id, true); return; }
+    // Shift + kéo mép = cắt ripple; Alt + kéo mép = roll; Alt + kéo thân = slip
+    if (additive && !isTrim) { select(clip.id, true); return; }
     if (!state.selection.includes(clip.id)) select(clip.id);
     if (f.track.locked) return;
-    const isTrim = e.target.classList.contains('trim') ? (e.target.classList.contains('l') ? 'l' : 'r') : null;
+    const hasSrc = clip.type === 'video' || clip.type === 'audio';
+    const mode = isTrim ? (e.altKey ? 'roll' : e.shiftKey ? 'ripple' : 'trim') : (e.altKey && hasSrc ? 'slip' : 'move');
     const x0 = e.clientX;
     const p = state.project;
     const clipEls = new Map();
-    const moving = isTrim ? [f] : state.selection.map((id) => findClip(p, id)).filter((x) => x && !x.track.locked);
+    const moving = isTrim || mode === 'slip' ? [f] : state.selection.map((id) => findClip(p, id)).filter((x) => x && !x.track.locked);
     for (const m of moving) clipEls.set(m.clip.id, this.el.querySelector(`.clip[data-id="${m.clip.id}"]`));
     const orig = new Map(moving.map((m) => [m.clip.id, { start: m.clip.start, duration: m.clip.duration, in: m.clip.in }]));
+    if (isTrim) for (const c of f.track.clips) if (!orig.has(c.id)) { orig.set(c.id, { start: c.start, duration: c.duration, in: c.in }); clipEls.set(c.id, this.el.querySelector(`.clip[data-id="${c.id}"]`)); }
     const cands = this.snapCandidates(new Set(moving.map((m) => m.clip.id)));
     let started = false, targetRow = null, newTrackTop = false;
     const meta = p.media[clip.mediaId];
@@ -341,27 +346,96 @@ export class Timeline {
       if (!started && Math.abs(dxp) < 3 && Math.abs(ev.clientY - e.clientY) < 3) return;
       started = true;
       let d = dxp / state.zoom;
+      if (mode === 'slip') { // trượt nội dung: đổi điểm vào của nguồn, giữ nguyên vị trí và độ dài clip
+        const o = orig.get(clip.id);
+        const sp = effSpeed(clip), dur = meta?.duration || 0;
+        const span = o.duration * sp;
+        let ni = o.in - srcDir(clip) * d * sp;
+        ni = clip.reverse ? clamp(ni, span, Math.max(span, dur)) : clamp(ni, 0, Math.max(0, dur - span));
+        clip.in = ni;
+        const el = clipEls.get(clip.id);
+        const cv = el.querySelector('canvas.strip');
+        if (cv) { const rt = runtime.get(clip.mediaId); if (rt) this.drawStrip(cv.getContext('2d'), clip, rt, meta, cv.width, cv.height, clip.duration * state.zoom); }
+        this.showSnap(null);
+        touch();
+        return;
+      }
       if (isTrim) {
         const o = orig.get(clip.id);
         const sp = effSpeed(clip); // đường cong tốc độ co giãn theo clip
+        const mediaT = clip.type === 'video' || clip.type === 'audio';
+        const minD = 2 / fps;
+        const availBefore = (c, oo, s2) => (c.reverse ? Math.max(0, (meta?.duration || 0) - oo.in) : oo.in) / s2;
+        const availAfter = (c, oo, s2, m2) => srcAvail({ in: oo.in, reverse: c.reverse }, m2.duration) / s2;
+        const setLeft = (c, oo, ns, s2) => { c.start = ns; c.duration = oo.duration - (ns - oo.start); if (c.type === 'video' || c.type === 'audio') c.in = oo.in + srcDir(c) * (ns - oo.start) * s2; };
+        const place = (c, ov) => { const el = clipEls.get(c.id); if (el) { el.style.left = c.start * state.zoom + 'px'; el.style.width = c.duration * state.zoom + 'px'; } };
         const neighbors = f.track.clips.filter((c) => c !== clip);
+        if (mode === 'roll') {
+          // roll: dời điểm nối giữa clip này và clip liền kề (tổng độ dài hai clip không đổi)
+          const nb = isTrim === 'r' ? neighbors.find((c) => Math.abs(orig.get(c.id).start - clipEnd(o)) < 1e-3) : neighbors.find((c) => { const oc = orig.get(c.id); return Math.abs(oc.start + oc.duration - o.start) < 1e-3; });
+          const on = nb && orig.get(nb.id);
+          if (!nb) { this.showSnap(null); return; }
+          const nm = p.media[nb.mediaId], nsp = effSpeed(nb);
+          const nbMedia = nb.type === 'video' || nb.type === 'audio';
+          let lo, hi; // khoảng d cho phép (d > 0: điểm nối dời sang phải)
+          if (isTrim === 'r') {
+            lo = Math.max(minD - o.duration, nbMedia ? -(nb.reverse ? Math.max(0, (nm?.duration || 0) - on.in) : on.in) / nsp : -Infinity);
+            hi = Math.min(mediaT ? availAfter(clip, o, sp, meta) - o.duration : Infinity, on.duration - minD);
+          } else {
+            lo = Math.max(minD - on.duration, mediaT ? -availBefore(clip, o, sp) : -Infinity);
+            hi = Math.min(nbMedia ? availAfter(nb, on, nsp, nm) - on.duration : Infinity, o.duration - minD);
+          }
+          const edge = isTrim === 'r' ? o.start + o.duration : o.start;
+          const sn = this.snap([edge + d], cands); d += sn.d; this.showSnap(sn.at);
+          d = clamp(d, Math.min(lo, hi), Math.max(lo, hi));
+          if (isTrim === 'r') {
+            clip.duration = o.duration + d;
+            nb.start = on.start + d; nb.duration = on.duration - d;
+            if (nbMedia) nb.in = on.in + srcDir(nb) * d * nsp;
+          } else {
+            setLeft(clip, o, o.start + d, sp);
+            nb.duration = on.duration + d;
+          }
+          place(clip); place(nb);
+          touch();
+          return;
+        }
+        if (mode === 'ripple') {
+          // ripple: cắt mép rồi dồn các clip phía sau trên cùng track
+          const later = neighbors.filter((c) => orig.get(c.id).start >= clipEnd(o) - 1e-3);
+          if (isTrim === 'l') {
+            const lo = mediaT ? -availBefore(clip, o, sp) : -Infinity;
+            const sn = this.snap([o.start + d], cands); d += sn.d; this.showSnap(sn.at);
+            d = clamp(d, lo, o.duration - minD);
+            clip.start = o.start; clip.duration = o.duration - d;
+            if (mediaT) clip.in = o.in + srcDir(clip) * d * sp;
+            for (const c of later) { c.start = orig.get(c.id).start - d; place(c); }
+          } else {
+            const sn = this.snap([o.start + o.duration + d], cands); d += sn.d; this.showSnap(sn.at);
+            let nd = Math.max(minD, o.duration + d);
+            if (mediaT && meta) nd = Math.min(nd, availAfter(clip, o, sp, meta));
+            clip.duration = nd;
+            for (const c of later) { c.start = orig.get(c.id).start + (nd - o.duration); place(c); }
+          }
+          place(clip);
+          touch();
+          return;
+        }
         if (isTrim === 'l') {
           const prevEnd = Math.max(0, ...neighbors.filter((c) => clipEnd(c) <= o.start + 1e-3).map(clipEnd));
           const sn = this.snap([o.start + d], cands); d += sn.d; this.showSnap(sn.at);
           let ns = clamp(o.start + d, prevEnd, o.start + o.duration - 2 / fps);
-          if (clip.type === 'video' || clip.type === 'audio') ns = Math.max(ns, o.start - (clip.reverse ? Math.max(0, (meta?.duration || 0) - o.in) : o.in) / sp);
-          clip.start = ns; clip.duration = o.duration - (ns - o.start); clip.in = o.in + srcDir(clip) * (ns - o.start) * sp;
+          if (mediaT) ns = Math.max(ns, o.start - availBefore(clip, o, sp));
+          setLeft(clip, o, ns, sp);
         } else {
           const nextStart = Math.min(Infinity, ...neighbors.filter((c) => c.start >= clipEnd(o) - 1e-3).map((c) => c.start));
           const sn = this.snap([o.start + o.duration + d], cands); d += sn.d; this.showSnap(sn.at);
           let nd = Math.max(2 / fps, o.duration + d);
           if (isFinite(nextStart)) nd = Math.min(nd, nextStart - o.start);
-          if ((clip.type === 'video' || clip.type === 'audio') && meta) nd = Math.min(nd, srcAvail({ in: o.in, reverse: clip.reverse }, meta.duration) / sp);
+          if (mediaT && meta) nd = Math.min(nd, availAfter(clip, o, sp, meta));
           clip.duration = nd;
         }
-        const el = clipEls.get(clip.id);
-        el.style.left = clip.start * state.zoom + 'px';
-        el.style.width = clip.duration * state.zoom + 'px';
+        place(clip);
         touch();
         return;
       }
@@ -394,7 +468,8 @@ export class Timeline {
       this.showSnap(null);
       for (const r of this.rows) r.classList.remove('drop-target');
       if (!started) return;
-      if (isTrim) { commit('Cắt tỉa'); return; }
+      if (isTrim) { commit({ roll: 'Roll (dời điểm nối)', ripple: 'Cắt tỉa & dồn' }[mode] || 'Cắt tỉa'); return; }
+      if (mode === 'slip') { commit('Slip (trượt nội dung)'); return; }
       if (moving.length === 1) {
         const target = newTrackTop ? p.tracks[0] : targetRow ? p.tracks.find((t) => t.id === targetRow.dataset.track) : f.track;
         moveClip(clip.id, target.id, clip.start, { newTrack: newTrackTop });
