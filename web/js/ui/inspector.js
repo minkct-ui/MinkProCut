@@ -21,7 +21,7 @@ import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget } from '../tools/tracker.js';
 import { runtime } from '../media/library.js';
-import { defaultAudioFx, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
+import { defaultAudioFx, defaultReverb, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
 const trackPrefs = { size: 0.14 };
 
 const TABS = {
@@ -358,8 +358,8 @@ export class Inspector {
   /** EQ 3 dải + nén + giới hạn đỉnh cho clip (áp cả khi xem trước và khi xuất) */
   audioFxSection(b, clip) {
     const fx = clip.audioFx ||= defaultAudioFx();
-    const e = fx.eq, c = fx.comp, l = fx.limiter;
-    b.append(section('Chỉnh âm · EQ & nén',
+    const e = fx.eq, c = fx.comp, l = fx.limiter, rv = fx.reverb ||= defaultReverb();
+    b.append(section('Chỉnh âm · EQ, vang & nén',
       h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '4px', margin: '4px 0 8px' } }, Object.entries(AUDIO_FX_PRESETS).map(([k, p]) => h('button', { class: 'btn small', onclick: () => { clip.audioFx = JSON.parse(JSON.stringify(p.fx)); commit('Mẫu chỉnh âm'); } }, p.name))),
       check({ label: 'EQ 3 dải', value: e.on, set: (v) => { e.on = v; } }),
       ...(e.on ? [
@@ -367,6 +367,13 @@ export class Inspector {
         slider({ label: 'Trung (dB)', min: -15, max: 15, step: 0.5, value: e.mid, set: (v) => { e.mid = v; } }),
         slider({ label: 'Tần số trung (Hz)', min: 300, max: 5000, step: 50, value: e.midF, set: (v) => { e.midF = v; } }),
         slider({ label: 'Cao (dB)', min: -15, max: 15, step: 0.5, value: e.high, set: (v) => { e.high = v; } }),
+      ] : []),
+      check({ label: 'Vang (reverb)', value: rv.on, set: (v) => { rv.on = v; } }),
+      ...(rv.on ? [
+        slider({ label: 'Lượng vang (%)', min: 0, max: 100, step: 1, scale: 100, value: rv.mix, set: (v) => { rv.mix = v; } }),
+        slider({ label: 'Độ dài vang (giây)', min: 0.3, max: 6, step: 0.1, value: rv.decay, set: (v) => { rv.decay = v; } }),
+        slider({ label: 'Độ tối / hút âm cao', min: 0, max: 0.95, step: 0.05, value: rv.damp, set: (v) => { rv.damp = v; } }),
+        slider({ label: 'Trễ trước (ms)', min: 0, max: 100, step: 1, scale: 1000, value: rv.pre, set: (v) => { rv.pre = v; } }),
       ] : []),
       check({ label: 'Nén (compressor)', value: c.on, set: (v) => { c.on = v; } }),
       ...(c.on ? [
@@ -378,7 +385,7 @@ export class Inspector {
       ] : []),
       check({ label: 'Chặn đỉnh (limiter)', value: l.on, set: (v) => { l.on = v; } }),
       ...(l.on ? [slider({ label: 'Trần (dB)', min: -12, max: 0, step: 0.5, value: l.ceiling, set: (v) => { l.ceiling = v; } })] : []),
-      h('div', { class: 'hint' }, 'EQ chỉnh trầm / trung / cao; nén làm tiếng đều hơn (giọng nói nên 3–5:1); chặn đỉnh tránh vỡ tiếng. Nghe ngay khi phát và giữ nguyên khi xuất. Chặn đỉnh là dạng mềm (có thể vượt trần khoảng 1 dB).')));
+      h('div', { class: 'hint' }, 'EQ chỉnh trầm / trung / cao; vang tạo không gian phòng / hội trường (đuôi vang bị cắt ở cuối clip); nén làm tiếng đều hơn (giọng nói nên 3–5:1); chặn đỉnh tránh vỡ tiếng. Nghe ngay khi phát và giữ nguyên khi xuất. Chặn đỉnh là dạng mềm (có thể vượt trần khoảng 1 dB).')));
   }
 
   audioVolume(clip) {

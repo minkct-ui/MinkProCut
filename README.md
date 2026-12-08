@@ -130,7 +130,7 @@ Bản Windows có thêm:
 | 🎼 **Bỏ giọng / chỉ giữ giọng nhanh** | Clip âm thanh → tab **Công cụ Pro** → *Tách giọng / nhạc nhanh*: trừ hoặc giữ phần chính giữa của bản stereo (giữ nguyên bass). Không phải AI nên không sạch như Demucs/Spleeter; chỉ dùng cho bài stereo thật |
 | 🧩 **Dựng nâng cao** | **Nhóm clip** (Ctrl+G) · **cắt ripple** (Shift+kéo mép), **roll** (Alt+kéo mép), **slip** (Alt+kéo thân) · **phím tắt đổi được** (Trợ giúp → Tuỳ chỉnh phím tắt) · **nhập phông riêng** .ttf/.otf (tự đóng gói theo file .mink) |
 | 📈 **Đường cong & mặt nạ** | Keyframe có **đường cong Bezier** kéo tay (có mẫu sẵn) · **mặt nạ vẽ tự do** (đa giác, làm mềm, đảo ngược) dùng được cả khi xuất |
-| 🎚 **Chỉnh âm EQ & nén** | Tab *Âm thanh* của clip: EQ 3 dải, nén, chặn đỉnh, 6 mẫu nhanh; nghe ngay và giữ nguyên khi xuất |
+| 🎚 **Chỉnh âm EQ, vang & nén** | Tab *Âm thanh* của clip: EQ 3 dải, **vang (reverb)** chỉnh lượng / độ dài / độ tối / trễ trước, nén, chặn đỉnh, 7 mẫu nhanh (có *Hội trường*); nghe ngay và giữ nguyên khi xuất |
 | 🖼 **Xuất GIF / chuỗi ảnh · hàng đợi** | Hộp thoại xuất: **GIF động** (bảng màu chung, chỉ ghi vùng thay đổi nên nhẹ), **chuỗi PNG .zip**, và **hàng đợi** để xếp nhiều cấu hình xuất rồi chạy lần lượt |
 | 🖥 **Ghi màn hình & webcam** | Tab Media → **Ghi màn hình** (chọn màn hình, cửa sổ hoặc thẻ; ghi được cả tiếng hệ thống) hoặc **Ghi webcam**, tuỳ chọn ghi kèm micro. Có thanh nổi hiện thời gian và nút dừng; xong tự đưa vào thư viện và timeline |
 | ✂️ **Xoá khoảng lặng (jump cut)** | Tự phát hiện và cắt các đoạn im lặng trong clip nói |

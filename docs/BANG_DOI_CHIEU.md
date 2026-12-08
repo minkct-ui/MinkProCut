@@ -131,7 +131,7 @@
 | Dò nhịp nhạc, cắt theo nhịp | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ |  |  |
 | Xoá khoảng lặng tự động | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ |  |  |
 | Tách giọng / nhạc nền (voice isolation, stem) | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | Trung bình | Mới có tách nhanh theo kênh giữa (bỏ giọng / giữ giọng), không phải AI nên không sạch; chưa có Demucs |
-| EQ, nén (compressor), limiter, vang | 🟡 | 🟡 | ✅ | ✅ | ✅ | ✅ | Thấp | EQ 3 dải, nén, chặn đỉnh mềm; chưa có vang (reverb) ngoài đổi giọng |
+| EQ, nén (compressor), limiter, vang | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ | Thấp | EQ 3 dải, vang (reverb tích chập tổng hợp, hạt giống cố định nên xem trước = xuất), nén, chặn đỉnh mềm. Đuôi vang bị cắt ở cuối clip |
 | Thư viện nhạc / hiệu ứng âm thanh bản quyền | ❌ | ✅ | 🟡 | ✅ | ✅ | ❌ | Cao | Cần nguồn nội dung có giấy phép; không thể thêm chỉ bằng mã |
 | Âm thanh vòm, mixer nhiều kênh | ❌ | ❌ | ✅ | ✅ | 🟡 | 🟡 | Thấp |  |
 | Tự đồng bộ âm thanh giữa các nguồn | ❌ | 🟡 | ✅ | ✅ | ✅ | ✅ | Thấp |  |
@@ -194,7 +194,6 @@
 ### Thấp
 - Cắt ripple / roll / slip / slide — Đã có ripple, roll, slip; còn thiếu slide
 - Mặt nạ vẽ tự do (pen / Bezier) — Đã có mặt nạ đa giác; còn thiếu cạnh cong Bezier và keyframe cho điểm
-- EQ, nén (compressor), limiter, vang — Đã có EQ, nén, chặn đỉnh; còn thiếu vang (reverb)
 - Dựng đa camera (multicam)
 - Làm việc nhóm / đám mây — Trái hướng “riêng tư, offline”
 - Xoá vật thể bằng AI
@@ -227,7 +226,7 @@
 
 **Đợt 3 — dựng nâng cao — ✅ phần lớn đã xong**
 9. ✅ Nhóm clip, cắt ripple–roll–slip, phím tắt tuỳ chỉnh. Còn thiếu: clip lồng nhau (nested), slide.
-10. ✅ Đường cong keyframe Bezier, mặt nạ vẽ tự do (đa giác), EQ / nén / chặn đỉnh, nhập phông riêng. Còn thiếu: reverb, mặt nạ cong.
+10. ✅ Đường cong keyframe Bezier, mặt nạ vẽ tự do (đa giác), EQ / nén / chặn đỉnh, nhập phông riêng. ✅ Reverb đã xong. Còn thiếu: mặt nạ cong.
 11. ✅ Xuất GIF / chuỗi PNG, hàng đợi xuất. Chưa làm: FFmpeg tải riêng cho ProRes / DNxHD / 10-bit.
 
 **Cần nguồn nội dung, không chỉ viết mã:** kho nhạc / hiệu ứng âm thanh có giấy phép rõ ràng, mẫu dự án, hiệu ứng cộng đồng.
