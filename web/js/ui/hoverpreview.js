@@ -4,6 +4,7 @@ import { Compositor } from '../render/compositor.js';
 import { createProject, createClip } from '../core/model.js';
 import { runtime } from '../media/library.js';
 import { TEXT_PRESETS } from '../core/textpresets.js';
+import { TEXT_ANIM_LOOP } from '../core/textanim.js';
 import { newEffect } from '../core/actions.js';
 import { h } from '../core/util.js';
 
@@ -17,6 +18,7 @@ const mascotImg = {};
 let userImg = null; // ảnh mẫu do người dùng chọn (thay cho linh vật), lưu trong IndexedDB kv 'sampleImage'
 const sampleReady = import('../core/db.js').then(({ dbGet }) => dbGet('kv', 'sampleImage')).then(async (blob) => {
   if (blob) { try { userImg = await createImageBitmap(blob); } catch { /* bỏ qua */ } }
+  const { dbGet } = await import('../core/db.js'); sampleTag = userImg ? (await dbGet('kv', 'sampleTag')) || 'u' : 'mink';
 }).catch(() => {});
 const mascotReady = Promise.all(Object.entries(MASCOT_SRC).map(([k, src]) => new Promise((res) => {
   const im = new Image(); im.onload = () => { mascotImg[k] = im; res(); }; im.onerror = () => res(); im.src = src;
@@ -91,11 +93,12 @@ function build(kind, id, def) {
     b.transitionIn = { type: id, duration: 1.0, params: {} };
     tr.clips = [a, b];
     mapT = (e) => 0.45 + (e % 2.2) * 0.85; // 0.45 → 2.3 (A → chuyển → B)
-  } else if (kind === 'text' || kind === 'textanim') {
+  } else if (kind === 'text' || kind === 'textanim' || kind === 'textfx') {
     const bg = img('__pv_a', 0, 5);
     bg.adjust.brightness = -45; bg.adjust.saturation = -30; // nền tối hơn để chữ sáng màu vẫn đọc được
     const pr = TEXT_PRESETS[kind === 'text' ? id : 'title'] || TEXT_PRESETS.subtitle;
-    const t = createClip('text', { text: kind === 'text' ? (pr.text && pr.text.length < 18 ? pr.text : 'Mink Pro Cut') : 'Mink Pro', style: { ...pr.style }, duration: 4 });
+    const prs = kind === 'textfx' ? { ...pr, style: { ...pr.style, ...(def?.style || {}) } } : pr;
+    const t = createClip('text', { text: kind === 'text' ? (pr.text && pr.text.length < 18 ? pr.text : 'Mink Pro Cut') : 'Mink Pro', style: { ...prs.style }, duration: 4 });
     t.start = 0;
     t.style.fontSize = Math.round((pr.style.fontSize || 80) * 0.75);
     if (kind === 'text' && pr.animIn) t.animIn = { by: 'char', ...pr.animIn };
@@ -107,6 +110,9 @@ function build(kind, id, def) {
       else t.animIn = { type: id, duration: 0.9, by: 'char' };
       t.duration = 2.6;
       mapT = (e) => (slot === 'animLoop' ? e % 2.6 : e % 3.2);
+    } else if (kind === 'textfx') {
+      t.animLoop = { type: Object.keys(TEXT_ANIM_LOOP)[0], speed: 1 }; // chữ nhún nhẹ để thấy hiệu ứng “sống”
+      mapT = (e) => e % 3.2;
     } else mapT = (e) => e % 3.2;
     t.transform.y = 0;
     p.tracks.splice(0, 0, { id: 'trk_pv', kind: 'visual', name: 't', muted: false, hidden: false, locked: false, clips: [t] });
@@ -178,8 +184,10 @@ export function attachHover(root) {
 // Dựng đúng hiệu ứng lên cảnh mẫu chung bằng cùng bộ dựng WebGL, chụp N khung rải đều một vòng lặp rồi ghép thành dải ảnh (sprite);
 // ô hiển thị dải ảnh đó bằng CSS steps() nên chạy liên tục mà gần như không tốn GPU. Làm lười (chỉ khi ô hiện ra), mỗi lần một ô.
 const THUMB_N = 8, TW = 192, TH = 120;
-const LOOP = { fx: 3, filter: 2.4, tr: 2.2, text: 3.2, textanim: 3.2, vanim: 3 }; // độ dài vòng lặp mô phỏng (giây)
-const thumbCache = new Map();
+const LOOP = { fx: 3, filter: 2.4, tr: 2.2, text: 3.2, textanim: 3.2, textfx: 3.2, vanim: 3 }; // độ dài vòng lặp mô phỏng (giây)
+const thumbCache = new Map(), thumbPending = new Map();
+const THUMB_VER = 'v1';
+let sampleTag = 'mink'; // đổi khi người dùng đổi ảnh mẫu → bỏ ảnh đã lưu
 const thumbQueue = [];
 let thumbBusy = false;
 
@@ -210,6 +218,7 @@ function pumpThumbs() {
       }
     } catch (e) { console.warn('ảnh thu nhỏ:', e.message); }
     thumbCache.set(job.key, res);
+    if (res) import('../core/db.js').then(({ dbPut }) => dbPut('kv', 'th:' + THUMB_VER + ':' + sampleTag + ':' + job.key, res));
     job.resolve(res);
     thumbBusy = false;
     pumpThumbs();
@@ -220,13 +229,24 @@ function pumpThumbs() {
 export function thumbURL(kind, id, def) {
   const key = thumbKey(kind, id, def);
   if (thumbCache.has(key)) return Promise.resolve(thumbCache.get(key));
-  return new Promise((resolve) => { thumbQueue.push({ kind, id, def, key, resolve }); pumpThumbs(); });
+  if (thumbPending.has(key)) return thumbPending.get(key);
+  const pr = (async () => {
+    // ảnh đã dựng lần trước nằm trong IndexedDB → hiện ngay, khỏi dựng lại
+    await sampleReady;
+    const { dbGet } = await import('../core/db.js');
+    const saved = await dbGet('kv', 'th:' + THUMB_VER + ':' + sampleTag + ':' + key).catch(() => null);
+    if (saved?.url) { thumbCache.set(key, saved); return saved; }
+    return new Promise((resolve) => { thumbQueue.push({ kind, id, def, key, resolve }); pumpThumbs(); });
+  })().finally(() => thumbPending.delete(key));
+  thumbPending.set(key, pr);
+  return pr;
 }
 
 /** Đổi ảnh mẫu dùng cho mọi ảnh minh họa (null = trở về linh vật mặc định) */
 export async function setSampleImage(file) {
-  const { dbPut, dbDel } = await import('../core/db.js');
-  if (file) { userImg = await createImageBitmap(file); await dbPut('kv', 'sampleImage', file); } else { userImg = null; await dbDel('kv', 'sampleImage'); }
+  const { dbPut, dbDel, dbKeys } = await import('../core/db.js');
+  if (file) { userImg = await createImageBitmap(file); sampleTag = 'u' + Date.now(); await dbPut('kv', 'sampleImage', file); await dbPut('kv', 'sampleTag', sampleTag); } else { userImg = null; sampleTag = 'mink'; await dbDel('kv', 'sampleImage'); }
+  for (const k of await dbKeys('kv')) if (String(k).startsWith('th:') && !String(k).includes(':' + sampleTag + ':')) dbDel('kv', k); // dọn ảnh của ảnh mẫu cũ
   thumbCache.clear(); thumbQueue.length = 0;
   runtime.delete('__pv_a'); runtime.delete('__pv_b');
 }

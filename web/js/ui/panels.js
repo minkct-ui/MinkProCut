@@ -167,17 +167,7 @@ export class Panels {
     el.append(h('div', { class: 'hint' }, 'Nhấp một mẫu để thêm chữ tại đầu phát, hoặc kéo thả vào timeline. Mẫu có sẵn hoạt ảnh sẽ tự chạy.'));
     catalog(el, {
       id: 'text', entries: Object.entries(TEXT_PRESETS), cats: TEXT_CATS, catOf: (k, pr) => pr.cat, placeholder: 'Tìm mẫu chữ…', preview: (k, pr) => ['text', k, pr, pr.name],
-      tile: (k, pr) => {
-        const s = pr.style;
-        const pv = h('div', { class: 'sw', style: {
-          display: 'grid', placeItems: 'center', background: s.bgOpacity ? s.bgColor : 'repeating-conic-gradient(#0003 0 25%, transparent 0 50%) 0 0/12px 12px',
-          color: s.color, fontFamily: `"${s.fontFamily || 'Be Vietnam Pro'}"`, fontWeight: s.bold === false ? 400 : 700, fontStyle: s.italic ? 'italic' : 'normal',
-          fontSize: '17px', WebkitTextStroke: s.strokeWidth ? `1px ${s.strokeColor}` : '',
-          textShadow: s.shadowBlur ? `0 0 8px ${s.shadowColor}` : (s.extrude ? `2px 2px 0 ${s.extrudeColor}` : (s.split ? '-2px 0 #ff2d55, 2px 0 #00e5ff' : '')),
-          backgroundImage: s.gradient ? `linear-gradient(${s.color}, ${s.gradientColor})` : undefined, WebkitBackgroundClip: s.gradient ? 'text' : undefined,
-          WebkitTextFillColor: s.gradient || s.hollow ? 'transparent' : undefined } }, s.curve ? '⌒Aa' : 'Aa');
-        return makeDraggable(h('div', { class: 'tile', title: pr.name + ' · kéo thả lên timeline', onclick: () => addTextClip(k) }, pv, pr.name), { kind: 'text', id: k, name: pr.name }, pv);
-      },
+      tile: (k, pr) => thumbTile({ kind: 'text', id: k, def: pr, name: pr.name, icon: 'Aa', title: pr.name + ' · kéo thả lên timeline', onclick: () => addTextClip(k) }),
     });
     el.append(h('h4', {}, 'Phụ đề'));
     el.append(this.autoSubBox());
@@ -282,11 +272,11 @@ export class Panels {
   textFxPanel(el) {
     el.append(h('div', { class: 'hint' }, 'Chọn clip chữ trên timeline rồi nhấp một hiệu ứng. Tinh chỉnh chi tiết ở bảng bên phải → tab “Chữ”.'));
     el.append(h('div', { class: 'grid' }, Object.entries(TEXT_FX_PACKS).map(([k, fx]) =>
-      h('div', { class: 'tile', onclick: () => {
+      thumbTile({ kind: 'textfx', id: k, def: fx, name: fx.name, icon: '✨', onclick: () => {
         const sel = this.selectedTexts(); if (!sel.length) return;
         for (const { clip } of sel) Object.assign(clip.style, fx.style);
         commit('Hiệu ứng chữ'); toast(`Đã áp “${fx.name}”`, 'ok'); bus.emit('selection');
-      } }, h('span', { class: 'ic' }, { none: '⊘', outline2: '◎', extrude: '🧊', longshadow: '🌓', echo: '〰', glitch: '👾', hollow: '⭕', glow: '💡', arch: '⌒', bowl: '⌣' }[k] || '✨'), fx.name))));
+      } }))));
   }
 
   /** Thư viện hoạt ảnh chữ theo ký tự: vào / ra / lặp */
@@ -296,17 +286,15 @@ export class Panels {
       h('button', { class: k === slot ? 'active' : '', onclick: () => { this.animSlot = k; this.show('text'); } }, l))));
     el.append(h('div', { class: 'hint' }, 'Chọn clip chữ trên timeline rồi nhấp một hoạt ảnh. Chữ chạy lần lượt từng ký tự (đổi “Chạy theo: từ / cả dòng” ở bảng bên phải → tab “Hoạt ảnh”).'));
     const T = slot === 'animLoop' ? TEXT_ANIM_LOOP : TEXT_ANIM_IN;
-    const pvTile = (t, pv) => { t._pv = pv; return t; };
-    attachHover(el);
     for (const [cat, list] of groupAnims(T)) {
       el.append(h('h4', {}, cat));
-      el.append(h('div', { class: 'grid' }, list.map(([id, name]) => pvTile(h('div', { class: 'tile', onclick: () => {
+      el.append(h('div', { class: 'grid' }, list.map(([id, name]) => thumbTile({ kind: 'textanim', id, def: { slot }, name, icon: '🔤', onclick: () => {
         const sel = this.selectedTexts(); if (!sel.length) return;
         for (const { clip } of sel) {
           clip[slot] = slot === 'animLoop' ? { type: id, speed: 1 } : { type: id, duration: Math.min(0.8, Math.max(0.3, clip.duration / 3)), by: clip[slot]?.by || 'char' };
         }
         commit('Hoạt ảnh chữ'); toast(`Đã áp “${name}”`, 'ok'); bus.emit('selection');
-      } }, name), ['textanim', id, { slot }, name]))));
+      } }))));
     }
     el.append(h('button', { class: 'btn small block', style: { marginTop: '12px' }, onclick: () => {
       const sel = this.selectedTexts(); if (!sel.length) return;

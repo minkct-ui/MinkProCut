@@ -4,15 +4,17 @@ import { findClip, clipEnd } from '../core/model.js';
 import { EFFECTS, FILTERS, TRANSITIONS } from '../render/shaders.js';
 import { newEffect, addAdjustLayer, addTextClip, addSticker } from '../core/actions.js';
 import { dragState } from './thumbtile.js';
+import { TEXT_FX_PACKS } from '../core/textpresets.js';
 
 export const FX_MIME = 'application/x-mink-fx';
 export const isFxDrag = (e) => e.dataTransfer?.types?.includes(FX_MIME);
 const NEEDS_CLIP = new Set(['tr']);
-const KIND_LABEL = { fx: 'hiệu ứng', filter: 'bộ lọc', tr: 'chuyển cảnh', text: 'chữ', sticker: 'nhãn dán' };
+const KIND_LABEL = { fx: 'hiệu ứng', filter: 'bộ lọc', tr: 'chuyển cảnh', text: 'chữ', sticker: 'nhãn dán', textanim: 'hoạt ảnh chữ', vanim: 'hoạt ảnh', textfx: 'hiệu ứng chữ' };
 
 /** Gợi ý ngắn khi đang kéo qua vùng thả */
 export function dropHint(payload, overClip) {
   if (!payload) return '';
+  if (['tr', 'textanim', 'vanim', 'textfx'].includes(payload.kind)) return overClip ? `Thả để áp ${KIND_LABEL[payload.kind]} cho clip` : 'Thả lên một clip'
   if (payload.kind === 'tr') return overClip ? 'Thả để áp chuyển cảnh vào đầu clip' : 'Thả lên một clip';
   if (payload.kind === 'text' || payload.kind === 'sticker') return `Thả để thêm ${KIND_LABEL[payload.kind]} tại đây`;
   return overClip ? `Thả để áp ${KIND_LABEL[payload.kind]} cho clip` : `Thả để tạo lớp ${KIND_LABEL[payload.kind]} 3 giây`;
@@ -51,6 +53,17 @@ export function applyDrop(payload, target = {}) {
     commit('Chuyển cảnh'); select(clip.id);
     toast(`Đã áp “${def.name}” vào đầu clip`, 'ok');
     return true;
+  }
+  if (kind === 'textanim' || kind === 'vanim') { // hoạt ảnh: thả lên clip chữ (textanim) hoặc clip hình (vanim)
+    const slot = payload.slot || 'animIn';
+    if (!clip || (kind === 'textanim' ? clip.type !== 'text' : clip.type === 'text' || clip.type === 'audio')) { toast(kind === 'textanim' ? 'Hãy thả hoạt ảnh chữ lên một clip chữ' : 'Hãy thả hoạt ảnh lên một clip video / ảnh', 'warn'); return false; }
+    clip[slot] = slot === 'animLoop' ? { type: id, speed: 1 } : { type: id, duration: Math.min(0.8, Math.max(0.3, clip.duration / 3)), ...(kind === 'textanim' ? { by: 'char' } : {}) };
+    commit('Hoạt ảnh'); select(clip.id); toast(`Đã áp “${payload.name}”`, 'ok'); return true;
+  }
+  if (kind === 'textfx') {
+    if (!clip || clip.type !== 'text') { toast('Hãy thả hiệu ứng chữ lên một clip chữ', 'warn'); return false; }
+    const fx = TEXT_FX_PACKS[id]; if (!fx) return false;
+    Object.assign(clip.style, fx.style); commit('Hiệu ứng chữ'); select(clip.id); toast(`Đã áp “${fx.name}”`, 'ok'); return true;
   }
   if (kind === 'text') { addTextClip(id, { start: time }); return true; }
   if (kind === 'sticker') { addSticker(id, { start: time }); return true; }

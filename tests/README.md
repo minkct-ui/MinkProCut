@@ -23,7 +23,8 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `shapes.cjs` | 15 hình vector dựng đúng |
 | `tpl.cjs` | Mẫu dự án: lưu → tạo → xoá |
 | `store_compile.cjs` | Nạp mọi gói trong Kho, biên dịch từng shader hiệu ứng / chuyển cảnh, báo lỗi / ảnh không đổi / ảnh đen (`SELFCHECK=1`: tự thử bằng shader hỏng) |
-| `dragfx.cjs` | Ảnh thu nhỏ thật + kéo thả hiệu ứng / chuyển cảnh / bộ lọc / chữ lên clip, chỗ trống timeline, khung xem trước |
+| `dragfx.cjs` | Ảnh thu nhỏ thật + kéo thả hiệu ứng / chuyển cảnh / bộ lọc / chữ / hoạt ảnh chữ / hiệu ứng chữ / hoạt ảnh clip lên clip, chỗ trống timeline, khung xem trước |
+| `anim_all.cjs` | Mọi ô (hiệu ứng, chuyển cảnh, bộ lọc, chữ, hoạt ảnh) là ảnh động; bấm “Tải tất cả” trong Kho, kiểm tra bộ nhớ đệm `th:*` và tải lại hiện ngay |
 | `slide.cjs` | Slide (Alt+Shift+kéo thân) bằng chuột thật |
 | `maskcurve.cjs` | Mặt nạ vẽ tay: cạnh cong so với cạnh thẳng |
 

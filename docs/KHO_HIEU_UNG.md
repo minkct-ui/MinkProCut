@@ -34,3 +34,7 @@ gl-transitions (MIT), Shadertoy (từng shader có giấy phép riêng — phầ
 
 ## Ảnh minh họa
 Mỗi ô hiện **ảnh động** của hiệu ứng áp lên cùng một cảnh mẫu (mặc định: linh vật Mink). Nút 🖼 cạnh ô tìm kiếm cho phép đổi sang ảnh của bạn (ảnh người, cảnh…); ↺ để trở về mặc định. Ảnh động là dải 8 khung dựng bằng WebGL (`hoverpreview.js → thumbURL`) chạy bằng CSS `steps()`; bật chế độ tiết kiệm sẽ đứng yên.
+
+## Ảnh minh họa & “Tải tất cả”
+- Mọi ô là dải 8 khung (`hoverpreview.js` → `thumbURL(kind,id,def)`, kind: `fx`, `filter`, `tr`, `text`, `textfx`, `textanim`, `vanim`), dựng bằng bộ dựng nhỏ, mỗi lần một ô, lưu IndexedDB khoá `th:v1:<ảnh mẫu>:<khoá>`; đổi ảnh mẫu thì xoá bộ nhớ đệm.
+- Nút **⬇ Tải tất cả** (`storeui.js`) bật mọi gói rồi dựng trước toàn bộ ảnh động; đóng hộp thoại sẽ dừng.

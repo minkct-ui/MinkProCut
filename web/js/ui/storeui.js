@@ -5,6 +5,25 @@ import { openDialog } from './dialogs.js';
 import { packs, setEnabled, importPack, removePack } from '../store/store.js';
 import { EFFECTS, TRANSITIONS, FILTERS } from '../render/shaders.js';
 import { thumbTile } from './thumbtile.js';
+import { thumbURL } from './hoverpreview.js';
+import { TEXT_PRESETS, TEXT_FX_PACKS } from '../core/textpresets.js';
+import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims } from '../core/textanim.js';
+import { clipAnimGroups } from '../core/clipanim.js';
+
+/** Mọi mục có ảnh minh họa động: [loại, id, định nghĩa] */
+function allItems() {
+  const out = [];
+  for (const [id, d] of Object.entries(EFFECTS)) if (id !== 'lut' && id !== 'custom') out.push(['fx', id, d]);
+  for (const [id, d] of Object.entries(TRANSITIONS)) out.push(['tr', id, d]);
+  for (const [id, d] of Object.entries(FILTERS)) if (id !== 'none') out.push(['filter', id, d]);
+  for (const [id, d] of Object.entries(TEXT_PRESETS)) out.push(['text', id, d]);
+  for (const [id, d] of Object.entries(TEXT_FX_PACKS)) out.push(['textfx', id, d]);
+  for (const slot of ['animIn', 'animOut', 'animLoop']) {
+    for (const [, list] of groupAnims(slot === 'animLoop' ? TEXT_ANIM_LOOP : TEXT_ANIM_IN)) for (const [id] of list) out.push(['textanim', id, { slot }]);
+    for (const [, list] of clipAnimGroups(slot, { text: false })) for (const [id] of list) out.push(['vanim', id, { slot }]);
+  }
+  return out;
+}
 
 export function storeDialog() {
   const body = h('div', { class: 'store' });
@@ -40,5 +59,22 @@ export function storeDialog() {
       pick);
   }
   draw();
-  openDialog('🛒 Kho hiệu ứng', body, [h('button', { class: 'btn', onclick: () => pick.click() }, '📥 Nhập gói .json'), h('div', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => document.getElementById('dlg').close() }, 'Xong')], { width: 'min(760px, 94vw)' });
+  // Tải tất cả: bật mọi gói rồi dựng sẵn (và lưu) ảnh minh họa động của MỌI hiệu ứng, để mở tab nào cũng hiện ngay
+  const status = h('span', { class: 'dim small' });
+  let stop = false;
+  const all = h('button', { class: 'btn primary', title: 'Bật mọi gói và dựng sẵn ảnh minh họa động cho tất cả hiệu ứng', onclick: async () => {
+    if (all.disabled) return;
+    all.disabled = true; stop = false;
+    for (const p of packs.values()) if (!p.enabled) await setEnabled(p.meta.id, true);
+    draw(); refreshPanel();
+    const items = allItems(); let n = 0;
+    for (const [kind, id, def] of items) {
+      if (stop) break;
+      await thumbURL(kind, id, def);
+      status.textContent = `Đang dựng ảnh minh họa ${++n}/${items.length}…`;
+    }
+    status.textContent = stop ? 'Đã dừng (phần đã dựng được giữ lại).' : `✓ Đã tải tất cả: ${items.length} mục đều có ảnh động.`;
+    all.disabled = false; refreshPanel();
+  } }, '⬇ Tải tất cả');
+  const d = openDialog('🛒 Kho hiệu ứng', body, [all, status, h('div', { class: 'grow' }), h('button', { class: 'btn', onclick: () => pick.click() }, '📥 Nhập gói .json'), h('button', { class: 'btn', onclick: () => document.getElementById('dlg').close() }, 'Đóng')], { width: 'min(760px, 94vw)', onClose: () => { stop = true; } });
 }

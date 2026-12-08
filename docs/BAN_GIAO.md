@@ -39,7 +39,8 @@ Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa
 4. Phát lại **video** nằm trong clip lồng (ảnh dựng và xuất đã khớp; đường phát preview chưa thử với video thật).
 5. Nghe thử bằng tai: vang, nén, tách giọng.
 6. Cài bộ Windows từ CI và chạy thật.
-7. Giao diện 1.3.0 (ảnh thu nhỏ, kéo thả) mới thử bằng Chromium + chuột/DragEvent giả lập (`tests/browser/dragfx.cjs`); chưa thử kéo thật bằng tay trong WebView2. Lỗi “cắt nút Xuất video khi toàn màn hình” chưa tái hiện được chính xác — đã sửa theo phân tích tràn thanh tiêu đề ở độ rộng 860–1920.
+7. Ảnh động mọi ô + “Tải tất cả” (1.4.0) mới kiểm bằng Chromium/SwiftShader (`anim_all.cjs`); tốc độ dựng trên GPU thật / WebView2 chưa đo. Chế độ tiết kiệm (eco) tắt hoạt hình CSS của ô.
+8. Giao diện 1.3.0 (ảnh thu nhỏ, kéo thả) mới thử bằng Chromium + chuột/DragEvent giả lập (`tests/browser/dragfx.cjs`); chưa thử kéo thật bằng tay trong WebView2. Lỗi “cắt nút Xuất video khi toàn màn hình” chưa tái hiện được chính xác — đã sửa theo phân tích tràn thanh tiêu đề ở độ rộng 860–1920.
 
 ## Việc còn lại (đã cân nhắc, chưa làm)
 Làm được bằng mã:

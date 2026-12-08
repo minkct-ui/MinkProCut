@@ -50,7 +50,7 @@ export class Timeline {
       clear();
       const pl = dragState.payload;
       if (clipEl) clipEl.classList.add('fx-drop');
-      else if (rowEl && pl && pl.kind !== 'tr') {
+      else if (rowEl && pl && !['tr', 'textanim', 'vanim', 'textfx'].includes(pl.kind)) {
         rowEl.classList.add('fx-drop-lane');
         const lane = rowEl.querySelector('.tl-lane');
         if (lane) { const g = h('div', { class: 'fx-ghost', style: { left: this.x2t(e.clientX) * state.zoom + 'px', width: 3 * state.zoom + 'px' } }, pl.name || ''); lane.append(g); }
