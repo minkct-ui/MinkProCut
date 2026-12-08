@@ -3,6 +3,9 @@
 import { h } from '../core/util.js';
 import { attachHover, setSampleImage } from './hoverpreview.js';
 import { storeDialog } from './storeui.js';
+import { getFavs, getRecent, isFav, toggleFav, pushRecent } from '../core/favs.js';
+
+const FAV = '★ Yêu thích', REC = '🕘 Gần đây';
 
 const memory = new Map(); // tabId -> { cat, q }
 
@@ -36,10 +39,11 @@ export function catalog(el, o) {
   const byId = new Map(o.entries);
   const members = (cat) => {
     if (cat === 'Tất cả') return o.entries;
+    if (cat === FAV || cat === REC) return (cat === FAV ? getFavs(o.id) : getRecent(o.id)).filter((id) => byId.has(id)).map((id) => [id, byId.get(id)]);
     if (o.virtual?.[cat]) return o.virtual[cat].filter((id) => byId.has(id)).map((id) => [id, byId.get(id)]);
     return o.entries.filter(([id, d]) => o.catOf(id, d) === cat);
   };
-  const allCats = ['Tất cả', ...Object.keys(o.virtual || {}), ...o.cats.filter((c) => !o.virtual?.[c])].filter((c, i, a) => a.indexOf(c) === i && (c === 'Tất cả' || members(c).length));
+  const allCats = ['Tất cả', FAV, REC, ...Object.keys(o.virtual || {}), ...o.cats.filter((c) => !o.virtual?.[c])].filter((c, i, a) => a.indexOf(c) === i && (c === 'Tất cả' || c === FAV || c === REC || members(c).length));
 
   const input = h('input', { type: 'search', class: 'cat-search', placeholder: o.placeholder || 'Tìm…', value: mem.q, spellcheck: 'false' });
   const chips = h('div', { class: 'cat-side' });
@@ -48,12 +52,29 @@ export function catalog(el, o) {
   const drawChips = () => {
     chips.replaceChildren(...allCats.map((c) => h('button', { class: 'catbtn' + (c === mem.cat ? ' on' : ''), title: c, onclick: () => { mem.cat = c; drawChips(); drawResults(); res.scrollTop = 0; } }, c)));
   };
-  const mk = (id, d) => { const t = o.tile(id, d); if (o.preview) t._pv = o.preview(id, d); return t; };
+  const mk = (id, d) => {
+    const t = o.tile(id, d);
+    if (o.preview) t._pv = o.preview(id, d);
+    if (t.classList?.contains('thumbtile')) {
+      // ★ đánh dấu yêu thích; dùng (nhấp hoặc kéo thả) thì vào “Gần đây”
+      const star = h('button', { class: 'fav' + (isFav(o.id, id) ? ' on' : ''), title: 'Yêu thích (lưu vào nhóm “★ Yêu thích”)', 'aria-label': 'Yêu thích' }, isFav(o.id, id) ? '★' : '☆');
+      star.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const on = toggleFav(o.id, id);
+        star.classList.toggle('on', on); star.textContent = on ? '★' : '☆';
+        if (mem.cat === FAV) drawResults();
+      });
+      t.append(star);
+      t.addEventListener('click', () => pushRecent(o.id, id));
+      t.addEventListener('dragend', (e) => { if (e.dataTransfer?.dropEffect && e.dataTransfer.dropEffect !== 'none') pushRecent(o.id, id); });
+    }
+    return t;
+  };
   const drawResults = () => {
     const q = norm(mem.q.trim());
     res.replaceChildren();
     const list = (mem.cat === 'Tất cả' ? o.entries : members(mem.cat)).filter(([id, d]) => !q || norm(d.name).includes(q) || norm(id).includes(q));
-    if (!list.length) { res.append(h('div', { class: 'hint' }, 'Không tìm thấy kết quả phù hợp.')); return; }
+    if (!list.length) { res.append(h('div', { class: 'hint' }, mem.cat === FAV ? 'Chưa có mục yêu thích — rê chuột lên một ô rồi bấm ☆ ở góc.' : mem.cat === REC ? 'Chưa dùng mục nào — các mục bạn đã nhấp hoặc kéo thả sẽ hiện ở đây.' : 'Không tìm thấy kết quả phù hợp.')); return; }
     if (mem.cat === 'Tất cả' && !q) { // nhóm theo danh mục
       for (const c of allCats.filter((x) => x !== 'Tất cả')) {
         const ms = members(c); if (!ms.length) continue;

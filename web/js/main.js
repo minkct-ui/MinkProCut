@@ -244,6 +244,23 @@ addEventListener('drop', async (e) => {
   }
 });
 
+// ---------- Điện thoại: thanh dưới (Xem / Công cụ / Chi tiết / Thêm) ----------
+{
+  const nav = $('#mnav');
+  const setMV = (v) => {
+    document.body.dataset.mv = v;
+    nav.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.mv || '') === v && b.id !== 'mAdd'));
+  };
+  nav.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'mAdd') { $('#fileInput').click(); return; }
+    const v = b.dataset.mv || '';
+    setMV(v && document.body.dataset.mv === v ? '' : v);
+  });
+  // chọn clip khi đang mở bảng Công cụ → tự chuyển sang Chi tiết là gây khó chịu; chỉ đóng bảng khi bắt đầu phát
+  bus.on('playstate', () => { if (state.playing && document.body.dataset.mv) setMV(''); });
+}
+
 // ---------- Phím tắt (đổi được trong Trợ giúp → Phím tắt) ----------
 const RUN = {
   play: () => player.toggle(), pause: () => player.pause(),

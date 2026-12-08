@@ -589,3 +589,47 @@ body.dragging-fx .clip { transition: box-shadow .12s, outline-color .12s; }
 .kho-play.on { background: #ff6a3c; color: #fff; }
 .clip.off { opacity: .4; filter: grayscale(1); }
 .clip.off::after { content: 'Tắt'; position: absolute; right: 6px; top: 3px; font-size: 10px; background: #0008; padding: 0 5px; border-radius: 6px; }
+
+.tile .fav { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(0,0,0,.5); color: #fff; font-size: 12px; line-height: 20px; padding: 0; cursor: pointer; opacity: 0; transition: opacity .12s; z-index: 3; }
+.tile:hover .fav, .tile .fav.on, .tile:focus-within .fav { opacity: 1; }
+.tile .fav.on { color: #facc15; }
+@media (hover: none) { .tile .fav { opacity: 1; } }
+
+/* ---------- Điện thoại / màn hình hẹp: một cột, 2 bảng trượt lên, timeline cuộn ngang, nút to ---------- */
+.mnav { display: none; }
+@media (max-width: 820px) {
+  :root { --tl-m: 38vh; }
+  body { grid-template-rows: 48px minmax(0, 1fr) 0 var(--tl-m) 58px; }
+  .hsplit { height: 0; pointer-events: none; overflow: hidden; }
+  .topbar { gap: 6px; padding: 0 8px; }
+  .brand-text, .proj select, #btnSettings, .top-actions .sep, #btnTemplates, #btnOpen, #btnTheme, #btnGlobal { display: none; }
+  .top-actions { gap: 2px; }
+  .proj-name { max-width: 34vw; }
+  .btn.primary { padding: 8px 12px; }
+  .workspace { display: block; position: relative; min-height: 0; }
+  .viewer { height: 100%; }
+  .viewer-head { display: none; }
+  .vopts select { display: none; }
+  .transport { padding: 0 6px; }
+  .tc { font-size: 11px; }
+  .toolpanel, .inspector { position: fixed; left: 0; right: 0; bottom: 58px; height: 56vh; z-index: 60; display: none; border: 0; border-top: 2px solid var(--accent); border-radius: 14px 14px 0 0; box-shadow: 0 -12px 40px #000a; }
+  body[data-mv="tools"] .toolpanel { display: flex; }
+  body[data-mv="detail"] .inspector { display: block; }
+  .cat-wrap { grid-template-columns: 70px minmax(0, 1fr); }
+  .grid:has(.thumbtile), .grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  .ibtn { width: 40px; height: 40px; }
+  .ibtn[data-label] { height: 40px; }
+  .tl-toolbar { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .tl-toolbar > * { flex: 0 0 auto; }
+  .tl-toolbar input[type=range], .perfchip, #tlInfo { display: none; }
+  .tl-head { width: 92px; flex: 0 0 92px; }
+  .tl-head button { width: 28px; height: 28px; }
+  .timeline { overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .clip, .tl-ruler { touch-action: none; }
+  .tile .fav { opacity: 1; width: 26px; height: 26px; line-height: 26px; font-size: 14px; }
+  .mnav { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg2); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 70; }
+  .mnav button { border: 0; background: transparent; color: var(--dim); font-size: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; }
+  .mnav button span { font-size: 19px; line-height: 1; }
+  .mnav button.on { color: var(--accent); }
+  dialog { max-width: 96vw !important; }
+}
