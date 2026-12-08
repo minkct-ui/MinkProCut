@@ -18,6 +18,8 @@ import { synthesizeScript, placeNarration, scriptToVideo } from '../tts/narratio
 import { parseSRT, toSRT, toVTT, toChapters } from '../tools/subtitles.js';
 import { syncClipsToBeats, beatMarkers, autoKenBurns, transitionAll, normalizeClips } from '../tools/pro.js';
 import { player } from '../engine/playback.js';
+import { textEditDialog } from './dialogs.js';
+import { TRANSLATE_LANGS, translateSubtitles, stopTranslate } from '../tools/translate.js';
 import { icon, mascot, MASCOT } from './icons.js';
 import { toggleRecording, recordSupport, isRecording } from './recorder.js';
 import { attachHover } from './hoverpreview.js';
@@ -171,6 +173,8 @@ export class Panels {
     el.append(h('h4', {}, 'Phụ đề'));
     el.append(this.autoSubBox());
     el.append(h('button', { class: 'btn block', onclick: () => document.getElementById('srtInput').click() }, '📥 Nhập phụ đề SRT/VTT'));
+    el.append(h('button', { class: 'btn block', onclick: () => textEditDialog() }, '✂ Chỉnh video bằng văn bản (bỏ dòng = cắt đoạn)'));
+    el.append(this.translateBox());
     el.append(h('div', { class: 'hint' }, 'Mẹo: tab “Giọng AI” tự tạo phụ đề khớp từng câu với giọng đọc.'));
   }
 
@@ -221,6 +225,41 @@ export class Panels {
       h('div', { class: 'row' }, h('label', {}, 'Ngôn ngữ'), h('div', { class: 'ctl' }, selOf(WHISPER_LANGS, 'language'))),
       h('div', { class: 'row' }, h('label', {}, 'Kiểu phụ đề'), h('div', { class: 'ctl' }, selOf(presets, 'preset'))),
       h('div', { class: 'row' }, h('label', {}, 'Số từ/dòng'), h('div', { class: 'ctl' }, words, wv)),
+      btn, prog, status);
+  }
+
+  /** Dịch phụ đề sang ngôn ngữ khác (OPUS-MT chạy trên máy) */
+  translateBox() {
+    const st = (this.trState ||= { from: 'vi', to: 'en', mode: 'new' });
+    const selOf = (opts, key) => { const s = h('select', {}, Object.entries(opts).map(([k, l]) => h('option', { value: k, selected: k === st[key] }, l))); s.addEventListener('change', () => { st[key] = s.value; }); return s; };
+    const targets = Object.fromEntries(Object.entries(TRANSLATE_LANGS).filter(([k]) => !['ko', 'th'].includes(k)));
+    const prog = h('div', { class: 'progress hidden' }, h('div'));
+    const status = h('div', { class: 'dim small' });
+    let busy = false;
+    const btn = h('button', { class: 'btn block' }, '🌐 Dịch phụ đề');
+    btn.addEventListener('click', async () => {
+      if (busy) { stopTranslate(); return; }
+      if (st.from === st.to) return toast('Ngôn ngữ nguồn và đích đang giống nhau', 'warn');
+      busy = true; btn.textContent = '⏹ Dừng'; prog.classList.remove('hidden'); status.textContent = 'Đang chuẩn bị…';
+      try {
+        const r = await translateSubtitles({ ...st, onProgress: (m) => {
+          const step = m.steps > 1 ? `Bước ${m.step + 1}/${m.steps} (qua tiếng Anh) · ` : '';
+          if (m.phase === 'download') { status.textContent = `${step}Tải mô hình dịch ${(m.loaded / 1048576).toFixed(1)}/${(m.total / 1048576).toFixed(1)} MB (chỉ lần đầu)`; prog.firstChild.style.width = (m.loaded / m.total) * 100 + '%'; }
+          else { status.textContent = `${step}Đang dịch ${m.done}/${m.total} dòng…`; prog.firstChild.style.width = (m.done / m.total) * 100 + '%'; }
+        } });
+        status.textContent = `✅ Đã dịch ${r.count} dòng`;
+        toast(st.mode === 'replace' ? `Đã dịch ${r.count} dòng phụ đề (thay chữ gốc)` : `Đã dịch ${r.count} dòng sang track phụ đề mới`, 'ok');
+      } catch (e) {
+        if (e.name === 'AbortError') status.textContent = 'Đã dừng.';
+        else { status.textContent = '⚠ ' + e.message; toast(e.message, 'error'); }
+      }
+      busy = false; btn.textContent = '🌐 Dịch phụ đề'; prog.classList.add('hidden');
+    });
+    return h('div', { class: 'card' },
+      h('div', { class: 'hint' }, 'Dịch các dòng phụ đề hiện có (bản máy dịch, nên đọc lại trước khi xuất). Mỗi chiều tải mô hình ~80–110 MB một lần; cặp không có mô hình trực tiếp sẽ dịch qua tiếng Anh nên kém chính xác hơn.'),
+      h('div', { class: 'row' }, h('label', {}, 'Từ'), h('div', { class: 'ctl' }, selOf(TRANSLATE_LANGS, 'from'))),
+      h('div', { class: 'row' }, h('label', {}, 'Sang'), h('div', { class: 'ctl' }, selOf(targets, 'to'))),
+      h('div', { class: 'row' }, h('label', {}, 'Kết quả'), h('div', { class: 'ctl' }, selOf({ new: 'Tạo track phụ đề mới (giữ bản gốc)', replace: 'Thay chữ trên phụ đề hiện có' }, 'mode'))),
       btn, prog, status);
   }
 

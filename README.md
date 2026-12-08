@@ -146,6 +146,8 @@ Bản Windows có thêm:
 | 〰 **Đường cong tốc độ (speed ramp)** | 8 mẫu (Anh hùng, Viên đạn, Lướt nhanh, Dựng nhịp…) hoặc tự kéo điểm. Hình và **âm thanh** đều theo đường cong, khớp đến ~1 ms; tách clip vẫn giữ đường cong |
 | 📈 **Đường cong màu (curves)** | Tab *Màu* → *Đường cong màu*: bốn đường Sáng / Đỏ / Lục / Lam, kéo điểm, nhấp để thêm, nhấp đúp để xoá; nội suy mượt không gợn sóng, chạy trên GPU, dùng được cho clip lẫn lớp điều chỉnh và khi xuất |
 | 🎚 **Cân bằng màu 3 vùng & HSL theo dải** | Tab *Màu*: pha màu riêng cho vùng tối / giữa / sáng (kiểu “teal & orange”) và chỉnh sắc / bão hoà / độ sáng cho từng nhóm màu (đỏ, cam, vàng, lục, lơ, lam, tím, hồng) — màu khác và vùng xám không đổi; chạy trên GPU và dùng được khi xuất |
+| ✂ **Chỉnh video bằng văn bản** | Tab *Chữ* → danh sách dòng phụ đề: tích dòng muốn bỏ → cắt đúng đoạn hình + tiếng đó khỏi mọi track và dồn lại (Ctrl+Z hoàn tác được) |
+| 🌐 **Dịch phụ đề** | Dịch máy ngay trên máy (OPUS-MT, ~100 MB mỗi chiều, tải một lần): Việt ↔ Anh và Anh ↔ Trung / Nhật / Pháp / Đức / Tây Ban Nha / Nga / Indonesia; tạo track phụ đề mới hoặc thay chữ tại chỗ |
 | 🎨 **LUT màu .cube** | Nhập LUT 3D chuẩn ngành (DaVinci Resolve, Premiere, máy quay LOG), nội suy ba chiều trên GPU, chỉnh cường độ, dùng cho clip hoặc lớp điều chỉnh |
 | ✂️ **Tách cảnh tự động** | Phát hiện điểm chuyển cảnh trong video dài và tự cắt thành từng clip (bỏ qua chuyển động nhanh và chớp sáng) |
 | 📱 **Preset nền tảng khi xuất** | TikTok/Reels, YouTube 1080p/4K, Facebook, Zalo, lưu trữ, web; cảnh báo sai khung hình và đổi sang 9:16 một chạm |

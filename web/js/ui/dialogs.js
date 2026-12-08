@@ -10,6 +10,7 @@ import { LOUDNESS_TARGETS, measureProject, gainForTarget } from '../tools/loudne
 import { audioBufferToWav } from '../media/library.js';
 import { changeAspect } from '../core/actions.js';
 import { player } from '../engine/playback.js';
+import { captionLines, deleteCaptionLines } from '../tools/textedit.js';
 import { THEMES, ACCENTS, appearance, setAppearance } from './theme.js';
 import { perf, setPerf } from '../core/perf.js';
 import { mascot, icon } from './icons.js';
@@ -403,4 +404,37 @@ export function shortcutDialog() {
   openDialog('Tuỳ chỉnh phím tắt', h('div', {}, h('div', { class: 'hint', style: { marginBottom: '8px' } }, 'Bấm vào phím cần đổi rồi nhấn tổ hợp mới. Phím trùng sẽ được chuyển từ chức năng cũ sang chức năng này. Lưu tự động trên máy này.'), list),
     [h('button', { class: 'btn', onclick: () => { resetKeys(); render(); toast('Đã khôi phục phím tắt mặc định', 'ok'); } }, 'Khôi phục mặc định'),
       h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Xong')], { onClose: stop, width: '560px' });
+}
+
+// ---------- Chỉnh video bằng văn bản ----------
+/** Danh sách dòng phụ đề: tích chọn dòng muốn bỏ → cắt đúng đoạn hình + tiếng đó khỏi dự án và dồn lại */
+export function textEditDialog() {
+  const lines = captionLines();
+  if (!lines.length) { toast('Chưa có phụ đề. Tạo phụ đề tự động (tab Chữ) hoặc nhập SRT trước, rồi bỏ những dòng không muốn giữ.', 'warn'); return; }
+  const chosen = new Set();
+  const info = h('div', { class: 'dim small' });
+  const list = h('div', { style: { maxHeight: '52vh', overflow: 'auto', display: 'grid', gap: '2px' } });
+  const btn = h('button', { class: 'btn primary', disabled: true }, '✂ Cắt các dòng đã chọn');
+  const refresh = () => {
+    const sec = lines.filter((l) => chosen.has(l.id)).reduce((n, l) => n + (l.end - l.start), 0);
+    info.textContent = chosen.size ? `Đã chọn ${chosen.size} dòng · khoảng ${sec.toFixed(1)} giây sẽ bị cắt` : `${lines.length} dòng · tích vào dòng muốn bỏ`;
+    btn.disabled = !chosen.size;
+  };
+  for (const l of lines) {
+    const cb = h('input', { type: 'checkbox' });
+    const txt = h('span', { style: { flex: 1, cursor: 'pointer' }, title: 'Nhấp để nghe / xem đoạn này', onclick: () => player.seek(l.start) }, l.text.replace(/\n/g, ' '));
+    cb.addEventListener('change', () => {
+      cb.checked ? chosen.add(l.id) : chosen.delete(l.id);
+      txt.style.textDecoration = cb.checked ? 'line-through' : '';
+      txt.style.opacity = cb.checked ? '.45' : '';
+      refresh();
+    });
+    list.append(h('label', { style: { display: 'flex', gap: '8px', alignItems: 'center', padding: '3px 4px' } },
+      cb, h('span', { class: 'dim small', style: { width: '48px', fontVariantNumeric: 'tabular-nums' } }, fmtTime(l.start, 30, false)), txt));
+  }
+  btn.addEventListener('click', () => { deleteCaptionLines([...chosen]); dlg().close(); });
+  refresh();
+  return openDialog('✂ Chỉnh video bằng văn bản',
+    h('div', {}, h('div', { class: 'hint' }, 'Mỗi dòng là một câu phụ đề. Tích vào dòng muốn bỏ rồi cắt: đoạn hình và tiếng ở đúng khoảng thời gian đó bị cắt khỏi mọi track và phần sau tự dồn lại (hoàn tác được bằng Ctrl+Z). Muốn sửa chữ thì chọn dòng phụ đề trên timeline.'), info, list),
+    [btn, h('button', { class: 'btn', onclick: () => dlg().close() }, 'Đóng')], { width: '560px' });
 }
