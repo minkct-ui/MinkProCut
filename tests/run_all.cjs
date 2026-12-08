@@ -7,7 +7,7 @@
 //   PASS (chỉ lỗi)   thoát 0, không "FAIL", mảng "errs" rỗng — bài cũ chưa có assert: chỉ chứng minh không lỗi trang, KHÔNG chứng minh kết quả đúng
 //   FAIL             mã thoát ≠ 0, có dòng "FAIL …", "errs" không rỗng, hoặc quá thời gian
 //   SKIP             cần điều kiện không có (Internet / ảnh chân dung / chỉ để xem ảnh) — lý do ghi trong bảng
-// Biến môi trường: FACE_IMG (ảnh chân dung cho face*.cjs), JOBS (số bài chạy song song, mặc định 1), TIMEOUT (giây mỗi bài, mặc định 420), JSON (đường dẫn ghi kết quả JSON).
+// Biến môi trường: FACE_IMG (ảnh chân dung cho face*.cjs), JOBS (số bài chạy song song, mặc định 1), TIMEOUT (giây mỗi bài, mặc định 420; anim_all ×4, store_compile ×3), JSON (đường dẫn ghi kết quả JSON).
 const { spawn } = require('child_process'); const fs = require('fs'), path = require('path');
 const DIR = path.join(__dirname, 'browser');
 const ALWAYS_SKIP = {
@@ -15,6 +15,8 @@ const ALWAYS_SKIP = {
   translate_ui: 'cần Internet để tải mô hình OPUS-MT',
 };
 const NEED_IMG = ['face'];
+// Bài rất nặng (hàng trăm ô ảnh động / hàng nghìn shader trên SwiftShader): nhân thời gian chờ. anim_all mất ~6,5 phút trên máy 4 lõi, quá 7 phút trên runner 2 lõi của CI.
+const SLOW = { anim_all: 4, store_compile: 3 };
 const all = fs.readdirSync(DIR).filter((f) => f.endsWith('.cjs')).map((f) => f.slice(0, -4)).sort();
 const only = process.argv.slice(2);
 const userSkip = new Set((process.env.SKIP || '').split(',').filter(Boolean));
@@ -43,7 +45,7 @@ function run(name) {
   return new Promise((resolve) => {
     const t0 = Date.now(); let out = '', timedOut = false;
     const p = spawn(process.execPath, [path.join(DIR, name + '.cjs')], { env: { ...process.env, NODE_PATH: process.env.NODE_PATH || '' }, cwd: path.join(__dirname, '..') });
-    const to = setTimeout(() => { timedOut = true; p.kill('SIGKILL'); }, TMO);
+    const to = setTimeout(() => { timedOut = true; p.kill('SIGKILL'); }, TMO * (SLOW[name] || 1));
     p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
     p.on('close', (code) => { clearTimeout(to); resolve({ name, ...classify(code, out, timedOut), sec: +((Date.now() - t0) / 1000).toFixed(1), tail: out.trim().split('\n').slice(-3).join('\n').slice(0, 600) }); });
   });
