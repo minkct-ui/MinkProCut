@@ -124,6 +124,7 @@ Bản Windows có thêm:
 | 📝 **Kịch bản → Video** | Dán kịch bản (mỗi đoạn là 1 cảnh): Mink tự đọc bằng giọng AI, ghép ảnh / video làm nền (có Ken Burns), chèn phụ đề và chuyển cảnh |
 | 🔉 **Auto-ducking** | Tự hạ nhạc nền khi có giọng nói, chỉnh được mức giảm (dB) và độ mượt |
 | ◆ **Keyframe cho hiệu ứng** | Mọi tham số số của hiệu ứng (và cường độ) có nút ◆: đặt giá trị tại các mốc, Mink nội suy mượt (8 kiểu easing). Tách clip vẫn giữ nguyên chuyển động |
+| 🎤 **Phụ đề tự động (Whisper)** | Tab Văn bản → Phụ đề → chọn mô hình (Tiny / Base / Small) và ngôn ngữ. Nhận dạng giọng nói **ngay trên máy**, ra từng dòng phụ đề đúng mốc từng từ; đúng cả khi clip đổi tốc độ hoặc phát ngược. Lần đầu tải mô hình (40–250 MB) từ Internet, sau đó dùng offline |
 | 🖥 **Ghi màn hình & webcam** | Tab Media → **Ghi màn hình** (chọn màn hình, cửa sổ hoặc thẻ; ghi được cả tiếng hệ thống) hoặc **Ghi webcam**, tuỳ chọn ghi kèm micro. Có thanh nổi hiện thời gian và nút dừng; xong tự đưa vào thư viện và timeline |
 | ✂️ **Xoá khoảng lặng (jump cut)** | Tự phát hiện và cắt các đoạn im lặng trong clip nói |
 | 🥁 **Dò nhịp & cắt theo nhạc** | Phát hiện BPM / nhịp, tự đặt mốc và khớp các clip theo nhịp |

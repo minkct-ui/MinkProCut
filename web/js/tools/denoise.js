@@ -32,7 +32,7 @@ async function load(model) {
 export const LATENCY = { rnnoise: 990, gtcrn: 1530 };
 
 /** Bộ đọc PCM 48 kHz cho một media: luồng WebCodecs (video/MP4/WebM) hoặc AudioBuffer đã giải mã */
-async function pcmSource(mediaId) {
+export async function pcmSource(mediaId) {
   const rt = runtime.get(mediaId);
   const src = rt?.blob ? await openAudioSource(rt.blob).catch(() => null) : null;
   if (src) {

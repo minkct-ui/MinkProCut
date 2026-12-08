@@ -14,9 +14,9 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **68 có**, **3 một phần**, **39 chưa có** (còn 3 dòng là thông tin, không phải có/không).
-- Chỗ thiếu: **5 mục ưu tiên cao** (đã xong 6 mục ở Đợt 1), 22 trung bình, 15 thấp.
-- **Khoảng 62% số dòng so sánh được đã có** (68 / 110). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; nhóm thiếu nhiều nhất là **dựng nâng cao và chuyển động (nhóm A và B: 20 dòng chưa có)**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **69 có**, **3 một phần**, **38 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Chỗ thiếu: **4 mục ưu tiên cao** (đã xong 6 mục ở Đợt 1 và phụ đề tự động), 22 trung bình, 15 thấp.
+- **Khoảng 63% số dòng so sánh được đã có** (69 / 110). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; nhóm thiếu nhiều nhất là **dựng nâng cao và chuyển động (nhóm A và B: 20 dòng chưa có)**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
@@ -110,7 +110,7 @@
 | Karaoke / sáng từng từ theo lời | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ |  |  |
 | Nhập phụ đề SRT / VTT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Xuất phụ đề SRT / VTT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
-| Phụ đề tự động từ giọng nói | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Cao | Tính năng CapCut được dùng nhiều nhất; đề xuất Whisper offline |
+| Phụ đề tự động từ giọng nói | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Cao | Đã làm (Đợt 2): Whisper tiny/base/small chạy trên máy (tải mô hình lần đầu), mốc theo từng từ, 12 ngôn ngữ; đúng cả clip đổi tốc độ / phát ngược. Chưa thử Whisper trên GPU (WebGPU) và chưa đo độ chính xác tiếng Việt |
 | Dịch phụ đề sang ngôn ngữ khác | ❌ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Trung bình |  |
 | Chỉnh sửa video bằng văn bản (xoá chữ = xoá đoạn) | ❌ | ✅ | ✅ | ✅ | 🟡 | ❌ | Trung bình | Đi kèm phụ đề tự động |
 | Nhãn dán emoji và nhân vật Mink | ✅ | ✅ | ❌ | 🟡 | ✅ | ❌ |  |  |
@@ -173,7 +173,6 @@
 ### Cao
 - Theo dõi chuyển động (tracking) — Cho chữ / nhãn dán / mặt nạ bám theo vật thể
 - Tách nền bằng AI (không cần phông xanh) — Khoảng cách lớn nhất về hiệu ứng so với CapCut
-- Phụ đề tự động từ giọng nói — Tính năng CapCut được dùng nhiều nhất; đề xuất Whisper offline
 - Thư viện nhạc / hiệu ứng âm thanh bản quyền — Cần nguồn nội dung có giấy phép; không thể thêm chỉ bằng mã
 - Dự án nhiều giờ, nhiều lớp 4K — Chưa đo trên máy thật; là rủi ro lớn nhất của kiến trúc web
 
@@ -229,7 +228,7 @@
 5. **Keyframe cho tham số hiệu ứng** (tận dụng 79 hiệu ứng và phần tuỳ chọn màu chuyển cảnh vừa làm).
 
 **Đợt 2 — AI chạy trên máy (mô hình tải khi cần, giữ bộ cài nhẹ)**
-6. **Phụ đề tự động bằng Whisper offline**, sau đó mở rộng sang dịch phụ đề và chỉnh video bằng văn bản.
+6. ✅ **Phụ đề tự động bằng Whisper offline** (đã xong), còn lại: mở rộng sang dịch phụ đề và chỉnh video bằng văn bản.
 7. **Tách nền AI**, rồi **tracking** dùng chung hạ tầng ONNX.
 8. Tách giọng / nhạc nền.
 

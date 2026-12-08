@@ -21,6 +21,7 @@ import { player } from '../engine/playback.js';
 import { icon, mascot, MASCOT } from './icons.js';
 import { toggleRecording, recordSupport, isRecording } from './recorder.js';
 import { attachHover } from './hoverpreview.js';
+import { WHISPER_MODELS, WHISPER_LANGS, autoSubtitles, stopTranscribe } from '../tools/transcribe.js';
 
 // Các tab chia nhóm theo luồng làm việc: nhập → thêm nội dung → hiệu chỉnh → công cụ
 export const TAB_GROUPS = [
@@ -168,8 +169,59 @@ export class Panels {
       },
     });
     el.append(h('h4', {}, 'Phụ đề'));
+    el.append(this.autoSubBox());
     el.append(h('button', { class: 'btn block', onclick: () => document.getElementById('srtInput').click() }, '📥 Nhập phụ đề SRT/VTT'));
     el.append(h('div', { class: 'hint' }, 'Mẹo: tab “Giọng AI” tự tạo phụ đề khớp từng câu với giọng đọc.'));
+  }
+
+  /** Phụ đề tự động bằng Whisper (chạy trên máy) */
+  autoSubBox() {
+    const st = (this.subState ||= { model: 'Xenova/whisper-base', language: 'vi', maxWords: 7, preset: 'subtitle' });
+    const selOf = (opts, key) => { const s = h('select', {}, Object.entries(opts).map(([k, l]) => h('option', { value: k, selected: k === st[key] }, l))); s.addEventListener('change', () => { st[key] = s.value; }); return s; };
+    const models = Object.fromEntries(Object.entries(WHISPER_MODELS).map(([k, m]) => [k, `${m.name} (${m.size})`]));
+    const presets = Object.fromEntries(Object.entries(TEXT_PRESETS).filter(([, p]) => ['Phụ đề', 'Cơ bản'].includes(p.cat)).map(([k, p]) => [k, p.name]));
+    const words = h('input', { type: 'range', min: 3, max: 14, step: 1, value: st.maxWords });
+    const wv = h('span', { class: 'dim small', style: { width: '30px', textAlign: 'right' } }, st.maxWords);
+    words.addEventListener('input', () => { st.maxWords = +words.value; wv.textContent = words.value; });
+    const prog = h('div', { class: 'progress hidden' }, h('div'));
+    const status = h('div', { class: 'dim small' });
+    let ac = null;
+    const btn = h('button', { class: 'btn primary block' }, '🎤 Tạo phụ đề tự động');
+    btn.addEventListener('click', async () => {
+      if (ac) { ac.abort(); stopTranscribe(); return; }
+      const sel = selectedClips((c) => (c.type === 'video' || c.type === 'audio'));
+      const P = state.project;
+      const ids = sel.length ? sel.map((x) => x.clip.id) : P.tracks.flatMap((t) => t.clips).filter((c) => (c.type === 'video' || c.type === 'audio') && !c.muted).map((c) => c.id);
+      if (!ids.length) return toast('Chưa có clip video / âm thanh nào để nhận dạng', 'warn');
+      ac = new AbortController();
+      btn.textContent = '⏹ Dừng'; prog.classList.remove('hidden');
+      status.textContent = `Đang chuẩn bị (${ids.length} clip${sel.length ? ' đã chọn' : ''})…`;
+      try {
+        const r = await autoSubtitles(ids, { ...st, signal: ac.signal, onProgress: (p) => {
+          const who = p.clips > 1 ? `Clip ${p.clipIndex + 1}/${p.clips} · ` : '';
+          if (p.phase === 'download' && p.total) {
+            status.textContent = `${who}Tải mô hình ${(p.loaded / 1048576).toFixed(1)}/${(p.total / 1048576).toFixed(1)} MB (chỉ lần đầu)`;
+            prog.firstChild.style.width = (p.loaded / p.total) * 100 + '%';
+          } else if (p.phase === 'run') {
+            status.textContent = `${who}Đang nhận dạng ${fmtTime(p.doneSec, 30, false)} / ${fmtTime(p.totalSec, 30, false)}…`;
+            prog.firstChild.style.width = Math.max(5, (p.doneSec / Math.max(1, p.totalSec)) * 100) + '%';
+          }
+        } });
+        status.textContent = `✅ Đã tạo ${r.count} dòng phụ đề${r.fallback ? ' (mốc theo câu, không theo từng từ)' : ''}`;
+        toast(`Đã tạo ${r.count} dòng phụ đề – chỉnh chữ bằng cách chọn dòng trên timeline`, 'ok');
+      } catch (e) {
+        if (e.name === 'AbortError') status.textContent = 'Đã dừng.';
+        else { status.textContent = '⚠ ' + e.message; toast(e.message, 'error'); }
+      }
+      ac = null; btn.textContent = '🎤 Tạo phụ đề tự động'; prog.classList.add('hidden');
+    });
+    return h('div', { class: 'card' },
+      h('div', { class: 'hint' }, 'Nhận dạng giọng nói ngay trên máy (Whisper) rồi đặt thành các dòng phụ đề đúng mốc thời gian. Chọn clip trên timeline, hoặc để trống để làm cho mọi clip. Lần đầu cần Internet để tải mô hình, sau đó dùng offline.'),
+      h('div', { class: 'row' }, h('label', {}, 'Mô hình'), h('div', { class: 'ctl' }, selOf(models, 'model'))),
+      h('div', { class: 'row' }, h('label', {}, 'Ngôn ngữ'), h('div', { class: 'ctl' }, selOf(WHISPER_LANGS, 'language'))),
+      h('div', { class: 'row' }, h('label', {}, 'Kiểu phụ đề'), h('div', { class: 'ctl' }, selOf(presets, 'preset'))),
+      h('div', { class: 'row' }, h('label', {}, 'Số từ/dòng'), h('div', { class: 'ctl' }, words, wv)),
+      btn, prog, status);
   }
 
   selectedTexts() {
