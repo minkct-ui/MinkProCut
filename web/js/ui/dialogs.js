@@ -4,7 +4,7 @@ import { state, commit, toast, bus } from '../core/store.js';
 import { h, fmtTime } from '../core/util.js';
 import { pickSaveTarget, saveBlob, revealFile, isDesktop } from '../core/native.js';
 import { projectDuration, ASPECTS } from '../core/model.js';
-import { exportVideo, exportImages, mixAudio, codecSupport } from '../engine/exporter.js';
+import { exportVideo, exportImages, mixAudio, codecSupport, encodeAudioFile } from '../engine/exporter.js';
 import { queue, addJob, removeJob, clearFinished, runQueue, stopQueue, isRunning } from '../engine/exportqueue.js';
 import { LOUDNESS_TARGETS, measureProject, gainForTarget } from '../tools/loudness.js';
 import { audioBufferToWav } from '../media/library.js';
@@ -189,19 +189,30 @@ export function exportDialog() {
   let ctrl = null;
   const go = h('button', { class: 'btn primary', html: icon('download', 16) + '<span>Bắt đầu xuất</span>' });
   const cancel = h('button', { class: 'btn', onclick: () => { if (ctrl) ctrl.abort(); else dlg().close(); } }, 'Huỷ');
+  // trộn âm thanh + chuẩn hoá độ to (nếu bật) dùng chung cho WAV và AAC
+  const mixForAudio = async () => {
+    status.textContent = 'Đang trộn âm thanh…';
+    const [a, b] = range();
+    const buf = await mixAudio(p, a, b);
+    if (o.loud !== 'off') {
+      status.textContent = 'Đang đo độ to (LUFS)…';
+      const g = gainForTarget(await measureProject(p, { t0: a, t1: b }), +o.loud);
+      for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, d[i] * g)); }
+    }
+    return buf;
+  };
   const extra = [
-    h('button', { class: 'btn ghost', title: 'Chỉ xuất âm thanh', onclick: async () => {
-      status.textContent = 'Đang trộn âm thanh…';
-      const [a, b] = range();
-      const buf = await mixAudio(p, a, b);
-      if (o.loud !== 'off') { // chuẩn hoá độ to cho cả bản WAV
-        status.textContent = 'Đang đo độ to (LUFS)…';
-        const g = gainForTarget(await measureProject(p, { t0: a, t1: b }), +o.loud);
-        for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, d[i] * g)); }
-      }
-      const r = await saveBlob(audioBufferToWav(buf), p.name, 'wav');
+    h('button', { class: 'btn ghost', title: 'Chỉ xuất âm thanh WAV (không nén)', onclick: async () => {
+      const r = await saveBlob(audioBufferToWav(await mixForAudio()), p.name, 'wav');
       status.textContent = r ? `✅ Đã xuất ${r.name}` : 'Đã huỷ.';
     } }, '🎵 Chỉ WAV'),
+    h('button', { class: 'btn ghost', title: 'Chỉ xuất âm thanh nén AAC (.m4a), nhẹ hơn WAV nhiều', onclick: async () => {
+      try {
+        const out = await encodeAudioFile(await mixForAudio(), { kbps: +o.audioKbps || 192 });
+        const r = await saveBlob(out.blob, p.name, out.type);
+        status.textContent = r ? `✅ Đã xuất ${r.name}${out.type === 'weba' ? ' (máy không có AAC nên dùng Opus)' : ''}` : 'Đã huỷ.';
+      } catch (e) { status.textContent = '⚠ ' + (e.message || e); }
+    } }, '🎵 Chỉ AAC'),
     h('button', { class: 'btn ghost', title: 'Ảnh khung hiện tại (làm thumbnail)', onclick: async () => {
       const blob = await window.__mink.preview.snapshot();
       await saveBlob(blob, `${p.name}-${state.time.toFixed(2)}s`, 'png');

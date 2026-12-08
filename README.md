@@ -150,7 +150,7 @@ Bản Windows có thêm:
 | 🎞 **Ken Burns tự động** | Tự thêm chuyển động zoom / pan cho mọi ảnh tĩnh |
 | 🔄 **Đổi khung một chạm** | Đổi 16:9 ↔ 9:16 và tự bật nền làm mờ để không bị viền đen |
 | 💾 **File dự án .mink** | Đóng gói dự án **cùng toàn bộ media** thành một file để chuyển máy |
-| 📤 **Xuất không watermark** | MP4 (H.264 / **HEVC** / **AV1**, AAC hoặc Opus) / WebM (VP9 / AV1), lên tới **4K 60fps**, mã hoá bằng GPU, xuất riêng WAV, chụp khung hình PNG |
+| 📤 **Xuất không watermark** | MP4 (H.264 / **HEVC** / **AV1**, AAC hoặc Opus) / WebM (VP9 / AV1), lên tới **4K 60fps**, mã hoá bằng GPU, xuất riêng **WAV hoặc AAC (.m4a)**, chụp khung hình PNG |
 | 🔒 **Riêng tư tuyệt đối** | Không upload, không tài khoản, dự án tự lưu ngay trên máy |
 | 💽 **Xuất ghi thẳng ổ đĩa** | Video dài bao nhiêu cũng không tràn RAM; huỷ giữa chừng tự dọn file dở |
 | 🍃 **Chế độ tiết kiệm + giám sát tài nguyên** | Xem FPS / thời gian dựng / bộ nhớ ngay trên timeline, một chạm để chạy mượt trên máy yếu |

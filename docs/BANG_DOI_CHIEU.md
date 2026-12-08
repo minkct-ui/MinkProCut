@@ -14,9 +14,9 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **78 có**, **7 một phần**, **25 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **78 có**, **8 một phần**, **24 chưa có** (còn 3 dòng là thông tin, không phải có/không).
 - Chỗ thiếu: **3 mục ưu tiên cao** (đã xong Đợt 1, Đợt 2 và phần lớn Đợt 3), 14 trung bình, 18 thấp.
-- **Khoảng 71% số dòng so sánh được đã có** (78 / 110, chưa tính 7 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
+- **Khoảng 71% số dòng so sánh được đã có** (78 / 110, chưa tính 8 dòng làm được một phần). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; chỗ còn thiếu nhiều nhất là **chuyển động nâng cao, hiệu ứng AI và kho nội dung**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
 - **Điểm MinkProCut hơn hoặc ngang** nhóm đối thủ: giá, dung lượng cài, riêng tư / offline, giọng đọc tiếng Việt offline, GLSL tự viết, đường cong tốc độ, xuất LUFS.
 
@@ -148,7 +148,7 @@
 | Xuất theo vùng In–Out | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Xuất kèm file phụ đề | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | SRT |
 | Xuất riêng âm thanh WAV, ảnh khung PNG | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
-| Xuất MP3 / AAC rời | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Thấp |  |
+| Xuất MP3 / AAC rời | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | Thấp | Đã có AAC (.m4a), tự chuyển sang Opus nếu máy không có AAC; chưa có MP3. Đã thử mã hoá Opus: đúng tần số và thời lượng; AAC chưa thử (Chromium thử nghiệm không có) |
 | Xuất GIF / chuỗi ảnh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | | GIF (bảng màu chung + chỉ ghi vùng đổi) và PNG nén .zip |
 | ProRes / DNxHD / alpha / 10-bit | ❌ | 🟡 | ✅ | ✅ | 🟡 | ✅ | Trung bình | Qua FFmpeg tải riêng, giữ bộ cài nhẹ |
 | Hàng đợi xuất / nhiều tệp một lần | ✅ | 🟡 | ✅ | ✅ | 🟡 | ✅ | | Xếp nhiều cấu hình xuất (MP4/WebM/GIF/PNG) rồi chạy lần lượt |
@@ -204,7 +204,6 @@
 - Lớp phủ dạng video (bụi, light leak, hạt…) — Một phần đã có qua hiệu ứng shader
 - Âm thanh vòm, mixer nhiều kênh
 - Tự đồng bộ âm thanh giữa các nguồn
-- Xuất MP3 / AAC rời
 - Đăng thẳng lên YouTube / TikTok — Cần đăng ký khoá API từng nền tảng
 - Ứng dụng điện thoại — Bản web chạy được trên điện thoại nhưng chưa tối ưu cảm ứng (chưa kiểm chứng)
 

@@ -178,6 +178,41 @@ async function pickAudioCodec(format, bitrate = 192000) {
 }
 
 /**
+ * Mã hoá AudioBuffer (đã trộn, 48 kHz) thành file âm thanh rời: AAC trong .m4a, hoặc Opus trong WebM âm thanh (.weba) nếu máy không có bộ mã hoá AAC.
+ * Trả về { blob, type: 'm4a' | 'weba', codec }
+ */
+export async function encodeAudioFile(buf, { kbps = 192 } = {}) {
+  if (!('AudioEncoder' in window)) throw new Error('Trình duyệt này không có bộ mã hoá âm thanh (WebCodecs)');
+  const bitrate = kbps * 1000;
+  let pick = null;
+  for (const [codec, mux, type] of [['mp4a.40.2', 'aac', 'm4a'], ['opus', 'A_OPUS', 'weba']]) {
+    const cfg = { codec, sampleRate: SR, numberOfChannels: 2, bitrate };
+    try { const r = await AudioEncoder.isConfigSupported(cfg); if (r.supported) { pick = { cfg, mux, type, codec }; break; } } catch {}
+  }
+  if (!pick) throw new Error('Máy này không có bộ mã hoá AAC hay Opus');
+  const target = pick.type === 'm4a' ? new Mp4Target() : new WebmTarget();
+  const muxer = pick.type === 'm4a'
+    ? new Mp4Muxer({ target, fastStart: 'in-memory', firstTimestampBehavior: 'offset', audio: { codec: pick.mux, numberOfChannels: 2, sampleRate: SR } })
+    : new WebmMuxer({ target, firstTimestampBehavior: 'offset', audio: { codec: pick.mux, numberOfChannels: 2, sampleRate: SR } });
+  let err = null;
+  const enc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: (e) => { err = e; } });
+  enc.configure(pick.cfg);
+  const L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, N = 4096;
+  for (let i = 0; i < buf.length; i += N) {
+    if (err) break;
+    const n = Math.min(N, buf.length - i), data = new Float32Array(n * 2);
+    data.set(L.subarray(i, i + n), 0); data.set(R.subarray(i, i + n), n);
+    const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((i / SR) * 1e6), data });
+    enc.encode(ad); ad.close();
+    if (enc.encodeQueueSize > 64) await sleep(1);
+  }
+  await enc.flush(); enc.close();
+  if (err) throw new Error('Lỗi mã hoá âm thanh: ' + (err.message || err));
+  muxer.finalize();
+  return { blob: new Blob([target.buffer], { type: pick.type === 'm4a' ? 'audio/mp4' : 'audio/webm' }), type: pick.type, codec: pick.codec };
+}
+
+/**
  * Nhà cung cấp nguồn video cho xuất file.
  * Đường nhanh: giải mã tuần tự bằng WebCodecs (mỗi khung giải mã đúng 1 lần, GPU nếu có).
  * Dự phòng: tua <video> chính xác từng khung (định dạng lạ, video xoay, codec không hỗ trợ).
