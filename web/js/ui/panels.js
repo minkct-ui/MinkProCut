@@ -19,6 +19,7 @@ import { parseSRT, toSRT, toVTT, toChapters } from '../tools/subtitles.js';
 import { syncClipsToBeats, beatMarkers, autoKenBurns, transitionAll, normalizeClips } from '../tools/pro.js';
 import { player } from '../engine/playback.js';
 import { icon, mascot, MASCOT } from './icons.js';
+import { toggleRecording, recordSupport, isRecording } from './recorder.js';
 
 // Các tab chia nhóm theo luồng làm việc: nhập → thêm nội dung → hiệu chỉnh → công cụ
 export const TAB_GROUPS = [
@@ -65,6 +66,7 @@ export class Panels {
     const box = h('div', { class: 'import-box', onclick: () => document.getElementById('fileInput').click() },
       h('b', {}, '＋ Nhập video, ảnh, nhạc'), h('span', { class: 'dim small' }, 'hoặc kéo thả file vào đây / vào timeline'));
     el.append(box);
+    el.append(this.recordBox());
     const items = Object.values(state.project.media).filter((m) => m.type !== 'lut');
     if (!items.length) el.append(h('div', { class: 'mascot-card' }, mascot('chao', 120), h('b', {}, 'Xin chào, mình là Mink!'), 'Thả video, ảnh hoặc nhạc vào để bắt đầu nhé. Mọi thứ xử lý ngay trên máy bạn – riêng tư & miễn phí.'));
     const grid = h('div', { class: 'media-grid' });
@@ -77,6 +79,22 @@ export class Panels {
       const m = await createColorMedia(cols, cols.length > 1 ? 'Gradient' : 'Màu ' + cols[0], p.width, p.height);
       addMediaClip(m.id);
     } }, h('div', { class: 'sw', style: { background: cols.length > 1 ? `linear-gradient(135deg, ${cols.join(',')})` : cols[0], border: '1px solid var(--line2)' } })))));
+  }
+
+  /** Ghi màn hình / webcam (kèm micro) */
+  recordBox() {
+    const sup = recordSupport();
+    const mic = h('input', { type: 'checkbox', checked: this.recMic !== false });
+    mic.addEventListener('change', () => { this.recMic = mic.checked; });
+    const btn = (kind, text, title) => {
+      const b = h('button', { class: 'btn small', title, disabled: !sup[kind] }, text);
+      b.addEventListener('click', () => toggleRecording(kind, { mic: mic.checked, onChange: (on) => { b.textContent = on ? '⏹ Dừng' : text; b.classList.toggle('danger', on); } }));
+      return b;
+    };
+    return h('div', { class: 'rec-box' },
+      h('div', { class: 'rec-btns' }, btn('screen', '🖥 Ghi màn hình', 'Chọn màn hình / cửa sổ / thẻ để ghi'), btn('cam', '📷 Ghi webcam', 'Ghi hình từ webcam')),
+      h('label', { class: 'rec-mic' }, mic, ' Ghi kèm micro'),
+      sup.screen ? null : h('div', { class: 'hint' }, 'Ghi màn hình cần trình duyệt/ứng dụng hỗ trợ — nếu nút bị khoá, hãy dùng bản Chrome/Edge mới.'));
   }
 
   mediaItem(m) {
