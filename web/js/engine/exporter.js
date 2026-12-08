@@ -4,9 +4,10 @@ import { Muxer as WebmMuxer, ArrayBufferTarget as WebmTarget, StreamTarget as We
 import { Compositor, clipWindow } from '../render/compositor.js';
 import { MediaPool } from './playback.js';
 import { ensureAudio, releaseAudio, runtime } from '../media/library.js';
-import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, AudioReader, resample, FrameReader } from '../media/decoder.js';
+import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, AudioReader, resample, FrameReader, ReverseFrameReader } from '../media/decoder.js';
 import { sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration, rateAt } from '../core/model.js';
 import { clamp, waitEvent, sleep } from '../core/util.js';
+import { reversedBuffer, reverseArray } from '../media/reverse.js';
 
 const SR = 48000;
 
@@ -43,7 +44,8 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
         if (rd) {
           try {
             const PAD = 0.01, sa = sourceTime(clip, cs), sb = sourceTime(clip, ce);
-            const planes = await rd.read(sa - PAD, sb + PAD);
+            let planes = await rd.read(Math.min(sa, sb) - PAD, Math.max(sa, sb) + PAD);
+            if (clip.reverse) planes = planes.map(reverseArray); // phát ngược: đảo mẫu rồi phát xuôi
             if (speed === 1 && !clip.speedCurve) { // khớp lưới mẫu 48kHz của dự án, lọc sinc chất lượng cao
               const n = Math.round(dur * SR);
               buf = new AudioBuffer({ length: n, numberOfChannels: planes.length, sampleRate: SR });
@@ -58,7 +60,10 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
         }
       }
       if (!buf && clip.type === 'video' && (await hasAudioTrack(rt?.blob)) === false) continue; // video không có tiếng
-      if (!buf) buf = await ensureAudio(clip.mediaId);
+      if (!buf) {
+        buf = await ensureAudio(clip.mediaId);
+        if (buf && clip.reverse) { buf = reversedBuffer(buf); off = buf.duration - sourceTime(clip, cs); }
+      }
       if (!buf) continue;
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -80,7 +85,8 @@ export async function mixAudio(project, t0, t1, { streaming = true, readers } = 
       }
       gain.gain.setValueCurveAtTime(curve, cs - t0, dur);
       if (off >= buf.duration) continue;
-      src.start(cs - t0, off, clip.speedCurve ? sourceTime(clip, ce) - sourceTime(clip, cs) + 0.02 : dur * speed);
+      const lead = off < 0 ? -off / speed : 0; // phát ngược: nguồn ngắn hơn clip chút → lùi điểm bắt đầu thay vì lỗi offset âm
+      src.start(Math.max(0, cs - t0 + lead), Math.max(0, off), clip.speedCurve ? Math.abs(sourceTime(clip, ce) - sourceTime(clip, cs)) + 0.02 : dur * speed);
     }
   }
   return await ctx.startRendering();
@@ -194,7 +200,7 @@ class ExportProvider {
         let rd = null;
         if (this.fast && (clip.speed || 1) > 0) {
           const src = await openVideoSource(runtime.get(clip.mediaId)?.blob);
-          if (src) { try { rd = new FrameReader(src, { software: await softwareDecodable(src) }); } catch (e) { console.warn(e); } }
+          if (src) { try { const o = { software: await softwareDecodable(src), fps: this.project.fps }; rd = clip.reverse ? new ReverseFrameReader(src, o) : new FrameReader(src, o); } catch (e) { console.warn(e); } }
         }
         this.readers.set(clip.id, rd);
         this.opening.delete(clip.id);

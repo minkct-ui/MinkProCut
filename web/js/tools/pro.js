@@ -1,19 +1,19 @@
 // Công cụ Pro tác động lên dự án (đều hoàn tác được)
 import { state, commit, toast, select } from '../core/store.js';
-import { findClip, clipEnd, srcSpan, effSpeed, timelineTime, sortTrack, cloneClip, mainTrack, setKeyframe, visualTracks, createClip } from '../core/model.js';
+import { findClip, clipEnd, srcSpan, srcRange, srcAvail, effSpeed, timelineTime, sortTrack, cloneClip, mainTrack, setKeyframe, visualTracks, createClip } from '../core/model.js';
 import { ensureAudio, addMedia } from '../media/library.js';
 import { detectBeats, detectSpeech, normalizeGain, applyVoiceFx } from './audio-tools.js';
 import { placeClip } from '../core/actions.js';
 
 const P = () => state.project;
 
-function srcRange(clip) { return [clip.in, clip.in + srcSpan(clip)]; }
 
 /** Xoá khoảng lặng: cắt clip thành các đoạn có tiếng và dồn lại */
 export async function removeSilence(clipId, opts = {}) {
   const f = findClip(P(), clipId);
   if (!f) return;
   const { clip, track } = f;
+  if (clip.reverse) return toast('Clip đang phát ngược – hãy tắt "Phát ngược" trước khi xoá khoảng lặng', 'warn');
   const buf = await ensureAudio(clip.mediaId);
   if (!buf) return toast('Clip không có âm thanh để phân tích', 'warn');
   const [a, b] = srcRange(clip);
@@ -74,7 +74,7 @@ export function syncClipsToBeats(everyN = 1) {
     const s = beats[bi], e = beats[bi + everyN];
     c.start = s;
     let d = e - s;
-    if (c.type === 'video') { const m = p.media[c.mediaId]; d = Math.min(d, (m.duration - c.in) / effSpeed(c)); }
+    if (c.type === 'video') { const m = p.media[c.mediaId]; d = Math.min(d, srcAvail(c, m.duration) / effSpeed(c)); }
     c.duration = Math.max(0.1, d);
     bi += everyN;
   }
@@ -122,10 +122,11 @@ export async function voiceChange(clipId, fxId) {
     clip.muted = true;
     const ac = createClip('audio', { mediaId: meta.id, name: '🎭 ' + fxId });
     Object.assign(ac, { start: clip.start, duration: clip.duration, speed: clip.speed || 1, role: 'voice' });
+    if (clip.reverse) Object.assign(ac, { reverse: true, in: srcSpan(clip) });
     if (clip.speedCurve) ac.speedCurve = clip.speedCurve.map((p) => [...p]);
     placeClip(ac, null);
   } else {
-    clip.mediaId = meta.id; clip.in = 0;
+    clip.mediaId = meta.id; clip.in = clip.reverse ? srcSpan(clip) : 0;
     clip.name = '🎭 ' + (clip.name || fxId);
   }
   commit('Đổi giọng');

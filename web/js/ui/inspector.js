@@ -1,7 +1,7 @@
 // Bảng thuộc tính bên phải: chỉnh clip đang chọn (biến đổi, keyframe, màu, hiệu ứng, chữ, âm thanh…)
 import { state, bus, commit, touch, select, toast } from '../core/store.js';
 import {
-  findClip, propValue, setKeyframe, srcSpan, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST,
+  findClip, propValue, setKeyframe, srcSpan, srcRange, srcAvail, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST,
 } from '../core/model.js';
 import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS, CUSTOM_GLSL_TEMPLATE } from '../render/shaders.js';
 import { FONTS } from '../render/text.js';
@@ -147,7 +147,7 @@ export class Inspector {
     if (clip.type === 'video') this.speedSection(b, clip);
     b.append(section('Thời lượng', slider({ label: 'Độ dài (giây)', min: 0.1, max: 120, step: 0.1, value: clip.duration, set: (v) => {
       let d = v;
-      if (clip.type === 'video') { const m = state.project.media[clip.mediaId]; d = Math.min(d, (m.duration - clip.in) / effSpeed(clip)); }
+      if (clip.type === 'video') { const m = state.project.media[clip.mediaId]; d = Math.min(d, srcAvail(clip, m.duration) / effSpeed(clip)); }
       clip.duration = d;
     } })));
   }
@@ -168,13 +168,23 @@ export class Inspector {
     b.append(box);
   }
 
+  /** Ô chọn "Phát ngược": đổi hướng đọc nguồn nhưng giữ nguyên đoạn nguồn đang dùng */
+  reverseCheck(clip) {
+    return check({ label: 'Phát ngược', value: !!clip.reverse, text: 'Chạy clip từ cuối về đầu (cả âm thanh)', set: (v) => {
+      const [lo, hi] = srcRange(clip);
+      if (v) clip.reverse = true; else delete clip.reverse;
+      clip.in = v ? hi : lo;
+    } });
+  }
+
   speedSection(b, clip) {
     const m = state.project.media[clip.mediaId];
     b.append(section('Tốc độ',
+      this.reverseCheck(clip),
       slider({ label: clip.speedCurve ? 'Tốc độ nền (×)' : 'Tốc độ (×)', min: 0.1, max: 10, step: 0.05, value: clip.speed || 1, set: (v) => {
         const srcDur = srcSpan(clip);
         clip.speed = v;
-        clip.duration = Math.min(srcDur, m ? m.duration - clip.in : srcDur) / effSpeed(clip);
+        clip.duration = Math.min(srcDur, m ? srcAvail(clip, m.duration) : srcDur) / effSpeed(clip);
       } }),
       h('div', { class: 'grid sm' }, [0.25, 0.5, 1, 1.5, 2, 4].map((s) => h('div', { class: 'tile' + (clip.speed === s ? ' active' : ''), onclick: () => {
         const srcDur = srcSpan(clip); clip.speed = s; clip.duration = srcDur / effSpeed(clip); commit('Tốc độ');

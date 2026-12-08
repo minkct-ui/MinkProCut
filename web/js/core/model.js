@@ -163,18 +163,33 @@ export const srcSpan = (clip) => clip.duration * effSpeed(clip);
 /** Tốc độ tức thời tại thời điểm t của timeline */
 export const rateAt = (clip, t) => (clip.speed || 1) * (clip.speedCurve ? curveAt(clip.speedCurve, (t - clip.start) / Math.max(1e-6, clip.duration)) : 1);
 
+// Phát ngược: clip.reverse = true → clip.in là điểm nguồn TẠI ĐẦU clip (đầu cao của đoạn), nguồn chạy lùi theo thời gian.
+export const srcDir = (clip) => (clip.reverse ? -1 : 1);
+/** Đoạn nguồn clip dùng: [thấp, cao] */
+export function srcRange(clip) {
+  const span = srcSpan(clip);
+  return clip.reverse ? [clip.in - span, clip.in] : [clip.in, clip.in + span];
+}
+/** Độ dài nguồn còn lại (giây) tính từ điểm vào theo hướng phát – để giới hạn kéo dài clip */
+export const srcAvail = (clip, mediaDur) => (clip.reverse ? clip.in : Math.max(0, (mediaDur || 0) - clip.in));
+
 export function sourceTime(clip, t) {
-  if (!clip.speedCurve) return clip.in + (t - clip.start) * (clip.speed || 1);
+  const dir = srcDir(clip);
+  if (!clip.speedCurve) return clip.in + dir * (t - clip.start) * (clip.speed || 1);
   const D = Math.max(1e-6, clip.duration);
   const u = Math.max(0, Math.min(1, (t - clip.start) / D));
-  return clip.in + (clip.speed || 1) * D * curveIntegral(clip.speedCurve, u) + Math.max(0, t - clip.start - D) * rateAt(clip, clip.start + D);
+  return clip.in + dir * ((clip.speed || 1) * D * curveIntegral(clip.speedCurve, u) + Math.max(0, t - clip.start - D) * rateAt(clip, clip.start + D));
 }
 
-/** Ngược lại: thời điểm trên timeline ứng với vị trí nguồn ts (chia đôi – hàm đơn điệu tăng) */
+/** Ngược lại: thời điểm trên timeline ứng với vị trí nguồn ts (chia đôi – hàm đơn điệu) */
 export function timelineTime(clip, ts) {
-  if (!clip.speedCurve) return clip.start + (ts - clip.in) / (clip.speed || 1);
+  const dir = srcDir(clip);
+  if (!clip.speedCurve) return clip.start + dir * (ts - clip.in) / (clip.speed || 1);
   let lo = clip.start, hi = clip.start + clip.duration;
-  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (sourceTime(clip, m) < ts) lo = m; else hi = m; }
+  for (let i = 0; i < 40; i++) {
+    const m = (lo + hi) / 2;
+    if ((sourceTime(clip, m) - ts) * dir < 0) lo = m; else hi = m;
+  }
   return (lo + hi) / 2;
 }
 

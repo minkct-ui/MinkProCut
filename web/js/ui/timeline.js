@@ -1,6 +1,6 @@
 // Timeline đa track: kéo thả, cắt tỉa, hít dính, chọn vùng, thumbnail & dạng sóng
 import { state, bus, commit, touch, select, toast } from '../core/store.js';
-import { displayTracks, mainTrack, clipEnd, projectDuration, findClip, isFree, sortTrack, effSpeed, sourceTime, rateAt } from '../core/model.js';
+import { displayTracks, mainTrack, clipEnd, projectDuration, findClip, isFree, sortTrack, effSpeed, sourceTime, rateAt, srcDir, srcAvail } from '../core/model.js';
 import { moveClip, addMediaClip, removeEmptyTracks } from '../core/actions.js';
 import { runtime, importFiles } from '../media/library.js';
 import { player } from '../engine/playback.js';
@@ -167,6 +167,7 @@ export class Timeline {
     if (clip.type === 'adjust') label = '✨ ' + (clip.name || 'Lớp điều chỉnh');
     if (clip.speedCurve) label = `〰 ${SPEED_CURVE_NAME(clip)} · ` + label;
     else if (clip.speed && clip.speed !== 1) label = `${clip.speed}× · ` + label;
+    if (clip.reverse) label = '⏪ ' + label;
     el.append(h('div', { class: 'lbl' }, label));
     const badges = [];
     if (clip.effects?.length) badges.push('✨' + clip.effects.length);
@@ -196,7 +197,7 @@ export class Timeline {
       const th = rt.thumbs[0].img;
       const tw = Math.max(20, (th.width / th.height) * ch);
       for (let x = 0; x < cw; x += tw) {
-        const srcT = clip.speedCurve ? sourceTime(clip, clip.start + (x + tw / 2) / z) : clip.in + ((x + tw / 2) / z) * sp;
+        const srcT = clip.speedCurve ? sourceTime(clip, clip.start + (x + tw / 2) / z) : clip.in + srcDir(clip) * ((x + tw / 2) / z) * sp;
         let best = rt.thumbs[0];
         for (const t of rt.thumbs) if (Math.abs(t.t - srcT) < Math.abs(best.t - srcT)) best = t;
         g.drawImage(best.img, x, 0, tw, ch);
@@ -211,10 +212,10 @@ export class Timeline {
       const vol = clip.muted ? 0.15 : Math.min(1.6, clip.volume ?? 1);
       for (let x = 0; x < cw; x++) {
         const cv = clip.speedCurve;
-        const srcT = cv ? sourceTime(clip, clip.start + x / z) : clip.in + (x / z) * sp;
-        const i = Math.floor(srcT * rate);
-        let v = 0;
+        const srcT = cv ? sourceTime(clip, clip.start + x / z) : clip.in + srcDir(clip) * (x / z) * sp;
         const span = Math.max(1, Math.ceil(((cv ? rateAt(clip, clip.start + x / z) : sp) * rate) / z));
+        const i = Math.floor(srcT * rate) - (clip.reverse ? span : 0);
+        let v = 0;
         for (let j = 0; j < span; j++) v = Math.max(v, data[i + j] || 0);
         v = Math.min(1, v * vol);
         const hgt = Math.max(0.5, v * amp);
@@ -348,14 +349,14 @@ export class Timeline {
           const prevEnd = Math.max(0, ...neighbors.filter((c) => clipEnd(c) <= o.start + 1e-3).map(clipEnd));
           const sn = this.snap([o.start + d], cands); d += sn.d; this.showSnap(sn.at);
           let ns = clamp(o.start + d, prevEnd, o.start + o.duration - 2 / fps);
-          if (clip.type === 'video' || clip.type === 'audio') ns = Math.max(ns, o.start - o.in / sp);
-          clip.start = ns; clip.duration = o.duration - (ns - o.start); clip.in = o.in + (ns - o.start) * sp;
+          if (clip.type === 'video' || clip.type === 'audio') ns = Math.max(ns, o.start - (clip.reverse ? Math.max(0, (meta?.duration || 0) - o.in) : o.in) / sp);
+          clip.start = ns; clip.duration = o.duration - (ns - o.start); clip.in = o.in + srcDir(clip) * (ns - o.start) * sp;
         } else {
           const nextStart = Math.min(Infinity, ...neighbors.filter((c) => c.start >= clipEnd(o) - 1e-3).map((c) => c.start));
           const sn = this.snap([o.start + o.duration + d], cands); d += sn.d; this.showSnap(sn.at);
           let nd = Math.max(2 / fps, o.duration + d);
           if (isFinite(nextStart)) nd = Math.min(nd, nextStart - o.start);
-          if ((clip.type === 'video' || clip.type === 'audio') && meta) nd = Math.min(nd, (meta.duration - o.in) / sp);
+          if ((clip.type === 'video' || clip.type === 'audio') && meta) nd = Math.min(nd, srcAvail({ in: o.in, reverse: clip.reverse }, meta.duration) / sp);
           clip.duration = nd;
         }
         const el = clipEls.get(clip.id);

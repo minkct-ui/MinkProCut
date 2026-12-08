@@ -4,6 +4,8 @@ import { projectDuration, sourceTime, rateAt, clipGainAt, duckFactor, voiceInter
 import { runtime } from '../media/library.js';
 import { clipWindow } from '../render/compositor.js';
 import { clamp } from '../core/util.js';
+import { ensureAudio } from '../media/library.js';
+import { reversedBuffer } from '../media/reverse.js';
 import { previewFpsCap, noteFrame, perf } from '../core/perf.js';
 
 // Số phần tử video/audio giải mã tối đa giữ cùng lúc (mỗi phần tử giữ bộ giải mã + bộ đệm khung)
@@ -81,7 +83,14 @@ class Player {
     this.provider = { get project() { return state.project; }, videoFor: (clip) => this.pool.get(clip)?.el };
     this.pending = false;
     this.lastScopes = 0;
-    bus.on('project', () => { this.pool.prune(state.project); this.requestRender(); });
+    this.rev = new Map(); // clipId → nguồn âm thanh phát ngược {src, gain, endT, tStart}
+    bus.on('project', () => {
+      this.pool.prune(state.project);
+      const live = new Set();
+      for (const t of state.project.tracks) for (const c of t.clips) if (c.reverse) live.add(c.id);
+      for (const id of [...this.rev.keys()]) if (!live.has(id)) this.stopRev(id);
+      this.requestRender();
+    });
     bus.on('proxy', () => this.requestRender()); // get() tự đổi sang proxy/gốc khi URL thay đổi
     bus.on('perf', () => this.requestRender());
     bus.on('time', () => { if (!state.playing) this.requestRender(); });
@@ -118,6 +127,7 @@ class Player {
     if (!state.playing) return;
     state.playing = false;
     this.pool.pauseAll();
+    for (const id of [...this.rev.keys()]) this.stopRev(id);
     bus.emit('playstate');
     this.requestRender();
   }
@@ -175,6 +185,7 @@ class Player {
         const el = it.el;
         const meta = p.media[clip.mediaId];
         if (!inRange) {
+          this.stopRev(clip.id);
           if (!el.paused) el.pause();
           if (it.gain) it.gain.gain.value = 0;
           // ở xa đầu phát → trả bộ giải mã cho hệ thống
@@ -192,6 +203,14 @@ class Player {
         const needAudio = track.kind === 'audio' || clip.type === 'video';
         if (!visual && track.kind === 'visual' && !needAudio) return;
         const rate = clamp(rateAt(clip, t), 0.0625, 16); // đường cong tốc độ: đổi tốc độ phát theo từng khung
+        if (clip.reverse) { // <video> không phát lùi được: tua đến đúng khung ở mỗi lần dựng, âm thanh phát từ bản đảo
+          if (!el.paused) el.pause();
+          if (Math.abs(el.currentTime - desired) > 0.5 / p.fps && !el.seeking) el.currentTime = desired;
+          this.syncRev(clip, t, desired, rate, playing && needAudio && (it.gain ? true : !!this.audio) && !track.muted && !clip.muted && meta?.hasAudio !== false,
+            () => { let g = clipGainAt(clip, clamp(t, clip.start, clipEnd(clip) - 1e-3)); if (t < clip.start || t >= clipEnd(clip)) g = 0; if (clip.role === 'music') g *= duckFactor(p, t, voice); return g; });
+          return;
+        }
+        this.stopRev(clip.id);
         if (Math.abs(el.playbackRate - rate) > rate * 0.02) el.playbackRate = rate;
         if (playing) {
           if (el.paused) { el.currentTime = desired; el.play().catch(() => {}); }
@@ -208,6 +227,47 @@ class Player {
         }
       });
     }
+  }
+
+  stopRev(id) {
+    const r = this.rev?.get(id);
+    if (!r) return;
+    try { r.src.stop(); r.src.disconnect(); r.gain.disconnect(); } catch {}
+    this.rev.delete(id);
+  }
+
+  /** Âm thanh của clip phát ngược: phát bản đảo của AudioBuffer, định vị lại khi nhảy đầu phát */
+  syncRev(clip, t, desired, rate, active, gainFn) {
+    const ctx = this.audio?.ctx;
+    if (!active || !ctx) { this.stopRev(clip.id); return; }
+    const rt = runtime.get(clip.mediaId);
+    const buf = rt?.audioBuffer;
+    if (!buf) { // chưa giải mã → giải mã nền rồi lần sau mới có tiếng
+      if (!rt || rt.revDecoding) return;
+      rt.revDecoding = true;
+      ensureAudio(clip.mediaId).finally(() => { rt.revDecoding = false; });
+      return;
+    }
+    let r = this.rev.get(clip.id);
+    // đầu phát lệch khỏi vị trí dự kiến (tua / vòng lặp) → bắt đầu lại
+    if (r && Math.abs(r.srcAt - (t - r.tAt) * r.rate - desired) > 0.25) { this.stopRev(clip.id); r = null; }
+    if (!r) {
+      const rb = reversedBuffer(buf);
+      const src = ctx.createBufferSource();
+      src.buffer = rb;
+      src.playbackRate.value = rate;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      src.connect(gain).connect(this.audio.master);
+      const off = clamp(rb.duration - desired, 0, Math.max(0, rb.duration - 0.01));
+      src.start(0, off);
+      r = { src, gain, rate, srcAt: desired, tAt: t };
+      this.rev.set(clip.id, r);
+    } else if (Math.abs(r.rate - rate) > rate * 0.02) { // đổi tốc độ giữa chừng: cập nhật điểm gốc
+      r.srcAt = r.srcAt - (t - r.tAt) * r.rate; r.tAt = t; r.rate = rate;
+      r.src.playbackRate.value = rate;
+    }
+    r.gain.gain.setTargetAtTime(gainFn(), ctx.currentTime, 0.015);
   }
 
   frame() {

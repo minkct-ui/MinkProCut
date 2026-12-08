@@ -2,7 +2,7 @@
 // Giải mã tuần tự một lần (WebCodecs) – chỉ đọc mặt phẳng độ sáng, so sánh lưới 32×18 + histogram
 // giữa các khung liên tiếp với ngưỡng thích nghi (bỏ qua chuyển động nhanh, chớp sáng ngắn).
 import { state, commit, toast, select } from '../core/store.js';
-import { findClip, clipEnd, srcSpan, timelineTime } from '../core/model.js';
+import { findClip, clipEnd, srcRange, timelineTime } from '../core/model.js';
 import { splitAt } from '../core/actions.js';
 import { runtime } from '../media/library.js';
 import { openVideoSource, softwareDecodable } from '../media/decoder.js';
@@ -122,7 +122,7 @@ export async function autoSplitScenes(ids, opts = {}) {
     const f = findClip(P, id);
     if (!f || f.clip.type !== 'video') continue;
     const { clip, track } = f;
-    const a = clip.in, b = clip.in + srcSpan(clip);
+    const [a, b] = srcRange(clip);
     const cuts = await detectScenes(runtime.get(clip.mediaId)?.blob, { ...opts, from: a, to: b });
     let cur = clip;
     newSel.push(clip.id);

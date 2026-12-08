@@ -89,7 +89,7 @@ Bản Windows có thêm:
 - Hoàn tác / làm lại không giới hạn, sao chép / dán, mốc, điểm In / Out
 - Khung hình 16:9, 9:16 (TikTok / Reels / Shorts), 1:1, 4:5, 21:9…; nền màu trơn hoặc **nền làm mờ**
 - Biến đổi: vị trí, tỉ lệ, xoay, độ mờ, lật, cắt khung; **keyframe** cho mọi thuộc tính với 8 kiểu easing
-- Tốc độ 0.1× đến 10×, đóng băng khung hình, tách âm thanh khỏi video
+- Tốc độ 0.1× đến 10×, **phát ngược** (hình + tiếng, xuất đúng từng khung), đóng băng khung hình, tách âm thanh khỏi video
 
 ### Hiệu ứng (GPU, WebGL2)
 - **79 hiệu ứng** chia 11 nhóm kiểu CapCut (Phổ biến, Glitch, Retro, Ánh sáng, Nghệ thuật, Méo, Chuyển động, Thời tiết, Khung & viền, Màu động, Cơ bản) có **ô tìm kiếm** + hiệu ứng GLSL tự viết. Mới: khối glitch, vỡ khối nén, màn hình CRT, camera DV, cháy phim, chói ống kính, tia sáng, lấp lánh sao, màu nước, sơn dầu, giữ một màu, phồng/thắt, mờ xoay, vệt bóng ma, pháo giấy, hoa anh đào, đom đóm, bong bóng, sương mù, bo góc, viền sáng, khung ảnh… Trước đó: glitch số, tách màu RGB, băng VHS, phim cũ, hạt phim, gương, kính vạn hoa, viền neon, truyện tranh, rung máy quay, gợn sóng, mắt cá, tuyết rơi, mưa, bokeh lấp lánh, tim bay, zoom mờ tốc độ, tilt-shift, pop art 4 ô…
