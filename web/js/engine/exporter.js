@@ -307,6 +307,11 @@ class ExportProvider {
  */
 export async function exportVideo(project, opts) {
   const { fps, format } = opts;
+  if (project.tracks.some((t) => t.clips.some((c) => c.bgremove?.enabled))) { // tách nền AI: nạp mô hình trước khi dựng khung
+    opts.onProgress?.(0, 'Đang nạp mô hình tách nền…');
+    const { loadSegmenter } = await import('../render/segment.js');
+    await loadSegmenter().catch((e) => { throw new Error('Không nạp được mô hình tách nền AI: ' + (e.message || e)); });
+  }
   const w = Math.round(opts.width / 2) * 2, h = Math.round(opts.height / 2) * 2;
   const t0 = opts.t0 ?? 0, t1 = opts.t1 ?? projectDuration(project);
   if (t1 - t0 <= 0) throw new Error('Dự án trống – chưa có gì để xuất');

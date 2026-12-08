@@ -62,6 +62,7 @@ export function createClip(type, opts = {}) {
       effects: [],
       chroma: { enabled: false, color: '#00ff00', similarity: 0.35, smoothness: 0.08, spill: 0.5 },
       mask: { type: 'none', x: 0.5, y: 0.5, w: 0.6, h: 0.6, rotation: 0, feather: 0.05, roundness: 0, invert: false },
+      bgremove: { enabled: false, threshold: 0.5, softness: 0.25, invert: false },
       animIn: { type: 'none', duration: 0.5 }, animOut: { type: 'none', duration: 0.5 }, animLoop: { type: 'none', speed: 1 },
       transitionIn: { type: 'none', duration: 0.6 },
     });

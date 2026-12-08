@@ -6,6 +6,7 @@ import { clipWindow } from '../render/compositor.js';
 import { clamp } from '../core/util.js';
 import { ensureAudio } from '../media/library.js';
 import { reversedBuffer } from '../media/reverse.js';
+import { onSegState } from '../render/segment.js';
 import { previewFpsCap, noteFrame, perf } from '../core/perf.js';
 
 // Số phần tử video/audio giải mã tối đa giữ cùng lúc (mỗi phần tử giữ bộ giải mã + bộ đệm khung)
@@ -91,6 +92,7 @@ class Player {
       for (const id of [...this.rev.keys()]) if (!live.has(id)) this.stopRev(id);
       this.requestRender();
     });
+    onSegState(() => this.requestRender()); // mô hình tách nền vừa tải xong → dựng lại khung
     bus.on('proxy', () => this.requestRender()); // get() tự đổi sang proxy/gốc khi URL thay đổi
     bus.on('perf', () => this.requestRender());
     bus.on('time', () => { if (!state.playing) this.requestRender(); });

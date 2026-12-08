@@ -68,6 +68,7 @@ uniform float u_maskType;
 uniform vec4 u_mask;
 uniform float u_maskRot, u_maskFeather, u_maskRound, u_maskInv;
 uniform vec2 u_size;
+uniform sampler2D u_bg; uniform vec3 u_bgp; uniform float u_bgInv;
 vec2 chromaVec(vec3 c){ return vec2(-0.1687*c.r - 0.3313*c.g + 0.5*c.b, 0.5*c.r - 0.4187*c.g - 0.0813*c.b); }
 float maskAlpha(vec2 uv){
   if (u_maskType < 0.5) return 1.0;
@@ -104,6 +105,11 @@ void main(){
     c.a *= a;
     float sp = 1.0 - smoothstep(u_sim * 0.5, u_sim * 0.5 + 0.25, d);
     c.rgb = mix(c.rgb, vec3(luma(c.rgb)), sp * u_spill);
+  }
+  if (u_bgp.x > 0.5) {
+    float bm = texture(u_bg, tuv).r;
+    if (u_bgInv > 0.5) bm = 1.0 - bm;
+    c.a *= smoothstep(u_bgp.y, u_bgp.z, bm);
   }
   if (u_doGrade > 0.5) c.rgb = grade(c.rgb, v_uv);
   c.a *= maskAlpha(v_uv) * u_opacity;

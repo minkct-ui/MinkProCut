@@ -5,6 +5,7 @@ import {
   buildEffectSource, effectUniforms, gradeUniforms, buildTransitionSource, transitionUniforms,
 } from './shaders.js';
 import { rasterizeText } from './text.js';
+import { segment, loadSegmenter, segmenterReady, SEG } from './segment.js';
 import { runtime } from '../media/library.js';
 import { propValue, animModifiers, clipEnd, fxResolve } from '../core/model.js';
 import { hexToRgb, clamp } from '../core/util.js';
@@ -132,7 +133,7 @@ export class Compositor {
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, vf.w, vf.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, vf.data);
           tx.stamp = 'r' + vf.stamp;
         }
-        tx.w = vf.w; tx.h = vf.h;
+        tx.w = vf.w; tx.h = vf.h; tx.src = null; tx.rgba = vf;
         return tx;
       }
       if (vf) {
@@ -160,8 +161,44 @@ export class Compositor {
         tx.stamp = stamp;
       } catch (e) { console.warn('upload', e); }
     }
-    tx.w = w; tx.h = h;
+    tx.w = w; tx.h = h; tx.src = el; tx.rgba = null;
     return tx;
+  }
+
+  /** Texture 1×1 trắng gắn vào unit 1 khi không có mặt nạ (sampler luôn phải trỏ vào texture hợp lệ) */
+  bgDefault(gl) {
+    if (!this._bgDef || this._bgDefGl !== gl) {
+      const t = createTexture(gl);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255]));
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      this._bgDef = { tex: t }; this._bgDefGl = gl;
+    }
+    return this._bgDef;
+  }
+
+  /** Ma trận alpha "tách nền AI" của clip tại khung hiện tại (texture R8 256×256), hoặc null nếu chưa sẵn sàng */
+  bgMask(clip, tx) {
+    const gl = this.gl;
+    if (!segmenterReady()) { loadSegmenter().catch(() => {}); return null; }
+    const key = 'bg:' + clip.id;
+    let m = this.textures.get(key);
+    if (!m) { m = { tex: createTexture(gl), stamp: null, w: SEG, h: SEG, prev: null }; this.textures.set(key, m); }
+    m.used = this.frameNo;
+    if (m.stamp !== tx.stamp && (tx.src || tx.rgba)) {
+      let out = segment(tx.src, tx.rgba);
+      if (out) {
+        if (clip.type === 'video' && m.prev) for (let i = 0; i < out.length; i++) out[i] = (out[i] * 0.7 + m.prev[i] * 0.3 + 0.5) | 0; // làm mịn theo thời gian, bớt nhấp nháy viền
+        m.prev = out;
+        gl.bindTexture(gl.TEXTURE_2D, m.tex);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, SEG, SEG, 0, gl.RED, gl.UNSIGNED_BYTE, out);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        m.stamp = tx.stamp;
+      }
+    }
+    return m.stamp != null ? m : null;
   }
 
   dropTexture(key) { const t = this.textures.get(key); if (t) { this.gl.deleteTexture(t.tex); this.textures.delete(key); } }
@@ -219,6 +256,8 @@ export class Compositor {
     const g = this.geometry(clip, t, tx, W, H, anim);
     this.geoms.set(clip.id, g);
     if (g.opacity <= 0.001) return true;
+    const br = clip.bgremove?.enabled && clip.type !== 'text' ? this.bgMask(clip, tx) : null;
+    const bgThr = clip.bgremove?.threshold ?? 0.5, bgSoft = Math.max(0.02, clip.bgremove?.softness ?? 0.25);
     const p = this.prog('layer', () => LAYER_FS, VERT_QUAD).use();
     const gu = gradeUniforms(clip.adjust, clip.filter);
     const ck = clip.chroma || {};
@@ -233,7 +272,10 @@ export class Compositor {
       u_maskType: mtypes[mk.type] || 0, u_mask: [mk.x ?? 0.5, mk.y ?? 0.5, mk.w ?? 0.5, mk.h ?? 0.5],
       u_maskRot: mk.rotation || 0, u_maskFeather: mk.feather ?? 0.02, u_maskRound: mk.roundness || 0, u_maskInv: mk.invert ? 1 : 0,
       u_size: [g.w, g.h],
+      u_bg: { i: 1 }, u_bgp: [br ? 1 : 0, bgThr - bgSoft / 2, bgThr + bgSoft / 2], u_bgInv: clip.bgremove?.invert ? 1 : 0,
     });
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, (br || this.bgDefault(gl)).tex);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tx.tex);
     if (blend) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);

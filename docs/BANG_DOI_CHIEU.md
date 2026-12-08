@@ -14,7 +14,7 @@
 
 ## Tóm tắt nhanh
 
-- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **69 có**, **3 một phần**, **38 chưa có** (còn 3 dòng là thông tin, không phải có/không).
+- Tổng **113 dòng** chia 7 nhóm. MinkProCut: **69 có**, **4 một phần**, **37 chưa có** (còn 3 dòng là thông tin, không phải có/không).
 - Chỗ thiếu: **4 mục ưu tiên cao** (đã xong 6 mục ở Đợt 1 và phụ đề tự động), 22 trung bình, 15 thấp.
 - **Khoảng 63% số dòng so sánh được đã có** (69 / 110). Phần cơ bản của dựng, màu, chữ, âm thanh và xuất đã ổn; nhóm thiếu nhiều nhất là **dựng nâng cao và chuyển động (nhóm A và B: 20 dòng chưa có)**. Chỗ thiếu tập trung ở ba mảng: **AI** (phụ đề tự động, tách nền, tracking, tách giọng), **thao tác dựng nâng cao** (keyframe cho hiệu ứng, phát ngược, ghi màn hình, nhóm clip) và **kho nội dung** (nhạc, mẫu, hiệu ứng tải thêm).
 - **Hạng mục mới phát hiện khi rà soát** (chưa có trong đề xuất trước): ghi màn hình / webcam, phát ngược, keyframe cho tham số hiệu ứng, và **hoạt ảnh vào / ra cho video–ảnh còn rất ít** (11 vào, 9 ra, 8 lặp, trong khi chữ đã có 31 kiểu).
@@ -68,7 +68,7 @@
 | Mặt nạ hình học (chữ nhật, elip, đường, dải) + làm mềm | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | 4 hình |
 | Mặt nạ vẽ tự do (pen / Bezier) | ❌ | ✅ | ✅ | ✅ | ✅ | 🟡 | Trung bình |  |
 | Chroma key (phông xanh) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Có khử viền màu |
-| Tách nền bằng AI (không cần phông xanh) | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | Cao | Khoảng cách lớn nhất về hiệu ứng so với CapCut |
+| Tách nền bằng AI (không cần phông xanh) | 🟡 | ✅ | ✅ | ✅ | ✅ | ❌ | Cao | Đã làm một phần (Đợt 2): MediaPipe Selfie Segmenter chạy trên máy, tách NGƯỜI khỏi nền cho ảnh và video, có ngưỡng / độ mềm / đảo ngược. Chưa tách được vật thể bất kỳ; viền còn thô ở tóc, kính, vật nhỏ |
 | Xoá vật thể bằng AI | ❌ | ✅ | ✅ | 🟡 | ✅ | ❌ | Thấp |  |
 | Hình trong hình (PiP), nhiều lớp phủ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  |  |
 | Nền mờ / nền màu / nền gradient | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 |  |  |
@@ -172,7 +172,6 @@
 
 ### Cao
 - Theo dõi chuyển động (tracking) — Cho chữ / nhãn dán / mặt nạ bám theo vật thể
-- Tách nền bằng AI (không cần phông xanh) — Khoảng cách lớn nhất về hiệu ứng so với CapCut
 - Thư viện nhạc / hiệu ứng âm thanh bản quyền — Cần nguồn nội dung có giấy phép; không thể thêm chỉ bằng mã
 - Dự án nhiều giờ, nhiều lớp 4K — Chưa đo trên máy thật; là rủi ro lớn nhất của kiến trúc web
 

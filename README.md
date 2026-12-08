@@ -125,6 +125,7 @@ Bản Windows có thêm:
 | 🔉 **Auto-ducking** | Tự hạ nhạc nền khi có giọng nói, chỉnh được mức giảm (dB) và độ mượt |
 | ◆ **Keyframe cho hiệu ứng** | Mọi tham số số của hiệu ứng (và cường độ) có nút ◆: đặt giá trị tại các mốc, Mink nội suy mượt (8 kiểu easing). Tách clip vẫn giữ nguyên chuyển động |
 | 🎤 **Phụ đề tự động (Whisper)** | Tab Văn bản → Phụ đề → chọn mô hình (Tiny / Base / Small) và ngôn ngữ. Nhận dạng giọng nói **ngay trên máy**, ra từng dòng phụ đề đúng mốc từng từ; đúng cả khi clip đổi tốc độ hoặc phát ngược. Lần đầu tải mô hình (40–250 MB) từ Internet, sau đó dùng offline |
+| 🧑‍🎤 **Tách nền AI** | Clip ảnh / video → tab **Mặt nạ & Tách nền** → *Tách nền AI*: giữ lại người, xoá nền, **không cần phông xanh**. Mô hình MediaPipe chỉ ~0,3 MB, chạy trên máy (có ngưỡng, độ mềm viền, đảo ngược). Dùng được khi xuất video |
 | 🖥 **Ghi màn hình & webcam** | Tab Media → **Ghi màn hình** (chọn màn hình, cửa sổ hoặc thẻ; ghi được cả tiếng hệ thống) hoặc **Ghi webcam**, tuỳ chọn ghi kèm micro. Có thanh nổi hiện thời gian và nút dừng; xong tự đưa vào thư viện và timeline |
 | ✂️ **Xoá khoảng lặng (jump cut)** | Tự phát hiện và cắt các đoạn im lặng trong clip nói |
 | 🥁 **Dò nhịp & cắt theo nhạc** | Phát hiện BPM / nhịp, tự đặt mốc và khớp các clip theo nhịp |
@@ -246,4 +247,6 @@ docs/screenshots/         hình minh hoạ
 - [web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor): MIT; mô hình [RNNoise](https://github.com/xiph/rnnoise) (BSD-3-Clause) và [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT; bản WASM kèm pffft theo giấy phép FFTPACK)
 - [Tauri](https://tauri.app): MIT / Apache-2.0
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime): MIT, tải từ CDN
+- [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) và mô hình Selfie Segmenter: Apache-2.0 (tải từ Internet khi dùng *Tách nền AI*)
+- [transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0) và mô hình [Whisper](https://github.com/openai/whisper) (MIT) của OpenAI (tải khi dùng *Phụ đề tự động*)
 - Mô hình giọng tiếng Việt Piper (vais1000, 25hours_single, vivos): theo giấy phép của từng bộ dữ liệu trên [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)

@@ -5,6 +5,7 @@ import {
 } from '../core/model.js';
 import { clipAnimGroups } from '../core/clipanim.js';
 import { attachHover } from './hoverpreview.js';
+import { segState, onSegState, loadSegmenter } from '../render/segment.js';
 import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS, CUSTOM_GLSL_TEMPLATE } from '../render/shaders.js';
 import { FONTS } from '../render/text.js';
 import { h, clamp, debounce, EASING_LABELS } from '../core/util.js';
@@ -463,6 +464,7 @@ export class Inspector {
         m.type === 'rect' ? slider({ label: 'Bo góc (%)', min: 0, max: 100, scale: 100, value: m.roundness, set: (v) => { m.roundness = v; } }) : null,
         check({ label: 'Đảo ngược', value: m.invert, set: (v) => { m.invert = v; } }),
       ])));
+    if (clip.type === 'video' || clip.type === 'image') this.bgRemoveSection(b, clip);
     const c = clip.chroma;
     b.append(section('Tách nền xanh (Chroma key)',
       check({ label: 'Bật', value: c.enabled, set: (v) => { c.enabled = v; } }),
@@ -472,6 +474,26 @@ export class Inspector {
         slider({ label: 'Độ tương đồng', min: 1, max: 100, scale: 100, value: c.similarity, set: (v) => { c.similarity = v; } }),
         slider({ label: 'Độ mềm cạnh', min: 0, max: 50, scale: 100, value: c.smoothness, set: (v) => { c.smoothness = v; } }),
         slider({ label: 'Khử viền màu', min: 0, max: 100, scale: 100, value: c.spill, set: (v) => { c.spill = v; } }),
+      ] : [])));
+  }
+
+  /** Tách nền AI (người ↔ nền) chạy trên máy, không cần phông xanh */
+  bgRemoveSection(b, clip) {
+    const r = clip.bgremove ||= { enabled: false, threshold: 0.5, softness: 0.25, invert: false };
+    const statusEl = h('div', { class: 'hint' });
+    const paint = () => {
+      statusEl.textContent = { idle: r.enabled ? 'Đang chuẩn bị mô hình…' : '', loading: 'Đang tải mô hình tách nền (~0,3 MB, chỉ lần đầu)…', ready: '✅ Mô hình đã sẵn sàng', error: '⚠ ' + (segState.error || '') }[segState.status] || '';
+    };
+    const off = onSegState(() => { if (!statusEl.isConnected) off(); else paint(); });
+    paint();
+    b.append(section('Tách nền AI (không cần phông xanh)',
+      check({ label: 'Bật', value: r.enabled, text: 'Giữ lại người, xoá nền', set: (v) => { r.enabled = v; if (v) loadSegmenter().catch(() => {}); } }),
+      ...(r.enabled ? [
+        slider({ label: 'Ngưỡng (%)', min: 5, max: 95, scale: 100, value: r.threshold, set: (v) => { r.threshold = v; } }),
+        slider({ label: 'Độ mềm viền (%)', min: 2, max: 80, scale: 100, value: r.softness, set: (v) => { r.softness = v; } }),
+        check({ label: 'Đảo ngược', value: r.invert, text: 'Giữ nền, xoá người', set: (v) => { r.invert = v; } }),
+        statusEl,
+        h('div', { class: 'hint' }, 'Mô hình dành cho người (ảnh chân dung, webcam, người đứng giữa khung). Đặt clip khác hoặc nền màu bên dưới để thấy kết quả.'),
       ] : [])));
   }
 
