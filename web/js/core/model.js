@@ -314,6 +314,11 @@ export function clipGainAt(clip, t) {
   let g = propValue(clip, 'volume', local);
   if (clip.fadeIn > 0 && local < clip.fadeIn) g *= clamp(local / clip.fadeIn, 0, 1);
   if (clip.fadeOut > 0 && local > clip.duration - clip.fadeOut) g *= clamp((clip.duration - local) / clip.fadeOut, 0, 1);
+  if (clip.cfade) for (const f of clip.cfade) { // mờ vào / ra của các clip lồng chứa clip này
+    const lt = t - f.s;
+    if (f.fi > 0 && lt < f.fi) g *= clamp(lt / f.fi, 0, 1);
+    if (f.fo > 0 && lt > f.d - f.fo) g *= clamp((f.d - lt) / f.fo, 0, 1);
+  }
   return Math.max(0, g * (clip.gainMul ?? 1));
 }
 
@@ -410,11 +415,12 @@ export function engineProject(p) {
           // c (đã ở thời gian tuyệt đối) → track con ảo
           const win = [Math.max(c.start, ctx.win[0]), Math.min(c.start + c.duration, ctx.win[1])];
           const gainMul = (ctx.gainMul ?? 1) * (c.muted ? 0 : (c.volume ?? 1));
+          const cfade = [...(ctx.cfade || []), { s: c.start, d: c.duration, fi: c.fadeIn || 0, fo: c.fadeOut || 0 }];
           const vtracks = [];
           for (const it of c.inner?.tracks || []) {
             const vt = { ...it, id: `${c.id}/${it.id}`, engineOnly: true, owner: c.id, muted: ctx.muted || c.muted || it.muted, clips: [] };
             for (const ic of it.clips) {
-              const v = { ...ic, id: `${c.id}/${ic.id}`, start: c.start + ic.start - (c.in || 0), win, gainMul };
+              const v = { ...ic, id: `${c.id}/${ic.id}`, start: c.start + ic.start - (c.in || 0), win, gainMul, cfade: [...cfade] };
               if (ic.win) v.win = [Math.max(win[0], ic.win[0]), Math.min(win[1], ic.win[1])];
               vt.clips.push(v);
             }
@@ -422,7 +428,7 @@ export function engineProject(p) {
           }
           compoundTracks.set(c.id, vtracks);
           extra.push(...vtracks);
-          if (depth < MAX_NEST) expandIn(vtracks, depth + 1, { win, gainMul, muted: ctx.muted || c.muted });
+          if (depth < MAX_NEST) expandIn(vtracks, depth + 1, { win, gainMul, cfade, muted: ctx.muted || c.muted });
         }
       }
     };

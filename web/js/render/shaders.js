@@ -1,4 +1,4 @@
-import { bakeCurves } from '../core/curves.js';
+import { bakeCurves, bakeWheels, bakeHsl } from '../core/curves.js';
 // Thư viện shader: lớp (layer), chỉnh màu, bộ lọc, hiệu ứng, chuyển cảnh, hoà trộn
 import { EXTRA_EFFECTS, EXTRA_TRANSITIONS, EFFECT_CAT_OVERRIDE } from './fxlib.js';
 import { MORE_TRANSITIONS, TRANSITION_CATS, POPULAR_TRANSITIONS } from './fxtrans.js';
@@ -33,6 +33,11 @@ uniform vec3 u_shadowTint;
 uniform vec3 u_highTint;
 uniform vec4 u_cv[65];
 uniform float u_cvOn;
+uniform vec4 u_wh[3];
+uniform float u_whOn;
+uniform vec3 u_hsl[8];
+uniform float u_hslOn;
+const float HSL_HUE[8] = float[8](0.0, 30.0, 60.0, 120.0, 180.0, 240.0, 280.0, 320.0);
 vec4 cvAt(float x){ float f = clamp(x, 0.0, 1.0) * 64.0; int i = int(floor(f)); int j = min(i + 1, 64); return mix(u_cv[i], u_cv[j], f - float(i)); }
 vec3 grade(vec3 c, vec2 uv){
   c *= pow(2.0, u_g[0] * 1.5);
@@ -50,6 +55,27 @@ vec3 grade(vec3 c, vec2 uv){
   l = clamp(luma(c), 0.0, 1.0);
   c += (u_shadowTint - 0.5) * u_g[14] * (1.0 - l) * 0.8;
   c += (u_highTint - 0.5) * u_g[15] * l * 0.8;
+  if (u_whOn > 0.5) { // cân bằng màu 3 vùng: tối cộng, giữa nhân, sáng nhân
+    float lw = clamp(luma(c), 0.0, 1.0);
+    float wS = (1.0 - lw) * (1.0 - lw), wM = 4.0 * lw * (1.0 - lw), wH = lw * lw;
+    c += wS * (u_wh[0].rgb * 0.5 + u_wh[0].a * 0.3);
+    c *= vec3(1.0) + wM * (u_wh[1].rgb * 0.8 + u_wh[1].a * 0.5);
+    c *= vec3(1.0) + wH * (u_wh[2].rgb * 0.8 + u_wh[2].a * 0.5);
+  }
+  if (u_hslOn > 0.5) { // HSL theo 8 dải màu
+    vec3 hv = rgb2hsv(clamp(c, 0.0, 1.0));
+    float hd = hv.x * 360.0, dh = 0.0, ds = 0.0, dl = 0.0;
+    for (int i = 0; i < 8; i++) {
+      float d = abs(hd - HSL_HUE[i]); d = min(d, 360.0 - d);
+      float w = max(0.0, 1.0 - d / 45.0);
+      dh += w * u_hsl[i].x; ds += w * u_hsl[i].y; dl += w * u_hsl[i].z;
+    }
+    float sat = smoothstep(0.04, 0.3, hv.y); // vùng xám không bị ảnh hưởng
+    hv.x = fract(hv.x + dh * sat * (30.0 / 360.0));
+    hv.z = clamp(hv.z * (1.0 + dl * sat * 0.6), 0.0, 1.0);
+    c = hsv2rgb(hv);
+    c = mix(vec3(luma(c)), c, clamp(1.0 + ds * sat, 0.0, 3.0)); // bão hoà: trộn về độ sáng cảm nhận (đỏ giảm bão hoà → xám, không phải trắng)
+  }
   if (u_cvOn > 0.5) { // đường cong màu: từng kênh rồi đường cong sáng chung
     vec3 cc = clamp(c, 0.0, 1.0);
     vec3 t = vec3(cvAt(cc.r).r, cvAt(cc.g).g, cvAt(cc.b).b);
@@ -255,9 +281,10 @@ export function gradeUniforms(adjust, filter) {
   let st = [0.5, 0.5, 0.5], ht = [0.5, 0.5, 0.5];
   if (f.st) { st = hx(f.st[0]); g[14] = (f.st[1] / 100) * k; any = true; }
   if (f.ht) { ht = hx(f.ht[0]); g[15] = (f.ht[1] / 100) * k; any = true; }
-  const cv = bakeCurves(adjust?.curves);
-  if (cv) any = true;
-  return { any, u: { u_g: { fv: g }, u_shadowTint: st, u_highTint: ht, u_cvOn: cv ? 1 : 0, ...(cv ? { u_cv: { fv4: cv } } : {}) } };
+  const cv = bakeCurves(adjust?.curves), wh = bakeWheels(adjust?.wheels), hs = bakeHsl(adjust?.hsl);
+  if (cv || wh || hs) any = true;
+  return { any, u: { u_g: { fv: g }, u_shadowTint: st, u_highTint: ht, u_cvOn: cv ? 1 : 0, u_whOn: wh ? 1 : 0, u_hslOn: hs ? 1 : 0,
+    ...(cv ? { u_cv: { fv4: cv } } : {}), ...(wh ? { u_wh: { fv4: wh } } : {}), ...(hs ? { u_hsl: { fv3: hs } } : {}) } };
 }
 
 // ================== HIỆU ỨNG ==================

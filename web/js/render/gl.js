@@ -43,6 +43,7 @@ export class Program {
       else if (v.i !== undefined) gl.uniform1i(l, v.i);
       else if (v.fv) gl.uniform1fv(l, v.fv);
       else if (v.fv4) gl.uniform4fv(l, v.fv4);
+      else if (v.fv3) gl.uniform3fv(l, v.fv3);
       else if (v.m3) gl.uniformMatrix3fv(l, false, v.m3);
       else if (v.length === 2) gl.uniform2f(l, v[0], v[1]);
       else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]);

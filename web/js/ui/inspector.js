@@ -11,7 +11,7 @@ import { FONTS } from '../render/text.js';
 import { importFont } from '../media/fonts.js';
 import { h, clamp, debounce, EASING_LABELS, easeFn } from '../core/util.js';
 import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row, curveEditor } from './controls.js';
-import { defaultCurves } from '../core/curves.js';
+import { defaultCurves, defaultHsl, defaultWheels, HSL_BANDS, WHEEL_ZONES } from '../core/curves.js';
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
 import { setProp } from './preview.js';
 import { selectedClips, deleteSelection, breakCompound } from '../core/actions.js';
@@ -356,8 +356,10 @@ export class Inspector {
     if (clip.type === 'compound') {
       b.append(section('Âm lượng clip lồng',
         slider({ label: 'Âm lượng (%)', min: 0, max: 300, scale: 100, value: clip.volume ?? 1, set: (v) => { clip.volume = v; } }),
+        slider({ label: 'Mờ vào (giây)', min: 0, max: Math.min(10, clip.duration / 2), step: 0.1, value: clip.fadeIn, set: (v) => { clip.fadeIn = v; } }),
+        slider({ label: 'Mờ ra (giây)', min: 0, max: Math.min(10, clip.duration / 2), step: 0.1, value: clip.fadeOut, set: (v) => { clip.fadeOut = v; } }),
         check({ label: 'Tắt tiếng', value: clip.muted, set: (v) => { clip.muted = v; } }),
-        h('div', { class: 'hint' }, 'Nhân với âm lượng từng clip bên trong. Mờ vào / ra và EQ đặt ở từng clip bên trong (mở clip lồng để chỉnh).')));
+        h('div', { class: 'hint' }, 'Âm lượng và mờ vào / ra nhân với từng clip bên trong. EQ, vang, nén đặt ở từng clip bên trong (mở clip lồng để chỉnh).')));
       return;
     }
     b.append(section('Âm lượng',
@@ -478,6 +480,37 @@ export class Inspector {
     b.append(section('Đường cong màu (curves)',
       curveEditor({ get: () => (clip.adjust.curves ||= defaultCurves()), onChange: () => touch(), onCommit: () => commit('Đường cong màu') }),
       h('div', { class: 'hint' }, 'Chọn kênh Sáng / Đỏ / Lục / Lam. Kéo điểm để uốn đường cong, nhấp vào đường để thêm điểm, nhấp đúp để xoá. Kéo giữa lên = sáng hơn; đường chữ S = tăng tương phản.')));
+
+    // Cân bằng màu 3 vùng: mỗi vùng chọn một sắc (0–360°) + độ mạnh + nâng/hạ độ sáng
+    const wheels = () => (clip.adjust.wheels ||= defaultWheels());
+    b.append(section('Cân bằng màu 3 vùng',
+      ...Object.entries(WHEEL_ZONES).flatMap(([z, name]) => [
+        h('div', { class: 'sub' }, name),
+        slider({ label: 'Sắc (°)', min: 0, max: 360, value: wheels()[z].h, set: (v) => { wheels()[z].h = v; } }),
+        slider({ label: 'Độ mạnh', min: 0, max: 100, value: wheels()[z].s, set: (v) => { wheels()[z].s = v; } }),
+        slider({ label: 'Sáng / tối', min: -100, max: 100, value: wheels()[z].l, set: (v) => { wheels()[z].l = v; } }),
+      ]),
+      h('button', { class: 'btn small', onclick: () => { clip.adjust.wheels = defaultWheels(); commit('Đặt lại cân bằng màu'); } }, '↺ Đặt lại 3 vùng'),
+      h('div', { class: 'hint' }, 'Pha màu riêng cho vùng tối / giữa / sáng (vd. tối ngả xanh teal, sáng ngả cam = “teal & orange”). Sắc 0° đỏ · 60° vàng · 120° lục · 180° lơ · 240° lam · 300° tím.')));
+
+    // HSL theo 8 dải màu
+    const hsl = () => (clip.adjust.hsl ||= defaultHsl());
+    let band = this.hslBand || 0; // nhớ dải đang chọn qua các lần vẽ lại
+    const holder = h('div');
+    const draw = () => {
+      holder.replaceChildren(
+        slider({ label: 'Sắc', min: -100, max: 100, value: hsl()[band].h, set: (v) => { hsl()[band].h = v; } }),
+        slider({ label: 'Bão hoà', min: -100, max: 100, value: hsl()[band].s, set: (v) => { hsl()[band].s = v; } }),
+        slider({ label: 'Độ sáng', min: -100, max: 100, value: hsl()[band].l, set: (v) => { hsl()[band].l = v; } }));
+    };
+    const bandSel = h('select', {}, HSL_BANDS.map((x, i) => h('option', { value: i }, x.name)));
+    bandSel.value = String(band);
+    bandSel.addEventListener('change', () => { band = this.hslBand = +bandSel.value; draw(); });
+    draw();
+    b.append(section('HSL theo dải màu',
+      row('Dải màu', bandSel), holder,
+      h('button', { class: 'btn small', onclick: () => { clip.adjust.hsl = defaultHsl(); commit('Đặt lại HSL'); } }, '↺ Đặt lại HSL'),
+      h('div', { class: 'hint' }, 'Chỉnh riêng một nhóm màu: đổi sắc, tăng / giảm bão hoà hoặc độ sáng chỉ cho màu đó (vd. làm da bớt đỏ, trời xanh sâu hơn, cỏ bớt vàng). Màu khác và vùng xám không bị ảnh hưởng.')));
   }
 
   tab_fx(b, clip) {
