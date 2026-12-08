@@ -380,6 +380,58 @@ export function ungroupSelection() {
   toast('Đã bỏ nhóm', 'ok');
 }
 
+// ---------- Đồng bộ theo âm thanh ----------
+/** Dời nhiều clip, mỗi clip một độ lệch (giây): gỡ hết khỏi track trước rồi đặt lại, clip va chạm thì sang track trống */
+function shiftClips(list) {
+  const p = P();
+  for (const { clip, track } of list) track.clips = track.clips.filter((c) => c !== clip);
+  for (const { clip, delta } of list) clip.start = Math.max(0, +(clip.start + delta).toFixed(4));
+  for (const { clip, track } of list) placeClip(clip, track);
+  for (const t of p.tracks) sortTrack(t);
+}
+/**
+ * Tự đồng bộ các clip đang chọn theo âm thanh: clip đầu tiên được chọn làm chuẩn, các clip còn lại dời cho khớp
+ * (clip cùng nhóm / cùng nguồn đi theo). Trả về [{ id, name, delta, confidence, ok }] (ok=false: không đủ tin cậy nên KHÔNG dời).
+ */
+export async function syncByAudio(ids = null) {
+  const { syncOffset, MIN_CONFIDENCE } = await import('../tools/audiosync.js');
+  const p = P();
+  const order = (ids || state.selection).map((id) => findClip(p, id)).filter((f) => f && (f.clip.type === 'video' || f.clip.type === 'audio') && p.media[f.clip.mediaId]?.hasAudio !== false);
+  if (order.length < 2) { toast('Chọn ít nhất 2 clip có âm thanh (clip đầu tiên là chuẩn)', 'warn'); return []; }
+  const ref = order[0];
+  const refGroup = new Set(ref.clip.group ? p.tracks.flatMap((t) => t.clips).filter((c) => c.group === ref.clip.group).map((c) => c.id) : [ref.clip.id]);
+  toast('Đang phân tích âm thanh…', 'info');
+  const results = [], moves = [];
+  for (const it of order.slice(1)) {
+    if (refGroup.has(it.clip.id) || it.clip.mediaId === ref.clip.mediaId && Math.abs(it.clip.in - ref.clip.in) < 1e-3) continue; // đã chung nguồn
+    const name = it.clip.name || p.media[it.clip.mediaId]?.name || 'clip';
+    try {
+      const r = await syncOffset(ref.clip, it.clip);
+      if (!r) { results.push({ id: it.clip.id, name, delta: 0, confidence: 0, ok: false, why: 'không có âm thanh' }); continue; }
+      results.push({ id: it.clip.id, name, delta: r.delta, confidence: r.confidence, ok: r.ok });
+      if (r.ok) moves.push({ it, delta: r.delta });
+    } catch (e) { results.push({ id: it.clip.id, name, delta: 0, confidence: 0, ok: false, why: String(e.message || e) }); }
+  }
+  if (moves.length) {
+    // không để clip nào âm: nếu có, dời tất cả (kể cả clip chuẩn) sang phải
+    const minStart = Math.min(ref.clip.start, ...moves.map((m) => m.it.clip.start + m.delta));
+    const lift = minStart < 0 ? -minStart : 0;
+    const moved = new Set();
+    const all = p.tracks.flatMap((t) => t.clips.map((clip) => ({ clip, track: t })));
+    const groupOf = (clip) => (clip.group ? all.filter((x) => x.clip.group === clip.group) : all.filter((x) => x.clip === clip));
+    const plan = new Map(); // clip -> delta
+    const add = (clip, d) => { for (const x of groupOf(clip)) if (!plan.has(x.clip) && !moved.has(x.clip)) plan.set(x.clip, d); };
+    for (const m of moves) add(m.it.clip, m.delta + lift);
+    if (lift > 0) add(ref.clip, lift);
+    shiftClips([...plan].filter(([, d]) => Math.abs(d) >= 1e-4).map(([clip, d]) => ({ clip, track: all.find((y) => y.clip === clip).track, delta: d })));
+    commit('Đồng bộ theo âm thanh');
+  }
+  const okN = results.filter((r) => r.ok).length, bad = results.filter((r) => !r.ok);
+  if (okN) toast(`Đã đồng bộ ${okN} clip theo âm thanh${bad.length ? `; ${bad.length} clip không đủ tin cậy nên giữ nguyên (${bad.map((b) => b.name).join(', ')})` : ''}`, bad.length ? 'warn' : 'ok');
+  else toast(`Không tìm thấy âm thanh chung giữa các clip (${MIN_CONFIDENCE}× đỉnh phụ trở lên mới tin cậy) — giữ nguyên`, 'warn');
+  return results;
+}
+
 // ---------- Clip lồng nhau (compound) ----------
 /** Gom các clip đang chọn thành một clip lồng: di chuyển / cắt / hiệu ứng / hoà trộn như một lớp duy nhất (Ctrl+Alt+G) */
 export function makeCompound() {

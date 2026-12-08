@@ -9,7 +9,7 @@ import { importFiles, restoreMedia, runtime, unloadMedia, releaseAudio } from '.
 import { requestProxy, restoreProxies, proxyWorthy, removeProxy } from './media/proxy.js';
 import {
   splitAtPlayhead, trimToPlayhead, pasteAttributes, deleteSelection, duplicateSelection, copySelection, paste, detachAudio, freezeFrame, addMarker,
-  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound, setTool, toggleMainMagnet, toggleLink, enterCompound, exitCompound, toggleCompoundEdit,
+  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound, setTool, toggleMainMagnet, toggleLink, enterCompound, exitCompound, toggleCompoundEdit, syncByAudio,
   cutSelection, toggleClipOff, toggleLockTrack, splitAllTracks, nudgeVolume, jumpCut, jumpMarker, addColorMarker, rangeFromSelection,
 } from './core/actions.js';
 import { joinSelection, closeGaps, removeRange, smoothAudioJoins, appendUnusedMedia } from './core/joincut.js';
@@ -215,7 +215,7 @@ $('#tDup').onclick = duplicateSelection;
 const cutRemove = () => { const t = removeRange(); if (t != null) player.seek(t); };
 $('#tCutMenu').onclick = (e) => openCutMenu(e.currentTarget, {
   split: splitAtPlayhead, splitAll: splitAllTracks, trimLeft: () => trimToPlayhead('left'), trimRight: () => trimToPlayhead('right'),
-  join: joinSelection, closeGaps, removeRange: cutRemove, rippleDelete: () => deleteSelection(true), detachAudio, smooth: () => smoothAudioJoins(), appendAll: appendUnusedMedia, audioTool: audioToolDialog,
+  join: joinSelection, closeGaps, removeRange: cutRemove, rippleDelete: () => deleteSelection(true), detachAudio, smooth: () => smoothAudioJoins(), appendAll: appendUnusedMedia, audioTool: audioToolDialog, syncAudio: () => syncByAudio(),
 });
 $('#tFreeze').onclick = () => freezeFrame((c) => player.pool.get(c)?.el);
 $('#tDetach').onclick = detachAudio;
@@ -322,7 +322,7 @@ const RUN = {
   snap: () => $('#tSnap').click(), skim: () => $('#tSkim').click(), zoomIn: () => timeline.setZoom(state.zoom * 1.3), zoomOut: () => timeline.setZoom(state.zoom / 1.3),
   fit: () => timeline.fit(), export: exportDialog, save: () => $('#btnSave').click(), help: helpDialog,
   // bảng phím CapCut
-  joinClips: joinSelection, closeGaps, removeRange: cutRemove,
+  joinClips: joinSelection, closeGaps, removeRange: cutRemove, syncAudio: () => syncByAudio(),
   cut: cutSelection, toggleOff: toggleClipOff, lockTrack: toggleLockTrack, splitAll: splitAllTracks, detachAudio,
   volUp: () => nudgeVolume(0.1), volDn: () => nudgeVolume(-0.1),
   prevCut: () => jumpCut(-1, (t) => player.seek(t)), nextCut: () => jumpCut(1, (t) => player.seek(t)),
