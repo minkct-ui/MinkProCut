@@ -2,7 +2,7 @@
 import { traceMask, maskPointsAt } from '../core/maskpath.js';
 import { Program, FBO, VERT_QUAD, VERT_FULL, createTexture, quadMatrix } from './gl.js';
 import {
-  LAYER_FS, COPY_FS, INTERP_FS, BLUR_FS, LUT_FS, GRADE_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
+  LAYER_FS, COPY_FS, INTERP_FS, BLUR_FS, LUT_FS, GRADE_FS, NODE_FS, MIXER_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
   buildEffectSource, effectUniforms, gradeUniforms, buildTransitionSource, transitionUniforms,
 } from './shaders.js';
 import { rasterizeText } from './text.js';
@@ -10,6 +10,7 @@ import { segment, loadSegmenter, segmenterReady, SEG } from './segment.js';
 import { runtime } from '../media/library.js';
 import { propValue, animModifiers, clipEnd, fxResolve, engineProject, evalKeys } from '../core/model.js';
 import { hexToRgb, clamp } from '../core/util.js';
+import { compileGraph } from '../core/nodes.js';
 
 /** Khoảng thời gian clip cần hiển thị (gồm phần chồng lấn chuyển cảnh) */
 export function clipWindow(track, idx) {
@@ -542,6 +543,7 @@ export class Compositor {
       if (k <= 0.001) continue; // cường độ 0 → bỏ qua lượt dựng (tiết kiệm GPU)
       if (def.special === 'blur') { cur = this.blur(cur, (prm?.radius ?? 14) * k); continue; }
       if (def.special === 'lut') { cur = this.applyLut(cur, fx, k); continue; }
+      if (def.special === 'nodes') { cur = this.applyNodes(cur, fx, localT); continue; }
       const key = def.custom ? 'fx:custom:' + hash(fx.code || '') : 'fx:' + fx.type;
       const p = this.prog(key, () => buildEffectSource(def, def.custom ? fx.code : undefined));
       if (!p) continue;
@@ -551,6 +553,44 @@ export class Compositor {
       cur = out;
     }
     return cur;
+  }
+
+  /**
+   * Chỉnh màu theo node: dựng đồ thị (đã biên dịch thành các bước theo thứ tự phụ thuộc). Mỗi node ra một FBO; FBO được giải phóng ngay
+   * khi bước cuối cùng dùng nó xong, nên node song song chỉ giữ thêm vài bộ đệm.
+   */
+  applyNodes(src, fx, localT) {
+    let plan;
+    try { plan = compileGraph(fx.graph); } catch { return src; } // đồ thị hỏng (vòng lặp) → bỏ qua
+    if (!plan.steps.length) return src;
+    const res = new Map([['in', src]]);
+    const refs = { ...plan.refs };
+    const dec = (id) => { if (id === 'in') return; if (--refs[id] <= 0 && id !== plan.out) { this.release(res.get(id)); res.delete(id); } };
+    for (const { node, inputs } of plan.steps) {
+      const out = this.acquire(); out.bind(true);
+      if (node.kind === 'mixer') {
+        const p = this.prog('node:mixer', () => MIXER_FS);
+        const texs = inputs.map((id) => res.get(id).tex);
+        while (texs.length < 4) texs.push(texs[0]);
+        const gain = [1, 1, 1, 1]; inputs.forEach((_, i) => { gain[i] = node.gains?.[i] ?? 1; });
+        this.fullPass(p, { u_t0: { i: 0 }, u_t1: { i: 1 }, u_t2: { i: 2 }, u_t3: { i: 3 }, u_n: inputs.length, u_mode: ['avg', 'add', 'screen', 'multiply'].indexOf(node.mode || 'avg'), u_gain: { fv: gain } }, texs, out);
+      } else {
+        const p = this.prog('node:grade', () => NODE_FS);
+        const kq = node.key || {};
+        const gu = gradeUniforms(node.adjust, null);
+        this.fullPass(p, {
+          u_tex: { i: 0 }, u_time: localT, u_mix: node.mix ?? 1, ...gu.u,
+          u_qa: [kq.hue ?? 0, clamp(kq.hueW ?? 30, 0, 180), kq.hueSoft ?? 20, kq.on ? 1 : 0],
+          u_qb: [kq.satLo ?? 0, kq.satHi ?? 1, kq.satSoft ?? 0.1, kq.invert ? 1 : 0],
+          u_qc: [kq.lumLo ?? 0, kq.lumHi ?? 1, kq.lumSoft ?? 0.1, kq.show ? 1 : 0],
+        }, [res.get(inputs[0]).tex], out);
+      }
+      res.set(node.id, out);
+      inputs.forEach(dec);
+    }
+    const final = res.get(plan.out);
+    this.release(src);
+    return final;
   }
 
   /** Áp LUT 3D (.cube) – texture 3D tạo một lần, dùng lại mọi khung */

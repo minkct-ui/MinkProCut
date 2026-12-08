@@ -14,6 +14,7 @@ import { h, clamp, debounce, EASING_LABELS, easeFn, fmtTime } from '../core/util
 import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row, curveEditor } from './controls.js';
 import { traceMask, handlesOf, maskPointsAt, upsertPointKey, removePointKey, insertPointAll, removePointAll } from '../core/maskpath.js';
 import { defaultCurves, defaultHsl, defaultWheels, HSL_BANDS, WHEEL_ZONES } from '../core/curves.js';
+import { defaultGraph, defaultKey, nodeById, canConnect, addSerial, addParallel, removeNode, removeMixerInput, setSrc, layoutGraph, MIXER_MODES, MAX_MIXER_INPUTS, MAX_NODES } from '../core/nodes.js';
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
 import { setProp } from './preview.js';
 import { selectedClips, deleteSelection, breakCompound, enterCompound, replaceClipMedia } from '../core/actions.js';
@@ -618,16 +619,22 @@ export class Inspector {
     b.append(section('Bộ lọc',
       sel({ label: 'Bộ lọc', options: Object.entries(FILTERS).map(([k, x]) => [k, x.name]), value: f.id, set: (v) => { clip.filter = { id: v, intensity: f.intensity ?? 1 }; } }),
       f.id !== 'none' ? slider({ label: 'Cường độ (%)', min: 0, max: 100, scale: 100, value: f.intensity ?? 1, set: (v) => { clip.filter.intensity = v; } }) : null));
+    this.colorControls(b, clip, { auto: true });
+    this.nodeSection(b, clip);
+  }
+
+  /** Bộ chỉnh màu đầy đủ (sáng, đường cong, 3 vùng, HSL) cho đối tượng có `.adjust`: clip hoặc một node màu */
+  colorControls(b, owner, { auto = false } = {}) {
     b.append(section('Chỉnh màu',
-      h('button', { class: 'btn block', title: 'Phân tích khung hình rồi cân sáng, tương phản, bão hoà, cân bằng trắng', onclick: () => autoEnhanceClip(clip.id) }, '✨ Tự động chỉnh màu'),
-      ...ADJUST_KEYS.map((k) => slider({ label: ADJUST_LABELS[k], min: -100, max: 100, value: clip.adjust?.[k] || 0, set: (v) => { clip.adjust[k] = v; } })),
-      h('button', { class: 'btn small', onclick: () => { clip.adjust = DEFAULT_ADJUST(); commit('Đặt lại màu'); } }, '↺ Đặt lại màu')));
+      auto ? h('button', { class: 'btn block', title: 'Phân tích khung hình rồi cân sáng, tương phản, bão hoà, cân bằng trắng', onclick: () => autoEnhanceClip(owner.id) }, '✨ Tự động chỉnh màu') : null,
+      ...ADJUST_KEYS.map((k) => slider({ label: ADJUST_LABELS[k], min: -100, max: 100, value: owner.adjust?.[k] || 0, set: (v) => { owner.adjust[k] = v; } })),
+      h('button', { class: 'btn small', onclick: () => { owner.adjust = DEFAULT_ADJUST(); commit('Đặt lại màu'); } }, '↺ Đặt lại màu')));
     b.append(section('Đường cong màu (curves)',
-      curveEditor({ get: () => (clip.adjust.curves ||= defaultCurves()), onChange: () => touch(), onCommit: () => commit('Đường cong màu') }),
+      curveEditor({ get: () => (owner.adjust.curves ||= defaultCurves()), onChange: () => touch(), onCommit: () => commit('Đường cong màu') }),
       h('div', { class: 'hint' }, 'Chọn kênh Sáng / Đỏ / Lục / Lam. Kéo điểm để uốn đường cong, nhấp vào đường để thêm điểm, nhấp đúp để xoá. Kéo giữa lên = sáng hơn; đường chữ S = tăng tương phản.')));
 
     // Cân bằng màu 3 vùng: mỗi vùng chọn một sắc (0–360°) + độ mạnh + nâng/hạ độ sáng
-    const wheels = () => (clip.adjust.wheels ||= defaultWheels());
+    const wheels = () => (owner.adjust.wheels ||= defaultWheels());
     b.append(section('Cân bằng màu 3 vùng',
       ...Object.entries(WHEEL_ZONES).flatMap(([z, name]) => [
         h('div', { class: 'sub' }, name),
@@ -635,11 +642,11 @@ export class Inspector {
         slider({ label: 'Độ mạnh', min: 0, max: 100, value: wheels()[z].s, set: (v) => { wheels()[z].s = v; } }),
         slider({ label: 'Sáng / tối', min: -100, max: 100, value: wheels()[z].l, set: (v) => { wheels()[z].l = v; } }),
       ]),
-      h('button', { class: 'btn small', onclick: () => { clip.adjust.wheels = defaultWheels(); commit('Đặt lại cân bằng màu'); } }, '↺ Đặt lại 3 vùng'),
+      h('button', { class: 'btn small', onclick: () => { owner.adjust.wheels = defaultWheels(); commit('Đặt lại cân bằng màu'); } }, '↺ Đặt lại 3 vùng'),
       h('div', { class: 'hint' }, 'Pha màu riêng cho vùng tối / giữa / sáng (vd. tối ngả xanh teal, sáng ngả cam = “teal & orange”). Sắc 0° đỏ · 60° vàng · 120° lục · 180° lơ · 240° lam · 300° tím.')));
 
     // HSL theo 8 dải màu
-    const hsl = () => (clip.adjust.hsl ||= defaultHsl());
+    const hsl = () => (owner.adjust.hsl ||= defaultHsl());
     let band = this.hslBand || 0; // nhớ dải đang chọn qua các lần vẽ lại
     const holder = h('div');
     const draw = () => {
@@ -654,8 +661,111 @@ export class Inspector {
     draw();
     b.append(section('HSL theo dải màu',
       row('Dải màu', bandSel), holder,
-      h('button', { class: 'btn small', onclick: () => { clip.adjust.hsl = defaultHsl(); commit('Đặt lại HSL'); } }, '↺ Đặt lại HSL'),
+      h('button', { class: 'btn small', onclick: () => { owner.adjust.hsl = defaultHsl(); commit('Đặt lại HSL'); } }, '↺ Đặt lại HSL'),
       h('div', { class: 'hint' }, 'Chỉnh riêng một nhóm màu: đổi sắc, tăng / giảm bão hoà hoặc độ sáng chỉ cho màu đó (vd. làm da bớt đỏ, trời xanh sâu hơn, cỏ bớt vàng). Màu khác và vùng xám không bị ảnh hưởng.')));
+  }
+
+  /**
+   * Chỉnh màu theo node: sơ đồ node (nhấp để chọn) + bảng chỉnh node đang chọn. Dữ liệu nằm ở hiệu ứng `nodegrade` của clip (fx.graph),
+   * nên bật / tắt / đổi thứ tự / xoá dùng chung với các hiệu ứng khác ở tab Hiệu ứng.
+   */
+  nodeSection(b, clip) {
+    if (clip.type === 'audio') return;
+    const fx = clip.effects.find((e) => e.type === 'nodegrade');
+    if (!fx) {
+      b.append(section('Chỉnh màu theo node',
+        h('div', { class: 'hint' }, 'Nối nhiều node màu nối tiếp hoặc song song (trộn bằng node trộn); mỗi node có đủ bộ chỉnh màu và bộ chọn vùng theo sắc / bão hoà / độ sáng, nên chỉnh riêng da, trời, vùng tối… mà không đụng phần còn lại.'),
+        h('button', { class: 'btn block', onclick: () => { clip.effects.push({ type: 'nodegrade', enabled: true, intensity: 1, params: {}, graph: defaultGraph() }); commit('Bật chỉnh màu theo node'); } }, '🎛 Bật chỉnh màu theo node')));
+      return;
+    }
+    const g = (fx.graph ||= defaultGraph());
+    if (!this.nodeSel || (this.nodeSel !== 'in' && !nodeById(g, this.nodeSel))) this.nodeSel = g.out;
+    const view = h('div'), panel = h('div');
+    const NW = 64, NH = 26, GX = 22, GY = 12, PAD = 6;
+    const draw = () => {
+      const lay = layoutGraph(g);
+      const X = (col) => PAD + col * (NW + GX), Y = (row) => PAD + row * (NH + GY);
+      const pos = new Map([['in', { x: X(0), y: Y(0) }]]);
+      for (const n of g.nodes) { const q = lay.pos.get(n.id); pos.set(n.id, { x: X(q.col), y: Y(q.row) }); }
+      const outP = { x: X(lay.cols), y: pos.get(g.out)?.y ?? Y(0) };
+      const W = X(lay.cols + 1) - GX + PAD, H = Y(lay.rows) - GY + PAD;
+      const NS = 'http://www.w3.org/2000/svg';
+      const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
+      const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', style: `max-height:${Math.max(90, H * 1.6)}px;display:block;background:#0b0d12;border-radius:8px` });
+      const edge = (a, b2, dim) => { const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b2.x, y2 = b2.y + NH / 2, mx = (x1 + x2) / 2; svg.append(el('path', { d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`, fill: 'none', stroke: dim ? '#475569' : '#94a3b8', 'stroke-width': 1.4 })); };
+      for (const n of g.nodes) n.src.forEach((sid) => { if (pos.has(sid)) edge(pos.get(sid), pos.get(n.id), n.enabled === false); });
+      edge(pos.get(g.out) || pos.get('in'), outP, false);
+      const box = (id, p2, label, fill, stroke, onclick, title) => {
+        const gEl = el('g', { style: onclick ? 'cursor:pointer' : '' });
+        if (title) gEl.append(el('title', {}, title));
+        gEl.append(el('rect', { x: p2.x, y: p2.y, width: NW, height: NH, rx: 6, fill, stroke, 'stroke-width': this.nodeSel === id ? 2.4 : 1 }));
+        gEl.append(el('text', { x: p2.x + NW / 2, y: p2.y + NH / 2 + 3.5, 'text-anchor': 'middle', fill: '#e5e7eb', 'font-size': 10 }, label));
+        if (onclick) gEl.addEventListener('click', onclick);
+        svg.append(gEl);
+      };
+      box('in', pos.get('in'), 'Ảnh gốc', '#1f2937', this.nodeSel === 'in' ? '#fbbf24' : '#475569', null);
+      for (const n of g.nodes) {
+        const label = (n.kind === 'mixer' ? '⊕ ' : '') + (n.name || '').slice(0, 9) + (n.key?.on ? ' ◐' : '');
+        box(n.id, pos.get(n.id), label, n.enabled === false ? '#1b1f27' : n.kind === 'mixer' ? '#3b2a57' : '#1e3a5f', this.nodeSel === n.id ? '#fbbf24' : n.id === g.out ? '#34d399' : '#475569',
+          () => { this.nodeSel = n.id; draw(); }, `${n.name}${n.enabled === false ? ' (tắt)' : ''}`);
+      }
+      box('out', outP, 'Kết quả', '#14532d', '#34d399', null);
+      view.replaceChildren(svg);
+      drawPanel();
+    };
+    const drawPanel = () => {
+      const n = nodeById(g, this.nodeSel);
+      const kids = [];
+      if (!n) { panel.replaceChildren(h('div', { class: 'hint' }, 'Chọn một node trong sơ đồ để chỉnh.')); return; }
+      kids.push(textInput({ label: 'Tên node', value: n.name, set: (v) => { n.name = v.slice(0, 24); } }));
+      kids.push(check({ label: 'Bật', value: n.enabled !== false, text: 'Node đang hoạt động (tắt = bỏ qua)', set: (v) => { n.enabled = v; } }));
+      const srcOptions = () => [['in', 'Ảnh gốc'], ...g.nodes.filter((x) => x.id !== n.id && canConnect(g, n.id, x.id)).map((x) => [x.id, x.name])];
+      if (n.kind === 'mixer') {
+        kids.push(sel({ label: 'Cách trộn', options: Object.entries(MIXER_MODES), value: n.mode || 'avg', set: (v) => { n.mode = v; } }));
+        n.src.forEach((sid, i) => {
+          kids.push(sel({ label: `Đầu vào ${i + 1}`, options: srcOptions().concat(sid !== 'in' && !srcOptions().some((o) => o[0] === sid) ? [[sid, nodeById(g, sid)?.name || sid]] : []), value: sid, set: (v) => { setSrc(g, n.id, i, v); } }));
+          kids.push(slider({ label: `Hệ số ${i + 1} (%)`, min: 0, max: 200, scale: 100, step: 5, value: n.gains[i] ?? 1, set: (v) => { n.gains[i] = v; } }));
+          if (n.src.length > 2) kids.push(h('button', { class: 'btn small', onclick: () => { removeMixerInput(g, n.id, i); commit('Bỏ đầu vào node trộn'); } }, `✕ Bỏ đầu vào ${i + 1}`));
+        });
+        if (n.src.length < MAX_MIXER_INPUTS) kids.push(h('button', { class: 'btn small', onclick: () => { const c = g.nodes.find((x) => x.id !== n.id && !n.src.includes(x.id) && canConnect(g, n.id, x.id)); n.src.push(c ? c.id : 'in'); n.gains.push(1); commit('Thêm đầu vào node trộn'); } }, '+ Thêm đầu vào'));
+        panel.replaceChildren(...kids);
+        return;
+      }
+      kids.push(sel({ label: 'Đầu vào', options: srcOptions(), value: n.src[0] ?? 'in', set: (v) => { setSrc(g, n.id, 0, v); } }));
+      kids.push(slider({ label: 'Mức trộn (%)', min: 0, max: 100, scale: 100, value: n.mix ?? 1, set: (v) => { n.mix = v; } }));
+      const sub = h('div');
+      this.colorControls(sub, n);
+      kids.push(sub);
+      const k = (n.key ||= defaultKey());
+      kids.push(section('Chọn vùng (qualifier)',
+        check({ label: 'Bật', value: k.on, text: 'Chỉ chỉnh phần được chọn', set: (v) => { k.on = v; } }),
+        ...(k.on ? [
+          check({ label: 'Xem mặt nạ', value: k.show, text: 'Trắng = được chọn (nhớ tắt khi xong)', set: (v) => { k.show = v; } }),
+          check({ label: 'Đảo', value: k.invert, text: 'Chọn phần còn lại', set: (v) => { k.invert = v; } }),
+          slider({ label: 'Sắc tâm (°)', min: 0, max: 360, value: k.hue, set: (v) => { k.hue = v; } }),
+          slider({ label: 'Độ rộng sắc (°)', min: 0, max: 180, value: k.hueW, set: (v) => { k.hueW = v; } }),
+          slider({ label: 'Mềm sắc (°)', min: 0, max: 90, value: k.hueSoft, set: (v) => { k.hueSoft = v; } }),
+          slider({ label: 'Bão hoà từ (%)', min: 0, max: 100, scale: 100, value: k.satLo, set: (v) => { k.satLo = v; } }),
+          slider({ label: 'Bão hoà đến (%)', min: 0, max: 100, scale: 100, value: k.satHi, set: (v) => { k.satHi = v; } }),
+          slider({ label: 'Sáng từ (%)', min: 0, max: 100, scale: 100, value: k.lumLo, set: (v) => { k.lumLo = v; } }),
+          slider({ label: 'Sáng đến (%)', min: 0, max: 100, scale: 100, value: k.lumHi, set: (v) => { k.lumHi = v; } }),
+          slider({ label: 'Mềm viền chọn (%)', min: 0, max: 50, scale: 100, value: k.lumSoft, set: (v) => { k.lumSoft = v; k.satSoft = v; } }),
+          h('div', { class: 'hint' }, 'Đặt độ rộng sắc 180° để bỏ khoá theo sắc và chỉ chọn theo bão hoà / độ sáng (vd. chỉ nâng vùng tối). Vùng xám không có sắc nên không bị chọn theo sắc.'),
+        ] : [h('div', { class: 'hint' }, 'Bật để giới hạn chỉnh màu của node này trong một dải sắc / bão hoà / độ sáng (vd. chỉnh riêng da hoặc bầu trời).')])));
+      panel.replaceChildren(...kids);
+    };
+    const sel0 = () => (nodeById(g, this.nodeSel) ? this.nodeSel : g.out);
+    const bar = h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '4px', margin: '6px 0' } },
+      h('button', { class: 'btn small', title: 'Chèn node mới ngay sau node đang chọn', onclick: () => { const n = addSerial(g, sel0()); if (n) { this.nodeSel = n.id; commit('Thêm node nối tiếp'); } else toast('Tối đa ' + MAX_NODES + ' node', 'warn'); } }, '+ Nối tiếp'),
+      h('button', { class: 'btn small', title: 'Thêm node song song (cùng đầu vào) và gộp bằng node trộn', onclick: () => { const cur = nodeById(g, this.nodeSel); const n = cur && cur.kind === 'corrector' ? addParallel(g, cur.id) : null; if (n) { this.nodeSel = n.id; commit('Thêm node song song'); } else toast('Chọn một node màu để thêm node song song', 'warn'); } }, '+ Song song'),
+      h('button', { class: 'btn small', title: 'Dùng node này làm kết quả cuối', onclick: () => { if (nodeById(g, this.nodeSel)) { g.out = this.nodeSel; commit('Đặt node đầu ra'); } } }, '→ Làm đầu ra'),
+      h('button', { class: 'btn small danger', onclick: () => { if (nodeById(g, this.nodeSel)) { removeNode(g, this.nodeSel); this.nodeSel = g.out; commit('Xoá node'); } } }, '🗑 Xoá node'));
+    draw();
+    b.append(section('Chỉnh màu theo node',
+      check({ label: 'Bật', value: fx.enabled !== false, text: 'Áp đồ thị node cho clip này', set: (v) => { fx.enabled = v; } }),
+      view, bar, panel,
+      h('div', { class: 'hint' }, 'Xanh lá = node đầu ra. Nối tiếp: node sau nhận kết quả node trước. Song song: các nhánh cùng nhận ảnh gốc rồi gộp bằng node trộn. Đồ thị chạy SAU bộ chỉnh màu và bộ lọc ở trên, cùng chỗ với danh sách hiệu ứng (kéo thứ tự ở tab Hiệu ứng).'),
+      h('button', { class: 'btn small danger', onclick: () => { clip.effects.splice(clip.effects.indexOf(fx), 1); commit('Gỡ chỉnh màu theo node'); } }, 'Gỡ chỉnh màu theo node')));
   }
 
   tab_fx(b, clip) {
@@ -677,6 +787,7 @@ export class Inspector {
         if (p.type === 'color') box.append(color({ label: p.label, value: fx.params[p.name] ?? p.def, set: (v) => { fx.params[p.name] = v; } }));
         else box.append(this.fxSlider(clip, fx, def, p.name, p.label, p.min, p.max, p.step || 1, 1));
       }
+      if (def.special === 'nodes') box.append(h('div', { class: 'hint' }, 'Chỉnh sơ đồ node ở tab Màu (mục “Chỉnh màu theo node”). Ở đây bật / tắt, đổi thứ tự hoặc xoá.'));
       if (fxHasKeys(fx)) box.append(this.fxKeyList(clip, fx));
       if (def.custom) this.glslEditor(box, fx);
       b.append(box);

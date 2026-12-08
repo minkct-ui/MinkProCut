@@ -227,6 +227,59 @@ void main(){
   outColor = mix(o, premul(c), u_mix);
 }`;
 
+// Chỉnh màu theo node: một node màu = bộ chỉnh màu đầy đủ (GRADE) + bộ chọn vùng (qualifier: sắc · bão hoà · độ sáng) + mức trộn
+//   u_qa = (sắc tâm °, nửa độ rộng °, độ mềm °, bật) · u_qb = (bão hoà từ, đến, mềm, đảo) · u_qc = (sáng từ, đến, mềm, xem mặt nạ)
+export const NODE_FS = HEAD + GRADE + `
+uniform sampler2D u_tex; uniform float u_mix;
+uniform vec4 u_qa, u_qb, u_qc;
+float band(float x, float lo, float hi, float soft){ return smoothstep(lo - soft, lo, x) * (1.0 - smoothstep(hi, hi + soft, x)); }
+void main(){
+  vec4 o = texture(u_tex, v_uv);
+  vec4 s = unpremul(o);
+  vec3 c = s.rgb;
+  float key = 1.0;
+  if (u_qa.w > 0.5) {
+    vec3 hv = rgb2hsv(clamp(c, 0.0, 1.0));
+    float hd = abs(hv.x * 360.0 - u_qa.x); hd = min(hd, 360.0 - hd);
+    float kh = (1.0 - smoothstep(u_qa.y, u_qa.y + max(u_qa.z, 0.5), hd)) * smoothstep(0.02, 0.1, hv.y); // vùng xám không có sắc → không chọn theo sắc
+    if (u_qa.y >= 179.5) kh = 1.0; // dải sắc phủ hết vòng màu: bỏ khoá sắc (cho phép chọn thuần theo bão hoà / sáng)
+    key = kh * band(hv.y, u_qb.x, u_qb.y, max(u_qb.z, 1e-3)) * band(luma(c), u_qc.x, u_qc.y, max(u_qc.z, 1e-3));
+    if (u_qb.w > 0.5) key = 1.0 - key;
+  }
+  if (u_qc.w > 0.5) { outColor = vec4(vec3(key) * s.a, s.a); return; } // xem mặt nạ (trắng = được chọn)
+  if (abs(u_g[13]) > 0.001) {
+    vec2 t = 1.0 / u_res;
+    vec4 b = (texture(u_tex, v_uv + vec2(t.x,0)) + texture(u_tex, v_uv - vec2(t.x,0)) + texture(u_tex, v_uv + vec2(0,t.y)) + texture(u_tex, v_uv - vec2(0,t.y))) * 0.25;
+    c = clamp(c + (c - unpremul(b).rgb) * u_g[13] * 3.0, 0.0, 1.0);
+  }
+  vec3 g = grade(c, v_uv);
+  outColor = premul(vec4(mix(s.rgb, g, clamp(key * u_mix, 0.0, 1.0)), s.a));
+}`;
+
+// Node trộn: tối đa 4 đầu vào, hệ số u_gain[i]; u_mode 0 trung bình có trọng số · 1 cộng · 2 screen · 3 nhân
+export const MIXER_FS = HEAD + `
+uniform sampler2D u_t0, u_t1, u_t2, u_t3;
+uniform float u_n, u_mode; uniform float u_gain[4];
+void main(){
+  vec4 a[4];
+  a[0] = unpremul(texture(u_t0, v_uv)); a[1] = unpremul(texture(u_t1, v_uv)); a[2] = unpremul(texture(u_t2, v_uv)); a[3] = unpremul(texture(u_t3, v_uv));
+  int n = int(u_n + 0.5);
+  vec3 r = vec3(0.0); float al = 0.0, wsum = 0.0;
+  if (u_mode > 2.5) r = vec3(1.0); else if (u_mode > 1.5) r = vec3(1.0);
+  for (int i = 0; i < 4; i++) {
+    if (i >= n) break;
+    float g = u_gain[i];
+    if (u_mode < 0.5) { r += a[i].rgb * g; wsum += g; }
+    else if (u_mode < 1.5) r += a[i].rgb * g;
+    else if (u_mode < 2.5) r *= (1.0 - clamp(a[i].rgb * g, 0.0, 1.0));
+    else r *= mix(vec3(1.0), a[i].rgb, clamp(g, 0.0, 1.0));
+    al = max(al, a[i].a);
+  }
+  if (u_mode < 0.5) r /= max(wsum, 1e-4);
+  else if (u_mode > 1.5 && u_mode < 2.5) r = 1.0 - r;
+  outColor = premul(vec4(clamp(r, 0.0, 1.0), al));
+}`;
+
 export const BLEND_MODES = {
   normal: 'Bình thường', multiply: 'Nhân (Multiply)', screen: 'Màn hình (Screen)', overlay: 'Phủ (Overlay)',
   softlight: 'Ánh sáng dịu', hardlight: 'Ánh sáng gắt', add: 'Cộng sáng (Add)', lighten: 'Làm sáng', darken: 'Làm tối',
@@ -594,6 +647,7 @@ vec4 effect(vec2 uv){
   vec4 c = tex(u); return vec4(tex(u + d).r, c.g, tex(u - d).b, c.a);
 }` },
   lut: { name: 'LUT màu (.cube)', cat: 'Pro', icon: '🎨', special: 'lut', params: [] },
+  nodegrade: { name: 'Chỉnh màu theo node', cat: 'Pro', icon: '🎛', special: 'nodes', params: [] },
   custom: { name: 'GLSL tuỳ chỉnh', cat: 'Pro', icon: '🧪', custom: true, params: [P('p0', 'Tham số A', 0, 100, 50), P('p1', 'Tham số B', 0, 100, 50), C('color', 'Màu', '#ffffff')] },
 };
 
@@ -741,8 +795,8 @@ export function parseCube(text) {
 for (const [k, v] of Object.entries(EFFECT_CAT_OVERRIDE)) if (EFFECTS[k]) EFFECTS[k].cat = v;
 // Hiệu ứng 'Pro' (LUT, GLSL) luôn đứng cuối: chèn hiệu ứng mới trước chúng
 {
-  const pro = { lut: EFFECTS.lut, custom: EFFECTS.custom };
-  delete EFFECTS.lut; delete EFFECTS.custom;
+  const pro = { lut: EFFECTS.lut, nodegrade: EFFECTS.nodegrade, custom: EFFECTS.custom };
+  delete EFFECTS.lut; delete EFFECTS.nodegrade; delete EFFECTS.custom;
   Object.assign(EFFECTS, EXTRA_EFFECTS, pro);
 }
 Object.assign(TRANSITIONS, EXTRA_TRANSITIONS, MORE_TRANSITIONS);
