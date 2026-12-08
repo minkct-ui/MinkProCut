@@ -644,3 +644,7 @@ body.dragging-fx .clip { transition: box-shadow .12s, outline-color .12s; }
 .cat-results .famsub { grid-column: 1 / -1; background: rgba(124,92,255,.07); border: 1px solid rgba(124,92,255,.25); border-radius: 12px; padding: 7px 8px 9px; }
 .famsub-h { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 7px; }
 .famsub-h .btn { margin-left: auto; }
+
+.timeline-wrap { position: relative; }
+.tl-home { position: absolute; left: 12px; bottom: 14px; z-index: 30; box-shadow: 0 4px 16px rgba(0,0,0,.45); background: var(--panel2); border-color: var(--accent); }
+.tl-home.hidden { display: none; }

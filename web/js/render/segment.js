@@ -1,6 +1,6 @@
 // Tách nền AI: MediaPipe Selfie Segmenter (Google, Apache-2.0, mô hình ~250 KB) chạy trên máy bằng WASM.
 // Trả về ma trận "độ chắc là người" 256×256 (0..255) để bộ dựng dùng làm alpha. Không gửi hình lên mạng.
-const VER = '0.10.22';
+const VER = '0.10.21';
 const TV_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`;
 const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`;
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';

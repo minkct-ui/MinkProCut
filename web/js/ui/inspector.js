@@ -27,8 +27,11 @@ import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget } from '../tools/tracker.js';
 import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS, hasFaceDetector } from '../tools/reframe.js';
 import { runtime } from '../media/library.js';
+import { autoBeautify, removeRedEye, alignFace, removeFaceAlign } from '../tools/facetools.js';
+import { faceState, onFaceState, loadFace } from '../tools/face.js';
 import { defaultAudioFx, defaultReverb, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
 const trackPrefs = { size: 0.14 };
+const facePrefs = { upright: true, size: true, center: true, targetY: 0.42, whiten: true, redeye: true };
 const motionPrefs = { level: 'medium', follow: 0.6, rotate: true, faces: true };
 
 const TABS = {
@@ -187,6 +190,7 @@ export class Inspector {
           h('button', { class: 'btn small', title: 'Đặt lại vị trí/tỉ lệ/xoay', onclick: () => { Object.assign(clip.transform, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }); clip.keyframes = {}; commit('Đặt lại'); } }, '↺ Đặt lại'))));
       this.kfEase(b, clip);
       this.trackSection(b, clip);
+      if (clip.type === 'video' || clip.type === 'image') this.faceSection(b, clip);
       if (clip.type === 'video') this.motionSection(b, clip);
       if (clip.type !== 'text') {
         b.append(section('Khung & hoà trộn',
@@ -205,6 +209,40 @@ export class Inspector {
       if (clip.type === 'video') { const m = state.project.media[clip.mediaId]; d = Math.min(d, srcAvail(clip, m.duration) / effSpeed(clip)); }
       clip.duration = d;
     } })));
+  }
+
+  /** Khuôn mặt AI: làm đẹp tự động, khử mắt đỏ, căn chỉnh khuôn mặt, xoá phông (MediaPipe, chạy trên máy) */
+  faceSection(b, clip) {
+    const st = facePrefs;
+    const prefCheck = (label, text, value, set) => { const c = h('input', { type: 'checkbox', checked: !!value }); c.addEventListener('change', () => set(c.checked)); return row(label, h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, c, text)); };
+    const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
+    const status = h('div', { class: 'hint' });
+    const paint = () => { status.textContent = { idle: '', loading: 'Đang tải mô hình khuôn mặt (~3,7 MB, chỉ lần đầu)…', ready: '✅ Mô hình khuôn mặt đã sẵn sàng', error: '⚠ ' + (faceState.error || '') }[faceState.status] || ''; };
+    const off = onFaceState(() => { if (!status.isConnected) off(); else paint(); });
+    paint();
+    const run = (btn, label, fn) => async () => {
+      const all = b.querySelectorAll('.face-btn'); all.forEach((x) => { x.disabled = true; }); bar.style.display = '';
+      try { await fn((p) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ ${Math.round(p * 100)}%`; }); }
+      catch (e) { console.error(e); toast(label + ' thất bại: ' + (e.message || e), 'error'); }
+      all.forEach((x) => { x.disabled = false; }); btn.textContent = label; bar.style.display = 'none'; player.requestRender();
+    };
+    const mk = (label, title, fn) => { const x = h('button', { class: 'btn block face-btn', title }, label); x.onclick = run(x, label, fn); return x; };
+    const bg = clip.bgremove ||= { enabled: false, threshold: 0.5, softness: 0.25, invert: false };
+    b.append(section('Khuôn mặt AI (chạy trên máy)',
+      mk('✨ Làm đẹp tự động', 'Dò mặt → chỉnh mức trắng da theo độ sáng da thật → thêm Làm đẹp da + Trắng da (+ khử mắt đỏ tự động)', (p) => autoBeautify(clip.id, { whiten: st.whiten, redeye: st.redeye, onProgress: p })),
+      prefCheck('Kèm theo', 'Trắng da', st.whiten, (v) => { st.whiten = v; }),
+      prefCheck('', 'Khử mắt đỏ tự động', st.redeye, (v) => { st.redeye = v; }),
+      mk('👁 Khử mắt đỏ theo vị trí mắt', 'Tìm tâm hai mắt (theo từng khung) và chỉ xử lý nếu thật sự có pixel đỏ trong đồng tử', (p) => removeRedEye(clip.id, { onProgress: p })),
+      mk('🎯 Căn chỉnh khuôn mặt tự động', clip.type === 'image' ? 'Đưa mặt về giữa khung, xoay thẳng, phóng cho vừa' : 'Ghi keyframe x/y/xoay/phóng to: mặt luôn ở giữa khung, thẳng đứng, cùng cỡ', (p) => alignFace(clip.id, { upright: st.upright, size: st.size, center: st.center, targetY: st.targetY, onProgress: p })),
+      prefCheck('Căn chỉnh', 'Xoay cho mặt thẳng đứng', st.upright, (v) => { st.upright = v; }),
+      prefCheck('', 'Giữ khuôn mặt cùng kích thước (phóng/thu)', st.size, (v) => { st.size = v; }),
+      prefCheck('', 'Đưa mặt về giữa khung', st.center, (v) => { st.center = v; }),
+      slider({ label: 'Vị trí dọc của mắt (%)', min: 25, max: 60, scale: 100, value: st.targetY, set: (v) => { st.targetY = v; } }),
+      h('button', { class: 'btn small', onclick: () => removeFaceAlign(clip.id) }, '↺ Gỡ căn chỉnh'),
+      h('button', { class: 'btn small', title: 'Tải sẵn mô hình khuôn mặt để các nút trên chạy ngay', onclick: () => loadFace().catch(() => {}) }, '⬇ Tải sẵn mô hình'),
+      bar, status,
+      h('div', { class: 'hint' }, 'Mô hình nhận diện (MediaPipe Face Landmarker) cần Internet ở lần đầu rồi lưu trong máy; hình không bị gửi đi. Làm đẹp & trắng da tác động vùng da theo màu (không chỉ riêng mặt) nên cũng làm đẹp tay/cổ; chưa có chỉnh dáng mặt (liquify). Xoá phông: xem mục “Tách nền AI” trong tab Mặt nạ.'),
+      h('button', { class: 'btn small' + (bg.enabled ? ' primary' : ''), title: 'Bật/tắt xoá phông (giữ người, bỏ nền) — chỉnh chi tiết ở tab Mặt nạ', onclick: () => { bg.enabled = !bg.enabled; if (bg.enabled) loadSegmenter().catch(() => {}); commit(bg.enabled ? 'Xoá phông' : 'Tắt xoá phông'); } }, '🧑‍🎤 Xoá phông / xoá nền (bật-tắt nhanh)')));
   }
 
   /** Ổn định hình + Tự động đổi khung (phân tích chuyển động ảnh, không dùng AI) */

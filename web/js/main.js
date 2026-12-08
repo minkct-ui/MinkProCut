@@ -179,7 +179,18 @@ $('#srtInput').addEventListener('change', async (e) => { const f = e.target.file
 // ---------- Điều khiển phát ----------
 const frameDur = () => 1 / state.project.fps;
 $('#btnPlay').onclick = () => player.toggle();
-$('#btnStart').onclick = () => player.seek(0);
+$('#btnStop').onclick = () => player.stop();
+$('#btnStart').onclick = () => { player.seek(0); tlHome(); };
+// Nút nổi “Về đầu” trên timeline: video dài, đã cuộn / đầu phát ở xa → một cú bấm quay lại đầu
+const tlWrap = $('#timelineWrap'), tlEl = $('#timeline');
+const tlHomeBtn = document.createElement('button');
+tlHomeBtn.id = 'tlHomeBtn'; tlHomeBtn.className = 'btn small tl-home hidden'; tlHomeBtn.title = 'Về đầu video (Home)'; tlHomeBtn.textContent = '⇤ Về đầu';
+tlWrap.append(tlHomeBtn);
+function tlHome() { if (tlEl) tlEl.scrollLeft = 0; }
+const tlHomeUpd = () => tlHomeBtn.classList.toggle('hidden', !(tlEl && (tlEl.scrollLeft > 240 || state.time * state.zoom > tlEl.clientWidth * 1.2)));
+tlHomeBtn.onclick = () => { player.seek(0); tlHome(); tlHomeUpd(); };
+tlEl?.addEventListener('scroll', tlHomeUpd, { passive: true });
+bus.on('time', tlHomeUpd);
 $('#btnEnd').onclick = () => player.seek(projectDuration(state.project));
 $('#btnPrevFrame').onclick = () => player.seek(state.time - frameDur());
 $('#btnNextFrame').onclick = () => player.seek(state.time + frameDur());
@@ -267,7 +278,7 @@ const RUN = {
   frameBack: () => player.seek(state.time - frameDur()), frameFwd: () => player.seek(state.time + frameDur()),
   secBack: () => player.seek(state.time - 1), secFwd: () => player.seek(state.time + 1),
   back5: () => player.seek(state.time - 5), fwd5: () => player.seek(state.time + 5),
-  home: () => player.seek(0), end: () => player.seek(projectDuration(state.project)),
+  stop: () => player.stop(), home: () => { player.seek(0); tlHome(); }, end: () => player.seek(projectDuration(state.project)),
   split: splitAtPlayhead, delete: () => deleteSelection(false), rippleDelete: () => deleteSelection(true),
   duplicate: duplicateSelection, copy: copySelection, paste, pasteAttr: pasteAttributes, trimLeft: () => trimToPlayhead('left'), trimRight: () => trimToPlayhead('right'), selectAll, deselect: () => select([]),
   group: groupSelection, ungroup: ungroupSelection, compound: makeCompound, uncompound: breakCompound, undo, redo,

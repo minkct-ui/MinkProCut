@@ -2,7 +2,8 @@
 // Mặc định = bảng phím CapCut Desktop (Windows). Bộ phím cũ của MinkProCut: PRESETS.classic
 export const SHORTCUT_DEFS = [
   { id: 'play', label: 'Phát / dừng', keys: ['Space'] },
-  { id: 'pause', label: 'Dừng', keys: ['K'] },
+  { id: 'pause', label: 'Tạm dừng', keys: ['K'] },
+  { id: 'stop', label: 'Dừng và về chỗ bắt đầu phát (bấm lần nữa: về đầu)', keys: ['Shift+K'] },
   { id: 'frameBack', label: 'Lùi 1 khung', keys: ['ArrowLeft'] },
   { id: 'frameFwd', label: 'Tiến 1 khung', keys: ['ArrowRight'] },
   { id: 'secBack', label: 'Lùi 1 giây', keys: ['Shift+ArrowLeft'] },

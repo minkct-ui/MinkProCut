@@ -120,6 +120,7 @@ class Player {
     const out = state.project.outPoint;
     if (state.time >= (out ?? dur) - 0.01) setTime(state.project.inPoint ?? 0);
     state.playing = true;
+    this.startedAt = state.time; // để nút Dừng quay về đúng chỗ bắt đầu phát
     this.t0 = state.time;
     this.n0 = performance.now();
     bus.emit('playstate');
@@ -136,6 +137,13 @@ class Player {
   }
 
   toggle() { state.playing ? this.pause() : this.play(); }
+
+  /** Dừng như đầu băng: đang phát → dừng và quay về chỗ bắt đầu phát; đã dừng → về đầu (hoặc điểm In) */
+  stop() {
+    const back = state.playing ? (this.startedAt ?? 0) : (state.project.inPoint ?? 0);
+    this.pause();
+    this.seek(back);
+  }
 
   seek(t) {
     const was = state.playing;

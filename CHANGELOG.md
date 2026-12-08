@@ -1,5 +1,20 @@
 # Nhật ký thay đổi
 
+## 1.11.0 — Nút Dừng / Về đầu, chuyển cảnh cộng đồng, công cụ khuôn mặt AI
+- **⏹ Nút Dừng** (cạnh Phát): dừng và quay về chỗ bắt đầu phát; khi đang dừng, bấm lần nữa để về điểm vào / đầu dự án. Phím `Shift+K`. Nút ⏮ nay cũng cuộn timeline về đầu.
+- **⇤ Về đầu (nổi)** trên timeline: hiện khi bạn đã cuộn / phát xa khỏi đầu (video dài), bấm để nhảy về 0:00 và cuộn lại đầu. Phím tắt `Home` vẫn dùng được.
+- **120 chuyển cảnh cộng đồng** từ [gl-transitions](https://github.com/gl-transitions/gl-transitions) (chỉ lấy giấy phép MIT / BSD / CC0), gói mới **“Chuyển cảnh cộng đồng”** trong Kho. Bộ chuyển đổi `tools/store/gl_d.py` đổi uniform thành tham số / màu; **tên tác giả + giấy phép từng chuyển cảnh nằm ở `docs/CREDITS_GL_TRANSITIONS.md`**. Bỏ các shader dùng ảnh phụ hoặc đặt tên trùng hàm lõi (không dùng được).
+- **🧑‍🎤 Khuôn mặt AI** (Inspector → clip video / ảnh → tab Cơ bản): chạy trên máy bằng MediaPipe Face Landmarker (478 điểm gồm mống mắt; mô hình ~3,7 MB tải 1 lần rồi lưu cache; hình không gửi đi):
+  - **✨ Làm đẹp tự động:** dò mặt → đo độ sáng da thật → chọn mức **Trắng da** hợp lý (da đã sáng thì nâng ít, tránh cháy) → thêm *Làm đẹp da* + *Trắng da* (+ *Khử mắt đỏ* tự động nếu bật).
+  - **👁 Khử mắt đỏ theo vị trí mắt:** tìm tâm hai mắt từng khung, chỉ thêm hiệu ứng khi thật sự thấy pixel đỏ trong đồng tử; vị trí mắt ghi thành keyframe nên đi theo khi mặt chuyển động.
+  - **🎯 Căn chỉnh khuôn mặt tự động:** ghi keyframe x / y / xoay / phóng to để mặt luôn ở giữa khung, thẳng đứng, cùng cỡ (ảnh: đưa về cỡ chuẩn để nhiều ảnh khớp nhau). Có nút gỡ.
+  - **🧑‍🎤 Xoá phông** bật / tắt nhanh ngay trong mục này (cùng tính năng “Tách nền AI” ở tab Mặt nạ).
+- **3 hiệu ứng mới (nhóm Làm đẹp, dùng được riêng ở tab Hiệu ứng):** `Trắng da`, `Khử mắt đỏ (tự động)`, `Khử mắt đỏ (theo vị trí mắt)`.
+- **Sửa lỗi nghiêm trọng đã có từ bản cũ:** “Tách nền AI” trỏ tới `@mediapipe/tasks-vision@0.10.22` — phiên bản này **không tồn tại** trên jsDelivr nên không tải được thư viện. Nay dùng `0.10.21` (đã kiểm có đủ `vision_bundle.mjs` + wasm + hai mô hình). Bản ≤ 1.10.0 chưa từng kiểm tính năng này bằng mạng thật.
+- **Kiểm đo được** (Chromium + SwiftShader, ảnh chân dung công cộng + video tổng hợp quay từ canvas): căn chỉnh ảnh xoay ±90° → dựng lại rồi dò lại: tâm mặt lệch < 1% khung, góc còn ≤ 5° (mô hình ước lượng góc kém hơn khi mặt nằm ngang); video mặt di chuyển + nghiêng ±14°: sai số vị trí trung bình ~3 px trên khung 1080 px, góc ±0,5°, cỡ mặt cố định; khử mắt đỏ: tỉ lệ pixel đỏ trong đồng tử 0,85 → 0,00; ảnh không có mắt đỏ → không thêm hiệu ứng.
+- **Giới hạn nói thẳng:** làm đẹp / trắng da tác động theo màu da (cả tay, cổ; vật có màu giống da bị ảnh hưởng nhẹ), chưa có chỉnh dáng mặt (liquify, thon cằm, to mắt); khuôn mặt nhỏ (< ~5% bề rộng khung) dò kém; nhiều mặt → chỉ bám mặt to nhất; chưa thử trên máy Windows / điện thoại thật.
+- Kiểm thử mới: `transport.cjs` (Dừng, Về đầu, Shift+K), `face.cjs` (khuôn mặt AI, cần Internet; đặt `FACE_IMG=` là ảnh chân dung công cộng, chưa kèm trong repo).
+
 ## 1.10.0 — Gộp biến thể theo họ + hiệu ứng khác nhau thật sự
 - **Bố cục gọn:** các biến thể cùng một họ (đổi màu / hướng / mức) nay gộp thành **một ô**; góc ô có nút **▾ +N** — bấm để mở ngay dưới ô đó N biến thể, bấm lại để thu gọn. Áp dụng cho tab Hiệu ứng và Chuyển cảnh; tìm kiếm, “Yêu thích”, “Gần đây”, “Phổ biến” vẫn hiện từng mục. Tab “Tất cả” từ ~2200 ô còn ~370 ô; tiêu đề nhóm ghi “N kiểu · M mục”.
 - **Sắp lại danh mục hiệu ứng** theo thứ tự hợp lý (Màu sắc → Phủ màu → Ánh sáng → Neon → Sao → Thiên nhiên / Thời tiết → Mờ & Zoom → Méo → Chuyển động → Glitch → Số → Retro → Nghệ thuật → Khung → Chia màn → Điện ảnh); chuyển các họ vào đúng nhóm (bỏ nhóm “Ánh sáng 2”).

@@ -84,6 +84,10 @@
   "file": "layoutfx.json"
  },
  {
+  "id": "gltrans",
+  "file": "gltrans.json"
+ },
+ {
   "id": "transmore",
   "file": "transmore.json"
  },

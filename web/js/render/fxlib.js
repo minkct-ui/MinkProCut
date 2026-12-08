@@ -359,6 +359,35 @@ vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 px = 1.0 / u_res; float rad = (1.5 
   faceclear: { name: 'Nét mặt rõ (làm nét da + tương phản)', cat: 'Làm đẹp', icon: '🔍', params: [P('amount', 'Mức', 0, 100, 50)], glsl: `
 vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 px = 1.0 / u_res * (u_res.y / 720.0); vec3 b = (tex(uv + vec2(px.x, 0.0)).rgb + tex(uv - vec2(px.x, 0.0)).rgb + tex(uv + vec2(0.0, px.y)).rgb + tex(uv - vec2(0.0, px.y)).rgb) * 0.25;
   vec3 col = c.rgb + (c.rgb - b) * amount * 0.04; col = (col - 0.5) * (1.0 + amount * 0.0014) + 0.5; return vec4(clamp(col, 0.0, 1.0), c.a); }` },
+  // Trắng da: chỉ tác động vùng da (mặt nạ YCbCr), nâng sáng theo đường cong mềm để không cháy, chỉnh tông hồng/trung tính/lạnh.
+  skinwhite: { name: 'Trắng da', cat: 'Làm đẹp', icon: '🤍', params: [P('amount', 'Độ trắng', 0, 100, 45), P('tone', 'Tông (lạnh ↔ hồng)', 0, 100, 55), P('glowa', 'Mịn sáng', 0, 100, 25)], glsl: `
+float skinMask(vec3 c){ float cb = 0.5 + dot(c, vec3(-0.168736, -0.331264, 0.5)); float cr = 0.5 + dot(c, vec3(0.5, -0.418688, -0.081312));
+  return smoothstep(0.28, 0.33, cb) * smoothstep(0.52, 0.47, cb) * smoothstep(0.49, 0.53, cr) * smoothstep(0.72, 0.67, cr); }
+vec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 u = unpremul(c).rgb; float sk = skinMask(u); vec2 px = 1.0 / u_res * (u_res.y / 720.0);
+  vec3 b = vec3(0.0); for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; b += tex(uv + vec2(cos(a), sin(a)) * px * 3.0).rgb; } b /= 8.0;
+  vec3 col = mix(u, mix(u, b, 0.6), sk * glowa * 0.01);
+  float k = amount * 0.01 * sk; vec3 lift = vec3(1.0) - pow(vec3(1.0) - col, vec3(1.0 + 0.9 * k));
+  vec3 tint = mix(vec3(0.96, 1.0, 1.05), vec3(1.05, 0.99, 1.0), tone * 0.01);
+  col = mix(col, lift * tint, k > 0.0 ? min(1.0, k * 1.6) : 0.0); col = mix(col, vec3(luma(col)), k * 0.18);
+  return premul(vec4(clamp(col, 0.0, 1.0), c.a)); }` },
+  // Khử mắt đỏ tự động: tìm điểm ảnh đỏ rực, nhỏ gọn, bao quanh bởi vùng không đỏ (loại môi / áo đỏ lớn) rồi nén kênh đỏ.
+  redeye: { name: 'Khử mắt đỏ (tự động)', cat: 'Làm đẹp', icon: '👁️', params: [P('amount', 'Mức khử', 0, 100, 90), P('sens', 'Độ nhạy', 0, 100, 55)], glsl: `
+float redness(vec3 c){ float m = max(c.g, c.b); return smoothstep(0.18, 0.42, c.r - m) * smoothstep(0.22, 0.4, c.r) * smoothstep(0.62, 0.38, m / max(c.r, 0.001)); }
+vec4 effect(vec2 uv){ vec4 c = tex(uv); vec3 u = unpremul(c).rgb; float r0 = redness(u); if (r0 < 0.02) return c;
+  float R = u_res.y * (0.012 + (100.0 - sens) * 0.0002); vec2 px = 1.0 / u_res; float ring = 0.0;
+  for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; ring += redness(tex(uv + vec2(cos(a), sin(a)) * px * R * 2.4).rgb); } ring /= 8.0;
+  float k = r0 * smoothstep(0.55, 0.15, ring) * amount * 0.01;
+  vec3 fix = vec3(min(u.r, (u.g + u.b) * 0.5) * 0.55, u.g * 0.8, u.b * 0.8);
+  return premul(vec4(mix(u, fix, k), c.a)); }` },
+  // Khử mắt đỏ theo điểm chỉ định (x1,y1,x2,y2 ∈ 0..1 trong khung hình; -1 = không dùng). Công cụ "Khuôn mặt AI" tự điền vị trí hai mắt.
+  redeye_pt: { name: 'Khử mắt đỏ (theo vị trí mắt)', cat: 'Làm đẹp', icon: '🎯', params: [P('x1', 'Mắt 1 · X', -1, 1, -1, 0.001), P('y1', 'Mắt 1 · Y', -1, 1, -1, 0.001), P('x2', 'Mắt 2 · X', -1, 1, -1, 0.001), P('y2', 'Mắt 2 · Y', -1, 1, -1, 0.001)], glsl: `
+float eyeK(vec2 uv, vec2 e, float rad){ if (e.x < 0.0 || e.y < -0.5) return 0.0; vec2 d = (uv - e) * vec2(u_res.x / u_res.y, 1.0); return smoothstep(rad, rad * 0.45, length(d)); }
+vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 e1 = vec2(x1, x1 < 0.0 ? -1.0 : 1.0 - y1), e2 = vec2(x2, x2 < 0.0 ? -1.0 : 1.0 - y2);
+  float dist = (e1.x < 0.0 || e2.x < 0.0) ? 0.08 : length((e1 - e2) * vec2(u_res.x / u_res.y, 1.0));
+  float rad = dist * 0.17; float k = max(eyeK(uv, e1, rad), eyeK(uv, e2, rad)); if (k <= 0.0) return c;
+  vec3 u = unpremul(c).rgb; float red = smoothstep(0.04, 0.2, u.r - max(u.g, u.b) * 0.9) ; k *= red;
+  vec3 fix = vec3(min(u.r, (u.g + u.b) * 0.5) * 0.5, u.g * 0.8, u.b * 0.8);
+  return premul(vec4(mix(u, fix, k), c.a)); }` },
 };
 
 // Nhóm hiệu ứng cũ → nhóm mới (kiểu CapCut). Hiệu ứng không có trong bảng giữ nguyên nhóm.

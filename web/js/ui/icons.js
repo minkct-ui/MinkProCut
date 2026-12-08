@@ -1,6 +1,7 @@
 // Bộ icon SVG nét mảnh (24×24, stroke = currentColor) – tự vẽ cho MinkProCut
 const P = {
   play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',
   pause: '<rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"/>',
   skipBack: '<path d="M6 5v14"/><path d="M19 5L9 12l10 7z"/>',
   skipFwd: '<path d="M18 5v14"/><path d="M5 5l10 7-10 7z"/>',

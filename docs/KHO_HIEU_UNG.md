@@ -61,6 +61,9 @@ Mỗi mục đăng ký từ gói có trường `fam` (id của họ = mục gố
 
 Gói `creative` (`tools/store/fx_d5.py`): 33 họ khác nhau thật sự + ~60 biến thể.
 
+### Chuyển cảnh cộng đồng — gl-transitions (1.11)
+Gói `gltrans` (tiền tố `gt_`, 120 chuyển cảnh) sinh bởi `tools/store/gl_d.py` từ các file `.glsl` gốc trong `tools/store/gl/` (tải từ jsDelivr `gl-transitions`, kèm `LICENSE`). Chỉ lấy file có giấy phép MIT / BSD / CC0 trong chú thích. Quy tắc chuyển: `uniform float/int/bool` → tham số (≤ 4); `vec3/vec4` tên có *color* → ô chọn màu (≤ 3); uniform khác → hằng số theo `// = giá trị mặc định`; `ratio` → `u_res.x / u_res.y`; hàm trùng tên hàm lõi → đổi tên `g_…`. Bỏ: shader dùng `sampler2D`, tự khai `float ratio` / dùng biến `ratio`. Muốn loại thêm: ghi id vào `tools/store/gl_skip.txt`. Tên tác giả + giấy phép từng mục: `docs/CREDITS_GL_TRANSITIONS.md` (phải giữ khi phân phối lại).
+
 ## Nguồn & giấy phép (dùng cá nhân, không thương mại)
 Các gói đi kèm đều **tự viết** (không sao chép từ CapCut hay bất kỳ ứng dụng nào). Nếu bạn thêm nội dung bên ngoài, ghi rõ giấy phép trong `author` / `license` của gói:
 gl-transitions (MIT), Shadertoy (từng shader có giấy phép riêng — phần lớn CC BY-NC-SA, hợp với dùng cá nhân nhưng cần ghi công), LottieFiles / Pixabay / Pexels / Mixkit (kiểm tra điều khoản từng tệp), OpenMoji (CC BY-SA 4.0), Twemoji (CC BY 4.0).
