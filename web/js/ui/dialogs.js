@@ -263,7 +263,9 @@ export function helpDialog() {
   const pro = ['Giọng đọc tiếng Việt AI miễn phí, chạy offline, không giới hạn ký tự', 'Phụ đề tự động khớp từng câu + karaoke sáng theo lời',
     'Kịch bản → video tự động (giọng + hình nền + phụ đề + chuyển cảnh)', 'Tự giảm nhạc nền khi có giọng nói (ducking)', 'Xoá khoảng lặng tự động (jump cut)',
     'Dò nhịp & cắt clip theo nhịp nhạc', 'Tự viết hiệu ứng bằng GLSL', 'Lớp điều chỉnh, 12 chế độ hoà trộn, mặt nạ, chroma key', 'Biểu đồ màu RGB, vùng an toàn TikTok',
-    'Đổi giọng (14 kiểu), đo & chuẩn hoá độ to LUFS (BS.1770)', 'Xuất MP4/WebM tới 4K 60fps không watermark, xuất SRT/VTT/chương YouTube', 'Lưu dự án + media thành 1 file .mink'];
+    'Đổi giọng (14 kiểu), đo & chuẩn hoá độ to LUFS (BS.1770)', 'Khử ồn AI ngay trên máy (RNNoise / GTCRN)', 'Đường cong tốc độ (speed ramp) – hình và tiếng theo đường cong',
+    'LUT màu .cube chuẩn DaVinci/Premiere', 'Tách cảnh tự động', 'Proxy 540p: video 1080p/4K tua mượt trên máy yếu',
+    'Xuất MP4/WebM tới 4K 60fps không watermark, mã hoá GPU, H.264/HEVC/AV1, xuất SRT/VTT/chương YouTube', 'Lưu dự án + media thành 1 file .mink'];
   openDialog('Trợ giúp & phím tắt', h('div', {},
     h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '12px' } }, mascot('dau', 80),
       h('div', {}, h('b', {}, 'MinkProCut – biên tập video miễn phí, riêng tư'), h('div', { class: 'hint' }, 'Mọi xử lý diễn ra trong trình duyệt của bạn. Không tải video lên máy chủ, không tài khoản, không watermark.'))),
