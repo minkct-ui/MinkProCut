@@ -181,7 +181,7 @@
 - Làm mượt slow-motion (nội suy khung / optical flow) — Chuyển động chậm bị giật nếu quay 30 fps
 - Ổn định hình
 - Kho hiệu ứng tải thêm / plugin — Có GLSL tự viết nhưng chưa có cách chia sẻ
-- Chỉnh màu nâng cao (bánh xe màu, curves, HSL) — Không thấy curves / bánh xe màu trong mã
+- Chỉnh màu nâng cao (bánh xe màu, HSL theo dải màu) — Đã có đường cong RGB; còn thiếu bánh xe màu và HSL
 - Dịch phụ đề sang ngôn ngữ khác
 - Chỉnh sửa video bằng văn bản (xoá chữ = xoá đoạn) — Đi kèm phụ đề tự động
 - Nhãn dán động / GIF động — Chưa thấy bộ giải mã ảnh động; ảnh GIF có thể chỉ hiện khung đầu (chưa thử)
