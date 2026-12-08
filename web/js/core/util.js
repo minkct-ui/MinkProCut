@@ -90,9 +90,49 @@ export const EASINGS = {
   hold: (t) => (t < 1 ? 0 : 1),
 };
 
+/** Đường cong Bezier bậc ba kiểu CSS cubic-bezier(x1,y1,x2,y2): trả về hàm t∈[0,1] → giá trị */
+export function bezierEase(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = (t) => ((ax * t + bx) * t + cx) * t;
+  const Y = (t) => ((ay * t + by) * t + cy) * t;
+  const dX = (t) => (3 * ax * t + 2 * bx) * t + cx;
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i++) { // Newton
+      const e = X(t) - x;
+      if (Math.abs(e) < 1e-6) return Y(t);
+      const d = dX(t);
+      if (Math.abs(d) < 1e-6) break;
+      t -= e / d;
+    }
+    let lo = 0, hi = 1; t = x; // dự phòng: chia đôi
+    for (let i = 0; i < 24; i++) { const e = X(t); if (Math.abs(e - x) < 1e-6) break; if (e < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+    return Y(t);
+  };
+}
+
+const bzCache = new Map();
+/** Hàm easing theo tên ('inOut', …) hoặc chuỗi 'bz:x1,y1,x2,y2' */
+export function easeFn(e) {
+  if (typeof e === 'string' && e.startsWith('bz:')) {
+    let f = bzCache.get(e);
+    if (!f) {
+      const v = e.slice(3).split(',').map(Number);
+      f = v.length === 4 && v.every(Number.isFinite) ? bezierEase(Math.min(1, Math.max(0, v[0])), v[1], Math.min(1, Math.max(0, v[2])), v[3]) : EASINGS.linear;
+      if (bzCache.size > 200) bzCache.clear();
+      bzCache.set(e, f);
+    }
+    return f;
+  }
+  return EASINGS[e] || EASINGS.linear;
+}
+
 export const EASING_LABELS = {
   linear: 'Tuyến tính', in: 'Chậm → nhanh', out: 'Nhanh → chậm', inOut: 'Mượt hai đầu',
-  back: 'Vượt đà', elastic: 'Đàn hồi', bounce: 'Nảy', hold: 'Giữ (nhảy cóc)',
+  back: 'Vượt đà', elastic: 'Đàn hồi', bounce: 'Nảy', hold: 'Giữ (nhảy cóc)', bz: 'Đường cong Bezier…',
 };
 
 export function downloadBlob(blob, name) {

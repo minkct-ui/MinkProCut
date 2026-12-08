@@ -69,6 +69,7 @@ uniform vec4 u_mask;
 uniform float u_maskRot, u_maskFeather, u_maskRound, u_maskInv;
 uniform vec2 u_size;
 uniform sampler2D u_bg; uniform vec3 u_bgp; uniform float u_bgInv;
+uniform sampler2D u_pm; uniform vec2 u_pmp; // mặt nạ vẽ tay: x = bật, y = đảo ngược
 vec2 chromaVec(vec3 c){ return vec2(-0.1687*c.r - 0.3313*c.g + 0.5*c.b, 0.5*c.r - 0.4187*c.g - 0.0813*c.b); }
 float maskAlpha(vec2 uv){
   if (u_maskType < 0.5) return 1.0;
@@ -112,6 +113,10 @@ void main(){
     c.a *= smoothstep(u_bgp.y, u_bgp.z, bm);
   }
   if (u_doGrade > 0.5) c.rgb = grade(c.rgb, v_uv);
+  if (u_pmp.x > 0.5) {
+    float pm = texture(u_pm, vec2(v_uv.x, 1.0 - v_uv.y)).r;
+    c.a *= u_pmp.y > 0.5 ? 1.0 - pm : pm;
+  }
   c.a *= maskAlpha(v_uv) * u_opacity;
   outColor = vec4(clamp(c.rgb, 0.0, 1.0) * c.a, c.a);
 }`;

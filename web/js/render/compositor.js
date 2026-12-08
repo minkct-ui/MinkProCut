@@ -178,6 +178,42 @@ export class Compositor {
     return this._bgDef;
   }
 
+  /** Texture R8 512×512 của mặt nạ vẽ tay (đa giác + làm mềm); null nếu chưa đủ 3 điểm */
+  polyMask(clip) {
+    const mk = clip.mask;
+    const pts = mk?.points;
+    if (mk?.type !== 'poly' || !pts || pts.length < 3) return null;
+    const gl = this.gl;
+    const key = 'pm:' + clip.id;
+    const stamp = JSON.stringify(pts) + '|' + (mk.feather ?? 0.02);
+    let m = this.textures.get(key);
+    if (!m) { m = { tex: createTexture(gl), stamp: null, w: 256, h: 256 }; this.textures.set(key, m); }
+    m.used = this.frameNo;
+    if (m.stamp !== stamp) {
+      const N = 512;
+      const cv = this._pmCanvas ||= Object.assign(document.createElement('canvas'), { width: N, height: N });
+      const g = cv.getContext('2d', { willReadFrequently: true });
+      g.clearRect(0, 0, N, N);
+      g.fillStyle = '#000'; g.fillRect(0, 0, N, N);
+      const f = Math.max(0, (mk.feather ?? 0.02) * N * 0.5);
+      g.filter = f > 0.3 ? `blur(${f.toFixed(1)}px)` : 'none';
+      g.fillStyle = '#fff';
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x * N, y * N) : g.moveTo(x * N, y * N)));
+      g.closePath(); g.fill();
+      g.filter = 'none';
+      const d = g.getImageData(0, 0, N, N).data;
+      const out = new Uint8Array(N * N);
+      for (let i = 0; i < out.length; i++) out[i] = d[i * 4];
+      gl.bindTexture(gl.TEXTURE_2D, m.tex);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, N, N, 0, gl.RED, gl.UNSIGNED_BYTE, out);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      m.stamp = stamp; m.w = N; m.h = N;
+    }
+    return m;
+  }
+
   /** Ma trận alpha "tách nền AI" của clip tại khung hiện tại (texture R8 256×256), hoặc null nếu chưa sẵn sàng */
   bgMask(clip, tx) {
     const gl = this.gl;
@@ -257,6 +293,7 @@ export class Compositor {
     this.geoms.set(clip.id, g);
     if (g.opacity <= 0.001) return true;
     const br = clip.bgremove?.enabled && clip.type !== 'text' ? this.bgMask(clip, tx) : null;
+    const pm = this.polyMask(clip);
     const bgThr = clip.bgremove?.threshold ?? 0.5, bgSoft = Math.max(0.02, clip.bgremove?.softness ?? 0.25);
     const p = this.prog('layer', () => LAYER_FS, VERT_QUAD).use();
     const gu = gradeUniforms(clip.adjust, clip.filter);
@@ -272,10 +309,13 @@ export class Compositor {
       u_maskType: mtypes[mk.type] || 0, u_mask: [mk.x ?? 0.5, mk.y ?? 0.5, mk.w ?? 0.5, mk.h ?? 0.5],
       u_maskRot: mk.rotation || 0, u_maskFeather: mk.feather ?? 0.02, u_maskRound: mk.roundness || 0, u_maskInv: mk.invert ? 1 : 0,
       u_size: [g.w, g.h],
+      u_pm: { i: 2 }, u_pmp: [pm ? 1 : 0, clip.mask?.invert ? 1 : 0],
       u_bg: { i: 1 }, u_bgp: [br ? 1 : 0, bgThr - bgSoft / 2, bgThr + bgSoft / 2], u_bgInv: clip.bgremove?.invert ? 1 : 0,
     });
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, (br || this.bgDefault(gl)).tex);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, (pm || this.bgDefault(gl)).tex);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tx.tex);
     if (blend) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);

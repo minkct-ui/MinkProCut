@@ -9,7 +9,7 @@ import { segState, onSegState, loadSegmenter } from '../render/segment.js';
 import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS, CUSTOM_GLSL_TEMPLATE } from '../render/shaders.js';
 import { FONTS } from '../render/text.js';
 import { importFont } from '../media/fonts.js';
-import { h, clamp, debounce, EASING_LABELS } from '../core/util.js';
+import { h, clamp, debounce, EASING_LABELS, easeFn } from '../core/util.js';
 import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row } from './controls.js';
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims, isTextAnim } from '../core/textanim.js';
 import { setProp } from './preview.js';
@@ -20,6 +20,7 @@ import { denoiseClip, DENOISE_MODELS } from '../tools/denoise.js';
 import { mascot, icon } from './icons.js';
 import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget } from '../tools/tracker.js';
+import { runtime } from '../media/library.js';
 const trackPrefs = { size: 0.14 };
 
 const TABS = {
@@ -179,6 +180,71 @@ export class Inspector {
         : 'Đặt clip này chồng lên một clip video ở track bên dưới để dùng chức năng này.')));
   }
 
+  /** Ô chọn kiểu nội suy cho một keyframe (có “Đường cong Bezier…” để tự kéo) */
+  easeSelect(k) {
+    const isBz = typeof k.e === 'string' && k.e.startsWith('bz:');
+    const s = h('select', { title: `Nội suy từ ${k.t.toFixed(2)}s`, style: { fontSize: '11px', padding: '2px' } },
+      Object.entries(EASING_LABELS).map(([e, l]) => h('option', { value: e, selected: e === (isBz ? 'bz' : k.e) }, `${k.t.toFixed(1)}s · ${l}`)));
+    s.addEventListener('change', () => {
+      if (s.value === 'bz') { if (!isBz) k.e = 'bz:0.25,0.1,0.25,1'; this.bzKey = k; } else { k.e = s.value; if (this.bzKey === k) this.bzKey = null; }
+      commit('Easing');
+    });
+    if (isBz) s.addEventListener('focus', () => { this.bzKey = k; });
+    return s;
+  }
+
+  /** Bộ chỉnh đường cong Bezier cho keyframe đang chọn (kéo hai điểm điều khiển) */
+  bezierPanel(owner) {
+    const k = this.bzKey;
+    const mine = (o) => Object.values(o.keyframes || {}).some((a) => a.includes(k));
+    if (!k || !(typeof k.e === 'string' && k.e.startsWith('bz:')) || !mine(owner)) return null;
+    const get = () => k.e.slice(3).split(',').map(Number);
+    const W = 190, Hh = 150;
+    const Ymin = -0.5, Ymax = 1.5;
+    const mapY = (y) => 6 + ((Ymax - y) / (Ymax - Ymin)) * (Hh - 12);
+    const mapX = (x) => 8 + x * (W - 16);
+    const invX = (px) => (px - 8) / (W - 16), invY = (py) => Ymax - ((py - 6) / (Hh - 12)) * (Ymax - Ymin);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', W); svg.setAttribute('height', Hh); svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+    svg.style.cssText = 'background:var(--bg2);border-radius:8px;touch-action:none;display:block;margin:6px auto';
+    const mk = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [a, v] of Object.entries(attrs)) e.setAttribute(a, v); svg.append(e); return e; };
+    mk('rect', { x: mapX(0), y: mapY(1), width: mapX(1) - mapX(0), height: mapY(0) - mapY(1), fill: 'none', stroke: '#3a4257', 'stroke-dasharray': '3 3' });
+    const l1 = mk('line', { stroke: '#8a93a6' }), l2 = mk('line', { stroke: '#8a93a6' });
+    const curve = mk('path', { fill: 'none', stroke: '#4cc9f0', 'stroke-width': 2.5 });
+    const h1 = mk('circle', { r: 6, fill: '#f472b6', style: 'cursor:grab' }), h2 = mk('circle', { r: 6, fill: '#fbbf24', style: 'cursor:grab' });
+    const label = h('div', { class: 'hint', style: { textAlign: 'center' } });
+    const draw = () => {
+      const [x1, y1, x2, y2] = get();
+      l1.setAttribute('x1', mapX(0)); l1.setAttribute('y1', mapY(0)); l1.setAttribute('x2', mapX(x1)); l1.setAttribute('y2', mapY(y1));
+      l2.setAttribute('x1', mapX(1)); l2.setAttribute('y1', mapY(1)); l2.setAttribute('x2', mapX(x2)); l2.setAttribute('y2', mapY(y2));
+      h1.setAttribute('cx', mapX(x1)); h1.setAttribute('cy', mapY(y1)); h2.setAttribute('cx', mapX(x2)); h2.setAttribute('cy', mapY(y2));
+      const f = easeFn(k.e);
+      let d = '';
+      for (let i = 0; i <= 40; i++) { const t = i / 40; d += (i ? 'L' : 'M') + mapX(t).toFixed(1) + ',' + mapY(f(t)).toFixed(1); }
+      curve.setAttribute('d', d);
+      label.textContent = `cubic-bezier(${get().map((v) => +v.toFixed(2)).join(', ')})`;
+    };
+    const drag = (which) => (ev) => {
+      ev.preventDefault();
+      const r = svg.getBoundingClientRect();
+      const move = (e) => {
+        const x = clamp(invX(e.clientX - r.left), 0, 1), y = clamp(invY(e.clientY - r.top), -0.8, 1.8);
+        const v = get();
+        if (which === 1) { v[0] = x; v[1] = y; } else { v[2] = x; v[3] = y; }
+        k.e = 'bz:' + v.map((n) => +n.toFixed(3)).join(',');
+        draw(); touch();
+      };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); commit('Đường cong Bezier'); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    };
+    h1.addEventListener('pointerdown', drag(1)); h2.addEventListener('pointerdown', drag(2));
+    draw();
+    const presets = [['Ease', '0.25,0.1,0.25,1'], ['Vào chậm', '0.42,0,1,1'], ['Ra chậm', '0,0,0.58,1'], ['Mượt', '0.42,0,0.58,1'], ['Vượt đà', '0.34,1.56,0.64,1'], ['Bật mạnh', '0.1,0.9,0.2,1'], ['Lùi rồi tới', '0.68,-0.55,0.27,1.55']];
+    return h('div', {}, h('div', { class: 'hint', style: { marginTop: '8px' } }, `Đường cong của keyframe ${k.t.toFixed(2)}s → keyframe kế tiếp. Kéo hai chấm để chỉnh.`), svg, label,
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '4px', justifyContent: 'center', margin: '6px 0' } },
+        presets.map(([n, v]) => h('button', { class: 'btn small', onclick: () => { k.e = 'bz:' + v; commit('Đường cong Bezier'); } }, n))));
+  }
+
   kfEase(b, clip) {
     const kfs = Object.entries(clip.keyframes || {}).filter(([, v]) => v.length);
     if (!kfs.length) { b.append(h('div', { class: 'hint' }, '◆ Nhấn hình thoi cạnh thuộc tính để tạo keyframe tại đầu phát, di chuyển đầu phát rồi đổi giá trị để tạo chuyển động.')); return; }
@@ -192,12 +258,11 @@ export class Inspector {
         continue;
       }
       box.append(row(prop, h('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } }, keys.map((k) => {
-        const s = h('select', { title: `Nội suy từ ${k.t.toFixed(2)}s`, style: { fontSize: '11px', padding: '2px' } },
-          Object.entries(EASING_LABELS).map(([e, l]) => h('option', { value: e, selected: e === k.e }, `${k.t.toFixed(1)}s · ${l}`)));
-        s.addEventListener('change', () => { k.e = s.value; commit('Easing'); });
-        return s;
+        return this.easeSelect(k);
       }))));
     }
+    const bz = this.bezierPanel(clip);
+    if (bz) box.append(bz);
     box.append(h('button', { class: 'btn small danger', onclick: () => { clip.keyframes = {}; commit('Xoá keyframe'); } }, 'Xoá tất cả keyframe'));
     b.append(box);
   }
@@ -391,12 +456,11 @@ export class Inspector {
     const box = h('div', { class: 'card' }, h('div', { style: { fontWeight: 600, marginBottom: '6px', fontSize: '12px' } }, '◆ Keyframe của hiệu ứng'));
     for (const [name, keys] of Object.entries(fx.keyframes)) {
       box.append(row(name === 'intensity' ? 'cường độ' : name, h('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } }, keys.map((k) => {
-        const s = h('select', { title: `Nội suy từ ${k.t.toFixed(2)}s`, style: { fontSize: '11px', padding: '2px' } },
-          Object.entries(EASING_LABELS).map(([e, l]) => h('option', { value: e, selected: e === k.e }, `${k.t.toFixed(1)}s · ${l}`)));
-        s.addEventListener('change', () => { k.e = s.value; commit('Easing'); });
-        return s;
+        return this.easeSelect(k);
       }))));
     }
+    const bz = this.bezierPanel(fx);
+    if (bz) box.append(bz);
     box.append(h('button', { class: 'btn small danger', onclick: () => { delete fx.keyframes; commit('Xoá keyframe hiệu ứng'); } }, 'Xoá keyframe hiệu ứng'));
     return box;
   }
@@ -485,11 +549,71 @@ export class Inspector {
     if (tr.type !== 'none') b.append(h('button', { class: 'btn small', onclick: () => transitionAll(tr.type, tr.duration, tr.params) }, 'Áp dụng cho tất cả điểm nối'));
   }
 
+  /** Vẽ mặt nạ tự do: bấm để thêm điểm, kéo để dời, nhấp đúp (hoặc chuột phải) vào điểm để xoá */
+  polyEditor(clip) {
+    const m = clip.mask;
+    const pts = m.points ||= [];
+    const W = 250, ar = (() => { const me = state.project.media[clip.mediaId]; return me?.width ? me.width / me.height : state.project.width / state.project.height; })();
+    const Hh = Math.round(W / Math.max(0.3, Math.min(3, ar)));
+    const cv = h('canvas', { width: W * 2, height: Hh * 2, style: { width: W + 'px', height: Hh + 'px', borderRadius: '8px', background: '#222', touchAction: 'none', cursor: 'crosshair', display: 'block', margin: '4px auto' } });
+    const rt = runtime.get(clip.mediaId);
+    const thumb = rt?.thumbs?.[0]?.img || rt?.img || null;
+    const draw = () => {
+      const g = cv.getContext('2d'); const w = cv.width, hh = cv.height;
+      g.clearRect(0, 0, w, hh);
+      for (let y = 0; y < hh; y += 16) for (let x = 0; x < w; x += 16) { g.fillStyle = ((x + y) / 16) % 2 ? '#2b3040' : '#232836'; g.fillRect(x, y, 16, 16); }
+      if (thumb) g.drawImage(thumb, 0, 0, w, hh);
+      if (pts.length) {
+        g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * hh) : g.moveTo(x * w, y * hh)));
+        if (pts.length > 2) g.closePath();
+        g.fillStyle = 'rgba(76,201,240,.22)'; if (pts.length > 2) g.fill();
+        g.strokeStyle = '#4cc9f0'; g.lineWidth = 3; g.stroke();
+        pts.forEach(([x, y], i) => { g.beginPath(); g.arc(x * w, y * hh, 8, 0, 7); g.fillStyle = i === 0 ? '#f472b6' : '#fff'; g.fill(); g.strokeStyle = '#0b1020'; g.lineWidth = 2; g.stroke(); });
+      }
+    };
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
+    const hit = (e) => { const [x, y] = pos(e); const r = cv.getBoundingClientRect(); let best = -1, bd = 12; pts.forEach(([px, py], i) => { const d = Math.hypot((px - x) * r.width, (py - y) * r.height); if (d < bd) { bd = d; best = i; } }); return best; };
+    cv.addEventListener('contextmenu', (e) => { e.preventDefault(); const i = hit(e); if (i >= 0) { pts.splice(i, 1); commit('Xoá điểm mặt nạ'); } });
+    cv.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      let i = hit(e);
+      if (i < 0) { // chèn vào cạnh gần nhất (nếu đã có ≥3 điểm) hoặc nối đuôi
+        const [x, y] = pos(e);
+        let at = pts.length;
+        if (pts.length >= 3) {
+          let bd = Infinity;
+          for (let k = 0; k < pts.length; k++) {
+            const a = pts[k], b2 = pts[(k + 1) % pts.length];
+            const vx = b2[0] - a[0], vy = b2[1] - a[1], t = clamp(((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1);
+            const d = Math.hypot(x - (a[0] + vx * t), y - (a[1] + vy * t));
+            if (d < bd) { bd = d; at = k + 1; }
+          }
+        }
+        pts.splice(at, 0, [x, y]); i = at;
+      }
+      const move = (ev) => { pts[i] = pos(ev); draw(); touch(); };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); commit('Vẽ mặt nạ'); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+      draw(); touch();
+    });
+    cv.addEventListener('dblclick', (e) => { const i = hit(e); if (i >= 0) { pts.splice(i, 1); commit('Xoá điểm mặt nạ'); } });
+    draw();
+    return [
+      h('div', { class: 'hint' }, pts.length < 3 ? `Bấm vào khung để đặt điểm (cần ≥ 3 điểm, đang có ${pts.length}).` : 'Kéo điểm để chỉnh · bấm lên cạnh để thêm điểm · nhấp đúp hoặc chuột phải vào điểm để xoá.'),
+      cv,
+      slider({ label: 'Làm mềm (%)', min: 0, max: 50, scale: 100, value: m.feather, set: (v) => { m.feather = v; } }),
+      check({ label: 'Đảo ngược', value: m.invert, set: (v) => { m.invert = v; } }),
+      row('', h('button', { class: 'btn small', onclick: () => { m.points = [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]; commit('Mặt nạ mẫu'); } }, '▭ Hình mẫu'),
+        h('button', { class: 'btn small danger', onclick: () => { m.points = []; commit('Xoá mặt nạ'); } }, 'Xoá hết')),
+    ];
+  }
+
   tab_mask(b, clip) {
     const m = clip.mask;
     b.append(section('Mặt nạ',
-      seg({ label: 'Hình', options: { none: 'Không', rect: '▭', ellipse: '◯', linear: '⎯', band: '☰' }, value: m.type, set: (v) => { m.type = v; } }),
-      ...(m.type === 'none' ? [] : [
+      seg({ label: 'Hình', options: { none: 'Không', rect: '▭', ellipse: '◯', linear: '⎯', band: '☰', poly: '✎' }, value: m.type, set: (v) => { m.type = v; if (v === 'poly') m.points ||= []; } }),
+      ...(m.type === 'none' ? [] : m.type === 'poly' ? this.polyEditor(clip) : [
         slider({ label: 'Tâm X (%)', min: 0, max: 100, scale: 100, value: m.x, set: (v) => { m.x = v; } }),
         slider({ label: 'Tâm Y (%)', min: 0, max: 100, scale: 100, value: m.y, set: (v) => { m.y = v; } }),
         m.type !== 'linear' ? slider({ label: 'Rộng (%)', min: 1, max: 200, scale: 100, value: m.w, set: (v) => { m.w = v; } }) : null,

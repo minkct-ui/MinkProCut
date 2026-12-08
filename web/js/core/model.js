@@ -1,5 +1,5 @@
 // Mô hình dữ liệu dự án: dự án → track → clip
-import { uid, clamp, lerp, EASINGS, deepClone } from './util.js';
+import { uid, clamp, lerp, EASINGS, easeFn, deepClone } from './util.js';
 import { ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, applyInOut, applyLoop } from './clipanim.js';
 
 export const ASPECTS = {
@@ -225,7 +225,7 @@ export function evalKeys(keys, localT, base) {
     const a = keys[i], b = keys[i + 1];
     if (localT >= a.t && localT <= b.t) {
       const k = (localT - a.t) / Math.max(1e-6, b.t - a.t);
-      const e = (EASINGS[a.e] || EASINGS.linear)(k);
+      const e = easeFn(a.e)(k);
       return lerp(a.v, b.v, e);
     }
   }
