@@ -35,7 +35,7 @@ Xem `tests/README.md`. Kịch bản chạy Chromium không giao diện, in JSON;
 ## Lượt kiểm cuối (bàn giao 08/12/2026, commit `ca059b1`)
 - CI trên `main`: `Build Windows app` và `deploy` (Pages) đều xanh.
 - Chạy lại `smoke`, `joincut` (15/15), `audiofile` (13/13), `transport`, `keys`: đạt, 0 lỗi trang.
-- Ưu tiên tiếp theo: (1) thêm `LICENSE` + `THIRD_PARTY_NOTICES` (kho công khai, có lamejs LGPL-3.0, gl-transitions MIT, mô hình AI bên thứ ba); (2) cài bộ Windows từ CI và đo trên GPU thật; (3) tự đồng bộ âm thanh / đa camera.
+- Ưu tiên tiếp theo: (1) ~~thêm `LICENSE` + `THIRD_PARTY_NOTICES`~~ — đã có: `LICENSE` là "All rights reserved" (chủ dự án chọn), `THIRD_PARTY_NOTICES.md` liệt kê thành phần bên thứ ba; còn phải xử lý mục “Cần xác minh” trong file đó (espeak-ng GPL-3.0 trong `piper_phonemize.js`, giấy phép từng giọng Piper) trước khi phân phối rộng; (2) cài bộ Windows từ CI và đo trên GPU thật; (3) tự đồng bộ âm thanh / đa camera.
 
 ## Chưa được kiểm chứng (rủi ro thật)
 Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa trên Windows / WebView2 / GPU thật**:
