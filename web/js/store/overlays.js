@@ -10,7 +10,7 @@ const LIST = 'overlay:list';
 export async function listOverlays() { return (await dbGet('kv', LIST)) || []; }
 
 /** Ảnh nhỏ đại diện (khung đầu / giữa video) */
-async function poster(file, type) {
+export async function poster(file, type) {
   const url = URL.createObjectURL(file);
   try {
     const c = document.createElement('canvas'); c.width = 192; c.height = 108; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 192, 108);

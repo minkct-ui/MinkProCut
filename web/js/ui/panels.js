@@ -27,12 +27,13 @@ import { icon, mascot, MASCOT } from './icons.js';
 import { toggleRecording, recordSupport, isRecording } from './recorder.js';
 import { EMOJI_GROUPS } from '../core/emojis.js';
 import { listOverlays, importOverlays, removeOverlay, addOverlayClip } from '../store/overlays.js';
+import { listAssets, importBundle, removeAsset, clearAssets, assetBlob, addAssetClip } from '../store/assetlib.js';
 import { listLuts, importLutFiles, removeLut, ensureLut, lutEffect } from '../store/lutlib.js';
 import { WHISPER_MODELS, WHISPER_LANGS, autoSubtitles, stopTranscribe } from '../tools/transcribe.js';
 
 // Các tab chia nhóm theo luồng làm việc: nhập → thêm nội dung → hiệu chỉnh → công cụ
 export const TAB_GROUPS = [
-  ['Nhập', [['media', 'film', 'Media'], ['audio', 'music', 'Âm thanh']]],
+  ['Nhập', [['media', 'film', 'Media'], ['audio', 'music', 'Âm thanh'], ['kho', 'folder', 'Kho']]],
   ['Thêm', [['text', 'type', 'Văn bản'], ['sticker', 'sticker', 'Nhãn dán']]],
   ['Hiệu chỉnh', [['effects', 'sparkles', 'Hiệu ứng'], ['transitions', 'transition', 'Chuyển cảnh'], ['filters', 'palette', 'Bộ lọc']]],
   ['Công cụ', [['tts', 'mic', 'Giọng AI'], ['pro', 'wand', 'Pro']]],
@@ -487,6 +488,102 @@ export class Panels {
     const grid = h('div', { class: 'media-grid' });
     for (const m of list) grid.append(this.mediaItem(m));
     el.append(grid);
+  }
+
+  // ---------- Kho tài nguyên (âm thanh / video / LUT nhập hàng loạt, dùng cho mọi dự án) ----------
+  p_kho(el) {
+    const KHO_LINKS = [
+      ['🔊 Kho nhạc & hiệu ứng âm thanh', 'https://drive.google.com/drive/folders/1z4Kmtr1ilK7KvKCyXIVYa0wbzwQulaFI?usp=sharing'],
+      ['🎬 Kho video (ngang, đường phố, nền xanh, nền…)', 'https://drive.google.com/drive/folders/1DzMRH9tuJe5acz1WIFx21bSsEPQnJ4uY?usp=sharing'],
+      ['📚 Trang tổng hợp (atplink.com/tailieucapcut)', 'https://atplink.com/tailieucapcut'],
+    ];
+    const st = (this.khoState ||= { kind: 'sfx', q: '', group: '', limit: 120 });
+    el.append(h('h3', {}, 'Kho tài nguyên'));
+    el.append(h('div', { class: 'hint' }, 'Tải kho miễn phí về một lần, nhập vào đây là dùng được ở MỌI dự án (lưu trong trình duyệt, không tải lên đâu). Ứng dụng chạy trên web nên không tự kéo được file từ Google Drive của người khác — bạn chỉ cần 2 bước:'));
+    el.append(h('div', { class: 'kho-steps' },
+      h('b', {}, '1. Tải kho: '), 'mở link, bấm chuột phải thư mục → ', h('b', {}, 'Tải xuống'), ' (Drive tự nén thành file .zip; kho lớn có thể chia nhiều file .zip).',
+      h('div', { class: 'kho-links' }, KHO_LINKS.map(([t, u]) => h('a', { class: 'btn small', href: u, target: '_blank', rel: 'noopener noreferrer' }, t))),
+      h('b', {}, '2. Nhập: '), 'bấm “Nhập cả kho” rồi chọn các file .zip vừa tải (hoặc thả vào khung này). Nhạc, video, ảnh, LUT .cube tự được xếp đúng chỗ theo tên thư mục.'));
+    const zipIn = h('input', { type: 'file', accept: '.zip,audio/*,video/*,image/*,.cube', multiple: true, hidden: true });
+    const dirIn = h('input', { type: 'file', multiple: true, hidden: true });
+    dirIn.setAttribute('webkitdirectory', ''); dirIn.setAttribute('directory', '');
+    const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
+    const status = h('div', { class: 'dim small' });
+    let abort = null;
+    const cancel = h('button', { class: 'btn small', style: { display: 'none' }, onclick: () => abort?.abort() }, 'Dừng');
+    const run = async (files) => {
+      if (!files.length || abort) return;
+      abort = new AbortController(); bar.style.display = ''; cancel.style.display = '';
+      try {
+        const r = await importBundle(files, { signal: abort.signal, onProgress: ({ done, total, name }) => {
+          bar.firstChild.style.width = (total ? (done / total) * 100 : 0).toFixed(1) + '%';
+          status.textContent = total ? `Đang nhập ${done}/${total}${name ? ' · ' + name : ''}` : '';
+        } });
+        const msg = `Đã nhập ${r.sfx} âm thanh, ${r.vid} video/ảnh, ${r.lut} LUT` + (r.dup ? ` · bỏ qua ${r.dup} file trùng` : '') + (r.failed ? ` · ${r.failed} file lỗi` : '') + (r.total === 0 ? ' — không thấy file nhạc / video / ảnh / .cube nào' : '');
+        status.textContent = msg; toast(msg, r.failed || !r.total ? 'warn' : 'ok', 6000);
+      } catch (e) { console.error(e); status.textContent = 'Lỗi: ' + (e.message || e); toast('Nhập kho thất bại: ' + (e.message || e), 'error', 6000); }
+      abort = null; bar.style.display = 'none'; cancel.style.display = 'none'; draw();
+    };
+    zipIn.addEventListener('change', () => { const f = [...zipIn.files]; zipIn.value = ''; run(f); });
+    dirIn.addEventListener('change', () => { const f = [...dirIn.files]; dirIn.value = ''; run(f); });
+    el.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); el.classList.add('kho-drop'); } });
+    el.addEventListener('dragleave', (e) => { if (e.target === el) el.classList.remove('kho-drop'); });
+    el.addEventListener('drop', (e) => { el.classList.remove('kho-drop'); if (e.dataTransfer?.files?.length) { e.preventDefault(); e.stopPropagation(); run([...e.dataTransfer.files]); } });
+    el.append(zipIn, dirIn, h('div', { class: 'kho-actions' },
+      h('button', { class: 'btn primary', onclick: () => zipIn.click() }, '📥 Nhập cả kho (.zip / file)'),
+      h('button', { class: 'btn', onclick: () => dirIn.click() }, '📁 Nhập từ thư mục'), cancel), bar, status);
+    el.append(h('div', { class: 'hint' }, 'Lưu ý bản quyền: một số kho “chia sẻ miễn phí” gồm nhạc / video lấy từ thư viện trả phí hoặc từ YouTube. Dùng để học và luyện tập thì ổn; trước khi đăng công khai hay kiếm tiền, hãy kiểm tra giấy phép của từng file.'));
+    // ---- thư viện ----
+    const seg2 = h('div', { class: 'seg' });
+    const search = h('input', { type: 'search', placeholder: 'Tìm trong kho…', value: st.q, style: { width: '100%' } });
+    const chips = h('div', { class: 'kho-chips' });
+    const list = h('div', {});
+    const more = h('button', { class: 'btn small block', style: { display: 'none' }, onclick: () => { st.limit += 150; draw(); } }, 'Hiện thêm…');
+    const clear = h('button', { class: 'btn small', onclick: async () => { if (confirm(st.kind === 'sfx' ? 'Xoá TOÀN BỘ âm thanh trong kho?' : 'Xoá TOÀN BỘ video / ảnh trong kho?')) { await clearAssets(st.kind); draw(); } } }, '🗑 Xoá cả mục này');
+    let audioEl = null, playing = null;
+    const stopAudio = () => { if (audioEl) { audioEl.pause(); URL.revokeObjectURL(audioEl.src); audioEl = null; } playing?.classList.remove('on'); playing = null; };
+    const fmt = (s) => (s ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '');
+    async function draw() {
+      stopAudio();
+      const all = await listAssets(st.kind);
+      seg2.replaceChildren(...[['sfx', '🔊 Âm thanh'], ['vid', '🎬 Video & ảnh']].map(([k, t]) => h('button', { class: st.kind === k ? 'on' : '', onclick: () => { st.kind = k; st.group = ''; st.limit = 120; draw(); } }, t)));
+      const groups = [...new Set(all.map((a) => a.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+      chips.replaceChildren(...(groups.length > 1 ? ['', ...groups].map((g) => h('button', { class: 'chip' + (st.group === g ? ' on' : ''), onclick: () => { st.group = g; st.limit = 120; draw(); } }, g || 'Tất cả')) : []));
+      const q = st.q.trim().toLowerCase();
+      const items = all.filter((a) => (!st.group || a.group === st.group) && (!q || a.name.toLowerCase().includes(q)));
+      const shown = items.slice(0, st.limit);
+      if (!all.length) { list.replaceChildren(h('div', { class: 'hint' }, 'Chưa có gì. Làm theo 2 bước phía trên để nhập kho.')); more.style.display = 'none'; return; }
+      const asDrag = (node, a) => makeDraggable(node, { kind: 'asset', id: a.id, k: st.kind, name: a.name });
+      const del = (a) => h('button', { class: 'ovl-del', title: 'Xoá khỏi kho', onclick: async (e) => { e.stopPropagation(); await removeAsset(st.kind, a.id); draw(); } }, '✕');
+      if (st.kind === 'sfx') {
+        list.className = 'kho-list';
+        list.replaceChildren(...shown.map((a) => {
+          const play = h('button', { class: 'kho-play', title: 'Nghe thử' }, '▶');
+          play.onclick = async (e) => {
+            e.stopPropagation();
+            if (playing === play) { stopAudio(); return; }
+            stopAudio();
+            const b = await assetBlob(a.id); if (!b) return;
+            audioEl = new Audio(URL.createObjectURL(b)); audioEl.onended = stopAudio; playing = play; play.classList.add('on'); audioEl.play().catch(() => stopAudio());
+          };
+          const row = h('div', { class: 'kho-row', title: `${a.name}${a.group ? ' · ' + a.group : ''} — nhấp để thêm tại đầu phát, hoặc kéo thả xuống timeline`, onclick: () => addAssetClip('sfx', a.id) },
+            play, h('span', { class: 'nm' }, a.name), h('span', { class: 'dim small' }, fmt(a.duration)), del(a));
+          return asDrag(row, a);
+        }));
+      } else {
+        list.className = 'grid ovl-grid';
+        list.replaceChildren(...shown.map((a) => asDrag(h('div', { class: 'tile ovl', title: `${a.name}${a.group ? ' · ' + a.group : ''}${a.duration ? ' · ' + fmt(a.duration) : ''} — nhấp để thêm, hoặc kéo thả`, onclick: () => addAssetClip('vid', a.id) },
+          h('div', { class: 'th', style: { backgroundImage: `url(${a.thumb})` } }), h('span', { class: 'nm' }, a.name), del(a)), a)));
+      }
+      more.style.display = items.length > shown.length ? '' : 'none';
+      more.textContent = `Hiện thêm… (${items.length - shown.length} mục nữa)`;
+      clear.style.display = '';
+      // đếm
+      status.dataset.count = `${all.length}`;
+    }
+    search.addEventListener('input', () => { st.q = search.value; st.limit = 120; draw(); });
+    el.append(h('h4', {}, 'Trong kho của tôi'), seg2, search, chips, list, more, h('div', { style: { marginTop: '8px' } }, clear));
+    draw();
   }
 
   // ---------- Hiệu ứng ----------

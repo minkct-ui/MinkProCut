@@ -7,19 +7,20 @@ import { dragState } from './thumbtile.js';
 import { addOverlayClip } from '../store/overlays.js';
 import { prefs } from '../core/prefs.js';
 import { lutEffect } from '../store/lutlib.js';
+import { addAssetClip } from '../store/assetlib.js';
 import { TEXT_FX_PACKS } from '../core/textpresets.js';
 
 export const FX_MIME = 'application/x-mink-fx';
 export const isFxDrag = (e) => e.dataTransfer?.types?.includes(FX_MIME);
 const NEEDS_CLIP = new Set(['tr']);
-const KIND_LABEL = { fx: 'hiệu ứng', filter: 'bộ lọc', tr: 'chuyển cảnh', text: 'chữ', sticker: 'nhãn dán', textanim: 'hoạt ảnh chữ', vanim: 'hoạt ảnh', textfx: 'hiệu ứng chữ', overlay: 'video phủ', lut: 'LUT' };
+const KIND_LABEL = { fx: 'hiệu ứng', filter: 'bộ lọc', tr: 'chuyển cảnh', text: 'chữ', sticker: 'nhãn dán', textanim: 'hoạt ảnh chữ', vanim: 'hoạt ảnh', textfx: 'hiệu ứng chữ', overlay: 'video phủ', lut: 'LUT', asset: 'tài nguyên' };
 
 /** Gợi ý ngắn khi đang kéo qua vùng thả */
 export function dropHint(payload, overClip) {
   if (!payload) return '';
   if (['tr', 'textanim', 'vanim', 'textfx'].includes(payload.kind)) return overClip ? `Thả để áp ${KIND_LABEL[payload.kind]} cho clip` : 'Thả lên một clip'
   if (payload.kind === 'tr') return overClip ? 'Thả để áp chuyển cảnh vào đầu clip' : 'Thả lên một clip';
-  if (payload.kind === 'text' || payload.kind === 'sticker' || payload.kind === 'overlay') return `Thả để thêm ${KIND_LABEL[payload.kind]} tại đây`;
+  if (payload.kind === 'text' || payload.kind === 'sticker' || payload.kind === 'overlay' || payload.kind === 'asset') return `Thả để thêm ${KIND_LABEL[payload.kind]} tại đây`;
   return overClip ? `Thả để áp ${KIND_LABEL[payload.kind]} cho clip` : `Thả để tạo lớp ${KIND_LABEL[payload.kind]} 3 giây`;
 }
 
@@ -77,6 +78,7 @@ export function applyDrop(payload, target = {}) {
     });
     return true;
   }
+  if (kind === 'asset') { addAssetClip(payload.k, id, { start: time }); return true; }
   if (kind === 'overlay') { addOverlayClip(id, { start: time }); return true; }
   if (kind === 'text') { addTextClip(id, { start: time }); return true; }
   if (kind === 'sticker') { addSticker(id, { start: time }); return true; }

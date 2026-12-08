@@ -92,6 +92,7 @@ async function renderHome() {
       nav('🏠  Trang chủ', true, () => {}),
       nav('📑  Mẫu dự án', false, () => go(ctx.templates)),
       nav('🛒  Kho hiệu ứng', false, () => go(ctx.store)),
+      nav('📦  Kho tài nguyên (nhạc, video)', false, () => go(() => ctx.goTab('kho'))),
       nav('📂  Mở file dự án', false, () => go(ctx.openFile)),
       h('div', { class: 'grow' }),
       nav('🧭  Hướng dẫn nhanh' + (tourDone() ? '' : '  •'), false, () => { closeHome(); setTimeout(() => startTour(), 250); }),
