@@ -72,6 +72,10 @@
   "file": "creative.json"
  },
  {
+  "id": "trending",
+  "file": "trending.json"
+ },
+ {
   "id": "lookfx",
   "file": "lookfx.json"
  },

@@ -46,6 +46,12 @@ const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'te
       out.redeye = { r, params: fx && fx.params, kf: fx?.keyframes ? Object.keys(fx.keyframes) : null }; const after = shot(p); out.redAfter = redFrac(after); out.redAfterCanvasEye = F.detectFaces(after)[0]?.eyes.map((e) => [+e.u.toFixed(3), +e.v.toFixed(3)]); }
     // ảnh không đỏ → không thêm hiệu ứng
     { const { clip } = mount(drawTo(base), '__nored'); const r = await T.removeRedEye(clip.id, {}); out.noRed = { r, fx: (clip.effects || []).map((e) => e.type) }; }
+    // 3b) chỉnh dáng mặt: đo bề rộng hàm + độ mở mắt trước / sau khi dựng
+    { const cnv = drawTo(base); const { p, clip } = mount(cnv, '__shape'); const pre = F.detectFaces(shot(p))[0];
+      const r = await T.reshapeFace(clip.id, { eyes: 60, slim: 60 }); const imgS = shot(p); const post = F.detectFaces(imgS)[0];
+      out.shape = { r, fx: (clip.effects || []).map((e) => e.type), params: Object.fromEntries((clip.effects || []).flatMap((e) => Object.entries(e.params).map(([k, v]) => [e.type + '.' + k, +(+v).toFixed(3)]))),
+        jawRatio: post && pre ? +(post.jaw / pre.jaw).toFixed(3) : null, eyeRatio: post && pre ? +(post.eyeH / pre.eyeH).toFixed(3) : null, faceWRatio: post && pre ? +(post.width / pre.width).toFixed(3) : null, errs: [...comp.errors.entries()].map(([k, v]) => k + ':' + String(v).slice(0, 100)) };
+      const pre0 = shot(p); window.__shape = imgS.toDataURL('image/jpeg', 0.85); }
     // 4) làm đẹp tự động
     { const { p, clip } = mount(drawTo(base), '__beau'); const a = shot(p); const r = await T.autoBeautify(clip.id, {}); const bimg = shot(p);
       const d = (x, y) => { const A = x.getContext('2d').getImageData(0, 0, 640, 800).data, B = y.getContext('2d').getImageData(0, 0, 640, 800).data; let s = 0; for (let i = 0; i < A.length; i += 4) s += Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]); return +(s / (A.length / 4) / 3).toFixed(2); };
@@ -79,6 +85,7 @@ const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'te
   }, b64);
   if (process.env.OUT) await pg.screenshot({ path: process.env.OUT + '_ui.png' });
   const shots = await pg.evaluate(() => window.__shots);
+  if (process.env.OUT) { const sh = await pg.evaluate(() => window.__shape); if (sh) fs.writeFileSync(process.env.OUT + '_shape.jpg', Buffer.from(sh.split(',')[1], 'base64')); }
   if (process.env.OUT && shots) { fs.writeFileSync(process.env.OUT + '_a.jpg', Buffer.from(shots.a.split(',')[1], 'base64')); fs.writeFileSync(process.env.OUT + '_b.jpg', Buffer.from(shots.b.split(',')[1], 'base64')); }
   console.log(JSON.stringify({ ...res, errs }, null, 1)); await b.close(); process.exit(0);
 })().catch((e) => { console.log('FAIL', e.message.slice(0, 800)); process.exit(1); });

@@ -2,7 +2,7 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import fx_a, fx_b, fx_c
-import fx_d1, fx_d2, fx_d3, fx_d4, fx_d5, tr_d, flt_d, gl_d
+import fx_d1, fx_d2, fx_d3, fx_d4, fx_d5, fx_d6, tr_d, flt_d, gl_d
 from tr_filters import TR, FLT
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'web', 'store')
 os.makedirs(os.path.join(OUT, 'packs'), exist_ok=True)
@@ -28,6 +28,7 @@ packs = [
     dict(id='nature', prefix='na', name='Thiên nhiên & Thời tiết 2', icon='🌄', desc='Mưa các kiểu, sương mù, tia nắng, đổi màu bầu trời, cực quang, ánh nước loang, bóng mây.', effects=fx_d3.PACKS['nature'].out()),
     dict(id='cinefx', prefix='ci', name='Điện ảnh: vệt sáng', icon='🎬', desc='Vệt sáng anamorphic nhiều màu.', effects=fx_d3.PACKS['cine'].out()),
     dict(id='creative', prefix='cx', name='Hiệu ứng sáng tạo (mỗi kiểu một thuật toán riêng)', icon='🧪', desc='Sơn dầu, vẽ gạch chéo, truyện tranh, kính màu, khảm tam giác, dưới nước, giọt nước trên kính, băng giá, khói, nhìn đêm, tia X, hồng ngoại, bản vẽ, đường hầm, hành tinh nhỏ, hình lồng vô tận, kính lúp bong bóng, nắng xuyên lá, rèm cửa, đèn pha, viền lửa, tốc độ ánh sáng…', effects=fx_d5.pk.out()),
+    dict(id='trending', prefix='td', name='Trending: Time Warp, Halation, Pixel sort, Cuộn phim…', icon='🔥', desc='Họ mới đang thịnh hành: quét Time Warp, sóng lá cờ, sắc sai ống kính, quầng đỏ phim, sao 4 cánh, giật khung, kính lúp, vạch tốc độ Manga, pixel sort, xoáy ảo giác, mờ ảo điện ảnh, CCTV; chuyển cảnh cuộn phim, lật trang, ép dẹt, kéo giãn, zoom RGB, ảnh rơi Polaroid, quét khe, lật dải rèm.', effects=fx_d6.EFFECTS, transitions=fx_d6.TRANSITIONS),
     dict(id='lookfx', prefix='lx', name='Phủ màu, Hoạ tiết & Ánh sáng viền', icon='🌈', desc='Phủ gradient (mọi cặp màu), sọc, chấm bi, lưới, mặt trời / trăng / quầng sáng, ánh sáng viền & góc, lăng kính cầu vồng — hàng trăm biến thể.', effects=fx_d4.PACKS['look'].out()),
     dict(id='lensfx', prefix='ln', name='Chói, Bokeh hình, Đèn & Kính mờ', icon='✨', desc='Chói ống kính hạt sáng, bokeh hình tim/sao/hoa…, chùm đèn sân khấu, tia sáng xoay, sóng vòng toả, hologram, kính mờ.', effects=fx_d4.PACKS['lens'].out()),
     dict(id='layoutfx', prefix='ly', name='Chia màn, Bóng lặp & Mưa số', icon='🔳', desc='Chia màn 2×2 … 6×6 (có lật gương), bóng lặp theo hướng, tan thành điểm ảnh, mưa số nhiều màu.', effects={**fx_d4.PACKS['layout'].out()}),

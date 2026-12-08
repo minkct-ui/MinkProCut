@@ -388,6 +388,19 @@ vec4 effect(vec2 uv){ vec4 c = tex(uv); vec2 e1 = vec2(x1, x1 < 0.0 ? -1.0 : 1.0
   vec3 u = unpremul(c).rgb; float red = smoothstep(0.04, 0.2, u.r - max(u.g, u.b) * 0.9) ; k *= red;
   vec3 fix = vec3(min(u.r, (u.g + u.b) * 0.5) * 0.5, u.g * 0.8, u.b * 0.8);
   return premul(vec4(mix(u, fix, k), c.a)); }` },
+  // Chỉnh dáng mặt (warp theo điểm mốc khuôn mặt): "Khuôn mặt AI" tự điền vị trí mắt / cằm (toạ độ 0..1, y xuống như ảnh).
+  bigeyes: { name: 'Mắt to (theo vị trí mắt)', cat: 'Làm đẹp', icon: '👀', params: [P('amount', 'Độ to', 0, 100, 35), P('x1', 'Mắt 1 · X', -1, 1, -1, 0.001), P('y1', 'Mắt 1 · Y', -1, 1, -1, 0.001), P('x2', 'Mắt 2 · X', -1, 1, -1, 0.001), P('y2', 'Mắt 2 · Y', -1, 1, -1, 0.001)], glsl: `
+vec2 bulge(vec2 uv, vec2 e, float rad, float k){ if (e.x < 0.0 || e.y < -0.5) return uv; vec2 asp = vec2(u_res.x / u_res.y, 1.0); vec2 d = (uv - e) * asp; float l = length(d) / rad; if (l >= 1.0) return uv;
+  float f = 1.0 - k * pow(1.0 - l * l, 1.6); return e + d / asp * f; }
+vec4 effect(vec2 uv){ vec2 e1 = vec2(x1, x1 < 0.0 ? -1.0 : 1.0 - y1), e2 = vec2(x2, x2 < 0.0 ? -1.0 : 1.0 - y2);
+  float dist = (x1 < 0.0 || x2 < 0.0) ? 0.1 : length((e1 - e2) * vec2(u_res.x / u_res.y, 1.0)); float rad = dist * 0.36; float k = amount * 0.006;
+  vec2 u = bulge(uv, e1, rad, k); u = bulge(u, e2, rad, k); return tex(u); }` },
+  faceslim: { name: 'Thon mặt / V-line (theo khuôn mặt)', cat: 'Làm đẹp', icon: '🫦', params: [P('amount', 'Độ thon', 0, 100, 30), P('cx', 'Trục mặt · X', -1, 1, -1, 0.001), P('ey', 'Đường mắt · Y', -1, 1, -1, 0.001), P('cy', 'Cằm · Y', -1, 1, -1, 0.001)], glsl: `
+vec4 effect(vec2 uv){ if (cx < 0.0 || cy < 0.0) return tex(uv); float ey1 = 1.0 - ey, cy1 = 1.0 - cy; float L = max(ey1 - cy1, 0.01); // chiều cao từ mắt tới cằm
+  float asp = u_res.x / u_res.y; float t = (ey1 - uv.y) / L; // 0 ở đường mắt, 1 ở cằm
+  float wy = smoothstep(0.25, 0.75, t) * (1.0 - smoothstep(1.0, 1.35, t)); float dx = (uv.x - cx) * asp; float hw = L * 1.0;
+  float wx = 1.0 - smoothstep(hw * 0.7, hw * 1.12, abs(dx)); float k = amount * 0.0036 * wy * wx;
+  vec2 u = vec2(cx + (uv.x - cx) * (1.0 + k * (0.6 + abs(dx) / hw)), uv.y); return tex(u); }` },
 };
 
 // Nhóm hiệu ứng cũ → nhóm mới (kiểu CapCut). Hiệu ứng không có trong bảng giữ nguyên nhóm.

@@ -76,7 +76,7 @@
 | Hoạt ảnh vào / ra / lặp cho video và ảnh | ✅ | ✅ | 🟡 | 🟡 | ✅ | 🟡 | Cao | Đã làm (Đợt 1): 39 vào / 39 ra / 26 lặp, chưa có hoạt ảnh "kết hợp" như CapCut |
 | Tách cảnh tự động trong video dài | ✅ | 🟡 | ✅ | ✅ | ✅ | ✅ |  |  |
 | Tăng độ phân giải / làm nét bằng AI | ❌ | ✅ | ✅ | 🟡 | ✅ | ❌ | Thấp |  |
-| Làm đẹp khuôn mặt (beauty) | ❌ | ✅ | ❌ | ❌ | ✅ | 🟡 | Thấp | Có từ 1.6.0 (mịn da / sáng da) và 1.11.0 (✨ tự động + Trắng da theo độ sáng da thật, mặt nạ theo màu da; chưa chỉnh dáng mặt) |
+| Làm đẹp khuôn mặt (beauty) | ❌ | ✅ | ❌ | ❌ | ✅ | 🟡 | Thấp | Có từ 1.6.0 (mịn da / sáng da) và 1.11.0 (✨ tự động + Trắng da theo độ sáng da thật, mặt nạ theo màu da) và 1.12.0 (🪄 mắt to + thon mặt dạng warp đơn giản, chưa phải liquify theo lưới mặt) |
 | Khử mắt đỏ, căn chỉnh khuôn mặt tự động | ❌ | ✅ | ❌ | ❌ | ❌ | ✅ | Thấp | 1.11.0: MediaPipe Face Landmarker chạy trên máy (mắt, góc, cỡ mặt → keyframe) |
 | Nút Dừng / về đầu timeline | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Cao | 1.11.0: ⏹ (Shift+K), ⇤ Về đầu nổi cho video dài |
 
@@ -85,7 +85,7 @@
 | Tính năng | MinkProCut | CapCut | Resolve | Premiere | Filmora | Kdenlive | Ưu tiên | Ghi chú |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Hiệu ứng video dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | ~2075 kiểu (1.9.1: phần lớn là biến thể tham số của ~120 họ shader); CapCut vẫn có nhiều hiệu ứng thiết kế riêng hơn |
-| Chuyển cảnh dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  | 454 kiểu (1.9: 25 họ ≈ 308 biến thể; 1.11: +120 từ gl-transitions) |
+| Chuyển cảnh dựng sẵn | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |  | ~471 kiểu (1.9: 25 họ ≈ 308 biến thể; 1.11: +120 từ gl-transitions; 1.12: +17 trending) |
 | Tuỳ chọn màu / cường độ cho hiệu ứng và chuyển cảnh | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |  | Chuyển cảnh: 14 kiểu có tuỳ chọn; hiệu ứng: đủ |
 | Xem trước động khi rê chuột lên ô hiệu ứng | ✅ | ✅ | 🟡 | 🟡 | ✅ | ❌ | Cao | Đã làm (Đợt 1): hiệu ứng, chuyển cảnh, bộ lọc, mẫu chữ, hoạt ảnh |
 | Kho hiệu ứng tải thêm / plugin | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Trung bình | Có GLSL tự viết nhưng chưa có cách chia sẻ |

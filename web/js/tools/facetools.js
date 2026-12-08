@@ -2,6 +2,7 @@
 // Nhận diện bằng MediaPipe Face Landmarker (tools/face.js); mọi thứ chạy trên máy.
 //  • Làm đẹp tự động: dò mặt để chỉnh mức trắng da theo độ sáng da thật, rồi thêm hiệu ứng Làm đẹp da + Trắng da.
 //  • Khử mắt đỏ: tìm tâm hai mắt (keyframe theo chuyển động), chỉ thêm hiệu ứng khi thật sự có pixel đỏ trong đồng tử.
+//  • Chỉnh dáng mặt: Mắt to + Thon mặt (warp quanh điểm mốc: tâm mắt, cằm); vị trí đi theo khuôn mặt bằng keyframe.
 //  • Căn chỉnh khuôn mặt: ghi keyframe x/y/xoay/phóng to để mặt luôn ở giữa khung, thẳng đứng, cùng cỡ (hình như "giữ mặt giữa khung").
 import { state, commit, toast } from '../core/store.js';
 import { findClip, clipEnd, sourceTime, timelineTime, setFxKey } from '../core/model.js';
@@ -180,4 +181,26 @@ export function removeFaceAlign(id) {
   for (const k of ['x', 'y', 'scale', 'rotation']) delete f.clip.keyframes?.[k];
   f.clip.transform = { ...f.clip.transform, x: 0, y: 0, scale: 1, rotation: 0 };
   commit('Bỏ căn chỉnh khuôn mặt');
+}
+
+/** 🪄 Chỉnh dáng mặt: Mắt to + Thon mặt / V-line. Hiệu ứng warp lấy vị trí mắt / cằm từ khuôn mặt dò được (keyframe theo thời gian). */
+export async function reshapeFace(id, { eyes = 35, slim = 30, signal, onProgress } = {}) {
+  const clip = checkClip(id); if (!clip) return null;
+  const media = state.project.media[clip.mediaId], W = state.project.width, H = state.project.height;
+  const shots = await scanFaces(clip, { fps: 5, max: 200, signal, onProgress });
+  if (!shots.length) { toast('Không thấy khuôn mặt nào để chỉnh dáng', 'warn'); return { faces: 0 }; }
+  const P2 = (s, u, v) => uvToProject(clip, media.width, media.height, W, H, s.t, u, v);
+  const fxE = eyes > 0 ? putEffect(clip, 'bigeyes', { amount: eyes, x1: -1, y1: -1, x2: -1, y2: -1 }) : null;
+  const fxS = slim > 0 ? putEffect(clip, 'faceslim', { amount: slim, cx: -1, ey: -1, cy: -1 }) : null;
+  if (fxE) fxE.keyframes = {}; if (fxS) fxS.keyframes = {};
+  const put = (fx, name, t, v) => setFxKey(fx, name, t, +v.toFixed(4), 'linear');
+  for (const s of shots) {
+    const f = s.face, [a, b] = f.eyes.map((e) => P2(s, e.u, e.v)), ch = P2(s, f.chin.u, f.chin.v);
+    if (fxE) { put(fxE, 'x1', s.t, a[0] / W); put(fxE, 'y1', s.t, a[1] / H); put(fxE, 'x2', s.t, b[0] / W); put(fxE, 'y2', s.t, b[1] / H); }
+    if (fxS) { put(fxS, 'cx', s.t, ((a[0] + b[0]) / 2 + ch[0]) / 2 / W); put(fxS, 'ey', s.t, (a[1] + b[1]) / 2 / H); put(fxS, 'cy', s.t, ch[1] / H); }
+  }
+  if (clip.type === 'image') for (const fx of [fxE, fxS]) { if (!fx) continue; for (const n of Object.keys(fx.keyframes)) fx.params[n] = fx.keyframes[n][0].v; delete fx.keyframes; }
+  commit('Chỉnh dáng mặt');
+  toast(`Đã chỉnh dáng mặt (${[eyes > 0 && 'mắt to', slim > 0 && 'thon mặt'].filter(Boolean).join(' + ')}). Nếu đổi vị trí / phóng to clip sau đó, bấm lại để cập nhật. Nên đặt mức nhẹ — chỉnh quá tay sẽ méo nền.`, 'ok');
+  return { faces: shots.length };
 }

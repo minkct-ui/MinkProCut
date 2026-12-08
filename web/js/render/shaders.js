@@ -288,11 +288,11 @@ export function gradeUniforms(adjust, filter) {
 }
 
 // ================== HIỆU ỨNG ==================
-// Mỗi hiệu ứng: thân GLSL định nghĩa vec4 effect(vec2 uv); tham số ánh xạ vào p0..p3, màu vào c0,c1
+// Mỗi hiệu ứng: thân GLSL định nghĩa vec4 effect(vec2 uv); tham số ánh xạ vào p0..p5 (gói trong Kho chỉ ≤ 4), màu vào c0,c1
 export const FX_HEAD = HEAD + `
 uniform sampler2D u_tex;
 uniform float u_intensity;
-uniform float p0, p1, p2, p3;
+uniform float p0, p1, p2, p3, p4, p5;
 uniform vec3 c0, c1;
 vec4 tex(vec2 uv){ return texture(u_tex, uv); }
 `;
@@ -583,7 +583,7 @@ export function buildEffectSource(def, customCode) {
 }
 
 export function effectUniforms(def, params) {
-  const u = { p0: 0, p1: 0, p2: 0, p3: 0, c0: [1, 1, 1], c1: [1, 1, 1] };
+  const u = { p0: 0, p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, c0: [1, 1, 1], c1: [1, 1, 1] };
   let fi = 0, ci = 0;
   for (const p of def.params) {
     const v = params?.[p.name] ?? p.def;

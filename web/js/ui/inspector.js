@@ -27,11 +27,11 @@ import { player } from '../engine/playback.js';
 import { trackOverlay, findTarget } from '../tools/tracker.js';
 import { stabilizeClip, removeStabilize, autoReframeClip, STAB_LEVELS, hasFaceDetector } from '../tools/reframe.js';
 import { runtime } from '../media/library.js';
-import { autoBeautify, removeRedEye, alignFace, removeFaceAlign } from '../tools/facetools.js';
+import { autoBeautify, removeRedEye, alignFace, removeFaceAlign, reshapeFace } from '../tools/facetools.js';
 import { faceState, onFaceState, loadFace } from '../tools/face.js';
 import { defaultAudioFx, defaultReverb, AUDIO_FX_PRESETS } from '../engine/audiofx.js';
 const trackPrefs = { size: 0.14 };
-const facePrefs = { upright: true, size: true, center: true, targetY: 0.42, whiten: true, redeye: true };
+const facePrefs = { eyes: 35, slim: 30, upright: true, size: true, center: true, targetY: 0.42, whiten: true, redeye: true };
 const motionPrefs = { level: 'medium', follow: 0.6, rotate: true, faces: true };
 
 const TABS = {
@@ -234,6 +234,9 @@ export class Inspector {
       prefCheck('', 'Khử mắt đỏ tự động', st.redeye, (v) => { st.redeye = v; }),
       mk('👁 Khử mắt đỏ theo vị trí mắt', 'Tìm tâm hai mắt (theo từng khung) và chỉ xử lý nếu thật sự có pixel đỏ trong đồng tử', (p) => removeRedEye(clip.id, { onProgress: p })),
       mk('🎯 Căn chỉnh khuôn mặt tự động', clip.type === 'image' ? 'Đưa mặt về giữa khung, xoay thẳng, phóng cho vừa' : 'Ghi keyframe x/y/xoay/phóng to: mặt luôn ở giữa khung, thẳng đứng, cùng cỡ', (p) => alignFace(clip.id, { upright: st.upright, size: st.size, center: st.center, targetY: st.targetY, onProgress: p })),
+      mk('🪄 Chỉnh dáng mặt (thon mặt + mắt to)', 'Warp quanh khuôn mặt dò được: thu hẹp hàm / cằm và phóng to hai mắt', (p) => reshapeFace(clip.id, { eyes: st.eyes, slim: st.slim, onProgress: p })),
+      slider({ label: 'Thon mặt (%)', min: 0, max: 100, value: st.slim, set: (v) => { st.slim = v; } }),
+      slider({ label: 'Mắt to (%)', min: 0, max: 100, value: st.eyes, set: (v) => { st.eyes = v; } }),
       prefCheck('Căn chỉnh', 'Xoay cho mặt thẳng đứng', st.upright, (v) => { st.upright = v; }),
       prefCheck('', 'Giữ khuôn mặt cùng kích thước (phóng/thu)', st.size, (v) => { st.size = v; }),
       prefCheck('', 'Đưa mặt về giữa khung', st.center, (v) => { st.center = v; }),
@@ -241,7 +244,7 @@ export class Inspector {
       h('button', { class: 'btn small', onclick: () => removeFaceAlign(clip.id) }, '↺ Gỡ căn chỉnh'),
       h('button', { class: 'btn small', title: 'Tải sẵn mô hình khuôn mặt để các nút trên chạy ngay', onclick: () => loadFace().catch(() => {}) }, '⬇ Tải sẵn mô hình'),
       bar, status,
-      h('div', { class: 'hint' }, 'Mô hình nhận diện (MediaPipe Face Landmarker) cần Internet ở lần đầu rồi lưu trong máy; hình không bị gửi đi. Làm đẹp & trắng da tác động vùng da theo màu (không chỉ riêng mặt) nên cũng làm đẹp tay/cổ; chưa có chỉnh dáng mặt (liquify). Xoá phông: xem mục “Tách nền AI” trong tab Mặt nạ.'),
+      h('div', { class: 'hint' }, 'Mô hình nhận diện (MediaPipe Face Landmarker) cần Internet ở lần đầu rồi lưu trong máy; hình không bị gửi đi. Làm đẹp & trắng da tác động vùng da theo màu (không chỉ riêng mặt) nên cũng làm đẹp tay/cổ; chỉnh dáng mặt (thon mặt / mắt to) là warp đơn giản quanh điểm mốc — dùng mức nhẹ, nên “Căn chỉnh” trước cho mặt thẳng. Xoá phông: xem mục “Tách nền AI” trong tab Mặt nạ.'),
       h('button', { class: 'btn small' + (bg.enabled ? ' primary' : ''), title: 'Bật/tắt xoá phông (giữ người, bỏ nền) — chỉnh chi tiết ở tab Mặt nạ', onclick: () => { bg.enabled = !bg.enabled; if (bg.enabled) loadSegmenter().catch(() => {}); commit(bg.enabled ? 'Xoá phông' : 'Tắt xoá phông'); } }, '🧑‍🎤 Xoá phông / xoá nền (bật-tắt nhanh)')));
   }
 

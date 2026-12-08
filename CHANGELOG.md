@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 1.12.0 — Chỉnh dáng mặt, gói Trending, kiểm thử toàn bộ
+- **🪄 Chỉnh dáng mặt** (Khuôn mặt AI): **Mắt to** và **Thon mặt / V-line**. Hai hiệu ứng warp mới `Mắt to (theo vị trí mắt)` và `Thon mặt / V-line (theo khuôn mặt)` (nhóm Làm đẹp) nhận vị trí hai mắt / trục mặt / cằm từ bộ dò khuôn mặt, ghi thành keyframe nên đi theo mặt khi chuyển động. Đo trên ảnh chân dung công cộng ở mức 60%: độ mở mắt ×1,35, bề rộng hàm ×0,95 (vùng ảnh hưởng thu hẹp để không làm cong nền). **Đây là warp đơn giản quanh điểm mốc, không phải liquify theo lưới mặt** — dùng mức nhẹ; nên “Căn chỉnh khuôn mặt” trước cho mặt thẳng; chưa thử mặt nghiêng mạnh / nhiều mặt.
+- **Hiệu ứng dựng sẵn nay có tối đa 6 tham số** (`p0..p5`; gói trong Kho vẫn ≤ 4).
+- **Gói “Trending”** (`tools/store/fx_d6.py`) — 12 họ hiệu ứng MỚI (mỗi họ một thuật toán riêng, chỉ kèm vài biến thể): Quét Time Warp, Sóng lá cờ, Sắc sai ống kính, Quầng đỏ phim (Halation), Sao 4 cánh trên vùng sáng, Giật khung (Stutter), Kính lúp di chuyển, Vạch tốc độ Manga, Sắp xếp điểm ảnh (Pixel sort), Xoáy ảo giác (Trippy), Mờ ảo điện ảnh (Pro-Mist), Camera giám sát (CCTV); và 9 họ chuyển cảnh MỚI: Cuộn phim, Lật trang, Ép dẹt, Kéo giãn xuyên, Zoom RGB đấm, Ảnh rơi Polaroid, Quét khe thời gian, Lật dải rèm. Tất cả xem ảnh mẫu bằng mắt và sửa các lỗi (halation cháy trắng, trippy không hiện do tham số trùng tên hàm `mix`, polaroid bị lật gương, quét khe lệch quá…).
+- **Ghi chú “trending”:** danh sách chọn theo các kiểu đang thấy nhiều trên video ngắn (tham khảo công khai), tự viết lại shader, không chép tài nguyên của CapCut. Không có số liệu xếp hạng chính thức nên “thịnh hành” là nhận định, không phải thống kê.
+- **Kiểm thử lượt cuối:** chạy toàn bộ `tests/browser/*.cjs` trên bản cuối (kết quả ở `docs/BAN_GIAO.md`).
+
 ## 1.11.0 — Nút Dừng / Về đầu, chuyển cảnh cộng đồng, công cụ khuôn mặt AI
 - **⏹ Nút Dừng** (cạnh Phát): dừng và quay về chỗ bắt đầu phát; khi đang dừng, bấm lần nữa để về điểm vào / đầu dự án. Phím `Shift+K`. Nút ⏮ nay cũng cuộn timeline về đầu.
 - **⇤ Về đầu (nổi)** trên timeline: hiện khi bạn đã cuộn / phát xa khỏi đầu (video dài), bấm để nhảy về 0:00 và cuộn lại đầu. Phím tắt `Home` vẫn dùng được.

@@ -78,6 +78,9 @@ export function analyseFace(pts, w, h) {
     roll: (Math.atan2(dy, dx) * 180) / Math.PI, eye,
     width: Math.hypot((pts[454].x - pts[234].x) * w, (pts[454].y - pts[234].y) * h),
     box: { u0: x0, v0: y0, u1: x1, v1: y1 },
+    chin: { u: pts[152].x, v: pts[152].y }, // điểm cằm (thon mặt)
+    jaw: Math.hypot((pts[397].x - pts[172].x) * w, (pts[397].y - pts[172].y) * h), // bề rộng hàm (pixel)
+    eyeH: (Math.hypot((pts[145].x - pts[159].x) * w, (pts[145].y - pts[159].y) * h) + Math.hypot((pts[374].x - pts[386].x) * w, (pts[374].y - pts[386].y) * h)) / 2, // độ mở mắt (pixel)
     skin: [10, 117, 346, 205, 425].map((i) => ({ u: pts[i].x, v: pts[i].y })), // trán + hai má
   };
 }
