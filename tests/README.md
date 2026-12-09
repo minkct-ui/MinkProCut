@@ -9,7 +9,7 @@ node tests/run_all.cjs scopes tracker   # chỉ vài bài
 ```
 `run_all.cjs` phân loại từng bài: **PASS [assert]** (có dòng `OK`), **PASS [chỉ lỗi]** (không lỗi trang, nhưng bài chưa có assert nên chưa chứng minh kết quả đúng), **FAIL**, **SKIP** (`store_sheet` chỉ để xem ảnh, `translate_ui` cần Internet, `face` cần `FACE_IMG`). Thoát mã 1 nếu có bài hỏng. Biến: `JOBS`, `TIMEOUT` (giây), `SKIP=a,b`, `JSON=` (ghi kết quả). CI `.github/workflows/test.yml` chạy lệnh này cho mọi pull request và mỗi lần đẩy vào `main`.
 
-Kết quả lần chạy đầy đủ cho 1.16.0 trên CI (Chromium + SwiftShader, 60 bài): 58 đạt (22 có assert, 36 chỉ kiểm lỗi), 0 hỏng, 2 bỏ qua (`store_sheet`, `translate_ui`); trong container không có ảnh chân dung nên `face` cũng bỏ qua. Lưu ý: `interp` có thể hỏng ngẫu nhiên khi máy quá tải (ngưỡng đã nới), chạy riêng thì đạt; `hdr` tự bỏ qua nếu ffmpeg trong máy không ghi được thẻ màu HDR vào WebM.
+Kết quả lần chạy đầy đủ cho 1.16.0 trên CI (Chromium + SwiftShader, 60 bài): 58 đạt (22 có assert, 36 chỉ kiểm lỗi), 0 hỏng, 2 bỏ qua (`store_sheet`, `translate_ui`); trong container không có ảnh chân dung nên `face` cũng bỏ qua. Lưu ý: `interp` từng hỏng ở mục D “khung xem trước không đen” trên CI vì chờ cố định 1,8 s trong khi khung video đầu chưa giải mã xong; nay chờ có giới hạn (tối đa ~10 s) mà không hạ ngưỡng, đạt cả khi chạy 4 bản song song; `hdr` tự bỏ qua nếu ffmpeg trong máy không ghi được thẻ màu HDR vào WebM.
 
 ## Chạy một bài
 ```bash
@@ -41,7 +41,7 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `nest_edit.cjs` | Sửa trực tiếp bên trong clip lồng: timeline bên trong, hoàn tác riêng, thoát = một bước hoàn tác |
 | `maskbezier.cjs` | Mặt nạ vẽ tay: tay cầm Bezier riêng từng điểm + keyframe điểm |
 | `capcut_keys2.cjs` | Phím tắt / thao tác CapCut bổ sung (A / B, P, ~, …) |
-| `ffmpeg_pro.cjs` | Xuất ProRes / DNxHD / DNxHR / 10-bit: vỏ Tauri giả lập trong trang, lệnh `ffmpeg_*` chạy FFmpeg + ffprobe THẬT (cần cài trong PATH, không có thì SKIP); đủ 12 định dạng, DNxHD 1080, huỷ không để file tạm, hộp thoại Xuất, chưa có FFmpeg, bản web |
+| `ffmpeg_pro.cjs` | Xuất ProRes / DNxHD / DNxHR / 10-bit: vỏ Tauri giả lập trong trang, lệnh `ffmpeg_*` chạy FFmpeg + ffprobe THẬT (cần cài trong PATH, không có thì SKIP); đủ 13 định dạng (kể cả ProRes 4444 + alpha: kiểm kênh alpha và màu “thẳng”), DNxHD 1080, huỷ không để file tạm, hộp thoại Xuất, chưa có FFmpeg, bản web |
 | `translate_ui.cjs` | Dịch phụ đề Việt → Anh bằng OPUS-MT thật (cần Internet lần đầu để tải mô hình) |
 | `gif_anim.cjs` | GIF động: đúng khung theo thời gian, lặp lại |
 | `shapes.cjs` | 15 hình vector dựng đúng |

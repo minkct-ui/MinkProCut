@@ -359,10 +359,23 @@ pub fn validate_args(args: &[String]) -> Result<(), String> {
 
 /// Chạy `ffmpeg -i input <args> output`, báo tiến độ 0..1 theo `duration` (giây) và huỷ được. Xoá file đầu ra nếu lỗi / huỷ.
 pub fn transcode(exe: &Path, input: &Path, output: &Path, args: &[String], duration: f64, on_progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -> Result<(), String> {
+    transcode_matte(exe, input, None, output, args, duration, on_progress, cancel)
+}
+
+/// Bộ lọc ghép ma trận alpha (đầu vào 1, ảnh xám) vào màu (đầu vào 0, 4:4:4 10-bit) → `yuva444p10le`. Cố định trong mã, KHÔNG nhận từ ngoài.
+pub const ALPHAMERGE_FILTER: &str = "[1:v]format=gray[a];[0:v]format=yuv444p10le[c];[c][a]alphamerge[v]";
+
+/// Như `transcode` nhưng có thể thêm `matte` (video xám = kênh alpha, dựng riêng) → ghép bằng `alphamerge` rồi mới mã hoá (ProRes 4444 có alpha).
+/// Với `matte`, hình lấy từ bộ lọc ghép, tiếng (nếu có) lấy từ `input`.
+#[allow(clippy::too_many_arguments)]
+pub fn transcode_matte(exe: &Path, input: &Path, matte: Option<&Path>, output: &Path, args: &[String], duration: f64, on_progress: &mut dyn FnMut(f64), cancel: &AtomicBool) -> Result<(), String> {
     validate_args(args)?;
-    let mut child = cmd(exe)
-        .args(["-nostdin", "-hide_banner", "-loglevel", "error", "-nostats", "-y", "-progress", "pipe:1", "-i"])
-        .arg(input)
+    let mut c = cmd(exe);
+    c.args(["-nostdin", "-hide_banner", "-loglevel", "error", "-nostats", "-y", "-progress", "pipe:1", "-i"]).arg(input);
+    if let Some(m) = matte {
+        c.arg("-i").arg(m).args(["-filter_complex", ALPHAMERGE_FILTER, "-map", "[v]", "-map", "0:a?"]);
+    }
+    let mut child = c
         .args(args)
         .arg(output)
         .stdout(Stdio::piped())

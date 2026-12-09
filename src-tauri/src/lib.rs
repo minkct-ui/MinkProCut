@@ -199,10 +199,12 @@ fn temp_remove(app: tauri::AppHandle, path: String) -> Result<(), String> {
 
 /// Chuyển mã `input` (file tạm) → `output` (đường dẫn người dùng vừa chọn khi Lưu) với tham số đã kiểm tra; phát "ffmpeg-progress" (0..1)
 #[tauri::command]
-async fn ffmpeg_transcode(app: tauri::AppHandle, job: State<'_, FfJob>, input: String, output: String, args: Vec<String>, duration: f64) -> Result<(), String> {
+async fn ffmpeg_transcode(app: tauri::AppHandle, job: State<'_, FfJob>, input: String, output: String, args: Vec<String>, duration: f64, matte: Option<String>) -> Result<(), String> {
     let (inp, out) = (PathBuf::from(&input), PathBuf::from(&output));
-    if inp.parent() != Some(tmp_dir(&app)?.as_path()) {
-        return Err("Đầu vào phải là file tạm do ứng dụng tạo".into());
+    let matte = matte.map(PathBuf::from);
+    let tmp = tmp_dir(&app)?;
+    if inp.parent() != Some(tmp.as_path()) || matte.as_ref().is_some_and(|m| m.parent() != Some(tmp.as_path())) {
+        return Err("Đầu vào (và ma trận alpha) phải là file tạm do ứng dụng tạo".into());
     }
     if !app.fs_scope().is_allowed(&out) {
         return Err("Không có quyền ghi vào đường dẫn này".into());
@@ -216,7 +218,7 @@ async fn ffmpeg_transcode(app: tauri::AppHandle, job: State<'_, FfJob>, input: S
     let a2 = app.clone();
     let r = tauri::async_runtime::spawn_blocking(move || {
         let info = ffmpeg_core::find(&dir).ok_or("Chưa có FFmpeg — hãy bấm “Tải FFmpeg” trước")?;
-        ffmpeg_core::transcode(&info.path, &inp, &out, &args, duration, &mut |p| { let _ = a2.emit("ffmpeg-progress", p); }, &cancel)
+        ffmpeg_core::transcode_matte(&info.path, &inp, matte.as_deref(), &out, &args, duration, &mut |p| { let _ = a2.emit("ffmpeg-progress", p); }, &cancel)
     })
     .await
     .map_err(|e| e.to_string());

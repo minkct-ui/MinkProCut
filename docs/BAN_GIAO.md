@@ -39,6 +39,13 @@ Xem `tests/README.md`. Chạy tất cả: `NODE_PATH=$(npm root -g) node tests/r
 - Chạy lại `smoke`, `joincut` (15/15), `audiofile` (13/13), `transport`, `keys`: đạt, 0 lỗi trang.
 - Ưu tiên tiếp theo: (1) ~~thêm `LICENSE` + `THIRD_PARTY_NOTICES`~~ — đã có: `LICENSE` là "All rights reserved" (chủ dự án chọn), `THIRD_PARTY_NOTICES.md` liệt kê thành phần bên thứ ba; còn phải xử lý mục “Cần xác minh” trong file đó (espeak-ng GPL-3.0 trong `piper_phonemize.js`, giấy phép từng giọng Piper) trước khi phân phối rộng; (2) cài bộ Windows từ CI và đo trên GPU thật; (3) tự đồng bộ âm thanh / đa camera.
 
+## Chốt phiên 09/12/2026 (sau 1.16.0)
+- Đã gộp vào `main`: PR #5 (1.16.0), PR #6 (bộ chủ đề “Moodboard UI” +13 chủ đề = 21; mẫu dự án có “Ô nội dung”; AI đa luồng nhờ COOP + COEP `credentialless` trong `tauri.conf.json`). Nhánh làm việc `ccr-d564ea68-3m2qt5` thêm **ProRes 4444 + alpha** (PR #7, CI Windows xanh ở `adb0cc8`). Chi tiết từng thay đổi ở đầu `CHANGELOG.md`.
+- Số liệu kiểm: `themes.cjs` 21/21, `ort_threads.cjs` (đa luồng ×2–2,7), `ffmpeg_pro.cjs` 34/34 (kể cả alpha), Rust `ffmpeg_core` 8/8, `templates` / `smoke` 0 lỗi trang.
+- **Việc cần người có máy Windows + GPU thật** (không làm / không kiểm chứng được trong container): (1) cài bộ từ CI, xác nhận WebView2 có áp COOP/COEP (`crossOriginIsolated` = true) và AI thật sự nhanh hơn; (2) thử xuất ProRes 4444 + alpha thật và mở file trong DaVinci / Premiere; (3) WebGPU cho AI (đã thử, xem mục “Việc còn lại”); (4) HDR đầu cuối (cần đường dựng 16-bit + xuất 10-bit).
+- **Cần chủ dự án quyết định:** giấy phép espeak-ng (GPL-3.0) và giọng Piper, giấy phép mô hình MI-GAN (xem `THIRD_PARTY_NOTICES.md`).
+- Dở dang nhỏ: ô nội dung của mẫu chưa có nút điền nhanh riêng và chưa kéo-thả từ thư viện vào ô (hiện dùng mục “Thay clip”); chủ đề chưa xem trên WebView2 thật.
+
 ## Chưa được kiểm chứng (rủi ro thật)
 Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa trên Windows / WebView2 / GPU thật**:
 1. Hiệu năng dự án dài nhiều lớp 4K — rủi ro lớn nhất của kiến trúc web.
@@ -68,6 +75,7 @@ Làm được bằng mã:
 - (Đã xong 1.16.0: FFmpeg tải riêng cho ProRes / DNxHD / 10-bit — còn thiếu kênh alpha; phần tải FFmpeg trên Windows thật chưa thử. Cũng xong 1.16.0: dựng đa camera, chỉnh màu theo node, tự đồng bộ âm thanh, HDR → SDR, AI tăng độ phân giải ×2, AI xoá vật thể, sửa trực tiếp trong clip lồng, tay cầm Bezier từng điểm mặt nạ, bám mặt nạ / phối cảnh, bù rung thạch.)
 - **AI WebGPU (đã làm, 1.17):** `web/vendor/onnx/` nay là bản `ort.webgpu.min.mjs` + `asyncify.wasm` (thay hẳn bản CPU; +14 MB). `tools/onnx.js` chọn bộ máy lúc chạy: `navigator.gpu` có adapter **thật** (bỏ SwiftShader / llvmpipe / Basic Render) → đo một ô Swin2SR 96×96 trên CPU rồi GPU (lượt GPU quá hạn max(15 s, 8× CPU) thì bỏ), chỉ chọn GPU khi kết quả lệch CPU < 0,05 và nhanh hơn ≥ 20%; kết quả nhớ trong `localStorage['mink.ortEp']` theo từng GPU + phiên bản runtime; GPU lỗi lúc tạo phiên hoặc lúc chạy → tự chạy lại bằng CPU và nhớ không dùng GPU. Tuỳ chọn `prefs.aiEngine` (auto / gpu / cpu, Cài đặt chung → AI, nút “Đo lại”). Kiểm: `tests/browser/ai_gpu.cjs` (nhận diện GPU phần mềm, ép GPU khớp CPU, GPU lỗi giữa chừng, không có WebGPU, GPU quá chậm) — **chỉ kiểm đường chọn / rơi về; CHƯA đo tốc độ GPU thật** (container chỉ có SwiftShader): cần chạy trên máy có GPU, xem `onnxStats.tune` (`cpuMs`, `gpuMs`, `diff`) hoặc `localStorage['mink.ortEp']` sau lần chạy AI đầu tiên, và xác nhận trên WebView2. Chưa thử: MI-GAN trên GPU thật (phiên MI-GAN dùng cùng bộ máy do Swin2SR đo — chưa đo riêng; nếu lỗi sẽ tự rơi về CPU).
 - (Đã thử 09/12/2026 trước khi làm: Swin2SR trên adapter phần mềm chậm gấp ~100× CPU, 110 s so với 1,2 s mỗi ô 96×96 — vì thế phải có bước tự đo.)
+- Còn lại sau mục AI: HDR đầu cuối (dựng + xuất HDR, hiện chỉ tone-map về SDR). Kênh alpha cho ProRes 4444: **đã làm** (xem CHANGELOG “ProRes 4444 có kênh alpha” — dựng 2 lượt màu + ma trận, `alphamerge` trong lõi Rust; còn thiếu: màu trung gian 4:2:0, chưa chạy thật trên Windows). Ô thay nội dung cho mẫu dự án.
 
 Không làm / cần quyết định của chủ dự án:
 - Kho nhạc / mẫu dựng sẵn (cần nội dung có bản quyền), đăng thẳng lên mạng xã hội (cần khoá API từng nền tảng), làm việc nhóm / đám mây (trái hướng offline).

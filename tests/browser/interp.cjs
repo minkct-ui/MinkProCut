@@ -95,7 +95,11 @@ const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'te
     // xem trước: phát chậm 0,25× có Pha khung → đường trộn khung trước / khung hiện tại chạy, không lỗi, khung không đen
     cl.reverse = false; cl.in = 0; cl.interp = 'blend'; cl.speed = 0.25; cl.duration = 2.4; S.commit('slow'); (await import('/js/core/perf.js')).perf.eco = false;
     S.setTime(0.2); const pl = window.__mink.player; pl.play(); await new Promise((r) => setTimeout(r, 1800));
-    const comp = window.__mink.preview.comp; const ent = comp.textures.get('i:' + cl.id); o.previewEntry = !!ent; o.previewHist = ent?.hist ? { ok: ent.hist.ok, dt: +ent.hist.dt.toFixed(3) } : null; o.previewShown = [];
+    const comp = window.__mink.preview.comp;
+    // máy chậm / chạy song song (CI): chờ có giới hạn tới khi khung đầu giải mã xong và đường trộn khung đã có bản lưu — KHÔNG hạ ngưỡng kiểm bên dưới
+    const litNow = () => { const q = comp.readSmall(160, 90); let n = 0; if (q) for (let i = 0; i < q.length; i += 4) if (q[i] + q[i + 1] + q[i + 2] > 60) n++; return n; };
+    for (let w = 0; w < 32 && !(comp.textures.get('i:' + cl.id)?.hist && litNow() > 3000); w++) await new Promise((r) => setTimeout(r, 250));
+    const ent = comp.textures.get('i:' + cl.id); o.previewEntry = !!ent; o.previewHist = ent?.hist ? { ok: ent.hist.ok, dt: +ent.hist.dt.toFixed(3) } : null; o.previewShown = [];
     for (let q = 0; q < 6; q++) { await new Promise((r) => setTimeout(r, 60)); const e2 = comp.textures.get('i:' + cl.id); o.previewShown.push(e2?.hist ? +e2.hist.stamp.toFixed(3) : null); }
     const px = comp.readSmall(160, 90); let lit = 0; if (px) for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 60) lit++; o.previewLit = lit;
     pl.pause(); o.timeAfter = +S.state.time.toFixed(2);

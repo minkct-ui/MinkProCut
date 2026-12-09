@@ -2,7 +2,7 @@
 // Cách làm: dựng video trung gian chất lượng cao bằng bộ mã hoá có sẵn của trình duyệt (WebCodecs) rồi để FFmpeg chuyển mã sang định dạng đích.
 // FFmpeg KHÔNG nằm trong bộ cài — người dùng bấm “Tải FFmpeg” (bản Windows), ứng dụng tải về thư mục riêng và chạy như tiến trình riêng.
 // Giới hạn nói thẳng: bộ dựng hình nội bộ là 8-bit (WebGL RGBA8) nên “10-bit” cho đúng định dạng / tương thích xưởng hậu kỳ và đỡ vỡ bậc khi chỉnh màu tiếp,
-// chứ KHÔNG tăng dải động hay biến nguồn SDR thành HDR; chưa có kênh alpha.
+// chứ KHÔNG tăng dải động hay biến nguồn SDR thành HDR. Kênh alpha (ProRes 4444 + alpha): dựng 2 lượt WebCodecs — màu “thẳng” và ma trận alpha — rồi FFmpeg ghép bằng alphamerge (bộ lọc cố định trong lõi Rust).
 import { isDesktop, openSinkAt, pickSavePath } from '../core/native.js';
 import { exportVideo } from './exporter.js';
 
@@ -20,7 +20,8 @@ export const PRO_PRESETS = {
   prores_lt: { group: 'ProRes', label: 'ProRes 422 LT', ext: 'mov', needs: 'prores', bits: 10, args: prores(1, 'yuv422p10le'), note: 'Gọn, chất lượng tốt' },
   prores_422: { group: 'ProRes', label: 'ProRes 422', ext: 'mov', needs: 'prores', bits: 10, args: prores(2, 'yuv422p10le'), note: 'Chuẩn phát sóng / hậu kỳ' },
   prores_hq: { group: 'ProRes', label: 'ProRes 422 HQ', ext: 'mov', needs: 'prores', bits: 10, args: prores(3, 'yuv422p10le'), note: 'Chất lượng cao, phổ biến nhất' },
-  prores_4444: { group: 'ProRes', label: 'ProRes 4444', ext: 'mov', needs: 'prores', bits: 12, args: prores(4, 'yuv444p10le'), note: 'Màu 4:4:4 (chưa có kênh alpha)' },
+  prores_4444: { group: 'ProRes', label: 'ProRes 4444', ext: 'mov', needs: 'prores', bits: 12, args: prores(4, 'yuv444p10le'), note: 'Màu 4:4:4, không alpha' },
+  prores_4444a: { group: 'ProRes', label: 'ProRes 4444 + alpha (nền trong suốt)', ext: 'mov', needs: 'prores', bits: 12, alpha: true, args: ['-c:v', 'prores_ks', '-profile:v', '4', '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-vendor', 'apl0', ...aud], note: 'Bỏ màu nền, giữ độ trong suốt (chữ, nhãn dán, hình phủ) để chèn vào phần mềm khác; dựng 2 lượt nên lâu gấp ~2' },
   dnxhr_lb: { group: 'DNxHR (mọi độ phân giải)', label: 'DNxHR LB', ext: 'mov', needs: 'dnxhd', bits: 8, args: dnxhr('dnxhr_lb', 'yuv422p'), note: 'Proxy nhẹ' },
   dnxhr_sq: { group: 'DNxHR (mọi độ phân giải)', label: 'DNxHR SQ', ext: 'mov', needs: 'dnxhd', bits: 8, args: dnxhr('dnxhr_sq', 'yuv422p'), note: 'Chuẩn' },
   dnxhr_hq: { group: 'DNxHR (mọi độ phân giải)', label: 'DNxHR HQ', ext: 'mov', needs: 'dnxhd', bits: 8, args: dnxhr('dnxhr_hq', 'yuv422p'), note: 'Chất lượng cao 8-bit' },
@@ -63,6 +64,7 @@ export const ffmpegUninstall = () => invoke('ffmpeg_uninstall');
 export function whyNot(id, status, { width, height } = {}) {
   const pr = PRO_PRESETS[id];
   if (!pr) return 'Định dạng không tồn tại';
+  if (pr.alpha && status?.web) return 'ProRes 4444 + alpha chỉ có trên bản Windows (dựng 2 lượt rồi FFmpeg ghép alpha)';
   if (pr.only1080 && (width !== 1920 || height !== 1080)) return 'DNxHD cổ điển chỉ có 1920×1080 (dự án 16:9) — dùng DNxHR cho độ phân giải khác';
   if (status?.found && !status.encoders?.[pr.needs]) return `Bản FFmpeg này không có bộ mã hoá ${NEEDS_NAME[pr.needs]} (bản “LGPL” thiếu libx264 / libx265) — hãy gỡ rồi tải bản của ứng dụng`;
   return null;
@@ -82,28 +84,37 @@ export async function proExport(opts) {
   const out = await pickSavePath(opts.baseName, pr.ext, pr.ext === 'mov' ? 'Video QuickTime (.mov)' : 'Video MP4');
   if (!out) return null;
   const tmp = await invoke('temp_file', { name: 'trung-gian.mp4' });
+  const tmpA = pr.alpha ? await invoke('temp_file', { name: 'trung-gian-alpha.mp4' }) : null; // ma trận alpha (video xám) của kiểu có alpha
   const sink = await openSinkAt(tmp);
+  const sinkA = tmpA ? await openSinkAt(tmpA) : null;
   let off = null, done = false;
   const onAbort = () => { ffmpegCancel(); };
   opts.signal?.addEventListener('abort', onAbort);
   try {
     const bitrate = Math.min(200e6, Math.max(20e6, Math.round(opts.width * opts.height * opts.fps * 0.5)));
     const dur = Math.max(0.01, (opts.t1 ?? 0) - (opts.t0 ?? 0));
-    await exportVideo(opts.project, {
+    const k = pr.alpha ? 0.3 : 0.6; // phần tiến độ dành cho mỗi lượt dựng
+    const base = {
       width: opts.width, height: opts.height, fps: opts.fps, bitrate, format: 'mp4', codec: 'h264', hardware: opts.hardware !== false,
-      loudness: opts.loudness ?? null, audioBitrate: 320000, t0: opts.t0, t1: opts.t1, signal: opts.signal, sink,
-      onProgress: (k, msg) => opts.onProgress?.(k * 0.6, msg),
-    });
+      t0: opts.t0, t1: opts.t1, signal: opts.signal,
+    };
+    // lượt 1: hình (kiểu có alpha: màu “thẳng” trên nền trong suốt) + tiếng
+    await exportVideo(opts.project, { ...base, ...(pr.alpha ? { alphaMode: 'color' } : {}), loudness: opts.loudness ?? null, audioBitrate: 320000, sink,
+      onProgress: (p, msg) => opts.onProgress?.(p * k, msg) });
+    // lượt 2 (chỉ kiểu có alpha): ma trận alpha dạng ảnh xám, không tiếng
+    if (pr.alpha) await exportVideo(opts.project, { ...base, alphaMode: 'matte', audio: false, bitrate: Math.round(bitrate * 0.5), sink: sinkA,
+      onProgress: (p, msg) => opts.onProgress?.(k + p * k, `Ma trận alpha: ${msg}`) });
     off = await T().event.listen('ffmpeg-progress', (e) => opts.onProgress?.(0.6 + 0.4 * Number(e.payload || 0), `Đang chuyển mã ${pr.label} bằng FFmpeg… ${Math.round(Number(e.payload || 0) * 100)}%`));
     opts.onProgress?.(0.6, `Đang chuyển mã ${pr.label} bằng FFmpeg…`);
-    await invoke('ffmpeg_transcode', { input: tmp, output: out, args: pr.args, duration: opts.dur ?? dur });
+    await invoke('ffmpeg_transcode', { input: tmp, output: out, args: pr.args, duration: opts.dur ?? dur, matte: tmpA });
     done = true;
     opts.onProgress?.(1, 'Hoàn tất');
     return { path: out, name: out.split(/[\\/]/).pop() };
   } finally {
     opts.signal?.removeEventListener('abort', onAbort);
     off?.();
-    if (!done) await sink.abort().catch(() => {});
+    if (!done) { await sink.abort().catch(() => {}); await sinkA?.abort().catch(() => {}); }
     await invoke('temp_remove', { path: tmp }).catch(() => {});
+    if (tmpA) await invoke('temp_remove', { path: tmpA }).catch(() => {});
   }
 }

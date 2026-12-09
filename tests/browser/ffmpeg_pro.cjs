@@ -8,6 +8,8 @@ const { chromium } = require('playwright'); const fs = require('fs'), os = requi
 const WEB = process.env.WEB || path.resolve(__dirname, '../../web');
 const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 try { cp.execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); cp.execFileSync('ffprobe', ['-version'], { stdio: 'ignore' }); } catch { console.log('SKIP cần ffmpeg + ffprobe trong PATH'); process.exit(0); }
+const ALPHAMERGE = (fs.readFileSync(path.resolve(__dirname, '../../src-tauri/ffmpeg_core/src/lib.rs'), 'utf8').match(/ALPHAMERGE_FILTER: &str = "([^"]+)"/) || [])[1];
+if (!ALPHAMERGE) { console.log('LỖI không tìm thấy ALPHAMERGE_FILTER trong lõi Rust'); process.exit(1); }
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mink-ff-'));
 const sinks = new Map(); let nextSink = 1; let hasFF = true; let last = null;
 const probe = (f) => JSON.parse(cp.execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', f]).toString());
@@ -26,7 +28,9 @@ async function host(cmd, a = {}) {
     case 'sink_close': { const s = sinks.get(+a.id); sinks.delete(+a.id); if (s) { fs.closeSync(s.fd); if (a.remove) fs.unlinkSync(s.path); } return null; }
     case 'ffmpeg_transcode': {
       if (!/ffmpeg_pro|mink-ff-/.test(a.input) && !a.input.startsWith(TMP)) throw 'đầu vào không hợp lệ';
-      const r = cp.spawnSync('ffmpeg', ['-nostdin', '-y', '-hide_banner', '-i', a.input, ...a.args, a.output], { encoding: 'utf8' });
+      if (a.matte && !a.matte.startsWith(TMP)) throw 'ma trận alpha không hợp lệ';
+      const mt = a.matte ? ['-i', a.matte, '-filter_complex', ALPHAMERGE, '-map', '[v]', '-map', '0:a?'] : []; // y hệt lõi Rust
+      const r = cp.spawnSync('ffmpeg', ['-nostdin', '-y', '-hide_banner', '-i', a.input, ...mt, ...a.args, a.output], { encoding: 'utf8' });
       last = { args: a.args, output: a.output, status: r.status };
       if (r.status !== 0) throw 'ffmpeg lỗi: ' + r.stderr.slice(-300);
       return null;
@@ -92,6 +96,20 @@ async function host(cmd, a = {}) {
   { await setup(1920, 1080, 25); const r = await run('dnxhd_120', { width: 1920, height: 1080, t1: 0.4 }); out.dnxhd1080 = r.err ? { err: r.err } : (() => { const v = probe(r.res.path).streams.find((s) => s.codec_type === 'video'); return { codec: v.codec_name, w: v.width, h: v.height, pix: v.pix_fmt }; })();
     const r2 = await run('dnxhd_185x', { width: 1920, height: 1080, t1: 0.4 }); out.dnxhd10 = r2.err ? { err: r2.err } : (() => { const v = probe(r2.res.path).streams.find((s) => s.codec_type === 'video'); return { pix: v.pix_fmt }; })(); }
   await setup(320, 180, 25);
+  // ============ ProRes 4444 + alpha: hình ĐỎ bán trong suốt (50%) ở giữa, nền trong suốt ============
+  await pg.evaluate(async () => {
+    const S = await import('/js/core/store.js'), M = await import('/js/core/model.js'), L = await import('/js/media/library.js'), SH = await import('/js/core/shapes.js');
+    const P = S.state.project; P.width = 320; P.height = 180; P.fps = 25; P.tracks.forEach((t) => (t.clips.length = 0)); P.background = { type: 'color', color: '#00ff00' }; // nền xanh lục phải bị BỎ khi xuất có alpha
+    const m = await L.addMedia(new Blob([SH.shapeSVG('rect', { fill: '#ff0000' })], { type: 'image/svg+xml' }), { type: 'image', name: 'đỏ', generated: 'shape' });
+    const c = M.createClip('image', { mediaId: m.id, duration: 2 }); c.start = 0; c.fit = 'contain'; c.transform.scale = 0.5; c.transform.opacity = 0.5; P.tracks[0].clips.push(c); S.commit('alpha');
+  });
+  { const r = await run('prores_4444a'); out.alphaRun = r.err ? { err: r.err } : (() => {
+      const pr = probe(r.res.path); const v = pr.streams.find((s) => s.codec_type === 'video');
+      const px = cp.execFileSync('ffmpeg', ['-v', 'error', '-i', r.res.path, '-frames:v', '1', '-vf', 'format=rgba', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 26 });
+      const at = (x, y) => { const i = (y * 320 + x) * 4; return { r: px[i], g: px[i + 1], b: px[i + 2], a: px[i + 3] }; };
+      return { codec: v.codec_name, pix: v.pix_fmt, audio: !!pr.streams.find((s) => s.codec_type === 'audio'), len: px.length, center: at(160, 90), corner: at(4, 4), edge: at(20, 90), leftover: fs.readdirSync(TMP).filter((f) => /trung-gian/.test(f)).length };
+    })(); }
+  await setup(320, 180, 25);
   // ============ huỷ giữa chừng: không để lại file tạm / file đích ============
   const tmpBefore = fs.readdirSync(TMP).length;
   out.abort = await pg.evaluate(async () => {
@@ -147,19 +165,24 @@ async function host(cmd, a = {}) {
   fs.rmSync(TMP, { recursive: true, force: true });
   // ---------- kiểm ----------
   let ok = true; const chk = (name, cond, info) => { if (!cond) ok = false; console.log((cond ? 'OK  ' : 'LỖI') + ' ' + name + (cond ? '' : '  → ' + JSON.stringify(info))); };
-  const exp = { prores_proxy: ['prores', 'yuv422p10le', 'Proxy'], prores_lt: ['prores', 'yuv422p10le', 'LT'], prores_422: ['prores', 'yuv422p10le', 'Standard'], prores_hq: ['prores', 'yuv422p10le', 'HQ'], prores_4444: ['prores', 'yuv444p1', '4444'],
+  const exp = { prores_proxy: ['prores', 'yuv422p10le', 'Proxy'], prores_lt: ['prores', 'yuv422p10le', 'LT'], prores_422: ['prores', 'yuv422p10le', 'Standard'], prores_hq: ['prores', 'yuv422p10le', 'HQ'], prores_4444: ['prores', 'yuv444p1', '4444'], prores_4444a: ['prores', 'yuva444p1', '4444'],
     dnxhr_lb: ['dnxhd', 'yuv422p', 'DNXHR LB'], dnxhr_sq: ['dnxhd', 'yuv422p', 'DNXHR SQ'], dnxhr_hq: ['dnxhd', 'yuv422p', 'DNXHR HQ'], dnxhr_hqx: ['dnxhd', 'yuv422p10le', 'DNXHR HQX'], dnxhr_444: ['dnxhd', 'yuv444p10le', 'DNXHR 444'],
     h264_10: ['h264', 'yuv420p10le', 'High 10'], hevc_10: ['hevc', 'yuv420p10le', 'Main 10'] };
-  for (const [id, [codec, pix, prof]] of Object.entries(exp)) { const r = out.presets[id] || {}; chk(`${id}: ${codec} ${pix} ${prof}`, r.codec === codec && (pix === 'yuv444p1' ? /^yuv444p1[02]le$/.test(r.pix) : r.pix === pix) && (r.profile || '').toLowerCase().includes(prof.toLowerCase()) && r.w === 320 && r.h === 180 && r.audio && r.dur > 0.4 && r.size > 1000, r); }
+  for (const [id, [codec, pix, prof]] of Object.entries(exp)) { const r = out.presets[id] || {}; chk(`${id}: ${codec} ${pix} ${prof}`, r.codec === codec && (pix === 'yuv444p1' ? /^yuv444p1[02]le$/.test(r.pix) : pix === 'yuva444p1' ? /^yuva444p1[02]le$/.test(r.pix) : r.pix === pix) && (r.profile || '').toLowerCase().includes(prof.toLowerCase()) && r.w === 320 && r.h === 180 && r.audio && r.dur > 0.4 && r.size > 1000, r); }
   chk('ProRes/DNx vào .mov, 10-bit mp4 vào .mp4', /mov/.test(out.presets.prores_hq.fmt) && /mp4/.test(out.presets.h264_10.fmt), [out.presets.prores_hq.fmt, out.presets.h264_10.fmt]);
   chk('âm thanh PCM trong ProRes/DNx', out.presets.prores_hq.audio === 'pcm_s16le' && out.presets.dnxhr_hq.audio === 'pcm_s16le', out.presets.prores_hq);
   chk('DNxHD cổ điển sai kích thước báo lỗi rõ', /1920×1080/.test(out.dnxhdWrong || ''), out.dnxhdWrong);
   chk('DNxHD 120 đúng 1920×1080 chạy được', out.dnxhd1080.codec === 'dnxhd' && out.dnxhd1080.w === 1920 && out.dnxhd1080.h === 1080 && out.dnxhd1080.pix === 'yuv422p', out.dnxhd1080);
   chk('DNxHD 185x là 10-bit', out.dnxhd10.pix === 'yuv422p10le', out.dnxhd10);
+  { const a = out.alphaRun || {}; const c = a.center || {}, k = a.corner || {};
+    chk('ProRes 4444 + alpha: file có kênh alpha (yuva444) + tiếng', a.codec === 'prores' && /^yuva444p1[02]le$/.test(a.pix) && a.audio && a.len === 320 * 180 * 4, a);
+    chk('alpha: giữa khung ≈ 50%, góc (nền) = 0 dù nền dự án là xanh lục', Math.abs(c.a - 128) < 20 && k.a <= 2, a);
+    chk('alpha: màu “thẳng” (đỏ, KHÔNG bị nhân alpha lần hai) và không dính nền xanh lục', c.r > 200 && c.g < 90 && c.b < 90, a);
+    chk('alpha: không để lại file tạm (màu + ma trận)', a.leftover === 0, a.leftover); }
   chk('huỷ giữa chừng báo AbortError', /Abort/i.test(out.abort), out.abort);
   chk('không để lại file tạm', out.abortLeft === 0, out.abortLeft);
   chk('hộp thoại có định dạng pro + hàng pro + thẻ FFmpeg', ui.hasProOption && ui.proRowVisible && ui.ffBoxVisible && /FFmpeg sẵn sàng/.test(ui.ffText), ui);
-  chk('xuất từ hộp thoại hoàn tất', /Hoàn tất/.test(ui.finalText) && /ProRes 422/.test(ui.finalText), ui.finalText);
+  chk('xuất từ hộp thoại hoàn tất', /Hoàn tất/.test(ui.finalText) && /ProRes 422/.test(ui.finalText), ui);
   chk('file xuất từ hộp thoại là ProRes 422', out.uiFile && out.uiFile.codec === 'prores' && /standard/i.test(out.uiFile.profile) && out.uiFile.pix === 'yuv422p10le', out.uiFile);
   chk('nút Hàng đợi ẩn khi chọn pro', ui.queueHidden === true, ui.queueHidden);
   chk('chưa có FFmpeg: thẻ tải + chặn xuất', /Cần FFmpeg/.test(out.noFF.card) && out.noFF.hasInstall && out.noFF.blocked, out.noFF);
