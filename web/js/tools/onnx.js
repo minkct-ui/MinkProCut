@@ -1,18 +1,29 @@
 // Chạy mô hình ONNX ngay trong ứng dụng (onnxruntime-web: WebGPU nếu GPU thật nhanh hơn, không thì WASM CPU) — dùng cho AI tăng độ phân giải và xoá vật thể.
-// Runtime và mô hình đóng gói sẵn trong web/vendor/ (không cần mạng, không gửi gì đi). Xem web/vendor/onnx/NOTICE.md, web/vendor/models/NOTICE.md.
+// Runtime đóng gói sẵn trong web/vendor/onnx. Mô hình: dùng bản trong web/vendor/models nếu có (bản dev / kiểm thử), không thì TẢI KHI DÙNG
+// từ Hugging Face (ghim theo commit + so SHA-256 cố định trong mã) rồi giữ trong Cache Storage để lần sau chạy offline. Bộ cài Windows
+// không đóng gói mô hình (CI xoá web/vendor/models/*.onnx trước khi build) → nhẹ hơn ~28 MB. Xem web/vendor/models/NOTICE.md.
 import { prefs } from '../core/prefs.js';
 const BASE = new URL('../../vendor/', import.meta.url).href;
 
 export const MODELS = {
-  swin2sr: { file: 'models/swin2sr-lightweight-x2.onnx', name: 'Swin2SR lightweight ×2', mb: 8 },
-  migan: { file: 'models/migan.onnx', name: 'MI-GAN', mb: 28 },
+  swin2sr: {
+    file: 'models/swin2sr-lightweight-x2.onnx', name: 'Swin2SR lightweight ×2', mb: 8, bytes: 8078888,
+    url: 'https://huggingface.co/Xenova/swin2SR-lightweight-x2-64/resolve/92a21aca5713f20faf9a87590cdfbdce2e34112c/onnx/model.onnx',
+    sha256: 'c2abbfe0cc8e685b5e11964970f8ebe3d24072e904fd5545a30ac31ec1e110db',
+  },
+  migan: {
+    file: 'models/migan.onnx', name: 'MI-GAN', mb: 28, bytes: 28079181,
+    url: 'https://huggingface.co/anyisalin/migan-onnx/resolve/a8be381d5206abb962386d8ef4bd6e08363bb520/onnx/migan_pipeline.onnx',
+    sha256: '6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b',
+  },
 };
+export const MODEL_CACHE = 'mink-ai-models-v1';
 
 const ORT_VER = '1.31.1';
 const EP_KEY = 'mink.ortEp';
 const sessions = new Map(); // khoá → Promise<InferenceSession>
 const epOf = new WeakMap(); // phiên → 'webgpu' | 'wasm'
-const stats = { loaded: [], runs: 0, ep: null, gpu: null, tune: null };
+const stats = { loaded: [], runs: 0, ep: null, gpu: null, tune: null, source: {} };
 export const onnxStats = stats;
 
 let ortP = null;
@@ -65,7 +76,7 @@ function chooseEp(ort) {
     if (c && c.v === ORT_VER && c.gpu === g.desc) { stats.tune = c; return c.ep; }
     let gs = null, cs = null;
     try {
-      const bytes = await fetchBytes(BASE + MODELS.swin2sr.file);
+      const bytes = await modelBytes('swin2sr');
       const feed = () => ({ pixel_values: new ort.Tensor('float32', Float32Array.from({ length: 3 * 96 * 96 }, (_, i) => ((i * 2654435761) >>> 8 & 255) / 255), [1, 3, 96, 96]) });
       const time = async (sess, runs) => { await sess.run(feed()); const t = performance.now(); let out; for (let k = 0; k < runs; k++) out = await sess.run(feed()); return { ms: (performance.now() - t) / runs, out: out.reconstruction.data }; };
       cs = await createSession(ort, bytes, 'wasm'); const cpu = await time(cs, 1);
@@ -106,9 +117,7 @@ export function engineLabel() {
   return stats.ep === 'webgpu' ? `GPU (WebGPU${g ? ' · ' + g : ''})` : stats.gpu?.soft ? 'CPU (GPU phần mềm bị bỏ qua)' : 'CPU';
 }
 
-async function fetchBytes(url, onProgress) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`Không tải được mô hình (${r.status}): ${url}`);
+async function readBody(r, onProgress) {
   const total = +r.headers.get('content-length') || 0;
   if (!r.body || !total || !onProgress) return new Uint8Array(await r.arrayBuffer());
   const out = new Uint8Array(total); let n = 0; const rd = r.body.getReader();
@@ -116,12 +125,70 @@ async function fetchBytes(url, onProgress) {
   return n === total ? out : out.subarray(0, n);
 }
 
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const openCache = () => (typeof caches !== 'undefined' ? caches.open(MODEL_CACHE).catch(() => null) : Promise.resolve(null));
+const loadingBytes = new Map();
+
+/**
+ * Byte của mô hình `key`: (1) bản đóng gói trong web/vendor/models nếu có; (2) bản đã tải trong Cache Storage; (3) tải từ `url`,
+ * so SHA-256 với hằng số trong mã (sai → báo lỗi, không lưu), rồi lưu vào Cache Storage. onProgress(0..1, phase) — phase: 'local' | 'cache' | 'download'.
+ */
+export function modelBytes(key, onProgress) {
+  const m = MODELS[key]; if (!m) throw new Error('Mô hình không có: ' + key);
+  if (loadingBytes.has(key)) return loadingBytes.get(key);
+  const p = (async () => {
+    try {
+      const r = await fetch(BASE + m.file);
+      if (r.ok) { const b = await readBody(r, onProgress && ((x) => onProgress(x, 'local'))); if (b.length > 1024) { stats.source[key] = 'local'; return b; } }
+    } catch { /* không đóng gói sẵn */ }
+    const cache = await openCache();
+    const hit = cache && (await cache.match(m.url).catch(() => null));
+    if (hit) {
+      const b = await readBody(hit, onProgress && ((x) => onProgress(x, 'cache')));
+      if (b.length === m.bytes) { stats.source[key] = 'cache'; return b; }
+      await cache.delete(m.url).catch(() => {});
+    }
+    let r;
+    try { r = await fetch(m.url); } catch (e) { throw new Error(`Chưa tải được mô hình ${m.name} (${m.mb} MB) — cần mạng ở lần dùng đầu tiên. ${e?.message || e}`); }
+    if (!r.ok) throw new Error(`Không tải được mô hình ${m.name} (HTTP ${r.status}) — thử lại khi có mạng.`);
+    const b = await readBody(r, onProgress && ((x) => onProgress(x, 'download')));
+    const sum = hex(await crypto.subtle.digest('SHA-256', b));
+    if (sum !== m.sha256) throw new Error(`Mô hình ${m.name} tải về bị hỏng hoặc không đúng bản (SHA-256 không khớp) — không dùng. Thử lại sau.`);
+    if (cache) await cache.put(m.url, new Response(b, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(b.length) } })).catch(() => {});
+    stats.source[key] = 'download';
+    return b;
+  })().finally(() => loadingBytes.delete(key));
+  loadingBytes.set(key, p);
+  return p;
+}
+
+/** Chữ hiện trên thanh tiến độ khi nạp / tải mô hình */
+export const modelLoadText = (key, p, phase) => {
+  const m = MODELS[key], pc = Math.round((p || 0) * 100);
+  return phase === 'download' ? `Đang tải mô hình ${m.name} (${m.mb} MB, chỉ lần đầu)… ${pc}%` : `Đang nạp mô hình ${m.name}… ${pc}%`;
+};
+
+/** Mô hình nào đã có sẵn trên máy (đóng gói hoặc đã tải) — cho Cài đặt / báo cáo */
+export async function modelStatus() {
+  const cache = await openCache(); const out = {};
+  for (const [k, m] of Object.entries(MODELS)) {
+    let local = false;
+    try { const r = await fetch(BASE + m.file, { method: 'HEAD' }); local = r.ok && +(r.headers.get('content-length') || m.bytes) > 1024; } catch { /* không có */ }
+    const cached = !!(cache && (await cache.match(m.url).catch(() => null)));
+    out[k] = { name: m.name, mb: m.mb, local, cached, ready: local || cached };
+  }
+  return out;
+}
+
+/** Xoá các mô hình đã tải (giải phóng ổ đĩa; lần dùng sau sẽ tải lại) */
+export async function clearModelCache() { try { return await caches.delete(MODEL_CACHE); } catch { return false; } }
+
 /** Phiên suy luận của mô hình `key` (giữ lại để dùng lần sau). onProgress(0..1) báo tiến độ nạp. */
 export function getSession(key, onProgress) {
   const m = MODELS[key]; if (!m) throw new Error('Mô hình không có: ' + key);
   if (!sessions.has(key)) {
     sessions.set(key, (async () => {
-      const [ort, bytes] = await Promise.all([loadOrt(), fetchBytes(BASE + m.file, onProgress)]);
+      const [ort, bytes] = await Promise.all([loadOrt(), modelBytes(key, onProgress)]);
       const ep = await chooseEp(ort);
       let s = tuned?.[key]; if (s) { delete tuned[key]; epOf.set(s, ep); }
       else {

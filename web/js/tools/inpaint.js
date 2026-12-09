@@ -7,7 +7,7 @@ import { state, commit } from '../core/store.js';
 import { findClip, srcRange, createClip, createProject, evalKeys, timelineTime } from '../core/model.js';
 import { runtime, addMedia } from '../media/library.js';
 import { maskPointsAt, traceMask } from '../core/maskpath.js';
-import { runModel, getSession } from './onnx.js';
+import { runModel, getSession, modelLoadText } from './onnx.js';
 
 export const INPAINT = { maxSide: 512, align: 64, dilate: 6, feather: 3 };
 export const INPAINT_TYPES = ['rect', 'ellipse', 'poly'];
@@ -135,7 +135,7 @@ export async function removeObjectClip(clipId, opts = {}) {
     clip.mask = { ...clip.mask, type: 'none' }; delete clip.maskKeys; delete clip.maskTrack;
     commit('Xoá vật thể AI');
   };
-  await getSession('migan', (p) => prog(0, `Đang nạp mô hình MI-GAN… ${Math.round(p * 100)}%`));
+  await getSession('migan', (p, ph) => prog(0, modelLoadText('migan', p, ph)));
   if (clip.type === 'image') {
     const w = rt.img.naturalWidth || rt.img.width, h = rt.img.naturalHeight || rt.img.height;
     const s = cv(w, h); s.getContext('2d').drawImage(rt.img, 0, 0);

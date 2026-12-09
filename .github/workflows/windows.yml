@@ -30,6 +30,12 @@ jobs:
       - name: Cài công cụ
         run: npm ci
 
+      # Mô hình AI (Swin2SR 8 MB + MI-GAN 28 MB) không đóng gói: ứng dụng tải khi dùng lần đầu từ Hugging Face
+      # (ghim commit + so SHA-256 cố định trong web/js/tools/onnx.js) rồi giữ trong máy. Bỏ ra khỏi bản build cho bộ cài nhẹ hơn ~28 MB.
+      - name: Bỏ mô hình AI khỏi bản build (tải khi dùng)
+        shell: bash
+        run: rm -f web/vendor/models/*.onnx && ls -la web/vendor/models
+
       - name: Đóng gói bộ cài Windows (NSIS .exe + MSI)
         run: npm run build
 

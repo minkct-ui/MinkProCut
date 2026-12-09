@@ -6,7 +6,7 @@
 import { state, commit } from '../core/store.js';
 import { findClip, srcRange, createClip, createProject } from '../core/model.js';
 import { runtime, addMedia } from '../media/library.js';
-import { runModel, getSession } from './onnx.js';
+import { runModel, getSession, modelLoadText } from './onnx.js';
 
 export const UP = { scale: 2, tile: 96, margin: 16 };
 export const upscaleStats = { pxPerSec: 4000 }; // cập nhật theo tốc độ đo được
@@ -91,6 +91,7 @@ export async function upscaleClip(clipId, opts = {}) {
   if (!meta || !rt) throw new Error('Clip chưa có media');
   const name = (clip.name || meta.name || 'clip').replace(/^🔍 ×2 – /, '');
   const prog = opts.onProgress || (() => {});
+  await getSession('swin2sr', (p, ph) => prog(0, modelLoadText('swin2sr', p, ph)));
   if (clip.type === 'image') {
     const cv = await upscaleCanvas(rt.img, { signal: opts.signal, onProgress: (p) => prog(p, `Ô ảnh ${Math.round(p * 100)}%`) });
     const m = await addMedia(await blobOf(cv), { type: 'image', name: `🔍 ×2 – ${name}.png`, generated: 'upscale' });

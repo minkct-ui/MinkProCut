@@ -458,6 +458,7 @@ export function globalSettingsDialog() {
       } catch (err) { out.textContent = 'Đo thất bại: ' + (err.message || err); }
       b.disabled = false; b.textContent = '⏱ Đo ngay';
     } }, '⏱ Đo ngay')), h('div', { class: 'ai-bench hint', style: { whiteSpace: 'pre-line' } })),
+    row('Mô hình AI', aiModelsRow()),
     h('h4', {}, 'Ảnh & video mới thêm vào'),
     row('Ảnh / video mới đặt vào khung', sel('defaultFit', [['cover', 'Đầy khung (mặc định)'], ['contain', 'Vừa khung'], ['fill', 'Kéo giãn']])),
     h('h4', {}, 'Lưu & bộ nhớ'),
@@ -465,6 +466,26 @@ export function globalSettingsDialog() {
     h('div', { class: 'hint' }, 'Dự án đang làm luôn tự lưu trong trình duyệt; “Lưu file” để xuất .mink mang đi nơi khác.'),
     row('Bộ nhớ đệm', cacheBtn));
   openDialog('Cài đặt chung', body, [h('button', { class: 'btn', onclick: () => { resetPrefs(); dlg().close(); toast('Đã đặt lại cài đặt chung', 'ok'); } }, '↺ Mặc định'), h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Xong')]);
+}
+
+/** Dòng “Mô hình AI” trong Cài đặt chung: mô hình nào đã có trong máy (đóng gói / đã tải), tải trước, xoá bản đã tải */
+function aiModelsRow() {
+  const box = h('div', { class: 'ai-models hint', style: { whiteSpace: 'pre-line' } }, 'Đang kiểm tra…');
+  const refresh = async () => {
+    const O = await import('../tools/onnx.js'); const st = await O.modelStatus();
+    box.textContent = Object.values(st).map((m) => `${m.ready ? '✔' : '○'} ${m.name} (${m.mb} MB) — ${m.local ? 'đóng gói sẵn' : m.cached ? 'đã tải về máy' : 'chưa tải (tải khi dùng lần đầu)'}`).join('\n');
+    box.dataset.json = JSON.stringify(st);
+    const missing = Object.entries(st).filter(([, m]) => !m.ready).map(([k]) => k), cached = Object.values(st).some((m) => m.cached);
+    if (missing.length) box.append(document.createElement('br'), h('button', { class: 'btn small', onclick: async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try { for (const k of missing) await O.modelBytes(k, (p, ph) => { b.textContent = '⏳ ' + O.modelLoadText(k, p, ph); }); toast('Đã tải xong mô hình AI', 'ok'); }
+      catch (err) { toast(err.message || String(err), 'error'); }
+      refresh();
+    } }, `⬇ Tải trước (${missing.reduce((n, k) => n + st[k].mb, 0)} MB)`));
+    if (cached) box.append(' ', h('button', { class: 'btn small', title: 'Xoá mô hình đã tải để giải phóng ổ đĩa; lần dùng sau sẽ tải lại', onclick: async () => { await O.clearModelCache(); toast('Đã xoá mô hình AI đã tải', 'ok'); refresh(); } }, '🗑 Xoá bản đã tải'));
+  };
+  refresh().catch((e) => { box.textContent = 'Không kiểm tra được: ' + (e.message || e); });
+  return box;
 }
 
 // ---------- Giao diện ----------
