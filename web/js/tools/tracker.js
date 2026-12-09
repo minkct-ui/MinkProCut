@@ -12,7 +12,7 @@ import { findClip, clipEnd, sourceTime, timelineTime, propValue, visualTracks } 
 import { runtime } from '../media/library.js';
 import { frameToCanvas } from '../media/decoder.js';
 import { eachFrame } from './scenes.js';
-import { solveHomography, applyH, decomposeHomography } from './homography.js';
+import { solveHomography, decomposeHomography } from './homography.js';
 import { newEffect } from '../core/actions.js';
 import { EFFECTS } from '../render/shaders.js';
 

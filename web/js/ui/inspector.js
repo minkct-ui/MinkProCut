@@ -4,7 +4,7 @@ import {
   findClip, propValue, setKeyframe, srcSpan, srcRange, srcAvail, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, fxValue, fxHasKeys, hasFxKeyAt, setFxKey, removeFxKey, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST, ASPECTS, projectDuration,
 } from '../core/model.js';
 import { clipAnimGroups } from '../core/clipanim.js';
-import { attachHover } from './hoverpreview.js';
+
 import { thumbTile } from './thumbtile.js';
 import { segState, onSegState, loadSegmenter } from '../render/segment.js';
 import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS, CUSTOM_GLSL_TEMPLATE } from '../render/shaders.js';

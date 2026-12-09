@@ -290,7 +290,7 @@ pub fn extract_ffmpeg(zip: &Path, dir: &Path) -> Result<PathBuf, String> {
         ("tar", vec!["-xf".into(), zip.display().to_string(), "-C".into(), tmp.display().to_string()]),
         ("unzip", vec!["-o".into(), "-q".into(), zip.display().to_string(), "-d".into(), tmp.display().to_string()]),
         #[cfg(windows)]
-        ("powershell", vec!["-NoProfile".into(), "-Command".into(), format!("Expand-Archive -LiteralPath '{}' -DestinationPath '{}' -Force", zip.display(), tmp.display())]),
+        ("powershell", vec!["-NoProfile".into(), "-Command".into(), format!("Expand-Archive -LiteralPath '{}' -DestinationPath '{}' -Force", zip.display().to_string().replace('\'', "''"), tmp.display().to_string().replace('\'', "''"))]),
     ];
     let mut found = None;
     for (prog, args) in attempts {
@@ -348,7 +348,9 @@ pub fn validate_args(args: &[String]) -> Result<(), String> {
     }
     for a in args {
         let ok = !a.is_empty() && a.len() <= 40 && a.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '+' | '_' | '.' | ':' | '=' | ','));
-        if !ok || DENY.contains(&a.as_str()) {
+        // tên tuỳ chọn không kể hậu tố luồng: "-filter:v", "-vf:0", "-map:a"… cũng bị chặn như "-filter", "-vf", "-map"
+        let name = a.split(':').next().unwrap_or("");
+        if !ok || DENY.contains(&name) || name.starts_with("-filter") || name.starts_with("-lavfi") {
             return Err(format!("Tham số không được phép: {a}"));
         }
     }

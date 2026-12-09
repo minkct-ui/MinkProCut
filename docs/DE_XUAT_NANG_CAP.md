@@ -1,6 +1,6 @@
 # MinkProCut — Tính năng hiện có, so sánh và đề xuất nâng cấp
 
-> Ngày: 08/12/2026 · Phạm vi: bản web và bản Windows (Tauri). Phần so sánh với phần mềm khác dựa trên hiểu biết chung về các sản phẩm này; **tính năng, gói miễn phí và giá của họ thay đổi thường xuyên**, hãy kiểm tra lại trước khi dùng làm căn cứ quyết định.
+> Ngày: 08/12/2026 · Phạm vi: bản Windows (Tauri); từ 1.16.0 bản web không còn phát hành. **Rà soát chuyên sâu và lộ trình mới nhất (09/12/2026): [`RA_SOAT_VA_LO_TRINH.md`](RA_SOAT_VA_LO_TRINH.md).** Phần so sánh với phần mềm khác dựa trên hiểu biết chung về các sản phẩm này; **tính năng, gói miễn phí và giá của họ thay đổi thường xuyên**, hãy kiểm tra lại trước khi dùng làm căn cứ quyết định.
 
 > ⚠️ **Tài liệu lịch sử.** Đây là ảnh chụp lúc viết đề xuất ban đầu (khoảng bản 1.0–1.1); nhiều mục bên dưới đã làm xong. **Trạng thái hiện hành xem `docs/BANG_DOI_CHIEU.md` (từng tính năng, có số đếm từ mã) và `docs/BAN_GIAO.md` (kiến trúc, lịch sử bản).** Các chỗ sai rõ nhất đã được sửa tại chỗ và đánh dấu “(cập nhật 1.15.0)”; phần còn lại giữ nguyên để lưu lại bối cảnh quyết định.
 

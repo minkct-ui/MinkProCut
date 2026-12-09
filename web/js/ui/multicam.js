@@ -2,7 +2,7 @@
 // Cách dùng: đặt các góc máy lên các track (chồng nhau, nên đã đồng bộ), chọn chúng rồi mở hộp thoại; phát và bấm số theo hình; Áp dụng.
 import { state, toast, touch, discardChanges, scopeDepth } from '../core/store.js';
 import { h, fmtTime } from '../core/util.js';
-import { findClip, clipEnd } from '../core/model.js';
+import { findClip } from '../core/model.js';
 import { selectedClips, syncByAudio } from '../core/actions.js';
 import { bakeMulticam, unbakeMulticam, normalizeCuts, angleAt, anglesSpan, MAX_ANGLES } from '../core/multicam.js';
 import { player } from '../engine/playback.js';

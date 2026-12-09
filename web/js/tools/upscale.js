@@ -3,7 +3,7 @@
 // Clip video: dựng lại từng khung qua exportVideo (có `post` hook) → mã hoá → thêm thành media mới, giữ nguyên tiếng.
 // GIỚI HẠN THẬT: chỉ CPU một luồng → khoảng 4–5 nghìn điểm ảnh gốc mỗi giây. Ảnh 640×360 ≈ 1 phút; video 30 khung/giây thì RẤT chậm
 // (mỗi khung 320×180 ≈ 13 giây). Dùng cho ảnh và đoạn video ngắn / nhỏ; luôn có thanh tiến độ, ước lượng thời gian và nút huỷ.
-import { state, commit, toast } from '../core/store.js';
+import { state, commit } from '../core/store.js';
 import { findClip, srcRange, createClip, createProject } from '../core/model.js';
 import { runtime, addMedia } from '../media/library.js';
 import { runModel, getSession } from './onnx.js';

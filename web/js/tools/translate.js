@@ -1,5 +1,5 @@
 // Dịch phụ đề sang ngôn ngữ khác ngay trên máy (OPUS-MT). Không có cặp trực tiếp thì dịch qua tiếng Anh.
-import { state, commit, toast } from '../core/store.js';
+import { state, commit } from '../core/store.js';
 import { createTrack, cloneClip } from '../core/model.js';
 import { captionLines } from './textedit.js';
 import { findClip } from '../core/model.js';

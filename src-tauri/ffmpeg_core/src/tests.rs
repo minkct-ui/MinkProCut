@@ -52,7 +52,7 @@ fn encoder_parsing() {
 #[test]
 fn args_validation() {
     assert!(validate_args(&s(&["-c:v", "prores_ks", "-profile:v", "3", "-pix_fmt", "yuv422p10le", "-vendor", "apl0", "-b:v", "185M", "-movflags", "+faststart"])).is_ok());
-    for bad in [vec!["-i", "x"], vec!["-f", "lavfi"], vec!["/etc/passwd"], vec!["C:\\x"], vec!["-vf", "scale"], vec!["a b"], vec![""], vec!["-y"], vec!["-map", "0"], vec!["$(x)"], vec!["a;b"]] {
+    for bad in [vec!["-i", "x"], vec!["-f", "lavfi"], vec!["/etc/passwd"], vec!["C:\\x"], vec!["-vf", "scale"], vec!["a b"], vec![""], vec!["-y"], vec!["-map", "0"], vec!["-filter:v", "movie=a"], vec!["-vf:0", "x"], vec!["-map:a", "0"], vec!["-lavfi:x", "y"], vec!["-f:v", "x"], vec!["$(x)"], vec!["a;b"]] {
         assert!(validate_args(&s(&bad)).is_err(), "phải từ chối {bad:?}");
     }
     assert!(validate_args(&vec!["-x".to_string(); 41]).is_err());

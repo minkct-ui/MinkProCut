@@ -1,8 +1,8 @@
 // Khởi động MinkProCut
-import { state, bus, commit, undo, redo, canUndo, canRedo, loadProject, select, toast, rootProject, scopeDepth, scopeTrail } from './core/store.js';
+import { state, bus, commit, undo, redo, canUndo, canRedo, loadProject, select, toast, rootProject, scopeTrail } from './core/store.js';
 import { createProject, migrateProject, projectDuration, ASPECTS } from './core/model.js';
-import { dbGet, dbPut, dbDel } from './core/db.js';
-import { debounce, $, h, fmtTime } from './core/util.js';
+import { dbGet, dbPut } from './core/db.js';
+import { $, h, fmtTime } from './core/util.js';
 import { mergeCaptions } from './core/captions.js';
 import { saveBlob, isDesktop } from './core/native.js';
 import { importFiles, restoreMedia, runtime, unloadMedia, releaseAudio } from './media/library.js';

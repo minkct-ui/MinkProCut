@@ -24,7 +24,7 @@ import { thumbTile, makeDraggable } from './thumbtile.js';
 import { SHAPES, shapeSVG } from '../core/shapes.js';
 import { TRANSLATE_LANGS, translateSubtitles, stopTranslate } from '../tools/translate.js';
 import { icon, mascot, MASCOT } from './icons.js';
-import { toggleRecording, recordSupport, isRecording } from './recorder.js';
+import { toggleRecording, recordSupport } from './recorder.js';
 import { EMOJI_GROUPS } from '../core/emojis.js';
 import { listOverlays, importOverlays, removeOverlay, addOverlayClip } from '../store/overlays.js';
 import { listAssets, importBundle, removeAsset, clearAssets, assetBlob, addAssetClip } from '../store/assetlib.js';
