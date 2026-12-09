@@ -22,6 +22,8 @@ const only = process.argv.slice(2);
 const userSkip = new Set((process.env.SKIP || '').split(',').filter(Boolean));
 const names = only.length ? only : all;
 const JOBS = Math.max(1, +process.env.JOBS || 1), TMO = (+process.env.TIMEOUT || 420) * 1000;
+// Bài đo THỜI GIAN (so tốc độ, chờ có giới hạn) hỏng chập chờn khi chạy song song với bài khác vì tranh CPU → luôn chạy riêng, sau khi các bài song song đã xong.
+const SOLO = new Set(['ort_threads', 'interp']);
 const hasImg = process.env.FACE_IMG && fs.existsSync(process.env.FACE_IMG);
 
 function skipReason(n) {
@@ -51,7 +53,7 @@ function run(name) {
   });
 }
 (async () => {
-  const results = []; const queue = names.slice();
+  const results = []; const queue = names.filter((n) => JOBS === 1 || !SOLO.has(n)); const solo = JOBS === 1 ? [] : names.filter((n) => SOLO.has(n));
   const worker = async () => {
     for (let n; (n = queue.shift());) {
       const sk = skipReason(n);
@@ -61,6 +63,7 @@ function run(name) {
     }
   };
   await Promise.all(Array.from({ length: JOBS }, worker));
+  if (solo.length) { queue.push(...solo); await worker(); } // một mình, không có bài nào chạy cùng
   results.sort((a, b) => a.name.localeCompare(b.name));
   const c = (f) => results.filter(f).length;
   const summary = { total: results.length, pass: c((r) => r.s === 'PASS'), passAssert: c((r) => r.kind === 'assert'), passErrorsOnly: c((r) => r.kind === 'errors-only'), fail: c((r) => r.s === 'FAIL'), skip: c((r) => r.s === 'SKIP') };
