@@ -401,7 +401,7 @@ class ExportProvider {
 }
 
 /**
- * opts: { width, height, fps, bitrate, format:'mp4'|'webm', t0, t1, onProgress(p, info), signal, sink }
+ * opts: { width, height, fps, bitrate, format:'mp4'|'webm', t0, t1, onProgress(p, info), signal, sink, alphaMode?:'color'|'matte' }
  * sink (tuỳ chọn): ghi thẳng xuống ổ đĩa theo luồng → RAM không phụ thuộc độ dài video
  */
 export async function exportVideo(project, opts) {
@@ -483,6 +483,7 @@ export async function exportVideo(project, opts) {
   // ----- hình ảnh -----
   const canvas = document.createElement('canvas');
   const comp = new Compositor(canvas); comp.syncOnly = true;
+  if (opts.alphaMode) { comp.transparentBg = true; comp.alphaOut = opts.alphaMode; } // 'color' | 'matte': xuất có alpha (nền trong suốt) theo 2 lượt
   // renderWidth/renderHeight + post: dựng ở một cỡ rồi cho `post(canvas, i, t)` đổi thành ảnh cỡ w×h trước khi mã hoá (AI tăng độ phân giải, xoá vật thể…)
   comp.resize(opts.post ? Math.round((opts.renderWidth || w) / 2) * 2 : w, opts.post ? Math.round((opts.renderHeight || h) / 2) * 2 : h);
   const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });

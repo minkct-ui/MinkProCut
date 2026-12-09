@@ -197,6 +197,14 @@ export const COPY_FS = HEAD + `
 uniform sampler2D u_tex; uniform float u_opacity;
 void main(){ outColor = texture(u_tex, v_uv) * u_opacity; }`;
 
+/** Xuất nền trong suốt: màu "thẳng" (chia ngược alpha, alpha = 1) hoặc ma trận alpha (xám = alpha). Dựng theo 2 lượt rồi FFmpeg ghép bằng alphamerge. */
+export const STRAIGHT_FS = HEAD + `
+uniform sampler2D u_tex; uniform float u_opacity;
+void main(){ vec4 c = texture(u_tex, v_uv); outColor = vec4(c.a > 0.0 ? clamp(c.rgb / c.a, 0.0, 1.0) : vec3(0.0), 1.0); }`;
+export const MATTE_FS = HEAD + `
+uniform sampler2D u_tex; uniform float u_opacity;
+void main(){ float a = texture(u_tex, v_uv).a; outColor = vec4(a, a, a, 1.0); }`;
+
 export const SOLID_FS = HEAD + `
 uniform vec4 u_color;
 void main(){ outColor = u_color; }`;
