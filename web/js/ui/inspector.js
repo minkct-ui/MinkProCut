@@ -253,6 +253,7 @@ export class Inspector {
       try {
         await run({ signal: ac.signal, onProgress: (p, txt) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ ${Math.round(p * 100)}%`; status.textContent = txt || ''; } });
         reset();
+        import('../tools/onnx.js').then((O) => { if (O.onnxStats.ep) status.textContent = 'Xong · chạy bằng ' + O.engineLabel(); });
       } catch (e) {
         reset(); status.textContent = '';
         if (e?.name === 'AbortError') toast('Đã huỷ — project không thay đổi', 'warn');

@@ -1,7 +1,7 @@
-// AI tăng độ phân giải ×2 (Swin2SR lightweight, chạy trên máy bằng onnxruntime-web WASM CPU — không cần mạng).
+// AI tăng độ phân giải ×2 (Swin2SR lightweight, chạy trên máy bằng onnxruntime-web: WebGPU nếu GPU thật nhanh hơn, không thì WASM CPU — không cần mạng; xem tools/onnx.js).
 // Ảnh được chia ô 96×96 (lõi 64 + viền 16 mỗi bên bị bỏ đi để không lộ đường nối), suy luận từng ô rồi ghép.
 // Clip video: dựng lại từng khung qua exportVideo (có `post` hook) → mã hoá → thêm thành media mới, giữ nguyên tiếng.
-// GIỚI HẠN THẬT: chỉ CPU một luồng → khoảng 4–5 nghìn điểm ảnh gốc mỗi giây. Ảnh 640×360 ≈ 1 phút; video 30 khung/giây thì RẤT chậm
+// GIỚI HẠN THẬT (đo ở container, CPU một luồng; GPU thật thường nhanh hơn — app tự đo, xem docs/BAN_GIAO.md) → khoảng 4–5 nghìn điểm ảnh gốc mỗi giây. Ảnh 640×360 ≈ 1 phút; video 30 khung/giây thì RẤT chậm
 // (mỗi khung 320×180 ≈ 13 giây). Dùng cho ảnh và đoạn video ngắn / nhỏ; luôn có thanh tiến độ, ước lượng thời gian và nút huỷ.
 import { state, commit } from '../core/store.js';
 import { findClip, srcRange, createClip, createProject } from '../core/model.js';

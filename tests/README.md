@@ -20,6 +20,7 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 
 | File | Kiểm tra |
 |---|---|
+| `ai_gpu.cjs` | AI WebGPU: bỏ qua GPU phần mềm, ép GPU khớp CPU, GPU lỗi giữa chừng → CPU, không có WebGPU → CPU, GPU quá chậm → CPU (không đo được tốc độ GPU thật) |
 | `ort_threads.cjs` | AI đa luồng: `tauri.conf.json` có COOP + COEP; có header → cô lập chéo nguồn, > 1 luồng, suy luận đúng, nhanh hơn rõ; không header → 1 luồng vẫn chạy |
 | `themes.cjs` | Mọi chủ đề giao diện: áp được, tương phản chữ / chữ mờ / chữ trên nút đạt ngưỡng WCAG, không lỗi trang (`SHOTS=thư-mục` lưu ảnh) |
 | `scopes.cjs`, `colormatch.cjs` | Waveform / vectorscope (nhấp đổi kiểu); khớp màu 2 clip |
