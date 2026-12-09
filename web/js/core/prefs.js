@@ -4,6 +4,7 @@ export const PREF_DEFAULTS = {
   imageDur: 4,        // giây: thời lượng mặc định của ảnh khi thêm vào timeline
   textDur: 3,         // giây: chữ
   stickerDur: 3,      // giây: nhãn dán
+  defaultFit: 'cover', // cách đặt ảnh / video mới vào khung: 'cover' = đầy khung, 'contain' = vừa khung, 'fill' = kéo giãn
   transDur: 0.6,      // giây: chuyển cảnh mới áp
   autosaveMs: 800,    // tự lưu dự án gần nhất sau mỗi thay đổi (ms, chờ yên)
   snap: true,         // hít dính khi mở ứng dụng

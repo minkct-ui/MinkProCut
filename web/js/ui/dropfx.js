@@ -1,5 +1,5 @@
 // Thả hiệu ứng / bộ lọc / chuyển cảnh / mẫu chữ / nhãn dán (kéo từ bảng bên trái) lên clip, timeline hoặc khung xem trước — giống cách CapCut hoạt động.
-import { state, commit, toast, select } from '../core/store.js';
+import { state, commit, toast, select, bus } from '../core/store.js';
 import { findClip, clipEnd } from '../core/model.js';
 import { EFFECTS, FILTERS, TRANSITIONS } from '../render/shaders.js';
 import { newEffect, addAdjustLayer, addTextClip, addSticker } from '../core/actions.js';
@@ -54,8 +54,9 @@ export function applyDrop(payload, target = {}) {
     const def = TRANSITIONS[id]; if (!def) return false;
     if (!visual) { toast('Hãy thả chuyển cảnh lên một clip hình (áp vào đầu clip đó)', 'warn'); return false; }
     clip.transitionIn = { type: id, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : prefs.transDur, params: clip.transitionIn?.type === id ? clip.transitionIn.params || {} : {} };
-    commit('Chuyển cảnh'); select(clip.id);
-    toast(`Đã áp “${def.name}” vào đầu clip`, 'ok');
+    commit('Chuyển cảnh'); select(clip.id); state.selTr = clip.id; state.lastTransition = id;
+    bus.emit('selection'); bus.emit('insp-open', { tab: 'trans', find: 'Chuyển cảnh' });
+    toast(`Đã áp “${def.name}” — kéo hai mép để đổi thời lượng, Delete để xoá`, 'ok');
     return true;
   }
   if (kind === 'textanim' || kind === 'vanim') { // hoạt ảnh: thả lên clip chữ (textanim) hoặc clip hình (vanim)

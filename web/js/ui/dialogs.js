@@ -447,6 +447,8 @@ export function globalSettingsDialog() {
     h('h4', {}, 'Khi mở ứng dụng'),
     row('Hít dính', chk('snap', 'Bật hít dính (N)')), row('Trục xem trước', chk('skim', 'Bật skimming (S)')),
     row('Chất lượng xem trước', sel('quality', [[0.25, '25%'], [0.5, '50%'], [0.75, '75%'], [1, '100%']], Number)),
+    h('h4', {}, 'Ảnh & video mới thêm vào'),
+    row('Ảnh / video mới đặt vào khung', sel('defaultFit', [['cover', 'Đầy khung (mặc định)'], ['contain', 'Vừa khung'], ['fill', 'Kéo giãn']])),
     h('h4', {}, 'Lưu & bộ nhớ'),
     row('Tự lưu sau khi dừng chỉnh', sel('autosaveMs', [[800, '0,8 giây'], [3000, '3 giây'], [15000, '15 giây'], [60000, '1 phút']], Number)),
     h('div', { class: 'hint' }, 'Dự án đang làm luôn tự lưu trong trình duyệt; “Lưu file” để xuất .mink mang đi nơi khác.'),

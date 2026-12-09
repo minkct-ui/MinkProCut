@@ -60,8 +60,16 @@ export class Panels {
       if (b) b.textContent = Math.round((proxyJobs.get(id)?.progress || 0) * 100) + '%';
     });
     const next = document.getElementById('tabNext');
-    const sync = () => { const m = tabsEl.scrollWidth - tabsEl.clientWidth - tabsEl.scrollLeft; next.style.visibility = m > 4 ? 'visible' : 'hidden'; };
+    const prev = document.getElementById('tabPrev');
+    const sync = () => {
+      const m = tabsEl.scrollWidth - tabsEl.clientWidth - tabsEl.scrollLeft;
+      next.style.visibility = m > 4 ? 'visible' : 'hidden';
+      if (prev) prev.style.visibility = tabsEl.scrollLeft > 4 ? 'visible' : 'hidden';
+    };
     next?.addEventListener('click', () => tabsEl.scrollBy({ left: tabsEl.clientWidth * 0.7, behavior: 'smooth' }));
+    prev?.addEventListener('click', () => tabsEl.scrollBy({ left: -tabsEl.clientWidth * 0.7, behavior: 'smooth' }));
+    // lăn chuột trên thanh tab → cuộn ngang (cả hai chiều)
+    tabsEl.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); tabsEl.scrollBy({ left: e.deltaY }); } }, { passive: false });
     tabsEl.addEventListener('scroll', sync); new ResizeObserver(sync).observe(tabsEl);
     this.show('media');
   }
@@ -69,6 +77,8 @@ export class Panels {
   show(id) {
     state.activeTab = id;
     for (const b of this.tabsEl.children) b.classList.toggle('active', !!b.dataset.tab && b.dataset.tab === id);
+    if (this.mDown) { this.el.removeEventListener('pointerdown', this.mDown); this.mDown = null; this.el.onmouseenter = this.el.onmouseleave = null; this.mHover = false; }
+    if (id !== 'media') this.mSel = new Set();
     this.el.innerHTML = '';
     this.el.classList.remove('has-cat');
     this['p_' + id]?.(this.el);
@@ -88,7 +98,10 @@ export class Panels {
     if (!items.length) el.append(h('div', { class: 'mascot-card' }, mascot('chao', 120), h('b', {}, 'Xin chào, mình là Mink!'), 'Thả video, ảnh hoặc nhạc vào để bắt đầu nhé. Mọi thứ xử lý ngay trên máy bạn – riêng tư & miễn phí.'));
     const grid = h('div', { class: 'media-grid' });
     for (const m of items) grid.append(this.mediaItem(m));
+    this.mSel = new Set([...(this.mSel || [])].filter((id) => state.project.media[id]));
+    if (items.length) el.append(this.mediaBar(grid, items));
     el.append(grid);
+    this.bindMediaSelect(el, grid, items);
     el.append(h('h4', {}, 'Nền màu & gradient'));
     const bgs = [['#000000'], ['#ffffff'], ['#0f172a', '#1e293b'], ['#22d3ee', '#8b5cf6'], ['#f472b6', '#facc15'], ['#16a34a', '#0ea5e9'], ['#dc2626', '#facc15'], ['#fb923c', '#c084fc'], ['#111827', '#4c1d95', '#db2777']];
     el.append(h('div', { class: 'grid sm' }, bgs.map((cols) => h('div', { class: 'tile', title: 'Thêm nền', onclick: async () => {
@@ -114,6 +127,78 @@ export class Panels {
       sup.screen ? null : h('div', { class: 'hint' }, 'Ghi màn hình cần trình duyệt/ứng dụng hỗ trợ — nếu nút bị khoá, hãy dùng bản Chrome/Edge mới.'));
   }
 
+  /** Thanh chọn nhiều cho thư viện media: chọn tất cả, bỏ chọn, thêm hàng loạt vào timeline */
+  mediaBar(grid, items) {
+    const cnt = h('span', { class: 'cnt' });
+    const sync = () => {
+      const n = this.mSel.size;
+      for (const it of grid.children) it.classList.toggle('msel', this.mSel.has(it.dataset.media));
+      cnt.textContent = n ? `Đã chọn ${n}/${items.length}` : `${items.length} file · Ctrl/Shift + nhấp hoặc kéo vùng trống để chọn nhiều`;
+      addBtn.disabled = !n; addBtn.textContent = n ? `＋ Thêm ${n} vào timeline` : '＋ Thêm vào timeline';
+      clr.disabled = !n;
+    };
+    this.syncMSel = sync;
+    const all = h('button', { class: 'btn small', title: 'Chọn tất cả (Ctrl+A khi rê chuột trên thư viện)', onclick: () => { this.mSel = new Set(items.map((m) => m.id)); sync(); } }, '☑ Chọn tất cả');
+    const clr = h('button', { class: 'btn small', onclick: () => { this.mSel.clear(); sync(); } }, 'Bỏ chọn');
+    const addBtn = h('button', { class: 'btn small primary', title: 'Thêm lần lượt, nối tiếp nhau trên track chính', onclick: () => {
+      const ids = items.filter((m) => this.mSel.has(m.id)).map((m) => m.id);
+      if (!ids.length) return;
+      const made = ids.map((id) => addMediaClip(id, { noCommit: true })).filter(Boolean);
+      commit('Thêm nhiều media');
+      select(made.map((c) => c.id));
+      toast(`Đã thêm ${made.length} clip vào timeline`, 'ok');
+    } }, '＋ Thêm vào timeline');
+    queueMicrotask(sync);
+    return h('div', { class: 'media-bar' }, all, clr, addBtn, cnt);
+  }
+
+  /** Nhấp / Ctrl / Shift để chọn; kéo trên vùng trống để tô chọn; Ctrl+A khi rê chuột trên thư viện */
+  bindMediaSelect(el, grid, items) {
+    const order = () => [...grid.children].map((n) => n.dataset.media);
+    grid.addEventListener('click', (e) => {
+      const it = e.target.closest('.media-item'); if (!it || e.target.closest('button')) return;
+      const id = it.dataset.media;
+      if (e.shiftKey && this.mAnchor) {
+        const o = order(), a = o.indexOf(this.mAnchor), b = o.indexOf(id);
+        if (a >= 0 && b >= 0) for (const k of o.slice(Math.min(a, b), Math.max(a, b) + 1)) this.mSel.add(k);
+      } else if (e.ctrlKey || e.metaKey) { this.mSel.has(id) ? this.mSel.delete(id) : this.mSel.add(id); this.mAnchor = id; }
+      else if (this.mSel.size === 1 && this.mSel.has(id)) this.mSel.clear();
+      else { this.mSel = new Set([id]); this.mAnchor = id; }
+      this.syncMSel?.();
+    });
+    const down = (e) => {
+      if (e.button !== 0 || (e.target !== grid && e.target !== el)) return;
+      const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+      const base = additive ? new Set(this.mSel) : new Set();
+      const gr = () => grid.getBoundingClientRect();
+      const ox = e.clientX - gr().left, oy = e.clientY - gr().top;
+      let box = null;
+      const move = (ev) => {
+        const r = gr(), cx = ev.clientX - r.left, cy = ev.clientY - r.top;
+        if (!box && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 5) return;
+        if (!box) { box = h('div', { class: 'mmarquee' }); grid.append(box); }
+        Object.assign(box.style, { left: Math.min(ox, cx) + 'px', top: Math.min(oy, cy) + 'px', width: Math.abs(cx - ox) + 'px', height: Math.abs(cy - oy) + 'px' });
+        const br = box.getBoundingClientRect(), sel = new Set(base);
+        for (const it of grid.querySelectorAll('.media-item')) { const q = it.getBoundingClientRect(); if (q.right > br.left && q.left < br.right && q.bottom > br.top && q.top < br.bottom) sel.add(it.dataset.media); }
+        this.mSel = sel; this.syncMSel?.();
+      };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); box?.remove(); if (!box && !additive) { this.mSel.clear(); this.syncMSel?.(); } };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    };
+    this.mDown = down;
+    el.addEventListener('pointerdown', down);
+    el.onmouseenter = () => { this.mHover = true; }; el.onmouseleave = () => { this.mHover = false; };
+    if (!this.mKeyBound) {
+      this.mKeyBound = true;
+      document.addEventListener('keydown', (e) => {
+        if (!this.mHover || state.activeTab !== 'media' || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'a') return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+        e.preventDefault(); e.stopPropagation();
+        this.mSel = new Set(Object.values(state.project.media).filter((m) => m.type !== 'lut').map((m) => m.id)); this.syncMSel?.();
+      }, true);
+    }
+  }
+
   mediaItem(m) {
     const rt = runtime.get(m.id);
     const kind = { video: '🎬', image: '🖼', audio: '🎵' }[m.type];
@@ -124,7 +209,10 @@ export class Panels {
       h('button', { class: 'add', title: 'Thêm vào timeline', onclick: (e) => { e.stopPropagation(); addMediaClip(m.id); } }, '＋'),
       this.proxyBadge(m),
       h('div', { class: 'meta' }, m.name));
-    el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('application/x-mink-media', m.id); e.dataTransfer.effectAllowed = 'copy'; });
+    el.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('application/x-mink-media', m.id); e.dataTransfer.effectAllowed = 'copy';
+      if (this.mSel?.size > 1 && this.mSel.has(m.id)) e.dataTransfer.setData('application/x-mink-media-multi', JSON.stringify([...this.mSel])); // kéo cả nhóm đã chọn
+    });
     el.addEventListener('dblclick', () => addMediaClip(m.id));
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
@@ -699,7 +787,7 @@ export class Panels {
 
   /** Áp một chuyển cảnh cho (các) clip đang chọn */
   applyTransition(k, t) {
-    this.lastTransition = k;
+    this.lastTransition = k; state.lastTransition = k;
     const vis = selectedClips((c) => c.type !== 'audio' && c.transitionIn);
     if (!vis.length) return toast('Hãy chọn một clip (clip phía sau điểm nối) hoặc kéo chuyển cảnh thả lên clip', 'warn');
     for (const { clip } of vis) clip.transitionIn = { type: k, duration: clip.transitionIn?.duration > 0.1 ? clip.transitionIn.duration : prefs.transDur, params: clip.transitionIn?.type === k ? clip.transitionIn.params || {} : {} };

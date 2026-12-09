@@ -323,7 +323,7 @@ export class Compositor {
     return {
       cx: W / 2 + propValue(clip, 'x', local) + anim.dx,
       cy: H / 2 + propValue(clip, 'y', local) + anim.dy,
-      w: cw * sx * sc * (anim.sx ?? 1), h: ch * sy * sc * (anim.sy ?? 1),
+      w: cw * sx * sc * (anim.sx ?? 1) * (clip.transform?.sx ?? 1), h: ch * sy * sc * (anim.sy ?? 1) * (clip.transform?.sy ?? 1), // transform.sx/sy: co dãn tự do theo từng trục
       rot: propValue(clip, 'rotation', local) + anim.rot,
       opacity: clamp(propValue(clip, 'opacity', local) * anim.opacity, 0, 1),
       crop: [cr.left, cr.bottom, 1 - cr.right, 1 - cr.top],

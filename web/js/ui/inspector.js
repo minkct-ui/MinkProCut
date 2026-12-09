@@ -208,10 +208,12 @@ export class Inspector {
         this.tslider(clip, 'y', 'Vị trí Y', -p.height, p.height),
         this.tslider(clip, 'scale', 'Tỉ lệ (%)', 1, 500, 1, 100),
         this.tslider(clip, 'rotation', 'Xoay (°)', -360, 360),
+        slider({ label: 'Kéo giãn ngang (%)', min: 5, max: 400, step: 1, value: clip.transform.sx ?? 1, scale: 100, set: (v) => { clip.transform.sx = v; } }),
+        slider({ label: 'Kéo giãn dọc (%)', min: 5, max: 400, step: 1, value: clip.transform.sy ?? 1, scale: 100, set: (v) => { clip.transform.sy = v; } }),
         this.tslider(clip, 'opacity', 'Độ mờ đục (%)', 0, 100, 1, 100),
         row('Lật', h('button', { class: 'btn small' + (clip.transform.flipX ? ' primary' : ''), onclick: () => { clip.transform.flipX = !clip.transform.flipX; commit('Lật'); } }, '⇋ Ngang'),
           h('button', { class: 'btn small' + (clip.transform.flipY ? ' primary' : ''), onclick: () => { clip.transform.flipY = !clip.transform.flipY; commit('Lật'); } }, '⇵ Dọc'),
-          h('button', { class: 'btn small', title: 'Đặt lại vị trí/tỉ lệ/xoay', onclick: () => { Object.assign(clip.transform, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }); clip.keyframes = {}; commit('Đặt lại'); } }, '↺ Đặt lại'))));
+          h('button', { class: 'btn small', title: 'Đặt lại vị trí/tỉ lệ/xoay', onclick: () => { Object.assign(clip.transform, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, sx: 1, sy: 1 }); clip.keyframes = {}; commit('Đặt lại'); } }, '↺ Đặt lại'))));
       this.kfEase(b, clip);
       if (clip.type === 'video' || clip.type === 'image') this.replaceSection(b, clip);
       this.trackSection(b, clip);

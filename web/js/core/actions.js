@@ -44,7 +44,7 @@ export function addMediaClip(mediaId, opts = {}) {
   const clip = createClip(type, { mediaId, name: meta.name });
   clip.duration = type === 'image' ? (opts.duration || prefs.imageDur) : meta.duration;
   if (meta.role) clip.role = meta.role;
-  if (type === 'image' && meta.generated !== 'color') clip.fit = 'contain';
+  if ((type === 'image' || type === 'video') && meta.generated !== 'color') clip.fit = opts.fit || prefs.defaultFit || 'cover';
   let start = opts.start ?? state.time;
   let track = opts.track ? p.tracks.find((t) => t.id === opts.track) : null;
   if (!track && type !== 'audio' && !opts.overlay) {

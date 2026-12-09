@@ -1,11 +1,13 @@
 // Timeline đa track: kéo thả, cắt tỉa, hít dính, chọn vùng, thumbnail & dạng sóng
 import { state, bus, commit, touch, select, toast } from '../core/store.js';
 import { displayTracks, mainTrack, clipEnd, projectDuration, findClip, isFree, sortTrack, effSpeed, sourceTime, rateAt, srcDir, srcAvail } from '../core/model.js';
-import { moveClip, addMediaClip, removeEmptyTracks, enterCompound, bladeAt, compactMain } from '../core/actions.js';
+import { moveClip, addMediaClip, removeEmptyTracks, enterCompound, bladeAt, compactMain, splitAtPlayhead, duplicateSelection, copySelection, paste, cutSelection, deleteSelection, toggleClipOff, selectAll, selectedClips } from '../core/actions.js';
+import { openCtx } from './ctxmenu.js';
+import { prefs } from '../core/prefs.js';
 import { runtime, importFiles } from '../media/library.js';
 import { player } from '../engine/playback.js';
 import { h, clamp, fmtTime } from '../core/util.js';
-import { TRANSITIONS } from '../render/shaders.js';
+import { TRANSITIONS, EFFECTS, FILTERS } from '../render/shaders.js';
 import { icon } from './icons.js';
 import { isFxDrag, applyDrop, FX_MIME } from './dropfx.js';
 import { dragState } from './thumbtile.js';
@@ -19,7 +21,7 @@ export class Timeline {
     this.el = el;
     this.rendered = false;
     bus.on('project', (e) => { if (!e?.live) this.render(); else this.refreshLive(); });
-    bus.on('selection', () => this.updateSelection());
+    bus.on('selection', () => { if (state.selTr && !(state.selection.length === 1 && state.selection[0] === state.selTr)) state.selTr = null; this.updateSelection(); });
     bus.on('time', () => this.updatePlayhead());
     bus.on('thumbs', () => this.render());
     bus.on('zoom', () => this.render());
@@ -32,6 +34,14 @@ export class Timeline {
         el.scrollLeft = tAt * state.zoom - (e.clientX - el.getBoundingClientRect().left - HEAD);
       }
     }, { passive: false });
+    // kéo trên vùng trống bất kỳ của timeline (kể cả dưới các track) → tô chọn nhiều clip; Shift / Ctrl: thêm vào vùng đang chọn
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || state.tool === 'blade') return;
+      { const r = this.el.getBoundingClientRect(); if (e.clientX > r.left + this.el.clientWidth || e.clientY > r.top + this.el.clientHeight) return; } // thanh cuộn
+      if (e.target.closest('.clip, .tl-head, .tl-ruler, .tr-node, .tr-add-node, .marker, .tl-home, button, input')) return;
+      this.laneDown(e);
+    });
+    el.addEventListener('contextmenu', (e) => { if (!e.target.closest('.clip, .tr-node, .marker, .tl-head, .tl-ruler')) { e.preventDefault(); this.laneMenu(e); } });
     this.bindFxDrop();
     this.bindSkim();
     this.render();
@@ -73,7 +83,11 @@ export class Timeline {
       const { clipEl, rowEl } = pick(e);
       clear();
       const pl = dragState.payload;
-      if (clipEl) clipEl.classList.add('fx-drop');
+      if (pl?.kind === 'tr') { // chuyển cảnh: nhắm vào điểm nối gần nhất
+        const jid = this.junctionAt(e, rowEl, clipEl);
+        const jel = jid && this.el.querySelector(`.tr-node[data-id="${jid}"], .tr-add-node[data-id="${jid}"]`);
+        if (jel) jel.classList.add('fx-drop'); else if (clipEl) clipEl.classList.add('fx-drop');
+      } else if (clipEl) clipEl.classList.add('fx-drop');
       else if (rowEl && pl && !['tr', 'textanim', 'vanim', 'textfx'].includes(pl.kind)) {
         rowEl.classList.add('fx-drop-lane');
         const lane = rowEl.querySelector('.tl-lane');
@@ -86,9 +100,11 @@ export class Timeline {
       e.preventDefault(); e.stopPropagation();
       let payload = dragState.payload;
       try { payload = JSON.parse(e.dataTransfer.getData(FX_MIME)) || payload; } catch { /* dùng bản lưu */ }
-      const { clipEl } = pick(e);
+      const { clipEl, rowEl } = pick(e);
       clear();
-      applyDrop(payload, { clipId: clipEl?.dataset.id || null, time: this.x2t(e.clientX) });
+      let clipId = clipEl?.dataset.id || null;
+      if (payload?.kind === 'tr') { clipId = this.junctionAt(e, rowEl, clipEl) || clipId; state.lastTransition = payload.id; }
+      applyDrop(payload, { clipId, time: this.x2t(e.clientX) });
     });
     addEventListener('dragend', clear);
   }
@@ -131,9 +147,10 @@ export class Timeline {
       const isMain = track === main;
       const row = h('div', { class: `tl-row ${track.kind} ${isMain ? 'main' : ''}`, 'data-track': track.id },
         this.trackHead(track, isMain), lane);
-      lane.addEventListener('pointerdown', (e) => { if (e.target === lane) this.laneDown(e); });
+      lane.addEventListener('contextmenu', (e) => { if (e.target === lane) { e.preventDefault(); this.laneMenu(e); } });
       this.bindDrop(row, track);
       for (const clip of track.clips) lane.append(this.clipEl(clip, track));
+      if (track.kind === 'visual') this.junctionNodes(lane, track);
       inner.append(row);
       this.rows.push(row);
     }
@@ -232,15 +249,21 @@ export class Timeline {
     if (clip.group) label = '🔗 ' + label;
     el.append(h('div', { class: 'lbl' }, label));
     const badges = [];
-    if (clip.effects?.length) badges.push('✨' + clip.effects.length);
-    if (clip.filter && clip.filter.id !== 'none') badges.push('🎨');
     if (clip.chroma?.enabled) badges.push('🟩');
     if (clip.mask && clip.mask.type !== 'none') badges.push('◐');
     if (clip.animIn?.type !== 'none' && clip.animIn) badges.push('↘');
     if (clip.role === 'music') badges.push('🎵');
     if (clip.role === 'voice') badges.push('🎙');
     if (badges.length) el.append(h('div', { class: 'badges' }, badges.join(' ')));
-    if (clip.transitionIn && clip.transitionIn.type !== 'none') el.append(h('div', { class: 'tr-badge', title: 'Chuyển cảnh: ' + (TRANSITIONS[clip.transitionIn.type]?.name || '') }, '⇋'));
+    const prevC = track.clips[track.clips.indexOf(clip) - 1];
+    const joined = prevC && Math.abs(clipEnd(prevC) - clip.start) < 0.05;
+    if (clip.transitionIn && clip.transitionIn.type !== 'none' && !joined) { // chuyển cảnh ở đầu clip (không có clip liền trước): nhấp để chọn / sửa
+      const tb = h('div', { class: 'tr-badge', title: 'Chuyển cảnh vào đầu clip: ' + (TRANSITIONS[clip.transitionIn.type]?.name || '') + ' — nhấp để sửa, chuột phải để xoá' }, TRANSITIONS[clip.transitionIn.type]?.icon || '⇋');
+      tb.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.pickTransition(clip.id); });
+      tb.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); this.transitionMenu(e, clip.id); });
+      el.append(tb);
+    }
+    this.fxChips(el, clip, w);
     if (clip.fadeIn > 0) el.append(h('div', { class: 'fade in', style: { width: clip.fadeIn * z + 'px' } }));
     if (clip.fadeOut > 0) el.append(h('div', { class: 'fade out', style: { width: clip.fadeOut * z + 'px' } }));
     const kts = new Set();
@@ -248,6 +271,7 @@ export class Timeline {
     for (const t of kts) el.append(h('div', { class: 'kfdot', style: { left: t * z + 'px' } }));
     el.append(h('div', { class: 'trim l' }), h('div', { class: 'trim r' }));
     el.addEventListener('pointerdown', (e) => this.clipDown(e, clip));
+    el.addEventListener('contextmenu', (e) => { e.preventDefault(); this.clipMenu(e, clip); });
     el.addEventListener('dblclick', () => { select(clip.id); if (clip.type === 'compound') return enterCompound(clip.id); bus.emit('focus-inspector'); });
     return el;
   }
@@ -297,6 +321,10 @@ export class Timeline {
   updateSelection() {
     const sel = new Set(state.selection);
     for (const el of this.el.querySelectorAll('.clip')) el.classList.toggle('sel', sel.has(el.dataset.id));
+    for (const el of this.el.querySelectorAll('.tr-node')) el.classList.toggle('sel', state.selTr === el.dataset.id);
+    const info = document.getElementById('tlInfo');
+    if (info && state.selection.length > 1) { info.textContent = info.textContent.replace(/ · đã chọn \d+/, '') + ` · đã chọn ${state.selection.length}`; }
+    else if (info) info.textContent = info.textContent.replace(/ · đã chọn \d+/, '');
   }
 
   updatePlayhead() {
@@ -323,25 +351,38 @@ export class Timeline {
   // ---------- Chọn vùng ----------
   laneDown(e) {
     const r0 = this.inner.getBoundingClientRect();
-    const x0 = e.clientX, y0 = e.clientY;
-    let box = null;
-    const move = (ev) => {
-      if (!box && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 5) { box = h('div', { class: 'marquee' }); this.inner.append(box); }
+    const ix0 = e.clientX - r0.left, iy0 = e.clientY - r0.top; // gốc kéo tính theo hệ toạ độ của nội dung (không đổi khi cuộn)
+    const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+    const base = additive ? [...state.selection] : [];
+    let box = null, last = e, raf = 0;
+    const draw = () => {
+      raf = 0;
+      const ev = last;
+      if (!box && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 5) { box = h('div', { class: 'marquee' }); this.inner.append(box); }
       if (!box) return;
-      const l = Math.min(x0, ev.clientX) - r0.left, t = Math.min(y0, ev.clientY) - r0.top;
-      Object.assign(box.style, { left: l + 'px', top: t + 'px', width: Math.abs(ev.clientX - x0) + 'px', height: Math.abs(ev.clientY - y0) + 'px' });
+      const ri = this.inner.getBoundingClientRect(), cx = ev.clientX - ri.left, cy = ev.clientY - ri.top;
+      Object.assign(box.style, { left: Math.min(ix0, cx) + 'px', top: Math.min(iy0, cy) + 'px', width: Math.abs(cx - ix0) + 'px', height: Math.abs(cy - iy0) + 'px' });
       const br = box.getBoundingClientRect();
       const ids = [];
       for (const c of this.el.querySelectorAll('.clip')) {
         const cr = c.getBoundingClientRect();
         if (cr.right > br.left && cr.left < br.right && cr.bottom > br.top && cr.top < br.bottom) ids.push(c.dataset.id);
       }
-      select(ids, false);
+      select([...new Set([...base, ...ids])], false);
     };
+    const edge = () => { // kéo sát mép timeline → tự cuộn
+      if (!box) return;
+      const r = this.el.getBoundingClientRect();
+      const dx = last.clientX > r.right - 30 ? 18 : last.clientX < r.left + HEAD + 20 ? -18 : 0;
+      if (dx) { this.el.scrollLeft += dx; draw(); }
+    };
+    const timer = setInterval(edge, 40);
+    const move = (ev) => { last = ev; if (!raf) raf = requestAnimationFrame(draw); };
     const up = (ev) => {
+      clearInterval(timer);
       removeEventListener('pointermove', move); removeEventListener('pointerup', up);
       if (box) box.remove();
-      else { select([]); player.seek(this.x2t(ev.clientX)); }
+      else if (!additive) { select([]); player.seek(this.x2t(ev.clientX)); }
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
@@ -391,8 +432,19 @@ export class Timeline {
     const isTrim = e.target.classList.contains('trim') ? (e.target.classList.contains('l') ? 'l' : 'r') : null;
     const additive = (e.shiftKey || e.ctrlKey || e.metaKey) && !(e.altKey && e.shiftKey); // Alt+Shift = slide, không phải chọn thêm
     // Shift + kéo mép = cắt ripple; Alt + kéo mép = roll; Alt + kéo thân = slip; Alt+Shift + kéo thân = slide
-    if (additive && !isTrim) { select(clip.id, true); return; }
-    if (!state.selection.includes(clip.id)) select(clip.id);
+    if (additive && !isTrim) {
+      if (e.shiftKey && !e.ctrlKey && !e.metaKey && this.anchor) { // Shift + nhấp: chọn dải clip cùng track từ clip neo đến clip này
+        const a = findClip(state.project, this.anchor);
+        if (a && a.track === f.track) {
+          const lo = Math.min(a.clip.start, clip.start), hi = Math.max(a.clip.start, clip.start);
+          select([...new Set([...state.selection, ...f.track.clips.filter((c) => c.start >= lo - 1e-6 && c.start <= hi + 1e-6).map((c) => c.id)])]);
+          return;
+        }
+      }
+      select(clip.id, true); this.anchor = clip.id; return;
+    }
+    if (!state.selection.includes(clip.id)) { select(clip.id); this.anchor = clip.id; }
+    else if (!this.anchor) this.anchor = clip.id;
     if (f.track.locked) return;
     const hasSrc = clip.type === 'video' || clip.type === 'audio';
     const mode = isTrim ? (e.altKey ? 'roll' : e.shiftKey ? 'ripple' : 'trim') : (e.altKey && e.shiftKey ? 'slide' : e.altKey && hasSrc ? 'slip' : 'move');
@@ -593,6 +645,196 @@ export class Timeline {
     addEventListener('pointerup', up);
   }
 
+  // ---------- Chuyển cảnh ở điểm nối (kiểu CapCut) ----------
+  /** Điểm nối: hai clip hình liền nhau trên cùng track. Chuyển cảnh nằm ở clip phía sau (transitionIn) và hoà vào nhau quanh điểm nối. */
+  junctionNodes(lane, track) {
+    const z = state.zoom, cl = track.clips;
+    for (let i = 1; i < cl.length; i++) {
+      const c = cl[i], prev = cl[i - 1];
+      if (c.type === 'audio' || prev.type === 'audio' || Math.abs(clipEnd(prev) - c.start) >= 0.05) continue;
+      const tr = c.transitionIn;
+      if (tr && tr.type !== 'none') {
+        const d = Math.min(tr.duration, c.duration, prev.duration), def = TRANSITIONS[tr.type];
+        const w = Math.max(24, d * z);
+        const el = h('div', { class: 'tr-node', 'data-id': c.id, style: { left: c.start * z - w / 2 + 'px', width: w + 'px' },
+          title: `Chuyển cảnh: ${def?.name || tr.type} · ${d.toFixed(2)}s\nNhấp: chọn / sửa · Kéo hai mép: đổi thời lượng · Chuột phải: đổi / xoá · Delete: xoá` },
+        h('i', { class: 'tr-h l' }), h('span', { class: 'tr-ic' }, def?.icon || '⇋'), w > 90 ? h('span', { class: 'tr-nm' }, def?.name || '') : null, h('i', { class: 'tr-h r' }));
+        el.addEventListener('pointerdown', (e) => this.nodeDown(e, c, prev, el));
+        el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); this.transitionMenu(e, c.id); });
+        el.addEventListener('dblclick', (e) => { e.stopPropagation(); bus.emit('open-tab', 'transitions'); });
+        lane.append(el);
+      } else {
+        const el = h('div', { class: 'tr-add-node', 'data-id': c.id, style: { left: c.start * z - 10 + 'px' }, title: 'Thêm chuyển cảnh vào điểm nối này' }, '⇋');
+        el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this.addTransition(c.id); });
+        lane.append(el);
+      }
+    }
+  }
+
+  /** Thêm chuyển cảnh (kiểu dùng gần nhất, mặc định “fade”) vào điểm nối trước clip này, chọn nó và mở kho để đổi kiểu */
+  addTransition(clipId, type) {
+    const f = findClip(state.project, clipId);
+    if (!f || f.track.locked) return;
+    const t = type || state.lastTransition || 'fade';
+    f.clip.transitionIn = { type: TRANSITIONS[t] ? t : 'fade', duration: prefs.transDur, params: {} };
+    commit('Thêm chuyển cảnh');
+    this.pickTransition(clipId);
+    bus.emit('open-tab', 'transitions');
+  }
+
+  /** Chọn một chuyển cảnh: chọn clip phía sau điểm nối + mở tab “Chuyển cảnh” ở bảng phải */
+  pickTransition(clipId) {
+    select(clipId);
+    state.selTr = clipId;
+    this.updateSelection();
+    bus.emit('insp-open', { tab: 'trans', find: 'Chuyển cảnh' });
+  }
+
+  removeTransition(clipId = state.selTr) {
+    const f = clipId && findClip(state.project, clipId);
+    if (!f || !f.clip.transitionIn || f.clip.transitionIn.type === 'none') return false;
+    if (f.track.locked) { toast('Track đang khoá', 'warn'); return false; }
+    f.clip.transitionIn = { type: 'none', duration: f.clip.transitionIn.duration || 0.6, params: {} };
+    state.selTr = null;
+    commit('Xoá chuyển cảnh');
+    return true;
+  }
+
+  /** Kéo mép chuyển cảnh để đổi thời lượng; nhấp (không kéo) để chọn */
+  nodeDown(e, c, prev, el) {
+    if (e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    const edge = e.target.classList.contains('tr-h');
+    if (!edge) { this.pickTransition(c.id); return; }
+    this.pickTransition(c.id);
+    const r = el.getBoundingClientRect(), mid = r.left + r.width / 2;
+    const maxD = Math.min(c.duration, prev.duration), tr = c.transitionIn;
+    const move = (ev) => {
+      const d = clamp(Math.round(((2 * Math.abs(ev.clientX - mid)) / state.zoom) / 0.05) * 0.05, 0.1, Math.max(0.1, maxD));
+      tr.duration = +d.toFixed(2);
+      const w = Math.max(24, d * state.zoom);
+      el.style.width = w + 'px'; el.style.left = c.start * state.zoom - w / 2 + 'px';
+      touch();
+    };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); commit('Đổi thời lượng chuyển cảnh'); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  }
+
+  transitionMenu(e, clipId) {
+    const f = findClip(state.project, clipId); if (!f) return;
+    this.pickTransition(clipId);
+    const tr = f.clip.transitionIn;
+    const all = () => {
+      let n = 0;
+      for (const t of state.project.tracks) if (t.kind === 'visual' && !t.locked) for (let i = 1; i < t.clips.length; i++) {
+        const c = t.clips[i], pv = t.clips[i - 1];
+        if (c.type !== 'audio' && pv.type !== 'audio' && Math.abs(clipEnd(pv) - c.start) < 0.05) { c.transitionIn = { type: tr.type, duration: tr.duration, params: JSON.parse(JSON.stringify(tr.params || {})) }; n++; }
+      }
+      commit('Áp chuyển cảnh cho mọi điểm nối'); toast(`Đã áp cho ${n} điểm nối`, 'ok');
+    };
+    openCtx(e.clientX, e.clientY, [
+      { title: `Chuyển cảnh · ${TRANSITIONS[tr.type]?.name || ''}` },
+      { label: '🔁 Đổi kiểu chuyển cảnh… (mở kho)', fn: () => bus.emit('open-tab', 'transitions') },
+      { label: '⚙ Chỉnh thời lượng / tuỳ chọn', fn: () => bus.emit('insp-open', { tab: 'trans', find: 'Chuyển cảnh' }) },
+      { label: '⇋ Áp kiểu này cho mọi điểm nối', fn: all },
+      '-',
+      { label: '🗑 Xoá chuyển cảnh', kbd: 'Delete', danger: true, fn: () => this.removeTransition(clipId) },
+    ]);
+  }
+
+  /** Điểm nối gần con trỏ nhất (trong bán kính ~40px) → id clip phía sau; hoặc điểm nối gần nhất của clip đang rê qua */
+  junctionAt(e, rowEl, clipEl) {
+    const p = state.project, z = state.zoom;
+    const x = e.clientX - this.el.getBoundingClientRect().left + this.el.scrollLeft - HEAD;
+    const trs = rowEl ? p.tracks.filter((t) => t.id === rowEl.dataset.track) : p.tracks.filter((t) => t.kind === 'visual');
+    let best = null, bd = 40;
+    for (const t of trs) {
+      if (t.kind !== 'visual') continue;
+      for (let i = 1; i < t.clips.length; i++) {
+        const c = t.clips[i], pv = t.clips[i - 1];
+        if (c.type === 'audio' || pv.type === 'audio' || Math.abs(clipEnd(pv) - c.start) >= 0.05) continue;
+        const d = Math.abs(c.start * z - x);
+        if (d < bd) { bd = d; best = c.id; }
+      }
+    }
+    if (best || !clipEl) return best;
+    const f = findClip(p, clipEl.dataset.id);
+    if (!f) return null;
+    const i = f.track.clips.indexOf(f.clip), near = (a, b) => Math.abs(clipEnd(a) - b.start) < 0.05;
+    const hasPrev = i > 0 && near(f.track.clips[i - 1], f.clip), hasNext = i < f.track.clips.length - 1 && near(f.clip, f.track.clips[i + 1]);
+    const left = x < (f.clip.start + f.clip.duration / 2) * z;
+    if (left && hasPrev) return f.clip.id;
+    if (!left && hasNext) return f.track.clips[i + 1].id;
+    return hasPrev ? f.clip.id : hasNext ? f.track.clips[i + 1].id : null;
+  }
+
+  // ---------- Hiệu ứng / bộ lọc của clip: thẻ nhỏ ngay trên clip ----------
+  fxChips(el, clip, w) {
+    const items = [];
+    (clip.effects || []).forEach((fx, i) => items.push({ kind: 'fx', i, fx, name: EFFECTS[fx.type]?.name || fx.type, icon: EFFECTS[fx.type]?.icon || '✨', off: fx.enabled === false }));
+    if (clip.filter && clip.filter.id !== 'none') items.push({ kind: 'filter', name: FILTERS[clip.filter.id]?.name || clip.filter.id, icon: '🎨' });
+    if (!items.length) return;
+    const wrap = h('div', { class: 'fx-chips' });
+    const showName = w > 120 && items.length <= 2;
+    for (const it of items) {
+      const chip = h('button', { class: 'fx-chip' + (it.off ? ' off' : ''), title: `${it.name}${it.off ? ' (đang tắt)' : ''}\nNhấp: sửa · Chuột phải: tắt / xoá`, tabindex: -1 },
+        h('span', {}, it.icon), showName ? h('span', { class: 'nm' }, it.name) : null);
+      chip.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); select(clip.id); bus.emit('insp-open', { tab: it.kind === 'filter' ? 'color' : 'fx', find: it.kind === 'filter' ? 'Bộ lọc' : 'Hiệu ứng' }); });
+      chip.addEventListener('contextmenu', (e) => {
+        e.preventDefault(); e.stopPropagation(); select(clip.id);
+        openCtx(e.clientX, e.clientY, [
+          { title: it.name },
+          it.kind === 'fx' ? { label: it.off ? '👁 Bật hiệu ứng' : '🚫 Tắt hiệu ứng', fn: () => { it.fx.enabled = it.off; commit('Bật / tắt hiệu ứng'); } } : null,
+          { label: '🗑 Xoá', danger: true, fn: () => { if (it.kind === 'fx') clip.effects.splice(it.i, 1); else clip.filter = { id: 'none', intensity: 1 }; commit('Xoá hiệu ứng'); } },
+        ]);
+      });
+      wrap.append(chip);
+    }
+    el.append(wrap);
+  }
+
+  // ---------- Menu chuột phải ----------
+  clipMenu(e, clip) {
+    if (!state.selection.includes(clip.id)) { select(clip.id); this.anchor = clip.id; }
+    const f = findClip(state.project, clip.id);
+    const sel = selectedClips();
+    const n = sel.length;
+    const ids = (fn) => () => { const out = []; for (const t of state.project.tracks) for (const c of t.clips) if (fn(c, t)) out.push(c.id); select(out); };
+    const hasLook = sel.some(({ clip: c }) => c.effects?.length || (c.filter && c.filter.id !== 'none') || (c.transitionIn && c.transitionIn.type !== 'none') || (c.animIn && c.animIn.type !== 'none') || (c.animOut && c.animOut.type !== 'none'));
+    const clearLook = () => {
+      for (const { clip: c } of sel) { if (c.effects) c.effects = []; if (c.filter) c.filter = { id: 'none', intensity: 1 }; if (c.transitionIn) c.transitionIn = { type: 'none', duration: c.transitionIn.duration || 0.6, params: {} }; if (c.animIn) c.animIn = { type: 'none', duration: 0.5 }; if (c.animOut) c.animOut = { type: 'none', duration: 0.5 }; }
+      commit('Gỡ hiệu ứng');
+    };
+    openCtx(e.clientX, e.clientY, [
+      { title: n > 1 ? `${n} clip đã chọn` : (clip.name || 'Clip') },
+      { label: '✂ Tách tại đầu phát', kbd: 'Ctrl+B', fn: splitAtPlayhead, disabled: n > 1 && false },
+      { label: '⧉ Nhân bản', fn: duplicateSelection },
+      { label: '⎘ Sao chép', kbd: 'Ctrl+C', fn: copySelection }, { label: '✄ Cắt', kbd: 'Ctrl+X', fn: cutSelection }, { label: '📋 Dán tại đầu phát', kbd: 'Ctrl+V', fn: () => paste() },
+      { label: clip.off ? '👁 Bật clip' : '🚫 Tắt clip (ẩn, không xoá)', fn: toggleClipOff },
+      '-',
+      { title: 'Chọn' },
+      { label: '☑ Chọn tất cả', kbd: 'Ctrl+A', fn: selectAll },
+      { label: '▤ Chọn tất cả clip cùng track', fn: ids((c, t) => t === f?.track) },
+      { label: '⇥ Chọn từ clip này đến hết', fn: ids((c) => c.start >= clip.start - 1e-6) },
+      { label: '▫ Bỏ chọn', kbd: 'Esc', fn: () => select([]) },
+      '-',
+      hasLook ? { label: '✨ Gỡ mọi hiệu ứng / bộ lọc / chuyển cảnh / hoạt ảnh', fn: clearLook } : null,
+      { label: '🗑 Xoá', kbd: 'Delete', danger: true, fn: () => deleteSelection(false) },
+      { label: '⌫ Xoá & dồn khoảng trống', kbd: 'Shift+Delete', danger: true, fn: () => deleteSelection(true) },
+    ]);
+  }
+
+  laneMenu(e) {
+    const t = this.x2t(e.clientX);
+    openCtx(e.clientX, e.clientY, [
+      { label: '☑ Chọn tất cả', kbd: 'Ctrl+A', fn: selectAll },
+      { label: '▫ Bỏ chọn', kbd: 'Esc', fn: () => select([]) },
+      { label: '📋 Dán tại đây', kbd: 'Ctrl+V', fn: () => { player.seek(t); paste(); } },
+      { label: '▶ Đặt đầu phát tại đây', fn: () => player.seek(t) },
+    ]);
+  }
+
+
   bindDrop(row, track) {
     row.addEventListener('dragover', (e) => {
       if (e.dataTransfer.types.includes('application/x-mink-media') || e.dataTransfer.types.includes('Files')) {
@@ -606,7 +848,9 @@ export class Timeline {
       row.classList.remove('drop-target');
       const t = this.x2t(e.clientX);
       const id = e.dataTransfer.getData('application/x-mink-media');
-      const ids = id ? [id] : (await importFiles([...e.dataTransfer.files])).map((m) => m.id);
+      let multi = null;
+      try { multi = JSON.parse(e.dataTransfer.getData('application/x-mink-media-multi') || 'null'); } catch { /* bỏ qua */ }
+      const ids = multi?.length ? multi.filter((x) => state.project.media[x]) : id ? [id] : (await importFiles([...e.dataTransfer.files])).map((m) => m.id);
       let at = t;
       for (const mid of ids) {
         const meta = state.project.media[mid];

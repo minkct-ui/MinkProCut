@@ -148,14 +148,18 @@ export class Preview {
   }
 
   drawOverlay() {
+    this.updateFitBar();
     const id = state.selection.length === 1 ? state.selection[0] : null;
     const f = id && findClip(state.project, id);
     const g = f && this.comp.geoms.get(id);
     if (!f || !g || f.clip.type === 'audio' || f.clip.type === 'adjust') { this.box?.remove(); this.box = null; return; }
     if (!this.box) {
+      // 4 góc = co dãn đều · 4 cạnh = kéo giãn theo một trục · chấm trên = xoay
       this.box = h('div', { class: 'sel-box' },
-        h('div', { class: 'h tl' }), h('div', { class: 'h tr' }), h('div', { class: 'h bl' }), h('div', { class: 'h br' }), h('div', { class: 'h rot' }));
+        ...['tl', 'tr', 'bl', 'br', 't', 'b', 'l', 'r'].map((k) => h('div', { class: 'h ' + k, 'data-h': k })),
+        h('div', { class: 'h rot', title: 'Xoay (giữ Shift: nhảy 15°)' }), h('div', { class: 'sel-info' }));
       this.box.addEventListener('pointerdown', (e) => this.drag(e));
+      this.box.addEventListener('dblclick', (e) => { if (!e.target.classList.contains('h')) this.applyFit(f.clip, f.clip.fit === 'cover' ? 'contain' : 'cover'); });
       this.overlay.append(this.box);
     }
     const k = this.k;
@@ -164,50 +168,116 @@ export class Preview {
       width: Math.abs(g.w) * k + 'px', height: Math.abs(g.h) * k + 'px', transform: `rotate(${g.rot}deg)`,
     });
     this.box.dataset.id = id;
+    this.box.classList.toggle('tiny', Math.min(Math.abs(g.w), Math.abs(g.h)) * k < 56); // hộp nhỏ: tay cầm cạnh ẩn, chỉ còn 4 góc
+    const info = this.box.querySelector('.sel-info');
+    if (info) info.textContent = `${Math.round(Math.abs(g.w))}×${Math.round(Math.abs(g.h))}`;
+  }
+
+  /** Đặt lại khung cho clip: 'cover' = đầy khung, 'contain' = vừa khung, 'fill' = kéo giãn kín khung; đưa vị trí / tỉ lệ về mặc định */
+  applyFit(clip, mode, quiet = false) {
+    clip.fit = mode;
+    Object.assign(clip.transform, { x: 0, y: 0, scale: 1, rotation: 0, sx: 1, sy: 1 });
+    for (const kk of ['x', 'y', 'scale', 'rotation']) if (clip.keyframes?.[kk]) delete clip.keyframes[kk];
+    if (!quiet) commit({ cover: 'Đầy khung', contain: 'Vừa khung', fill: 'Kéo giãn kín khung' }[mode] || 'Đặt khung');
+  }
+
+  /** Thanh chỉnh khung nhanh (nổi trên khung xem trước) cho các clip hình đang chọn */
+  updateFitBar() {
+    const items = state.selection.map((id) => findClip(state.project, id)).filter((x) => x && x.clip.type !== 'audio' && x.clip.type !== 'adjust');
+    if (!items.length) { this.fitBar?.remove(); this.fitBar = null; return; }
+    const canFit = items.some((x) => x.clip.type !== 'text');
+    const key = items.map((x) => x.clip.id + ':' + x.clip.fit).join(',');
+    if (this.fitBar && this.fitBar.dataset.key === key) return;
+    this.fitBar?.remove();
+    const run = (mode) => { for (const { clip } of items) { if (mode === 'reset') this.applyFit(clip, clip.fit === 'none' ? 'none' : clip.fit, true); else if (clip.type !== 'text') this.applyFit(clip, mode, true); } commit(mode === 'reset' ? 'Đặt lại biến đổi' : 'Chỉnh khung'); };
+    const btn = (mode, label, title) => h('button', { class: 'fb' + (items.length === 1 && items[0].clip.fit === mode ? ' on' : ''), title, onclick: () => run(mode) }, label);
+    this.fitBar = h('div', { class: 'fitbar', 'data-key': key },
+      canFit ? btn('cover', '▣ Đầy khung', 'Phóng đầy khung hình, cắt phần thừa (mặc định)') : null,
+      canFit ? btn('contain', '▢ Vừa khung', 'Hiện trọn ảnh, có thể còn viền') : null,
+      canFit ? btn('fill', '⬌ Kéo giãn', 'Kéo giãn ảnh kín khung (méo tỉ lệ)') : null,
+      btn('reset', '↺ Đặt lại', 'Đưa vị trí / tỉ lệ / xoay / kéo giãn về mặc định'));
+    this.stage.append(this.fitBar);
   }
 
   drag(e) {
+    if (e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
     const f = findClip(state.project, this.box.dataset.id);
     if (!f) return;
     const clip = f.clip;
+    const hk = e.target.dataset?.h || null;
+    const mode = e.target.classList.contains('rot') ? 'rot' : hk && hk.length === 2 ? 'corner' : hk ? 'side' : 'move';
+    if (clip.type === 'text' && mode === 'side') return;
+    try { this.box.setPointerCapture(e.pointerId); } catch { /* bỏ qua */ }
     const local = clamp(state.time - clip.start, 0, clip.duration);
-    const mode = e.target.classList.contains('rot') ? 'rot' : e.target.classList.contains('h') ? 'scale' : 'move';
     const r = this.overlay.getBoundingClientRect();
     const g = this.comp.geoms.get(clip.id);
     const cxs = r.left + g.cx * this.k, cys = r.top + g.cy * this.k;
     const x0 = e.clientX, y0 = e.clientY;
-    const o = { x: propValue(clip, 'x', local), y: propValue(clip, 'y', local), scale: propValue(clip, 'scale', local), rotation: propValue(clip, 'rotation', local) };
+    const o = { x: propValue(clip, 'x', local), y: propValue(clip, 'y', local), scale: propValue(clip, 'scale', local), rotation: propValue(clip, 'rotation', local), sx: clip.transform.sx ?? 1, sy: clip.transform.sy ?? 1, gw: Math.abs(g.w), gh: Math.abs(g.h) };
     const d0 = Math.hypot(x0 - cxs, y0 - cys);
     const a0 = Math.atan2(y0 - cys, x0 - cxs);
+    const ra = (g.rot * Math.PI) / 180, ux = Math.cos(ra), uy = Math.sin(ra); // trục ngang của hộp (trên màn hình)
+    const lx0 = (x0 - cxs) * ux + (y0 - cys) * uy, ly0 = -(x0 - cxs) * uy + (y0 - cys) * ux;
     const W = state.project.width, H = state.project.height;
-    let moved = false;
-    const move = (ev) => {
-      moved = true;
+    let moved = false, raf = 0, last = null;
+    const apply = () => {
+      raf = 0;
+      const ev = last; if (!ev) return;
       if (mode === 'move') {
         let nx = o.x + (ev.clientX - x0) / this.k, ny = o.y + (ev.clientY - y0) / this.k;
-        // hít vào tâm khung
-        if (!ev.altKey) { if (Math.abs(nx) < W * 0.012) nx = 0; if (Math.abs(ny) < H * 0.012) ny = 0; }
+        if (!ev.altKey) { // hít vào tâm khung và mép khung (khi chưa xoay)
+          const tx = W * 0.012, ty = H * 0.012;
+          if (Math.abs(nx) < tx) nx = 0; if (Math.abs(ny) < ty) ny = 0;
+          if (Math.abs(g.rot) < 0.5) {
+            for (const e2 of [-o.gw / 2, o.gw / 2]) { const t = e2 < 0 ? -W / 2 - e2 : W / 2 - e2; if (Math.abs(nx - t) < tx) nx = t; }
+            for (const e2 of [-o.gh / 2, o.gh / 2]) { const t = e2 < 0 ? -H / 2 - e2 : H / 2 - e2; if (Math.abs(ny - t) < ty) ny = t; }
+          }
+        }
         setProp(clip, 'x', Math.round(nx)); setProp(clip, 'y', Math.round(ny));
-      } else if (mode === 'scale') {
-        const d = Math.hypot(ev.clientX - cxs, ev.clientY - cys);
-        setProp(clip, 'scale', clamp(+(o.scale * (d / Math.max(4, d0))).toFixed(3), 0.02, 20));
+      } else if (mode === 'corner') {
+        const px = ev.clientX - cxs, py = ev.clientY - cys;
+        if (ev.shiftKey && clip.type !== 'text') { // tự do: mỗi trục một tỉ lệ
+          const lx = px * ux + py * uy, ly = -px * uy + py * ux;
+          clip.transform.sx = clamp(+(o.sx * Math.abs(lx / (Math.abs(lx0) < 4 ? 4 * Math.sign(lx0 || 1) : lx0))).toFixed(3), 0.05, 20);
+          clip.transform.sy = clamp(+(o.sy * Math.abs(ly / (Math.abs(ly0) < 4 ? 4 * Math.sign(ly0 || 1) : ly0))).toFixed(3), 0.05, 20);
+        } else {
+          const d = Math.hypot(px, py);
+          let ns = clamp(+(o.scale * (d / Math.max(4, d0))).toFixed(3), 0.02, 20);
+          if (Math.abs(ns - 1) < 0.025) ns = 1; // hít về 100%
+          setProp(clip, 'scale', ns);
+        }
+      } else if (mode === 'side') {
+        // kéo một cạnh: đổi kích thước theo trục đó, cạnh đối diện đứng yên (giữ Alt: co dãn từ tâm)
+        const horiz = hk === 'l' || hk === 'r';
+        const sgn = hk === 'r' || hk === 'b' ? 1 : -1;
+        const ax = horiz ? ux : -uy, ay = horiz ? uy : ux; // vectơ trục (màn hình)
+        const delta = ((ev.clientX - x0) * ax + (ev.clientY - y0) * ay) * sgn / this.k; // px dự án, dương = to ra
+        const base = horiz ? o.gw : o.gh;
+        const nw = Math.max(8, base + (ev.altKey ? 2 * delta : delta));
+        const ratio = nw / base;
+        if (horiz) clip.transform.sx = clamp(+(o.sx * ratio).toFixed(3), 0.05, 20); else clip.transform.sy = clamp(+(o.sy * ratio).toFixed(3), 0.05, 20);
+        if (!ev.altKey) { const sh = ((nw - base) / 2) * sgn; setProp(clip, 'x', Math.round(o.x + ax * sh)); setProp(clip, 'y', Math.round(o.y + ay * sh)); }
       } else {
         const a = Math.atan2(ev.clientY - cys, ev.clientX - cxs);
         let deg = o.rotation + ((a - a0) * 180) / Math.PI;
         if (ev.shiftKey) deg = Math.round(deg / 15) * 15;
         setProp(clip, 'rotation', +deg.toFixed(1));
       }
+      moved = true;
       touch();
       player.requestRender();
     };
+    const move = (ev) => { last = ev; if (!raf) raf = requestAnimationFrame(apply); }; // gộp theo khung hình → kéo mượt, không dồn việc dựng
     const up = () => {
-      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
-      if (moved) commit('Biến đổi trên khung hình');
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (raf) { cancelAnimationFrame(raf); apply(); }
+      if (moved) commit({ move: 'Di chuyển trên khung hình', rot: 'Xoay trên khung hình', side: 'Kéo giãn trên khung hình' }[mode] || 'Co dãn trên khung hình');
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
   }
 
   scopes() {

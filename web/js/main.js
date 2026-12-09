@@ -210,7 +210,9 @@ $('#btnFull').onclick = () => { const st = $('#stage'); document.fullscreenEleme
 
 // ---------- Thanh công cụ timeline ----------
 $('#tSplit').onclick = splitAtPlayhead;
-$('#tDelete').onclick = () => deleteSelection(false);
+$('#tDelete').onclick = () => { if (timeline.removeTransition?.()) return; deleteSelection(false); };
+$('#tSelAll')?.addEventListener('click', () => (state.selection.length ? select([]) : selectAll()));
+bus.on('open-tab', (id) => panels.show(id));
 $('#tRipple').onclick = () => deleteSelection(true);
 $('#tDup').onclick = duplicateSelection;
 const cutRemove = () => { const t = removeRange(); if (t != null) player.seek(t); };
@@ -316,7 +318,7 @@ const RUN = {
   secBack: () => player.seek(state.time - 1), secFwd: () => player.seek(state.time + 1),
   back5: () => player.seek(state.time - 5), fwd5: () => player.seek(state.time + 5),
   stop: () => player.stop(), home: () => { player.seek(0); tlHome(); }, end: () => player.seek(projectDuration(state.project)),
-  split: splitAtPlayhead, delete: () => deleteSelection(false), rippleDelete: () => deleteSelection(true),
+  split: splitAtPlayhead, delete: () => { if (timeline.removeTransition?.()) return; deleteSelection(false); }, rippleDelete: () => deleteSelection(true),
   duplicate: duplicateSelection, copy: copySelection, paste, pasteAttr: pasteAttributes, trimLeft: () => trimToPlayhead('left'), trimRight: () => trimToPlayhead('right'), selectAll, deselect: () => select([]),
   group: groupSelection, ungroup: ungroupSelection, compound: makeCompound, uncompound: breakCompound, editCompound: toggleCompoundEdit, toolSelect: () => setTool('select'), toolBlade: () => setTool('blade'), mainMagnet: toggleMainMagnet, linkClips: toggleLink, mergeCaptions: () => mergeCaptions(), undo, redo,
   marker: () => addMarker(), markIn: () => setInOut('in'), markOut: () => setInOut('out'),
