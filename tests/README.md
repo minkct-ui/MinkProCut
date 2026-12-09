@@ -40,7 +40,7 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `nest_edit.cjs` | Sửa trực tiếp bên trong clip lồng: timeline bên trong, hoàn tác riêng, thoát = một bước hoàn tác |
 | `maskbezier.cjs` | Mặt nạ vẽ tay: tay cầm Bezier riêng từng điểm + keyframe điểm |
 | `capcut_keys2.cjs` | Phím tắt / thao tác CapCut bổ sung (A / B, P, ~, …) |
-| `ffmpeg_pro.cjs` | Xuất ProRes / DNxHD / DNxHR / 10-bit: vỏ Tauri giả lập trong trang, lệnh `ffmpeg_*` chạy FFmpeg + ffprobe THẬT (cần cài trong PATH, không có thì SKIP); đủ 12 định dạng, DNxHD 1080, huỷ không để file tạm, hộp thoại Xuất, chưa có FFmpeg, bản web |
+| `ffmpeg_pro.cjs` | Xuất ProRes / DNxHD / DNxHR / 10-bit: vỏ Tauri giả lập trong trang, lệnh `ffmpeg_*` chạy FFmpeg + ffprobe THẬT (cần cài trong PATH, không có thì SKIP); đủ 13 định dạng (kể cả ProRes 4444 + alpha: kiểm kênh alpha và màu “thẳng”), DNxHD 1080, huỷ không để file tạm, hộp thoại Xuất, chưa có FFmpeg, bản web |
 | `translate_ui.cjs` | Dịch phụ đề Việt → Anh bằng OPUS-MT thật (cần Internet lần đầu để tải mô hình) |
 | `gif_anim.cjs` | GIF động: đúng khung theo thời gian, lặp lại |
 | `shapes.cjs` | 15 hình vector dựng đúng |

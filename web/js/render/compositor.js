@@ -2,7 +2,7 @@
 import { traceMask, maskPointsAt } from '../core/maskpath.js';
 import { Program, FBO, VERT_QUAD, VERT_FULL, createTexture, quadMatrix } from './gl.js';
 import {
-  LAYER_FS, COPY_FS, INTERP_FS, BLUR_FS, LUT_FS, GRADE_FS, NODE_FS, MIXER_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
+  LAYER_FS, COPY_FS, STRAIGHT_FS, MATTE_FS, INTERP_FS, BLUR_FS, LUT_FS, GRADE_FS, NODE_FS, MIXER_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
   buildEffectSource, effectUniforms, gradeUniforms, buildTransitionSource, transitionUniforms,
 } from './shaders.js';
 import { rasterizeText } from './text.js';
@@ -726,6 +726,7 @@ export class Compositor {
     const gl = this.gl;
     const [r, g, b] = hexToRgb(bg.color || '#000000');
     this.accum.bind(false);
+    if (this.transparentBg) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return; } // xuất có alpha: bỏ màu nền / nền mờ
     gl.clearColor(r, g, b, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     if (bg.type !== 'blur') return;
     const vt = project.tracks.filter((x) => x.kind === 'visual' && !x.hidden);
@@ -761,7 +762,9 @@ export class Compositor {
     // xuất ra màn hình
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.rw, this.rh);
-    this.fullPass(this.prog('copy', () => COPY_FS), { u_tex: { i: 0 }, u_opacity: 1 }, [this.accum.tex], null);
+    // alphaOut (chỉ khi xuất có alpha, cần transparentBg): 'color' = màu thẳng không alpha, 'matte' = ma trận alpha dạng ảnh xám
+    const fs = this.alphaOut === 'matte' ? MATTE_FS : this.alphaOut === 'color' ? STRAIGHT_FS : COPY_FS;
+    this.fullPass(this.prog(this.alphaOut ? 'alpha:' + this.alphaOut : 'copy', () => fs), { u_tex: { i: 0 }, u_opacity: 1 }, [this.accum.tex], null);
   }
 
   /** Ghép các track hình (trên → dưới) vào this.accum tại thời điểm t */

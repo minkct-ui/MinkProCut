@@ -108,6 +108,45 @@ fn probe_and_transcode_with_real_ffmpeg() {
     let _ = fs::remove_dir_all(&d);
 }
 
+/// ProRes 4444 có alpha: màu + ma trận (nửa trái trắng, nửa phải đen) → alphamerge → file có kênh alpha đúng; tiếng lấy từ file màu
+#[test]
+fn transcode_with_matte_makes_alpha() {
+    let Some(info) = find(Path::new("/nonexistent")) else {
+        eprintln!("BỎ QUA: máy không có ffmpeg");
+        return;
+    };
+    if !info.encoders.prores {
+        eprintln!("BỎ QUA: ffmpeg không có prores_ks");
+        return;
+    }
+    let d = tmp("matte");
+    let color = d.join("color.mp4");
+    let matte = d.join("matte.mp4");
+    let run = |args: &[&str], out: &Path| {
+        assert!(Cmd::new(&info.path).args(["-nostdin", "-loglevel", "error", "-y"]).args(args).arg(out).status().unwrap().success());
+    };
+    run(&["-f", "lavfi", "-i", "testsrc2=size=320x180:rate=25:duration=2", "-f", "lavfi", "-i", "sine=frequency=440:duration=2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest"], &color);
+    run(&["-f", "lavfi", "-i", "color=c=black:s=320x180:r=25:d=2,geq=lum='if(lt(X,160),255,0)':cb=128:cr=128", "-c:v", "libx264", "-pix_fmt", "yuv420p"], &matte);
+    let args = s(&["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", "-alpha_bits", "16", "-vendor", "apl0", "-c:a", "pcm_s16le"]);
+    let out = d.join("alpha.mov");
+    let cancel = AtomicBool::new(false);
+    let mut seen = vec![];
+    transcode_matte(&info.path, &color, Some(&matte), &out, &args, 2.0, &mut |p| seen.push(p), &cancel).unwrap();
+    assert_eq!(*seen.last().unwrap(), 1.0);
+    if have("ffprobe") {
+        let o = Cmd::new("ffprobe").args(["-v", "error", "-show_entries", "stream=codec_name,pix_fmt", "-of", "csv=p=0"]).arg(&out).output().unwrap();
+        let t = String::from_utf8_lossy(&o.stdout).to_string();
+        assert!(t.contains("prores,yuva444p"), "phải có alpha: {t}");
+        assert!(t.contains("pcm_s16le"), "phải giữ tiếng: {t}");
+    }
+    // lấy kênh alpha của khung đầu: nửa trái ≈ 255, nửa phải ≈ 0
+    let o = Cmd::new(&info.path).args(["-nostdin", "-loglevel", "error", "-i"]).arg(&out).args(["-vf", "alphaextract,format=gray", "-frames:v", "1", "-f", "rawvideo", "-"]).output().unwrap();
+    assert_eq!(o.stdout.len(), 320 * 180, "khung alpha thô");
+    let at = |x: usize, y: usize| o.stdout[y * 320 + x] as i32;
+    assert!(at(40, 90) > 240 && at(280, 90) < 15, "alpha trái {} phải {}", at(40, 90), at(280, 90));
+    let _ = fs::remove_dir_all(&d);
+}
+
 /// Máy chủ HTTP tối giản: trả `body` cho mọi yêu cầu (chậm dần để thử tiến độ), có chuyển hướng 302 ở đường /go
 fn serve(body: Vec<u8>, sums: String) -> (String, thread::JoinHandle<()>) {
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
