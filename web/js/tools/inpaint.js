@@ -8,6 +8,7 @@ import { findClip, srcRange, createClip, createProject, evalKeys, timelineTime }
 import { runtime, addMedia } from '../media/library.js';
 import { maskPointsAt, traceMask } from '../core/maskpath.js';
 import { runModel, getSession, modelLoadText } from './onnx.js';
+import { temporalFill, donorStep, fillSmallHoles } from './cleanplate.js';
 
 export const INPAINT = { maxSide: 512, align: 64, dilate: 6, feather: 3 };
 export const INPAINT_TYPES = ['rect', 'ellipse', 'poly'];
@@ -156,15 +157,32 @@ export async function removeObjectClip(clipId, opts = {}) {
   tp.tracks[0].clips.push(tc);
   const sc = cv(sw, sh), sg = sc.getContext('2d', { willReadFrequently: true });
   const total = Math.max(1, Math.round((b - a) * fps)), t0 = performance.now(); let frames = 0, prev = null;
+  const localAt = (t) => Math.max(0, timelineTime(clip, a + t) - clip.start);
+  // ---- nền thật từ khung khác (mặc định bật): lượt 1 gom vùng quanh vật của các khung làm “khung cho” ----
+  const tmp = opts.temporal !== false ? await collectDonors(tp, clip, { sw, sh, fps, total, localAt, signal: opts.signal, prog }) : null;
+  const st = { holes: 0, real: 0, ai: 0 };
   const bitrate = Math.round(Math.min(40e6, Math.max(4e6, sw * sh * fps * 0.12)));
   const canMp4 = !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"');
   const run = (format, codec) => exportVideo(tp, {
     width: sw, height: sh, fps, bitrate, format, codec, hardware: false, signal: opts.signal, onProgress: () => {},
     post: async (canvas, i, t) => {
       sg.drawImage(canvas, 0, 0, sw, sh);
-      const local = timelineTime(clip, a + t) - clip.start; // thời điểm tương ứng trong clip gốc (có tốc độ / phát ngược)
-      const filled = await inpaintCanvas(sc, maskRegion(clip, Math.max(0, local), sw, sh), { signal: opts.signal, prev: opts.stable ? { canvas: prev, blend: 0.5 } : null });
-      frames++; const el = (performance.now() - t0) / 1000; prog(frames / total, `Khung ${frames}/${total} · còn ~${Math.ceil((el / frames) * (total - frames))} giây`);
+      let mask = maskRegion(clip, localAt(t), sw, sh); // thời điểm tương ứng trong clip gốc (có tốc độ / phát ngược)
+      if (tmp) { // điền bằng điểm ảnh thật của khung khác; chỉ phần chưa bao giờ lộ nền mới cần AI
+        const R = tmp.R, cur = sg.getImageData(R.x, R.y, R.w, R.h), bits = cropBits(dilate(mask, INPAINT.dilate), R);
+        const donors = tmp.frames.filter((d) => d.i !== i).map((d) => ({ img: d.img, mask: d.mask, dist: d.i - i }));
+        const r = temporalFill(cur.data, bits, R.w, R.h, donors, { maxDonors: 64 });
+        st.holes += r.holes; st.real += r.filled;
+        let left = r.holes - r.filled;
+        if (left && left <= 64 && r.filled) left = fillSmallHoles(r.out, r.remain, R.w, R.h); // vài điểm sót: lấp từ lân cận, khỏi gọi AI
+        if (r.filled) { cur.data.set(r.out); sg.putImageData(cur, R.x, R.y); }
+        mask = left > 0 ? bitsToMask(r.remain, R, sw, sh) : null;
+      }
+      const filled = mask ? await inpaintCanvas(sc, mask, { signal: opts.signal, dilate: tmp ? 2 : undefined, prev: opts.stable ? { canvas: prev, blend: 0.5 } : null }) : null;
+      if (filled) st.ai++;
+      frames++; const el = (performance.now() - t0) / 1000;
+      prog((tmp ? 0.3 : 0) + (tmp ? 0.7 : 1) * (frames / total), `Khung ${frames}/${total}${tmp ? ` · nền thật ${st.holes ? Math.round((100 * st.real) / st.holes) : 100}% · AI ${st.ai} khung` : ''} · còn ~${Math.ceil((el / frames) * (total - frames))} giây`);
+      if (tmp && !filled) { prev = null; return sc; }
       if (!filled) { prev = null; return canvas; }
       prev = filled; return filled;
     },
@@ -175,5 +193,52 @@ export async function removeObjectClip(clipId, opts = {}) {
   if (opts.signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
   const m = await addMedia(new File([res.blob], `🧽 ${name}.${fmt}`, { type: res.mime }), { type: 'video', name: `🧽 ${name}.${fmt}`, generated: 'inpaint' });
   finish(m, clip.reverse ? b - a : 0);
+  m.inpaintStats = { frames: total, aiFrames: st.ai, realFraction: st.holes ? st.real / st.holes : null, temporal: !!tmp };
   return m;
+}
+
+/** Cắt vùng R của mặt nạ (canvas trắng/đen) → Uint8Array 0/1 */
+function cropBits(mask, R) {
+  const d = mask.getContext('2d', { willReadFrequently: true }).getImageData(R.x, R.y, R.w, R.h).data, out = new Uint8Array(R.w * R.h);
+  for (let i = 0; i < out.length; i++) out[i] = d[i * 4] > 127 ? 1 : 0;
+  return out;
+}
+/** Ngược lại: bit trong vùng R → canvas mặt nạ cỡ khung */
+function bitsToMask(bits, R, w, h) {
+  const c = cv(w, h), g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  const im = g.createImageData(R.w, R.h);
+  for (let i = 0; i < bits.length; i++) { const v = bits[i] ? 255 : 0; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+  g.putImageData(im, R.x, R.y); return c;
+}
+
+/**
+ * Lượt 1 của “nền thật”: vùng R = hợp mọi mặt nạ (đã nở) + vành đai; dựng lại clip (không mã hoá cỡ thật) và giữ ảnh vùng R + mặt nạ
+ * của một số khung (bước nhảy theo ngân sách bộ nhớ) làm khung cho. → { R, frames: [{ i, img, mask }] } hoặc null nếu mặt nạ rỗng.
+ */
+async function collectDonors(tp, clip, { sw, sh, fps, total, localAt, signal, prog }) {
+  let x0 = sw, y0 = sh, x1 = -1, y1 = -1;
+  for (let i = 0; i < total; i++) {
+    if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
+    const d = dilate(maskRegion(clip, localAt(i / fps), sw, sh), INPAINT.dilate).getContext('2d', { willReadFrequently: true }).getImageData(0, 0, sw, sh).data;
+    const bb = bboxOf(d, sw, sh); if (!bb) continue;
+    x0 = Math.min(x0, bb.x0); y0 = Math.min(y0, bb.y0); x1 = Math.max(x1, bb.x1); y1 = Math.max(y1, bb.y1);
+  }
+  if (x1 < 0) return null;
+  const pad = 14, R = { x: Math.max(0, x0 - pad), y: Math.max(0, y0 - pad) };
+  R.w = Math.min(sw, x1 + pad) - R.x; R.h = Math.min(sh, y1 + pad) - R.y;
+  const step = donorStep(total, R.w * R.h * 5), frames = [];
+  const g = cv(sw, sh).getContext('2d', { willReadFrequently: true }), tiny = cv(64, 64);
+  const { exportVideo } = await import('../engine/exporter.js');
+  await exportVideo(tp, {
+    width: 64, height: 64, renderWidth: sw, renderHeight: sh, fps, bitrate: 2e5, format: 'webm', codec: 'vp9', hardware: false, audio: false, signal, onProgress: () => {},
+    post: async (canvas, i, t) => {
+      if (i % step === 0) {
+        g.drawImage(canvas, 0, 0, sw, sh);
+        frames.push({ i, img: g.getImageData(R.x, R.y, R.w, R.h).data, mask: cropBits(dilate(maskRegion(clip, localAt(t), sw, sh), INPAINT.dilate), R) });
+      }
+      prog(0.3 * ((i + 1) / total), `Đang gom nền thật từ các khung… ${i + 1}/${total}`);
+      return tiny;
+    },
+  });
+  return { R, frames, step };
 }

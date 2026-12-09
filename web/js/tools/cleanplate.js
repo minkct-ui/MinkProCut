@@ -83,3 +83,24 @@ export function donorStep(total, bytesPer, budget = 384 * 1048576) {
   const k = Math.max(2, Math.floor(budget / Math.max(1, bytesPer)));
   return Math.max(1, Math.ceil(total / k));
 }
+
+/** Lấp vài điểm lỗ nhỏ còn sót (≤ vài chục điểm) bằng trung bình các điểm lân cận đã có — khỏi gọi AI chỉ vì vài điểm. Sửa tại chỗ; → số điểm còn lại */
+export function fillSmallHoles(img, remain, w, h, passes = 12) {
+  let left = 0; for (let i = 0; i < remain.length; i++) left += remain[i];
+  for (let p = 0; p < passes && left; p++) {
+    const done = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; if (!remain[i]) continue;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy; if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const j = yy * w + xx; if (remain[j]) continue;
+        r += img[j * 4]; g += img[j * 4 + 1]; b += img[j * 4 + 2]; n++;
+      }
+      if (n) done.push([i, r / n, g / n, b / n]);
+    }
+    for (const [i, r, g, b] of done) { img[i * 4] = r; img[i * 4 + 1] = g; img[i * 4 + 2] = b; remain[i] = 0; left--; }
+    if (!done.length) break;
+  }
+  return left;
+}

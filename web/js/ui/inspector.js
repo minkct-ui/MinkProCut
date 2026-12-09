@@ -297,15 +297,19 @@ export class Inspector {
   /** AI xoá vật thể theo vùng mặt nạ (MI-GAN, chạy trên máy) */
   removeObjectSection(b, clip) {
     if (clip.type !== 'image' && clip.type !== 'video') return;
-    const ok = hasRemoveRegion(clip), opt = { stable: false };
+    const ok = hasRemoveRegion(clip), opt = (this.inpaintOpt ||= { stable: false, temporal: true });
     const frames = clip.type === 'video' ? Math.max(1, Math.round(srcSpan(clip) * (state.project.fps || 30))) : 1;
     b.append(section('AI xoá vật thể',
       h('div', { class: 'hint' }, ok
         ? `Xoá mọi thứ trong vùng mặt nạ đã vẽ${clip.maskKeys ? ' (mặt nạ đang bám vật nên xoá theo vật di chuyển)' : ''}${clip.type === 'video' ? ` · ${frames} khung, mỗi khung ~2–4 giây` : ''}.`
         : 'Chọn hình mặt nạ chữ nhật / elip / vẽ tay (✎) phủ vật cần xoá — với video có thể dùng “Bám mặt nạ theo vật” để mặt nạ đi theo vật. Hình tuyến tính / dải không dùng được.'),
-      clip.type === 'video' ? check({ label: 'Cảnh tĩnh', value: opt.stable, text: 'Làm mượt theo thời gian (giảm nhấp nháy; chỉ khi máy quay đứng yên)', set: (v) => { opt.stable = v; } }) : null,
-      ...(ok ? this.aiJob('🧽 Xoá vật thể trong vùng mặt nạ', ({ signal, onProgress }) => removeObjectClip(clip.id, { signal, onProgress, stable: opt.stable })) : []),
-      h('div', { class: 'hint' }, 'Mô hình MI-GAN chạy ngay trên máy (CPU, không cần mạng). Tạo media mới, bỏ mặt nạ khỏi clip, bản gốc vẫn còn (Ctrl+Z hoàn tác). Giới hạn thật: điền từng khung nên video có thể nhấp nháy; vật lớn trên nền phức tạp sẽ lộ vết; không dựng lại được thứ bị che hoàn toàn.')));
+      clip.type === 'video' ? check({ label: 'Nền thật', value: opt.temporal, text: 'Lấy nền thật từ khung trước / sau ở chỗ vật đã đi qua (không nhấp nháy, nhanh hơn; hợp máy quay đứng yên). Chỉ phần chưa bao giờ lộ nền mới dùng AI', set: (v) => { opt.temporal = v; } }) : null,
+      clip.type === 'video' ? check({ label: 'Cảnh tĩnh', value: opt.stable, text: 'Làm mượt phần do AI điền theo khung trước (chỉ khi máy quay đứng yên)', set: (v) => { opt.stable = v; } }) : null,
+      ...(ok ? this.aiJob('🧽 Xoá vật thể trong vùng mặt nạ', async ({ signal, onProgress }) => {
+        const m = await removeObjectClip(clip.id, { signal, onProgress, stable: opt.stable, temporal: opt.temporal });
+        const s = m?.inpaintStats; if (s?.temporal) toast(`Đã xoá vật thể: ${s.realFraction == null ? '' : Math.round(s.realFraction * 100) + '% vùng xoá lấy từ nền thật · '}AI điền ${s.aiFrames}/${s.frames} khung`, 'ok');
+      }) : []),
+      h('div', { class: 'hint' }, 'Mô hình MI-GAN chạy ngay trên máy (CPU, không cần mạng). Tạo media mới, bỏ mặt nạ khỏi clip, bản gốc vẫn còn (Ctrl+Z hoàn tác). Video: mặc định lấy nền thật từ khung khác (vật di chuyển, máy quay đứng yên → gần như không cần AI, không nhấp nháy); máy quay di chuyển / cảnh đổi thì khung khác bị loại và AI điền từng khung (có thể nhấp nháy). Vật lớn trên nền phức tạp sẽ lộ vết; không dựng lại được thứ bị che suốt cả clip.')));
   }
 
   /** Khuôn mặt AI: làm đẹp tự động, khử mắt đỏ, căn chỉnh khuôn mặt, xoá phông (MediaPipe, chạy trên máy) */
