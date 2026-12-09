@@ -39,6 +39,13 @@ Xem `tests/README.md`. Chạy tất cả: `NODE_PATH=$(npm root -g) node tests/r
 - Chạy lại `smoke`, `joincut` (15/15), `audiofile` (13/13), `transport`, `keys`: đạt, 0 lỗi trang.
 - Ưu tiên tiếp theo: (1) ~~thêm `LICENSE` + `THIRD_PARTY_NOTICES`~~ — đã có: `LICENSE` là "All rights reserved" (chủ dự án chọn), `THIRD_PARTY_NOTICES.md` liệt kê thành phần bên thứ ba; còn phải xử lý mục “Cần xác minh” trong file đó (espeak-ng GPL-3.0 trong `piper_phonemize.js`, giấy phép từng giọng Piper) trước khi phân phối rộng; (2) cài bộ Windows từ CI và đo trên GPU thật; (3) tự đồng bộ âm thanh / đa camera.
 
+## Chốt phiên 09/12/2026 (sau 1.16.0)
+- Đã gộp vào `main`: PR #5 (1.16.0), PR #6 (bộ chủ đề “Moodboard UI” +13 chủ đề = 21; mẫu dự án có “Ô nội dung”; AI đa luồng nhờ COOP + COEP `credentialless` trong `tauri.conf.json`). Nhánh làm việc `ccr-d564ea68-3m2qt5` thêm **ProRes 4444 + alpha** (PR #7, CI Windows xanh ở `adb0cc8`). Chi tiết từng thay đổi ở đầu `CHANGELOG.md`.
+- Số liệu kiểm: `themes.cjs` 21/21, `ort_threads.cjs` (đa luồng ×2–2,7), `ffmpeg_pro.cjs` 34/34 (kể cả alpha), Rust `ffmpeg_core` 8/8, `templates` / `smoke` 0 lỗi trang.
+- **Việc cần người có máy Windows + GPU thật** (không làm / không kiểm chứng được trong container): (1) cài bộ từ CI, xác nhận WebView2 có áp COOP/COEP (`crossOriginIsolated` = true) và AI thật sự nhanh hơn; (2) thử xuất ProRes 4444 + alpha thật và mở file trong DaVinci / Premiere; (3) WebGPU cho AI (đã thử, xem mục “Việc còn lại”); (4) HDR đầu cuối (cần đường dựng 16-bit + xuất 10-bit).
+- **Cần chủ dự án quyết định:** giấy phép espeak-ng (GPL-3.0) và giọng Piper, giấy phép mô hình MI-GAN (xem `THIRD_PARTY_NOTICES.md`).
+- Dở dang nhỏ: ô nội dung của mẫu chưa có nút điền nhanh riêng và chưa kéo-thả từ thư viện vào ô (hiện dùng mục “Thay clip”); chủ đề chưa xem trên WebView2 thật.
+
 ## Chưa được kiểm chứng (rủi ro thật)
 Toàn bộ kiểm thử mới chạy trong Chromium cloud (SwiftShader), **chưa trên Windows / WebView2 / GPU thật**:
 1. Hiệu năng dự án dài nhiều lớp 4K — rủi ro lớn nhất của kiến trúc web.
