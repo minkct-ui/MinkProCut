@@ -152,6 +152,7 @@ function withGroup(ids) {
 }
 
 export function select(ids, additive = false) {
+  state.selTr = null; // mọi lần chọn mới đều bỏ trạng thái “đang chọn chuyển cảnh” (timeline.pickTransition đặt lại ngay sau select)
   const arr = withGroup(Array.isArray(ids) ? ids : ids ? [ids] : []);
   if (additive) {
     const allIn = arr.length && arr.every((id) => state.selection.includes(id));
