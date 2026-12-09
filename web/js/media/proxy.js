@@ -1,7 +1,7 @@
 // Proxy Mode: tạo bản nháp 540p (keyframe dày) cho video nặng → xem trước, tua, phát mượt trên máy yếu.
 // Khi xuất file luôn dùng video gốc nên chất lượng không đổi.
 // Bản nháp được ghi dạng MP4 phân mảnh theo từng khối nhỏ (không giữ cả file trong RAM) và lưu vào IndexedDB.
-import { Muxer, StreamTarget } from '../../vendor/mp4-muxer/mp4-muxer.mjs';
+
 import { state, bus, toast } from '../core/store.js';
 import { dbPut, dbGet, dbDel } from '../core/db.js';
 import { runtime } from './library.js';
@@ -146,6 +146,7 @@ async function pickEncoders(w, h, fps) {
 
 /** Tạo bản nháp. Trả về Blob MP4 hoặc null nếu video không cần/không thể làm proxy */
 export async function buildProxy(id, onProgress, signal) {
+  const { Muxer, StreamTarget } = await import('../../vendor/mp4-muxer/mp4-muxer.mjs'); // tải trì hoãn
   const rt = runtime.get(id);
   const meta = state.project.media[id];
   if (!rt || !meta) return null;

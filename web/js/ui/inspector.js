@@ -263,6 +263,24 @@ export class Inspector {
     return [btn, stop, bar, status];
   }
 
+  /** Lồng tiếng tự động (Việt hoá): Whisper → dịch → giọng Piper khớp thời lượng → track “Lồng tiếng” + phụ đề tiếng Việt */
+  dubSection(b, clip) {
+    if (clip.type !== 'video' && clip.type !== 'audio') return;
+    const o = (this.dubOpts ||= { from: 'en', original: 'lower', subtitles: true, voiceId: 'vi_VN-vais1000-medium' });
+    const LANGS = [['en', 'English'], ['zh', '中文'], ['ja', '日本語'], ['ko', '한국어'], ['fr', 'Français'], ['de', 'Deutsch'], ['es', 'Español'], ['ru', 'Русский'], ['id', 'Bahasa Indonesia'], ['th', 'ไทย'], ['vi', 'Tiếng Việt (chỉ đọc lại)']];
+    b.append(section('🌐 Lồng tiếng tự động (Việt hoá) · AI',
+      sel({ label: 'Ngôn ngữ gốc', options: LANGS, value: o.from, set: (v) => { o.from = v; } }),
+      sel({ label: 'Giọng đọc', options: [['vi_VN-vais1000-medium', 'VAIS1000 – rõ, tự nhiên'], ['vi_VN-25hours_single-low', '25hours – nhẹ & nhanh'], ['vi_VN-vivos-x_low', 'VIVOS']], value: o.voiceId, set: (v) => { o.voiceId = v; } }),
+      sel({ label: 'Tiếng gốc', options: [['lower', 'Hạ nhỏ (15%)'], ['music', 'Giữ nhạc nền, bỏ giọng gốc (Demucs)'], ['mute', 'Tắt hẳn'], ['keep', 'Giữ nguyên']], value: o.original, set: (v) => { o.original = v; } }),
+      check({ label: 'Phụ đề', value: o.subtitles, text: 'Thêm phụ đề tiếng Việt theo đúng lúc đọc', set: (v) => { o.subtitles = v; } }),
+      ...this.aiJob('🌐 Lồng tiếng tiếng Việt', async ({ signal, onProgress }) => {
+        const { autoDub } = await import('../tools/dub.js');
+        const r = await autoDub(clip.id, { ...o, signal, onProgress });
+        toast(`Đã lồng tiếng ${r.sentences} câu${r.speedups ? ` · ${r.speedups} câu đọc nhanh hơn (tối đa ×${r.maxSpeed.toFixed(2)}) để khớp thời lượng` : ''}`, 'ok');
+      }),
+      h('div', { class: 'hint' }, 'Nhận dạng lời gốc (Whisper) → dịch sang tiếng Việt (OPUS-MT) → giọng Piper đọc từng câu đúng lúc câu gốc bắt đầu; câu dài hơn chỗ trống thì đọc nhanh hơn (tối đa ×1,6, không méo giọng). Tất cả chạy trên máy; lần đầu tải mô hình (Whisper + dịch + giọng, vài trăm MB). Bản dịch máy và nhận dạng có thể sai — xem lại phụ đề trước khi đăng. Ctrl+Z hoàn tác.')));
+  }
+
   /** AI tăng độ phân giải ×2 cho clip ảnh / video (Swin2SR, chạy trên máy) */
   aiUpscaleSection(b, clip) {
     if (clip.type !== 'image' && clip.type !== 'video') return;
@@ -648,6 +666,7 @@ export class Inspector {
     b.append(section('Nhịp nhạc · Pro',
       h('button', { class: 'btn block', onclick: () => beatMarkers(clip.id) }, '🥁 Dò nhịp → thêm mốc trên timeline'),
       h('div', { class: 'hint' }, 'Sau đó vào tab “Công cụ Pro” bên trái → “Khớp clip theo nhịp”.')));
+    this.dubSection(b, clip);
     {
       const ctl = { ac: null };
       const dst = (this.demucsStems ||= { n: 2 });

@@ -1,7 +1,8 @@
 // Xuất video: dựng từng khung chính xác + WebCodecs + mux MP4/WebM (không watermark)
 import { hasAudioFx, buildAudioFx, applyAudioFx } from './audiofx.js';
-import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target, StreamTarget as Mp4Stream } from '../../vendor/mp4-muxer/mp4-muxer.mjs';
-import { Muxer as WebmMuxer, ArrayBufferTarget as WebmTarget, StreamTarget as WebmStream } from '../../vendor/webm-muxer/webm-muxer.mjs';
+// Bộ đóng gói MP4 / WebM (~130 KB) chỉ nạp khi xuất (tải trì hoãn)
+const loadMuxers = () => Promise.all([import('../../vendor/mp4-muxer/mp4-muxer.mjs'), import('../../vendor/webm-muxer/webm-muxer.mjs')])
+  .then(([a, b]) => ({ Mp4Muxer: a.Muxer, Mp4Target: a.ArrayBufferTarget, Mp4Stream: a.StreamTarget, WebmMuxer: b.Muxer, WebmTarget: b.ArrayBufferTarget, WebmStream: b.StreamTarget }));
 import { Compositor, clipWindow } from '../render/compositor.js';
 import { MediaPool } from './playback.js';
 import { ensureAudio, releaseAudio, runtime } from '../media/library.js';
@@ -192,6 +193,7 @@ export async function encodeAudioFile(buf, { kbps = 192 } = {}) {
     try { const r = await AudioEncoder.isConfigSupported(cfg); if (r.supported) { pick = { cfg, mux, type, codec }; break; } } catch {}
   }
   if (!pick) throw new Error('Máy này không có bộ mã hoá AAC hay Opus');
+  const { Mp4Muxer, Mp4Target, WebmMuxer, WebmTarget } = await loadMuxers();
   const target = pick.type === 'm4a' ? new Mp4Target() : new WebmTarget();
   const muxer = pick.type === 'm4a'
     ? new Mp4Muxer({ target, fastStart: 'in-memory', firstTimestampBehavior: 'offset', audio: { codec: pick.mux, numberOfChannels: 2, sampleRate: SR } })
@@ -423,6 +425,7 @@ export async function exportVideo(project, opts) {
   const ac = opts.audio === false ? null : await pickAudioCodec(format, opts.audioBitrate || 192000);
 
   const sink = opts.sink;
+  const { Mp4Muxer, Mp4Target, Mp4Stream, WebmMuxer, WebmTarget, WebmStream } = await loadMuxers();
   const onData = (data, position) => sink.write(data, position);
   const target = sink
     ? (format === 'mp4' ? new Mp4Stream({ onData, chunked: true, chunkSize: 8 * 1048576 }) : new WebmStream({ onData, chunked: true, chunkSize: 8 * 1048576 }))
@@ -539,6 +542,12 @@ export async function exportVideo(project, opts) {
   }
   const mime = format === 'mp4' ? 'video/mp4' : 'video/webm';
   const blob = sink ? null : new Blob([target.buffer], { type: mime });
+  const secs = (performance.now() - tStart) / 1000;
+  if (!opts.noRecord && !opts.post) { // số liệu lần xuất thật gần nhất → “Báo cáo hiệu năng” (không có nội dung dự án)
+    const per = (ms) => Math.round((ms / total) * 100) / 100, clips = project.tracks.reduce((n, t) => n + t.clips.length, 0);
+    import('../tools/benchmark.js').then((B) => B.recordExport({ width: w, height: h, fps, frames: total, seconds: Math.round(secs * 100) / 100, codec: label, tracks: project.tracks.length, clips,
+      effects: project.tracks.reduce((n, t) => n + t.clips.reduce((k, c) => k + (c.effects?.length || 0), 0), 0), msPerFrame: { audio: per(prof.audio), decode: per(prof.decode), render: per(prof.render), frame: per(prof.frame), encodeWait: per(prof.encodeWait) } })).catch(() => {});
+  }
   return { blob, sink, mime, codec: vc.cfg.codec, audioCodec: ac?.cfg.codec, gpu: vc.gpu, codecName: vc.name, decode: prov.stats, prof, loudness: loudnessInfo, seconds: (performance.now() - tStart) / 1000 };
 }
 

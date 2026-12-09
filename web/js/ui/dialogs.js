@@ -9,7 +9,6 @@ import { exportVideo, exportImages, mixAudio, codecSupport, encodeAudioFile } fr
 import { queue, addJob, removeJob, clearFinished, runQueue, stopQueue, isRunning } from '../engine/exportqueue.js';
 import { LOUDNESS_TARGETS, measureProject, gainForTarget } from '../tools/loudness.js';
 import { audioBufferToWav } from '../media/library.js';
-import { encodeMp3 } from '../tools/audiofile.js';
 import { changeAspect, exitCompound } from '../core/actions.js';
 import { player } from '../engine/playback.js';
 import { captionLines, cutCaptions, suggestRemovable, suggestFillerWords } from '../tools/textedit.js';
@@ -283,6 +282,7 @@ export function exportDialog() {
     } }, '🎵 Chỉ WAV'),
     h('button', { class: 'btn ghost', title: 'Chỉ xuất âm thanh MP3 (phát được trên mọi thiết bị)', onclick: async () => {
       try {
+        const { encodeMp3 } = await import('../tools/audiofile.js');
         const blob = await encodeMp3(await mixForAudio(), { kbps: +o.audioKbps || 192, onProgress: (f) => { status.textContent = `Đang mã hoá MP3… ${Math.round(f * 100)}%`; } });
         const r = await saveBlob(blob, p.name, 'mp3');
         status.textContent = r ? `✅ Đã xuất ${r.name}` : 'Đã huỷ.';
@@ -468,6 +468,29 @@ export function globalSettingsDialog() {
   openDialog('Cài đặt chung', body, [h('button', { class: 'btn', onclick: () => { resetPrefs(); dlg().close(); toast('Đã đặt lại cài đặt chung', 'ok'); } }, '↺ Mặc định'), h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Xong')]);
 }
 
+/** “📊 Đo hiệu năng máy này”: chạy báo cáo (tools/benchmark.js), hiện tóm tắt, sao chép / lưu JSON để gửi lại cho người phát triển */
+function perfReportRow() {
+  const out = h('div', { class: 'perf-report hint', style: { whiteSpace: 'pre-line' } });
+  const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
+  let ac = null;
+  const btn = h('button', { class: 'btn small', title: 'Đo giải mã / mã hoá H.264 1080p và 4K, dựng + xuất một dự án mẫu, RAM — mất khoảng 10–60 giây, không đụng dự án đang mở', onclick: async () => {
+    if (ac) { ac.abort(); return; }
+    ac = new AbortController(); btn.textContent = '✖ Huỷ đo'; bar.style.display = ''; out.textContent = '';
+    try {
+      const B = await import('../tools/benchmark.js');
+      const r = await B.runPerfReport({ signal: ac.signal, onProgress: (p, t) => { bar.firstChild.style.width = (p * 100).toFixed(0) + '%'; out.textContent = t; } });
+      const json = JSON.stringify(r, null, 1);
+      out.textContent = B.summarize(r); out.dataset.json = json;
+      out.append(document.createElement('br'),
+        h('button', { class: 'btn small', onclick: () => { navigator.clipboard?.writeText(json); toast('Đã sao chép báo cáo hiệu năng', 'ok'); } }, '⧉ Sao chép báo cáo'), ' ',
+        h('button', { class: 'btn small', onclick: () => saveBlob(new Blob([json], { type: 'application/json' }), 'MinkProCut-hieu-nang', 'json') }, '💾 Lưu file .json'));
+    } catch (e) { out.textContent = e?.name === 'AbortError' ? 'Đã huỷ đo' : 'Đo thất bại: ' + (e.message || e); }
+    ac = null; btn.textContent = '📊 Đo hiệu năng máy này'; bar.style.display = 'none';
+  } }, '📊 Đo hiệu năng máy này');
+  return h('div', {}, h('div', { class: 'row' }, h('label', {}, 'Báo cáo hiệu năng'), h('div', { class: 'ctl' }, btn)), bar, out,
+    h('div', { class: 'hint' }, 'Đo ngay trên máy này rồi gửi file / nội dung báo cáo cho người phát triển để tối ưu đúng chỗ. Báo cáo chỉ có thông số máy và số đo — không có nội dung dự án.'));
+}
+
 /** Dòng “Mô hình AI” trong Cài đặt chung: mô hình nào đã có trong máy (đóng gói / đã tải), tải trước, xoá bản đã tải */
 function aiModelsRow() {
   const box = h('div', { class: 'ai-models hint', style: { whiteSpace: 'pre-line' } }, 'Đang kiểm tra…');
@@ -526,6 +549,7 @@ export function appearanceDialog() {
     body.append(h('label', { class: 'row', style: { cursor: 'pointer' } }, autoProxy, h('span', {}, 'Tự tạo Proxy cho video ≥ 1080p khi nhập ', h('span', { class: 'dim small' }, '(chạy nền lần lượt từng file; hoặc bấm ⚡ trên từng video trong thư viện)'))));
     const fpsSel = h('div', { class: 'seg' }, [[30, '30'], [60, '60'], [120, '120']].map(([k, l]) => h('button', { class: (perf.maxPreviewFps || 60) === k ? 'active' : '', onclick: () => { setPerf({ maxPreviewFps: k }); render(); } }, l)));
     body.append(h('div', { class: 'row' }, h('label', {}, 'FPS xem trước tối đa'), h('div', { class: 'ctl' }, fpsSel)));
+    body.append(perfReportRow());
   };
   render();
   openDialog(h('span', { style: { display: 'flex', alignItems: 'center', gap: '8px' }, html: icon('brush', 18) + 'Giao diện' }), body,

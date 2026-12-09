@@ -1,6 +1,6 @@
 // Chuyển văn bản → giọng nói tiếng Việt chạy NGAY TRONG TRÌNH DUYỆT (Piper VITS + ONNX Runtime Web)
 // Miễn phí, không cần tài khoản/API key. Mô hình được tải 1 lần rồi lưu cache cục bộ.
-import { createPiperPhonemize } from '../../vendor/piper/piper_phonemize.js';
+
 
 const ORT_VER = '1.18.0';
 const ORT_URL = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/esm/ort.min.js`;
@@ -94,6 +94,7 @@ async function loadSession(id, onProgress) {
 async function phonemize(text, voice) {
   const lines = [];
   const errs = [];
+  const { createPiperPhonemize } = await import('../../vendor/piper/piper_phonemize.js'); // espeak-ng (~130 KB) chỉ nạp khi đọc giọng
   const mod = await createPiperPhonemize({
     print: (l) => lines.push(l),
     printErr: (l) => errs.push(l),

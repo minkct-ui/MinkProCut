@@ -2,7 +2,9 @@
 // Tua <video> từng khung buộc trình duyệt giải mã lại từ keyframe gần nhất cho MỖI khung → rất chậm, tốn CPU.
 // Ở đây: tách gói (demux) MP4/MOV/WebM trực tiếp từ file, đọc dữ liệu theo từng cửa sổ nhỏ (không nạp cả file
 // vào RAM), giải mã liên tục một lần (GPU nếu có) và giữ tối đa vài khung trong bộ nhớ.
-import { createFile, DataStream, Endianness } from '../../vendor/mp4box/mp4box.all.mjs';
+// mp4box (~350 KB) chỉ nạp khi mở file MP4 / MOV đầu tiên (tải trì hoãn, không làm chậm lúc mở ứng dụng)
+let MB = null, mbP = null;
+const loadMp4box = () => (mbP ||= import('../../vendor/mp4box/mp4box.all.mjs').then((m) => (MB = m), (e) => { mbP = null; throw e; }));
 
 const WINDOW = 4 * 1048576; // cửa sổ đọc file
 
@@ -32,6 +34,7 @@ class WindowReader {
 // MP4 / MOV (mp4box.js chỉ đọc phần chỉ mục 'moov'; dữ liệu khung đọc theo nhu cầu)
 // =====================================================================================
 async function openMp4(blob) {
+  await loadMp4box();
   const boxes = [];
   let pos = 0;
   while (pos + 8 <= blob.size && boxes.length < 64) {
@@ -55,7 +58,7 @@ async function openMp4(blob) {
   for (const p of parts) { all.set(p, o); o += p.length; }
   const ab = all.buffer;
   ab.fileStart = 0;
-  const file = createFile();
+  const file = MB.createFile();
   let info = null;
   file.onReady = (i) => { info = i; };
   file.onError = () => {};
@@ -111,7 +114,7 @@ function mp4Video(file, info, blob) {
   let description;
   const dbox = entry.avcC || entry.hvcC || entry.av1C;
   if (dbox) {
-    const ds = new DataStream(undefined, 0, Endianness.BIG_ENDIAN);
+    const ds = new MB.DataStream(undefined, 0, MB.Endianness.BIG_ENDIAN);
     dbox.write(ds);
     description = new Uint8Array(ds.buffer, 8); // bỏ phần đầu hộp (size + type)
   }

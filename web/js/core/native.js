@@ -17,6 +17,7 @@ export const FILE_TYPES = {
   mink: { desc: 'Dự án MinkProCut', mime: 'application/octet-stream', ext: 'mink' },
   srt: { desc: 'Phụ đề SRT', mime: 'text/plain', ext: 'srt' },
   vtt: { desc: 'Phụ đề WebVTT', mime: 'text/vtt', ext: 'vtt' },
+  json: { desc: 'Báo cáo JSON', mime: 'application/json', ext: 'json' },
 };
 
 const safeName = (s) => String(s).replace(/[\\/:*?"<>|]+/g, '_').trim() || 'MinkProCut';

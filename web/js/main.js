@@ -13,9 +13,10 @@ import {
   cutSelection, toggleClipOff, toggleLockTrack, splitAllTracks, nudgeVolume, jumpCut, jumpMarker, addColorMarker, rangeFromSelection,
 } from './core/actions.js';
 import { joinSelection, closeGaps, removeRange, smoothAudioJoins, appendUnusedMedia } from './core/joincut.js';
-import { audioToolDialog } from './ui/audiotool.js';
+// hộp thoại ít dùng: tải trì hoãn (không làm chậm lúc mở ứng dụng)
+const audioToolDialog = (...a) => import('./ui/audiotool.js').then((m) => m.audioToolDialog(...a));
 import { openCutMenu } from './ui/cutmenu.js';
-import { multicamDialog } from './ui/multicam.js';
+const multicamDialog = (...a) => import('./ui/multicam.js').then((m) => m.multicamDialog(...a));
 import { packProject, unpackProject } from './core/projectfile.js';
 import { matchAction } from './ui/shortcuts.js';
 import { adoptFont, restoreFonts } from './media/fonts.js';
