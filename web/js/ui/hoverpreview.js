@@ -8,7 +8,7 @@ import { TEXT_ANIM_LOOP } from '../core/textanim.js';
 import { newEffect } from '../core/actions.js';
 import { EFFECTS } from '../render/shaders.js';
 import { h } from '../core/util.js';
-import { buildTemplate, drawBackground } from '../tools/builtin_templates.js';
+import { buildTemplate, drawBackground, drawSlot, slotLayers } from '../tools/builtin_templates.js';
 
 const W = 1280, H = 720, RW = 256, RH = 144;
 let comp = null, box = null, canvas = null, label = null, raf = 0, timer = 0, cur = null, failed = false;
@@ -79,7 +79,12 @@ const img = (id, start, dur, extra = {}) => Object.assign(createClip('image', { 
 function buildProjectPreview(tpl) {
   const mid = '__tpl_' + tpl.id;
   if (!runtime.get(mid)) runtime.set(mid, { img: drawBackground(tpl, 640, Math.round(640 * ({ '16:9': 9 / 16, '9:16': 16 / 9, '1:1': 1 }[tpl.aspect] || 9 / 16))) });
-  const p = buildTemplate(tpl, mid); p.fps = 30;
+  const slotIds = slotLayers(tpl).map((L, i) => {
+    const sid = `__tpl_${tpl.id}_slot${i}`;
+    if (!runtime.get(sid)) runtime.set(sid, { img: drawSlot(L, 640, Math.round(640 * ({ '16:9': 9 / 16, '9:16': 16 / 9, '1:1': 1 }[tpl.aspect] || 9 / 16))) });
+    return sid;
+  });
+  const p = buildTemplate(tpl, mid, slotIds); p.fps = 30;
   const fh = 200, fw = Math.round(fh * p.width / p.height);
   const fonts = new Set(); for (const t of p.tracks) for (const c of t.clips) if (c.type === 'text' && c.style.fontFamily) fonts.add(c.style.fontFamily);
   return { p, mapT: (e) => e, size: [fw, fh], len: tpl.dur, fonts: [...fonts] };

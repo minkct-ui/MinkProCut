@@ -69,6 +69,19 @@ export const BUILTIN_TEMPLATES = [
       { t: 'sticker', emoji: '🎉', x: -0.34, y: -0.36, start: 0.8, dur: 4.2, size: 0.2 },
       { t: 'sticker', emoji: '🎂', x: 0.34, y: 0.34, start: 1.4, dur: 3.6, size: 0.2 },
     ] },
+  { id: 'truoc_sau', name: 'Trước / Sau', desc: 'Hai ô video / ảnh cạnh nhau — bấm ô để thay nội dung của bạn', aspect: '16:9', dur: 6, bg: { colors: ['#0f172a', '#312e81', '#0f172a'], angle: 100 },
+    layers: [
+      { t: 'slot', label: 'TRƯỚC', x: -0.25, y: 0.04, w: 0.46, h: 0.7, round: 0.06, start: 0, dur: 6 },
+      { t: 'slot', label: 'SAU', x: 0.25, y: 0.04, w: 0.46, h: 0.7, round: 0.06, start: 0, dur: 6 },
+      { t: 'text', preset: 'title', text: 'TRƯỚC', x: -0.25, y: -0.36, start: 0.2, dur: 5.6, style: { fontSize: 74, color: '#fca5a5', strokeWidth: 0 }, animIn: IN('tx_slideR', 0.6, 'all') },
+      { t: 'text', preset: 'title', text: 'SAU', x: 0.25, y: -0.36, start: 0.5, dur: 5.3, style: { fontSize: 74, color: '#86efac', strokeWidth: 0 }, animIn: IN('tx_slideR', 0.6, 'all') },
+    ] },
+  { id: 'phan_ung', name: 'Phản ứng (hình trong hình)', desc: 'Video chính phía trên + ô tròn gương mặt của bạn', aspect: '9:16', dur: 6, bg: { colors: ['#111827', '#7c3aed', '#be185d'], angle: 160 },
+    layers: [
+      { t: 'slot', label: 'Video chính', x: 0, y: -0.14, w: 0.94, h: 0.52, round: 0.05, start: 0, dur: 6 },
+      { t: 'slot', label: 'Bạn', shape: 'ellipse', x: 0.24, y: 0.3, w: 0.42, h: 0.236, start: 0, dur: 6 },
+      { t: 'text', preset: 'box', text: 'PHẢN ỨNG', x: -0.2, y: 0.3, start: 0.3, dur: 5.5, style: { fontSize: 70 }, animIn: IN('tx_slideR', 0.6, 'all') },
+    ] },
 ];
 
 /** Vẽ nền gradient của mẫu ra canvas */
@@ -78,6 +91,30 @@ export function drawBackground(tpl, w, h) {
   const gr = g.createLinearGradient(w / 2 - Math.cos(a) * r, h / 2 - Math.sin(a) * r, w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r);
   tpl.bg.colors.forEach((col, i) => gr.addColorStop(i / (tpl.bg.colors.length - 1), col));
   g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  return c;
+}
+
+/** Có bao nhiêu ô nội dung (slot) trong mẫu */
+export const slotLayers = (tpl) => tpl.layers.filter((L) => L.t === 'slot');
+
+/** Ảnh giữ chỗ cho một ô nội dung: kích thước bằng khung dự án; phần nhìn thấy là hình chữ nhật (hoặc elip) của ô sau khi phóng. */
+export function drawSlot(L, w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const sc = Math.max(L.w, L.h);
+  const vw = (L.w / sc) * w, vh = (L.h / sc) * h; // vùng nhìn thấy trong ảnh giữ chỗ
+  g.fillStyle = '#1f2937'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = Math.max(2, h / 120);
+  for (let i = -h; i < w + h; i += Math.max(24, h / 14)) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); }
+  const cx = w / 2, cy = h / 2, m = Math.min(vw, vh);
+  g.setLineDash([m / 22, m / 30]); g.lineWidth = Math.max(3, m / 90); g.strokeStyle = 'rgba(196,181,253,0.9)';
+  if (L.shape === 'ellipse') { g.beginPath(); g.ellipse(cx, cy, vw / 2 * 0.94, vh / 2 * 0.94, 0, 0, Math.PI * 2); g.stroke(); }
+  else g.strokeRect(cx - vw / 2 + m * 0.05, cy - vh / 2 + m * 0.05, vw - m * 0.1, vh - m * 0.1);
+  g.setLineDash([]);
+  g.fillStyle = '#ddd6fe'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 ${Math.round(m * 0.26)}px sans-serif`; g.fillText('+', cx, cy - m * 0.1);
+  g.font = `600 ${Math.round(m * 0.085)}px sans-serif`; g.fillText(L.label || 'Thả nội dung của bạn', cx, cy + m * 0.12);
+  g.font = `${Math.round(m * 0.055)}px sans-serif`; g.fillStyle = '#a5b4fc'; g.fillText('bấm → chọn video / ảnh', cx, cy + m * 0.22);
   return c;
 }
 
@@ -91,13 +128,14 @@ const fxOf = (type, params = {}) => {
  * Dựng dự án từ mẫu. bgMediaId: id media nền (đã nằm trong runtime hoặc sẽ được thêm vào p.media bởi người gọi).
  * Thứ tự track (trên → dưới): Hiệu ứng · Chữ · Nhãn dán · Video chính (trống, để người dùng thả clip) · Nền · Âm thanh
  */
-export function buildTemplate(tpl, bgMediaId) {
+export function buildTemplate(tpl, bgMediaId, slotMediaIds = []) {
   const p = createProject({ aspect: tpl.aspect, name: tpl.name });
   const { width: W, height: H } = p;
   const sc = Math.min(W, H) / 1080;
   const mk = (name, kind = 'visual') => ({ id: uid('trk'), kind, name, muted: false, hidden: false, locked: false, clips: [] });
   const tMain = mk('Video chính'), tBg = mk('Nền');
-  const groups = { fx: [], text: [], stk: [] }, names = { fx: 'Hiệu ứng', text: 'Chữ', stk: 'Nhãn dán' };
+  const groups = { fx: [], text: [], stk: [], slot: [] }, names = { fx: 'Hiệu ứng', text: 'Chữ', stk: 'Nhãn dán', slot: 'Ô nội dung' };
+  let slotNo = 0;
   // mỗi track chỉ có một clip tại một thời điểm → clip chồng thời gian được xếp sang track kế
   const place = (g, clip) => {
     let tr = groups[g].find((t) => t.clips.every((c) => clip.start >= c.start + c.duration - 1e-6 || clip.start + clip.duration <= c.start + 1e-6));
@@ -123,9 +161,18 @@ export function buildTemplate(tpl, bgMediaId) {
       c.sticker = true; c.start = L.start ?? 0; c.transform.x = (L.x ?? 0) * W; c.transform.y = (L.y ?? 0) * H;
       c.animIn = { type: 'pop', duration: 0.45 }; c.animLoop = { type: 'float', speed: 1 };
       place('stk', c);
+    } else if (L.t === 'slot') {
+      // ô nội dung: ảnh giữ chỗ cỡ khung + mặt nạ hình chữ nhật / elip; clip được phóng để vừa ô. Thay clip (giữ mặt nạ, vị trí) = điền ô.
+      const sc = Math.max(L.w, L.h);
+      const c = createClip('image', { mediaId: slotMediaIds[slotNo++] || bgMediaId, name: `Ô: ${L.label || 'nội dung'}` });
+      c.start = L.start ?? 0; c.duration = L.dur ?? tpl.dur; c.fit = 'cover';
+      c.transform.scale = sc; c.transform.x = (L.x ?? 0) * W; c.transform.y = (L.y ?? 0) * H;
+      Object.assign(c.mask, { type: L.shape === 'ellipse' ? 'ellipse' : 'rect', x: 0.5, y: 0.5, w: L.w / sc, h: L.h / sc, roundness: L.round ?? 0, feather: 0.004 });
+      c.slot = { label: L.label || '' };
+      place('slot', c);
     }
   }
-  p.tracks = [...groups.fx, ...groups.text, ...groups.stk, tMain, tBg, audio];
+  p.tracks = [...groups.slot, ...groups.fx, ...groups.text, ...groups.stk, tMain, tBg, audio];
   tMain.keep = true;
   return p;
 }
@@ -138,7 +185,15 @@ export async function instantiateBuiltin(tpl) {
   const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
   const id = uid('med');
   await dbPut('blobs', id, blob);
-  const p = buildTemplate(tpl, id);
+  const slotIds = [];
+  const extra = {};
+  for (const L of slotLayers(tpl)) {
+    const sb = await new Promise((r) => drawSlot(L, w, h).toBlob(r, 'image/png'));
+    const sid = uid('med'); await dbPut('blobs', sid, sb); slotIds.push(sid);
+    extra[sid] = { id: sid, type: 'image', name: 'Ô: ' + (L.label || 'nội dung'), generated: 'color', size: sb.size, mime: 'image/png', width: w, height: h, duration: Infinity };
+  }
+  const p = buildTemplate(tpl, id, slotIds);
   p.media[id] = { id, type: 'image', name: 'Nền ' + tpl.name, generated: 'color', size: blob.size, mime: 'image/png', width: w, height: h, duration: Infinity };
+  Object.assign(p.media, extra);
   return p;
 }
