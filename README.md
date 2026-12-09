@@ -204,7 +204,7 @@ Ngoài ra bạn có thể chọn **10 màu nhấn**, **độ bo góc**, **mật 
 
 ## ▶️ Chạy & build từ mã nguồn
 
-**Chạy bản web** (không cần build):
+**Chạy giao diện trong trình duyệt để phát triển / kiểm thử** (không phải bản phát hành; sản phẩm chỉ là bản Windows):
 ```bash
 npm run serve            # hoặc: cd web && python3 -m http.server 8080
 ```
@@ -221,9 +221,9 @@ Build chéo từ Linux (chỉ ra NSIS): cài `mingw-w64` và `nsis`, rồi
 `rustup target add x86_64-pc-windows-gnu && npx tauri build --target x86_64-pc-windows-gnu --bundles nsis`.
 
 Mỗi lần đẩy code, GitHub Actions (`.github/workflows/windows.yml`) tự build trên Windows (MSVC) và đính kèm bộ cài vào mục Artifacts.
-Bản web có thể đưa lên GitHub Pages bằng workflow `pages.yml`.
+Dự án chỉ phát hành bản Windows; không còn triển khai bản web (đã bỏ workflow `pages.yml`).
 
-### Yêu cầu khi dùng bản web
+### Yêu cầu khi chạy giao diện trong trình duyệt (chỉ để phát triển)
 - **Chrome / Edge 113+** (khuyên dùng): đủ WebGL2 + WebCodecs, xuất nhanh nhất
 - Firefox 130+ / Safari 17+: dùng được; nếu thiếu WebCodecs, app tự chuyển sang chế độ ghi thời gian thực (MediaRecorder)
 

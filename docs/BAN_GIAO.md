@@ -3,14 +3,14 @@
 Tài liệu này dành cho người (hoặc phiên Claude) tiếp tục dự án trên tài khoản khác, khi phiên cũ đã bị xoá. **Đọc file này trước, rồi `docs/BANG_DOI_CHIEU.md` (bảng so sánh tính năng và những gì còn thiếu).**
 
 ## Trạng thái
-- **Quyết định của chủ dự án (từ 1.16.0): chỉ làm bản Windows (Tauri/WebView2). Bỏ qua bản web:** không tối ưu, không sửa lỗi riêng cho trình duyệt thường, không giữ tương thích macOS / Linux / điện thoại. Mã giao diện vẫn nằm trong `web/` (vì đó là giao diện của bản Windows) và các bài kiểm thử vẫn chạy bằng Chromium; workflow `pages.yml` (triển khai bản web) chưa bị xoá — xoá hay giữ là việc chủ dự án quyết định.
+- **Quyết định của chủ dự án (từ 1.16.0): chỉ làm bản Windows (Tauri/WebView2). Bỏ qua bản web:** không tối ưu, không sửa lỗi riêng cho trình duyệt thường, không giữ tương thích macOS / Linux / điện thoại. Mã giao diện vẫn nằm trong `web/` (vì đó là giao diện của bản Windows) và các bài kiểm thử vẫn chạy bằng Chromium; workflow `pages.yml` (triển khai bản web) đã bị xoá theo yêu cầu của chủ dự án.
 - **⚠️ Thương mại hoá: 2 vấn đề giấy phép còn ngỏ** (espeak-ng GPL-3.0 trong `piper_phonemize.js`; giấy phép từng giọng Piper). Chủ dự án chủ động giữ tạm vì giọng đọc là chức năng quan trọng. Xem khung cảnh báo ở đầu `README.md` và `THIRD_PARTY_NOTICES.md` mục 4.
 - Phiên bản hiện tại: **1.16.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
-- **Nhánh chính và nhánh mặc định là `main`** (chủ repo đã đổi nhánh mặc định và xoá các nhánh `ccr-*` cũ; `pages.yml` chạy mỗi lần đẩy lên `main`). Phiên mới tạo nhánh riêng từ `origin/main`, gộp vào `main` khi CI xanh.
+- **Nhánh chính và nhánh mặc định là `main`** (chủ repo đã đổi nhánh mặc định và xoá các nhánh `ccr-*` cũ; `pages.yml` đã xoá — không còn triển khai bản web). Phiên mới tạo nhánh riêng từ `origin/main`, gộp vào `main` khi CI xanh.
 - Đợt 1, 2, 3 của lộ trình (`docs/BANG_DOI_CHIEU.md`, mục “Đề xuất lộ trình”) đã xong phần chính. Những gì chưa làm xem mục “Việc còn lại” dưới đây.
 
 ## Kiến trúc nhanh (thư mục `web/`)
-Ứng dụng ES module thuần, không bundler. `src-tauri/` chỉ là vỏ Tauri 2 bọc `web/` cho Windows (CI: `.github/workflows/windows.yml` build bộ cài, `pages.yml` đưa bản web lên GitHub Pages).
+Ứng dụng ES module thuần, không bundler. `src-tauri/` chỉ là vỏ Tauri 2 bọc `web/` cho Windows (CI: `.github/workflows/windows.yml` build bộ cài; đã bỏ `pages.yml`, không còn triển khai bản web).
 
 | Phần | File chính |
 |---|---|
@@ -35,7 +35,7 @@ Quy ước cần nhớ:
 Xem `tests/README.md`. Chạy tất cả: `NODE_PATH=$(npm root -g) node tests/run_all.cjs` (60 kịch bản; CI chạy lệnh này cho mọi PR). **22 trong 60 bài có assert tự kiểm**; 35 bài còn lại “đạt” nghĩa là không lỗi trang / không lỗi JSON, chứ chưa chứng minh kết quả đúng — vẫn phải so tay với kỳ vọng ghi trong file khi sửa phần liên quan. Nhớ `.mjs` phải trả MIME `text/javascript` khi tự phục vụ file, và phải dùng `http://localhost` (secure context) để WebCodecs hoạt động — nếu không, xuất sẽ lặng lẽ rơi về MediaRecorder và test cho kết quả sai.
 
 ## Lượt kiểm cuối (bàn giao 08/12/2026, commit `ca059b1`)
-- CI trên `main`: `Build Windows app` và `deploy` (Pages) đều xanh.
+- CI trên `main`: `Build Windows app` và `deploy` (Pages, nay đã bỏ) đều xanh.
 - Chạy lại `smoke`, `joincut` (15/15), `audiofile` (13/13), `transport`, `keys`: đạt, 0 lỗi trang.
 - Ưu tiên tiếp theo: (1) ~~thêm `LICENSE` + `THIRD_PARTY_NOTICES`~~ — đã có: `LICENSE` là "All rights reserved" (chủ dự án chọn), `THIRD_PARTY_NOTICES.md` liệt kê thành phần bên thứ ba; còn phải xử lý mục “Cần xác minh” trong file đó (espeak-ng GPL-3.0 trong `piper_phonemize.js`, giấy phép từng giọng Piper) trước khi phân phối rộng; (2) cài bộ Windows từ CI và đo trên GPU thật; (3) tự đồng bộ âm thanh / đa camera.
 
