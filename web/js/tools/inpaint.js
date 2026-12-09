@@ -4,7 +4,7 @@
 // GIỚI HẠN THẬT: mô hình điền ảnh tĩnh từng khung, không biết chuyển động → video có thể nhấp nháy (tuỳ chọn “cảnh tĩnh” làm mượt theo thời gian),
 // vật lớn trên nền phức tạp cho kết quả nhìn ra; không "dựng lại" thứ bị che hoàn toàn. Khoảng 2–4 giây mỗi khung trên CPU một luồng.
 import { state, commit } from '../core/store.js';
-import { findClip, srcRange, createClip, createProject, evalKeys, timelineTime } from '../core/model.js';
+import { findClip, liveClip, srcRange, createClip, createProject, evalKeys, timelineTime } from '../core/model.js';
 import { runtime, addMedia } from '../media/library.js';
 import { maskPointsAt, traceMask } from '../core/maskpath.js';
 import { runModel, getSession, modelLoadText } from './onnx.js';
@@ -132,8 +132,9 @@ export async function removeObjectClip(clipId, opts = {}) {
   if (!hasRemoveRegion(clip)) throw new Error('Hãy vẽ mặt nạ (chữ nhật / elip / vẽ tay) quanh vật cần xoá trước');
   const name = (clip.name || meta.name || 'clip').replace(/^🧽 /, ''), prog = opts.onProgress || (() => {});
   const finish = (m, newIn) => {
-    clip.mediaId = m.id; clip.in = newIn; clip.name = '🧽 ' + name;
-    clip.mask = { ...clip.mask, type: 'none' }; delete clip.maskKeys; delete clip.maskTrack;
+    const c = liveClip(state.project, clipId);
+    c.mediaId = m.id; c.in = newIn; c.name = '🧽 ' + name;
+    c.mask = { ...c.mask, type: 'none' }; delete c.maskKeys; delete c.maskTrack;
     commit('Xoá vật thể AI');
   };
   await getSession('migan', (p, ph) => prog(0, modelLoadText('migan', p, ph)));

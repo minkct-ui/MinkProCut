@@ -12,7 +12,7 @@ export const MODELS = {
     sha256: 'c2abbfe0cc8e685b5e11964970f8ebe3d24072e904fd5545a30ac31ec1e110db',
   },
   migan: {
-    file: 'models/migan.onnx', name: 'MI-GAN', mb: 28, bytes: 28079181,
+    file: 'models/migan.onnx', name: 'MI-GAN', mb: 28, bytes: 28079181, parallel: false, // mỗi khung một lần gọi, nối tiếp → 1 worker là đủ (đỡ RAM)
     url: 'https://huggingface.co/anyisalin/migan-onnx/resolve/a8be381d5206abb962386d8ef4bd6e08363bb520/onnx/migan_pipeline.onnx',
     sha256: '6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b',
   },
@@ -183,6 +183,47 @@ export async function modelStatus() {
 /** Xoá các mô hình đã tải (giải phóng ổ đĩa; lần dùng sau sẽ tải lại) */
 export async function clearModelCache() { try { return await caches.delete(MODEL_CACHE); } catch { return false; } }
 
+// ---- chạy CPU trong bể Web Worker (onnx-worker.js): giao diện không đơ trong lúc AI chạy ----
+// onnxruntime đa luồng lồng trong worker bị treo nên mỗi worker chạy 1 luồng; nhiều worker chạy song song các ô độc lập (Swin2SR) —
+// đo trong Chromium 4 nhân: 3 worker ≈ 0,77 s/ô so với 1,0 s/ô của luồng chính 3 luồng (mà luồng chính bị chặn hoàn toàn).
+/** Có chạy CPU trong worker không (mặc định có; tắt: prefs.aiWorker = false → chạy luồng chính, đa luồng WASM) */
+export const useWorker = () => typeof Worker !== 'undefined' && prefs.aiWorker !== false;
+export const poolSize = () => Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+const pool = []; // [{ w, busy, keys: Set, wait: Map }]
+let wseq = 0;
+function spawn() {
+  const slot = { w: new Worker(new URL('./onnx-worker.js', import.meta.url), { type: 'module' }), busy: 0, keys: new Set(), wait: new Map() };
+  slot.w.onmessage = (e) => { const x = slot.wait.get(e.data.id); if (!x) return; slot.wait.delete(e.data.id); if (e.data.ok) x.resolve(e.data); else x.reject(new Error(e.data.error)); };
+  slot.w.onerror = (e) => { for (const x of slot.wait.values()) x.reject(new Error(e.message || 'Worker AI lỗi')); slot.wait.clear(); const i = pool.indexOf(slot); if (i >= 0) pool.splice(i, 1); for (const k of slot.keys) sessions.delete(k); };
+  pool.push(slot); return slot;
+}
+const call = (slot, msg) => new Promise((resolve, reject) => { const id = ++wseq; slot.wait.set(id, { resolve, reject }); slot.w.postMessage({ ...msg, id }); });
+const waiters = [];
+/** Phiên chạy trong bể worker — cùng giao diện run / release với InferenceSession (đầu vào / ra là { type, data, dims }) */
+class WorkerSession {
+  constructor(key, slots) { this.key = key; this.slots = slots; this.worker = true; }
+  get parallel() { return this.slots.length; }
+  async run(feeds) {
+    let slot;
+    while (!(slot = this.slots.find((x) => !x.busy))) await new Promise((r) => waiters.push(r)); // mọi worker đều bận: chờ
+    slot.busy++;
+    try { return (await call(slot, { type: 'run', key: this.key, feeds })).out; }
+    finally { slot.busy--; waiters.splice(0).forEach((r) => r()); }
+  }
+  async release() { for (const x of this.slots) { x.keys.delete(this.key); await call(x, { type: 'release', key: this.key }).catch(() => {}); } }
+}
+/** Nạp mô hình vào worker đầu tiên (dùng được ngay), các worker còn lại nạp dần ở nền rồi tự tham gia chạy song song */
+async function workerSession(key, bytes) {
+  const n = MODELS[key].parallel === false ? 1 : poolSize();
+  while (pool.length < n) spawn();
+  const create = (x) => call(x, { type: 'create', key, bytes, threads: 1 }).then(() => { x.keys.add(key); return x; });
+  const first = await create(pool[0]);
+  const sess = new WorkerSession(key, [first]);
+  (async () => { for (const x of pool.slice(1, n)) { try { sess.slots.push(await create(x)); waiters.splice(0).forEach((r) => r()); } catch (e) { console.warn('Worker AI phụ không nạp được mô hình', e); } } })();
+  stats.worker = n;
+  return sess;
+}
+
 /** Phiên suy luận của mô hình `key` (giữ lại để dùng lần sau). onProgress(0..1) báo tiến độ nạp. */
 export function getSession(key, onProgress) {
   const m = MODELS[key]; if (!m) throw new Error('Mô hình không có: ' + key);
@@ -190,10 +231,14 @@ export function getSession(key, onProgress) {
     sessions.set(key, (async () => {
       const [ort, bytes] = await Promise.all([loadOrt(), modelBytes(key, onProgress)]);
       const ep = await chooseEp(ort);
-      let s = tuned?.[key]; if (s) { delete tuned[key]; epOf.set(s, ep); }
-      else {
+      let s = tuned?.[key]; if (s) delete tuned[key];
+      if (s && ep === 'wasm' && useWorker()) { try { await s.release?.(); } catch { /* bỏ qua */ } s = null; } // phiên CPU của lượt đo nằm ở luồng chính → thay bằng phiên trong worker
+      if (s) epOf.set(s, ep);
+      else if (ep === 'wasm' && useWorker()) {
+        s = await workerSession(key, bytes); epOf.set(s, 'wasm');
+      } else {
         try { s = await createSession(ort, bytes, ep); }
-        catch (e) { if (ep !== 'webgpu') throw e; console.warn('WebGPU không tạo được phiên, dùng CPU:', e); noGpu('không tạo được phiên: ' + (e?.message || e)); s = await createSession(ort, bytes, 'wasm'); }
+        catch (e) { if (ep !== 'webgpu') throw e; console.warn('WebGPU không tạo được phiên, dùng CPU:', e); noGpu('không tạo được phiên: ' + (e?.message || e)); if (useWorker()) s = await workerSession(key, bytes); else s = await createSession(ort, bytes, 'wasm'); }
         epOf.set(s, stats.ep === 'wasm' ? 'wasm' : ep);
       }
       stats.ep = epOf.get(s);
@@ -223,13 +268,13 @@ export async function runModel(key, feeds) {
   const mk = () => { const t = {}; for (const [k, v] of Object.entries(feeds)) t[k] = new ort.Tensor(v.type, v.data, v.dims); return t; };
   let s = await getSession(key);
   stats.runs++;
-  try { return await s.run(mk()); } catch (e) {
+  try { return await (s.worker ? s.run(feeds) : s.run(mk())); } catch (e) {
     if (epOf.get(s) !== 'webgpu') throw e;
     // GPU lỗi khi chạy (driver, thiếu bộ nhớ, toán tử không hỗ trợ): chuyển sang CPU và chạy lại, không làm hỏng tác vụ của người dùng
     console.warn('WebGPU lỗi khi suy luận, chuyển sang CPU:', e);
     noGpu('lỗi khi chạy: ' + (e?.message || e));
     sessions.delete(key); try { await s.release?.(); } catch { /* bỏ qua */ }
     s = await getSession(key);
-    return s.run(mk());
+    return s.worker ? s.run(feeds) : s.run(mk());
   }
 }

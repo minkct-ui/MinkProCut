@@ -58,6 +58,15 @@ input[type=checkbox] { accent-color: var(--accent); }
 .proj-name:hover, .proj-name:focus { border-color: var(--line2) !important; }
 .top-actions { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
 .top-actions .btn.primary { flex: 0 0 auto; }
+.ai-chip { font-variant-numeric: tabular-nums; }
+.ai-chip.busy { border-color: #22d3ee88; color: var(--accent); animation: aiPulse 1.6s ease-in-out infinite; }
+@keyframes aiPulse { 50% { box-shadow: 0 0 0 3px #22d3ee22; } }
+.ai-pop { position: fixed; z-index: 9000; width: 320px; max-height: 60vh; overflow: auto; background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; padding: 10px; box-shadow: 0 12px 32px #0008; }
+.ai-pop-h { font-weight: 600; margin-bottom: 6px; }
+.ai-job { padding: 6px 0; border-top: 1px solid var(--line); }
+.ai-job-t { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ai-job .progress { margin: 4px 0; }
+.ai-job.error .hint { color: #f87171; }
 
 /* ---------- vùng làm việc ---------- */
 .workspace { display: grid; grid-template-columns: minmax(300px, 30%) minmax(0, 1fr) minmax(280px, 330px); min-height: 0; gap: 0; }

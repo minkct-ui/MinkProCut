@@ -102,6 +102,14 @@ export function findClip(p, id) {
   return null;
 }
 
+/** Clip `id` trong project HIỆN TẠI — dùng khi việc chạy nền (AI) xong và cần ghi kết quả: trong lúc chờ người dùng có thể đã sửa / hoàn tác
+ *  (hoàn tác thay cả đối tượng project, nên tham chiếu clip giữ từ đầu đã cũ). */
+export function liveClip(p, id) {
+  const f = findClip(p, id);
+  if (!f) throw new Error('Clip đã bị xoá (hoặc hoàn tác) trong lúc AI chạy — kết quả vẫn nằm trong thư viện media');
+  return f.clip;
+}
+
 export function sortTrack(track) { track.clips.sort((a, b) => a.start - b.start); }
 
 export const visualTracks = (p) => p.tracks.filter((t) => t.kind === 'visual');

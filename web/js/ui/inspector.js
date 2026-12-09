@@ -1,5 +1,6 @@
 // Bảng thuộc tính bên phải: chỉnh clip đang chọn (biến đổi, keyframe, màu, hiệu ứng, chữ, âm thanh…)
 import { state, bus, commit, touch, select, toast } from '../core/store.js';
+import { enqueue, activeJob, cancelJob, jobs as aiJobs } from '../core/aiqueue.js';
 import {
   findClip, propValue, setKeyframe, srcSpan, srcRange, srcAvail, effSpeed, setSpeedCurve, curveAt, SPEED_CURVES, removeKeyframe, hasKeyAt, fxValue, fxHasKeys, hasFxKeyAt, setFxKey, removeFxKey, ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, clipEnd, DEFAULT_ADJUST, ASPECTS, projectDuration,
 } from '../core/model.js';
@@ -239,27 +240,34 @@ export class Inspector {
     this.aiUpscaleSection(b, clip);
   }
 
-  /** Việc AI chạy lâu: nút + nút huỷ + thanh tiến độ + dòng trạng thái. run({signal, onProgress}) */
-  aiJob(label, run) {
+  /** Việc AI chạy lâu, qua hàng đợi nền (core/aiqueue.js): nút + nút huỷ + thanh tiến độ + dòng trạng thái.
+   *  `key` gắn nút với việc: Inspector vẽ lại (đổi clip, sửa thông số…) thì nút mới vẫn hiện đúng tiến độ của việc đang chạy.
+   *  run({signal, onProgress}) → chuỗi trả về (nếu có) được dùng làm thông báo khi xong. */
+  aiJob(label, run, key = label, quiet = false) {
     const bar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
     const status = h('div', { class: 'hint' });
     const stop = h('button', { class: 'btn block', style: { display: 'none' } }, '✖ Huỷ');
     const btn = h('button', { class: 'btn block primary' }, label);
-    let ac = null;
-    stop.onclick = () => ac?.abort();
-    btn.onclick = async () => {
-      ac = new AbortController(); btn.disabled = true; btn.textContent = '⏳ Đang chạy…'; bar.style.display = ''; stop.style.display = '';
-      const reset = () => { btn.disabled = false; btn.textContent = label; bar.style.display = 'none'; stop.style.display = 'none'; };
-      try {
-        await run({ signal: ac.signal, onProgress: (p, txt) => { bar.firstChild.style.width = (p * 100).toFixed(1) + '%'; btn.textContent = `⏳ ${Math.round(p * 100)}%`; status.textContent = txt || ''; } });
-        reset();
-        import('../tools/onnx.js').then((O) => { if (O.onnxStats.ep) status.textContent = 'Xong · chạy bằng ' + O.engineLabel(); });
-      } catch (e) {
-        reset(); status.textContent = '';
-        if (e?.name === 'AbortError') toast('Đã huỷ — project không thay đổi', 'warn');
-        else { console.error(e); toast('Thất bại: ' + (e.message || e), 'error'); }
+    let seen = null;
+    const paint = () => {
+      const j = activeJob(key);
+      if (j) {
+        seen = j.id; btn.disabled = true; bar.style.display = ''; stop.style.display = '';
+        btn.textContent = j.state === 'queued' ? '⏳ Đang chờ…' : `⏳ ${Math.round(j.p * 100)}%`;
+        bar.firstChild.style.width = (j.p * 100).toFixed(1) + '%'; status.textContent = j.text || '';
+        return;
+      }
+      btn.disabled = false; btn.textContent = label; bar.style.display = 'none'; stop.style.display = 'none';
+      const done = seen && aiJobs.find((x) => x.id === seen);
+      if (done) {
+        seen = null; status.textContent = '';
+        if (done.state === 'done') import('../tools/onnx.js').then((O) => { if (O.onnxStats.ep && status.isConnected) status.textContent = 'Xong · chạy bằng ' + O.engineLabel(); });
       }
     };
+    const off = bus.on('aiqueue', () => { if (!btn.isConnected) off(); else paint(); });
+    stop.onclick = () => { const j = activeJob(key); if (j) cancelJob(j.id); };
+    btn.onclick = () => { enqueue({ key, label, run, quiet }); paint(); };
+    paint();
     return [btn, stop, bar, status];
   }
 
@@ -276,8 +284,8 @@ export class Inspector {
       ...this.aiJob('🌐 Lồng tiếng tiếng Việt', async ({ signal, onProgress }) => {
         const { autoDub } = await import('../tools/dub.js');
         const r = await autoDub(clip.id, { ...o, signal, onProgress });
-        toast(`Đã lồng tiếng ${r.sentences} câu${r.speedups ? ` · ${r.speedups} câu đọc nhanh hơn (tối đa ×${r.maxSpeed.toFixed(2)}) để khớp thời lượng` : ''}`, 'ok');
-      }),
+        return `Đã lồng tiếng ${r.sentences} câu${r.speedups ? ` · ${r.speedups} câu đọc nhanh hơn (tối đa ×${r.maxSpeed.toFixed(2)}) để khớp thời lượng` : ''}`;
+      }, 'dub:' + clip.id),
       h('div', { class: 'hint' }, 'Nhận dạng lời gốc (Whisper) → dịch sang tiếng Việt (OPUS-MT) → giọng Piper đọc từng câu đúng lúc câu gốc bắt đầu; câu dài hơn chỗ trống thì đọc nhanh hơn (tối đa ×1,6, không méo giọng). Tất cả chạy trên máy; lần đầu tải mô hình (Whisper + dịch + giọng, vài trăm MB). Bản dịch máy và nhận dạng có thể sai — xem lại phụ đề trước khi đăng. Ctrl+Z hoàn tác.')));
   }
 
@@ -290,7 +298,7 @@ export class Inspector {
     const fmt = (sec) => (sec < 90 ? `~${Math.ceil(sec)} giây` : sec < 5400 ? `~${Math.ceil(sec / 60)} phút` : `~${(sec / 3600).toFixed(1)} giờ`);
     b.append(section('AI tăng độ phân giải ×2',
       h('div', { class: 'hint' }, `${meta.width}×${meta.height} → ${meta.width * 2}×${meta.height * 2}${clip.type === 'video' ? ` · ${frames} khung` : ''}. Ước tính ${fmt(est)} trên máy này.${est > 600 ? ' ⚠ Rất lâu — nên cắt ngắn clip hoặc dùng ảnh nhỏ hơn.' : ''}`),
-      ...this.aiJob('🔍 Tăng độ phân giải ×2', ({ signal, onProgress }) => upscaleClip(clip.id, { signal, onProgress })),
+      ...this.aiJob('🔍 Tăng độ phân giải ×2', async ({ signal, onProgress }) => { await upscaleClip(clip.id, { signal, onProgress }); return 'Đã tăng độ phân giải ×2 — ' + (clip.name || 'clip'); }, 'upscale:' + clip.id),
       h('div', { class: 'hint' }, 'Mạng Swin2SR lightweight chạy ngay trên máy bằng CPU một luồng (không cần mạng, không gửi dữ liệu đi). Tạo media mới (bản gốc vẫn còn, Ctrl+Z hoàn tác), giữ tiếng của video. Cải thiện độ nét thật nhưng không "bịa" chi tiết đã mất; video dài rất chậm.')));
   }
 
@@ -307,8 +315,9 @@ export class Inspector {
       clip.type === 'video' ? check({ label: 'Cảnh tĩnh', value: opt.stable, text: 'Làm mượt phần do AI điền theo khung trước (chỉ khi máy quay đứng yên)', set: (v) => { opt.stable = v; } }) : null,
       ...(ok ? this.aiJob('🧽 Xoá vật thể trong vùng mặt nạ', async ({ signal, onProgress }) => {
         const m = await removeObjectClip(clip.id, { signal, onProgress, stable: opt.stable, temporal: opt.temporal });
-        const s = m?.inpaintStats; if (s?.temporal) toast(`Đã xoá vật thể: ${s.realFraction == null ? '' : Math.round(s.realFraction * 100) + '% vùng xoá lấy từ nền thật · '}AI điền ${s.aiFrames}/${s.frames} khung`, 'ok');
-      }) : []),
+        const s = m?.inpaintStats;
+        return s?.temporal ? `Đã xoá vật thể: ${s.realFraction == null ? '' : Math.round(s.realFraction * 100) + '% vùng xoá lấy từ nền thật · '}AI điền ${s.aiFrames}/${s.frames} khung` : 'Đã xoá vật thể';
+      }, 'inpaint:' + clip.id) : []),
       h('div', { class: 'hint' }, 'Mô hình MI-GAN chạy ngay trên máy (CPU, không cần mạng). Tạo media mới, bỏ mặt nạ khỏi clip, bản gốc vẫn còn (Ctrl+Z hoàn tác). Video: mặc định lấy nền thật từ khung khác (vật di chuyển, máy quay đứng yên → gần như không cần AI, không nhấp nháy); máy quay di chuyển / cảnh đổi thì khung khác bị loại và AI điền từng khung (có thể nhấp nháy). Vật lớn trên nền phức tạp sẽ lộ vết; không dựng lại được thứ bị che suốt cả clip.')));
   }
 
@@ -672,25 +681,12 @@ export class Inspector {
       h('div', { class: 'hint' }, 'Sau đó vào tab “Công cụ Pro” bên trái → “Khớp clip theo nhịp”.')));
     this.dubSection(b, clip);
     {
-      const ctl = { ac: null };
       const dst = (this.demucsStems ||= { n: 2 });
-      const dbar = h('div', { class: 'progress', style: { display: 'none' } }, h('div'));
-      const dbtn = h('button', { class: 'btn block primary', onclick: async () => {
-        if (ctl.ac) { ctl.ac.abort(); return; }
-        ctl.ac = new AbortController(); dbar.style.display = ''; dbtn.textContent = '✖ Huỷ';
-        const label = h('div', { class: 'hint' }, '');
-        dbtn.after(label);
-        try {
-          await demucsSplit(clip.id, { signal: ctl.ac.signal, stems: dst.n, onProgress: (m) => {
-            dbar.firstChild.style.width = (m.p * 100).toFixed(1) + '%';
-            label.textContent = m.phase === 'download' ? `Đang tải mô hình… ${(m.loaded / 1e6).toFixed(0)} / ${(m.total / 1e6).toFixed(0)} MB (chỉ lần đầu)` : `Đang tách… ${Math.round(m.p * 100)}%`;
-          } });
-        } finally { ctl.ac = null; dbar.style.display = 'none'; dbtn.textContent = '🧠 Tách giọng / nhạc bằng AI'; label.remove(); }
-      } }, '🧠 Tách giọng / nhạc bằng AI');
       b.append(section('Tách giọng / nhạc nền bằng AI (Demucs) · Pro',
         seg({ label: 'Số nguồn', options: { 2: '2: giọng + nhạc', 4: '4: giọng, trống, bass, khác' }, value: String(dst.n), set: (v) => { dst.n = +v; } }),
-        dbtn, dbar,
-        h('div', { class: 'hint' }, `Mô hình HTDemucs của Meta chạy ngay trên máy (${DEMUCS_MODEL_SIZE}, tải lần đầu rồi dùng offline). Tạo clip giọng và nhạc nền (hoặc 4 clip: giọng, trống, bass, nhạc cụ khác; clip tối đa 8 phút), sạch hơn nhiều so với tách nhanh, dùng được cả nguồn mono. Chậm hơn thời gian thực trên CPU (bài 3 phút khoảng 8 phút trên CPU 4 nhân), có nút huỷ. Clip gốc chỉ bị tắt tiếng.`)));
+        ...this.aiJob('🧠 Tách giọng / nhạc bằng AI', ({ signal, onProgress }) => demucsSplit(clip.id, { signal, stems: dst.n, onProgress: (m) => onProgress(m.p,
+          m.phase === 'download' ? `Đang tải mô hình… ${(m.loaded / 1e6).toFixed(0)} / ${(m.total / 1e6).toFixed(0)} MB (chỉ lần đầu)` : `Đang tách… ${Math.round(m.p * 100)}%`) }), 'demucs:' + clip.id, true),
+        h('div', { class: 'hint' }, `Mô hình HTDemucs của Meta chạy ngay trên máy (${DEMUCS_MODEL_SIZE}, tải lần đầu rồi dùng offline). Tạo clip giọng và nhạc nền (hoặc 4 clip: giọng, trống, bass, nhạc cụ khác; clip tối đa 8 phút), sạch hơn nhiều so với tách nhanh, dùng được cả nguồn mono. Chậm hơn thời gian thực trên CPU (bài 3 phút khoảng 8 phút trên CPU 4 nhân), có nút huỷ. Chạy nền: vẫn dựng tiếp được trong lúc tách. Clip gốc chỉ bị tắt tiếng.`)));
     }
     b.append(section('Tách giọng / nhạc nhanh · không AI',
       h('button', { class: 'btn block', onclick: async (e) => { const t = e.currentTarget; t.disabled = true; await stemSplit(clip.id, 'removeVoice'); t.disabled = false; } }, '🎼 Bỏ giọng (karaoke) – giữ phần nhạc'),

@@ -26,7 +26,7 @@ const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'te
     const up = sect('AI tăng độ phân giải ×2'); o.up = { shown: !!up, hint: up?.querySelector('.hint')?.textContent.slice(0, 120), btn: !!btnOf(up, 'Tăng độ phân giải'), cancelHidden: btnOf(up, 'Huỷ')?.style.display === 'none' };
     btnOf(up, 'Tăng độ phân giải').click(); await wait(100);
     o.up.running = { disabled: btnOf(up, '⏳') ? btnOf(up, '⏳').disabled : null, cancelShown: btnOf(up, 'Huỷ')?.style.display !== 'none' };
-    for (let i = 0; i < 100 && cur().mediaId === mi.id; i++) await wait(200);
+    for (let i = 0; i < 400 && cur().mediaId === mi.id; i++) await wait(200);
     const m2 = S.state.project.media[cur().mediaId]; o.up.done = { dims: [m2?.width, m2?.height], generated: m2?.generated, name: cur().name };
     S.undo(); o.up.undone = cur().mediaId === mi.id;
     // ----- xoá vật thể: chưa có mặt nạ -----
@@ -36,7 +36,7 @@ const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'te
     rm = sect('AI xoá vật thể'); o.rm.btn = !!btnOf(rm, 'Xoá vật thể trong vùng mặt nạ'); o.rm.noStable = ![...rm.querySelectorAll('.row label')].some((l) => l.textContent.includes('Cảnh tĩnh')); // ảnh: không có ô cảnh tĩnh
     btnOf(rm, 'Xoá vật thể trong vùng mặt nạ').click(); await wait(100);
     o.rm.running = btnOf(rm, '⏳')?.disabled ?? null;
-    for (let i = 0; i < 100 && cur().mediaId === mi.id; i++) await wait(200);
+    for (let i = 0; i < 400 && cur().mediaId === mi.id; i++) await wait(200);
     o.rm.done = { generated: S.state.project.media[cur().mediaId]?.generated, maskGone: cur().mask.type === 'none', name: cur().name };
     S.undo(); o.rm.undone = cur().mediaId === mi.id && cur().mask.type === 'rect';
     // ----- nút huỷ giữa chừng (video giả: dùng ảnh nhưng huỷ ngay khi bắt đầu) -----

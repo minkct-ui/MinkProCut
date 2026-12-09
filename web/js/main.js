@@ -32,6 +32,7 @@ import { initStore } from './store/store.js';
 import { initHome, openHome, saveRecent } from './ui/home.js';
 import { storeDialog } from './ui/storeui.js';
 import { hydrateIcons, icon, mascot } from './ui/icons.js';
+import { initAiChip } from './ui/aichip.js';
 import { perf, setPerf, applyPerf, stats, memoryMB } from './core/perf.js';
 
 applyTheme();
@@ -97,6 +98,7 @@ bus.on('history', syncTop);
 $('#btnUndo').onclick = () => undo();
 $('#btnRedo').onclick = () => redo();
 $('#btnExport').onclick = () => exportDialog();
+initAiChip($('#btnExport'));
 $('#btnSettings').onclick = () => settingsDialog();
 $('#btnHelp').onclick = () => helpDialog();
 $('#btnGlobal').onclick = () => globalSettingsDialog();

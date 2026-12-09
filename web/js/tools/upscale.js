@@ -4,7 +4,7 @@
 // GIỚI HẠN THẬT (đo ở container, CPU một luồng; GPU thật thường nhanh hơn — app tự đo, xem docs/BAN_GIAO.md) → khoảng 4–5 nghìn điểm ảnh gốc mỗi giây. Ảnh 640×360 ≈ 1 phút; video 30 khung/giây thì RẤT chậm
 // (mỗi khung 320×180 ≈ 13 giây). Dùng cho ảnh và đoạn video ngắn / nhỏ; luôn có thanh tiến độ, ước lượng thời gian và nút huỷ.
 import { state, commit } from '../core/store.js';
-import { findClip, srcRange, createClip, createProject } from '../core/model.js';
+import { findClip, liveClip, srcRange, createClip, createProject } from '../core/model.js';
 import { runtime, addMedia } from '../media/library.js';
 import { runModel, getSession, modelLoadText } from './onnx.js';
 
@@ -35,11 +35,11 @@ export async function upscaleCanvas(src, { onProgress, signal } = {}) {
   const og = out.getContext('2d', { willReadFrequently: true });
   const oimg = og.createImageData(w * sc, h * sc), od = oimg.data;
   const nx = Math.ceil(w / CW), ny = Math.ceil(h / CH), total = nx * ny; let done = 0;
-  const input = new Float32Array(3 * TW * TH);
-  await getSession('swin2sr');
-  for (let ty = 0; ty < ny; ty++) for (let tx = 0; tx < nx; tx++) {
-    if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
-    const cx = tx * CW, cy = ty * CH, ox = cx - M, oy = cy - M; // lõi bắt đầu tại (cx,cy); ô đọc từ (ox,oy), toạ độ kẹp vào ảnh
+  const sess = await getSession('swin2sr');
+  const tiles = []; for (let ty = 0; ty < ny; ty++) for (let tx = 0; tx < nx; tx++) tiles.push([tx * CW, ty * CH]);
+  const tStart = performance.now(); let next = 0;
+  const one = async (cx, cy) => { // lõi bắt đầu tại (cx,cy); ô đọc từ (cx−M, cy−M), toạ độ kẹp vào ảnh
+    const ox = cx - M, oy = cy - M, input = new Float32Array(3 * TW * TH);
     for (let y = 0; y < TH; y++) {
       const sy = Math.min(h - 1, Math.max(0, oy + y));
       for (let x = 0; x < TW; x++) {
@@ -47,9 +47,7 @@ export async function upscaleCanvas(src, { onProgress, signal } = {}) {
         input[k] = img[i] / 255; input[TW * TH + k] = img[i + 1] / 255; input[2 * TW * TH + k] = img[i + 2] / 255;
       }
     }
-    const t0 = performance.now();
     const res = (await runModel('swin2sr', { pixel_values: { type: 'float32', data: input, dims: [1, 3, TH, TW] } })).reconstruction;
-    const rate = (TW * TH) / ((performance.now() - t0) / 1000); if (isFinite(rate) && rate > 0) upscaleStats.pxPerSec = upscaleStats.pxPerSec * 0.5 + rate * 0.5;
     const d = res.data, OW = TW * sc, OH = TH * sc;
     const cw = Math.min(CW, w - cx), ch = Math.min(CH, h - cy);
     for (let y = 0; y < ch * sc; y++) for (let x = 0; x < cw * sc; x++) {
@@ -58,8 +56,18 @@ export async function upscaleCanvas(src, { onProgress, signal } = {}) {
       od[di + 3] = 255;
     }
     done++; onProgress?.(done / total);
-    await new Promise((r) => setTimeout(r, 0)); // nhường luồng giao diện
-  }
+  };
+  // các ô độc lập: chạy song song trên bể worker (sess.parallel; chạy luồng chính thì 1), nhường giao diện giữa các ô
+  const lane = async () => {
+    while (next < tiles.length) {
+      if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
+      const [cx, cy] = tiles[next++];
+      await one(cx, cy);
+      if (!sess.worker) await new Promise((r) => setTimeout(r, 0));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(tiles.length, sess.parallel || 1) }, lane));
+  const rate = (total * TW * TH) / ((performance.now() - tStart) / 1000); if (isFinite(rate) && rate > 0) upscaleStats.pxPerSec = upscaleStats.pxPerSec * 0.5 + rate * 0.5;
   if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
   // kênh alpha (nếu có điểm trong suốt): nội suy hai tuyến — mạng không xử lý alpha
   let hasAlpha = false; for (let i = 3; i < img.length; i += 4) if (img[i] < 255) { hasAlpha = true; break; }
@@ -95,8 +103,9 @@ export async function upscaleClip(clipId, opts = {}) {
   if (clip.type === 'image') {
     const cv = await upscaleCanvas(rt.img, { signal: opts.signal, onProgress: (p) => prog(p, `Ô ảnh ${Math.round(p * 100)}%`) });
     const m = await addMedia(await blobOf(cv), { type: 'image', name: `🔍 ×2 – ${name}.png`, generated: 'upscale' });
-    clip.mediaId = m.id; compensateFit(clip, 0.5);
-    clip.name = '🔍 ×2 – ' + name;
+    const c = liveClip(state.project, clipId);
+    c.mediaId = m.id; compensateFit(c, 0.5);
+    c.name = '🔍 ×2 – ' + name;
     commit('Tăng độ phân giải AI');
     return m;
   }
@@ -125,9 +134,9 @@ export async function upscaleClip(clipId, opts = {}) {
   catch (e) { if (e?.name === 'AbortError' || fmt === 'webm') throw e; frames = 0; fmt = 'webm'; res = await run('webm', 'vp9'); }
   if (opts.signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
   const m = await addMedia(new File([res.blob], `🔍 ×2 – ${name}.${fmt}`, { type: res.mime }), { type: 'video', name: `🔍 ×2 – ${name}.${fmt}`, generated: 'upscale' });
-  const rev = clip.reverse ? b - a : 0;
-  clip.mediaId = m.id; clip.in = rev; clip.name = '🔍 ×2 – ' + name;
-  compensateFit(clip, 0.5);
+  const c = liveClip(state.project, clipId), rev = c.reverse ? b - a : 0;
+  c.mediaId = m.id; c.in = rev; c.name = '🔍 ×2 – ' + name;
+  compensateFit(c, 0.5);
   commit('Tăng độ phân giải AI');
   return m;
 }

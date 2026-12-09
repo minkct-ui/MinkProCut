@@ -3,7 +3,7 @@
 // một clip giọng mới trên track “Lồng tiếng” + phụ đề tiếng Việt; tiếng gốc: hạ nhỏ / tắt / giữ nhạc nền (tách giọng bằng Demucs).
 // Mọi bước chạy trên máy; lần đầu cần mạng để tải mô hình Whisper / dịch / giọng (sau đó dùng offline).
 import { state, commit } from '../core/store.js';
-import { findClip, srcRange, timelineTime, clipEnd, createClip, createTrack, audioTracks, visualTracks, isFree } from '../core/model.js';
+import { findClip, liveClip, srcRange, timelineTime, clipEnd, createClip, createTrack, audioTracks, visualTracks, isFree } from '../core/model.js';
 import { placeClip, addTextClip } from '../core/actions.js';
 import { addMedia, floatToWav } from '../media/library.js';
 
@@ -142,8 +142,9 @@ export async function autoDub(clipId, opts = {}) {
     });
   }
   // 7. tiếng gốc
-  if (o.original === 'lower') clip.volume = Math.min(clip.volume ?? 1, o.originalVolume);
-  else if (o.original === 'mute') clip.muted = true;
+  const lc = liveClip(state.project, clipId);
+  if (o.original === 'lower') lc.volume = Math.min(lc.volume ?? 1, o.originalVolume);
+  else if (o.original === 'mute') lc.muted = true;
   commit('Lồng tiếng tự động');
   if (o.original === 'music') {
     prog(0.95, 'Đang tách nhạc nền khỏi giọng gốc (Demucs)…');

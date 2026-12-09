@@ -29,6 +29,7 @@ import { EMOJI_GROUPS } from '../core/emojis.js';
 import { listOverlays, importOverlays, removeOverlay, addOverlayClip } from '../store/overlays.js';
 import { listAssets, importBundle, removeAsset, clearAssets, assetBlob, addAssetClip } from '../store/assetlib.js';
 import { listLuts, importLutFiles, removeLut, ensureLut, lutEffect } from '../store/lutlib.js';
+import { enqueue, cancelJob } from '../core/aiqueue.js';
 import { WHISPER_MODELS, WHISPER_LANGS, autoSubtitles, stopTranscribe } from '../tools/transcribe.js';
 
 // Các tab chia nhóm theo luồng làm việc: nhập → thêm nội dung → hiệu chỉnh → công cụ
@@ -292,7 +293,10 @@ export class Panels {
       btn.textContent = '⏹ Dừng'; prog.classList.remove('hidden');
       status.textContent = `Đang chuẩn bị (${ids.length} clip${sel.length ? ' đã chọn' : ''})…`;
       try {
-        const r = await autoSubtitles(ids, { ...st, signal: ac.signal, onProgress: (p) => {
+        // qua hàng đợi AI nền: hiện trên chip trạng thái, chạy lần lượt với các việc AI khác
+        const sig = ac.signal;
+        const job = enqueue({ key: 'subs', label: '🎤 Phụ đề tự động', quiet: true, run: ({ signal, onProgress: qp }) => { signal.addEventListener('abort', () => { ac?.abort(); stopTranscribe(); }); return autoSubtitles(ids, { ...st, signal: sig, onProgress: (p) => {
+          qp(p.phase === 'run' ? p.doneSec / Math.max(1, p.totalSec) : 0, p.phase === 'download' ? 'Đang tải mô hình Whisper (chỉ lần đầu)…' : 'Đang nhận dạng giọng nói…');
           const who = p.clips > 1 ? `Clip ${p.clipIndex + 1}/${p.clips} · ` : '';
           if (p.phase === 'download' && p.total) {
             status.textContent = `${who}Tải mô hình ${(p.loaded / 1048576).toFixed(1)}/${(p.total / 1048576).toFixed(1)} MB (chỉ lần đầu)`;
@@ -301,7 +305,9 @@ export class Panels {
             status.textContent = `${who}Đang nhận dạng ${fmtTime(p.doneSec, 30, false)} / ${fmtTime(p.totalSec, 30, false)}…`;
             prog.firstChild.style.width = Math.max(5, (p.doneSec / Math.max(1, p.totalSec)) * 100) + '%';
           }
-        } });
+        } }); } });
+        sig.addEventListener('abort', () => cancelJob(job.id));
+        const r = await job.promise;
         status.textContent = `✅ Đã tạo ${r.count} dòng phụ đề${r.fallback ? ' (mốc theo câu, không theo từng từ)' : ''}`;
         toast(`Đã tạo ${r.count} dòng phụ đề – chỉnh chữ bằng cách chọn dòng trên timeline`, 'ok');
       } catch (e) {

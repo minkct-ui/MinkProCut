@@ -1,7 +1,7 @@
 // Tách giọng / nhạc nền bằng AI (HTDemucs) ngay trên máy: clip → hai clip âm thanh "Giọng" và "Nhạc nền".
 // Nặng hơn tách nhanh theo kênh giữa (~180 MB mô hình, tải lần đầu; xử lý chậm hơn thời gian thực trên CPU) nhưng sạch hơn nhiều và dùng được cả nguồn mono.
 import { state, commit, toast } from '../core/store.js';
-import { findClip, srcSpan, srcRange, createClip } from '../core/model.js';
+import { findClip, srcSpan, srcRange, createClip, liveClip } from '../core/model.js';
 import { ensureAudio, addMedia, audioBufferToWav } from '../media/library.js';
 import { resample } from '../media/decoder.js';
 import { placeClip } from '../core/actions.js';
@@ -88,7 +88,7 @@ export async function demucsSplit(clipId, { onProgress, signal, stems = 2 } = {}
       await mk(res.bass, '🎸 Bass', 'music');
       await mk(res.other, '🎹 Nhạc cụ khác', 'music');
     } else await mk(res.other, '🎼 Nhạc nền', 'music');
-    clip.muted = true;
+    liveClip(state.project, clipId).muted = true; // project có thể đã đổi (sửa / hoàn tác) trong lúc tách
     commit('Tách giọng / nhạc bằng AI');
     toast(stems === 4 ? 'Đã tách thành 4 clip: giọng, trống, bass, nhạc cụ khác (clip gốc được tắt tiếng, bật lại bất cứ lúc nào)' : 'Đã tách thành 2 clip: giọng và nhạc nền (clip gốc được tắt tiếng, bật lại bất cứ lúc nào)', 'ok');
   } catch (e) {
