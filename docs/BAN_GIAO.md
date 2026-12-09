@@ -5,7 +5,7 @@ Tài liệu này dành cho người (hoặc phiên Claude) tiếp tục dự án
 ## Trạng thái
 - **Quyết định của chủ dự án (từ 1.16.0): chỉ làm bản Windows (Tauri/WebView2). Bỏ qua bản web:** không tối ưu, không sửa lỗi riêng cho trình duyệt thường, không giữ tương thích macOS / Linux / điện thoại. Mã giao diện vẫn nằm trong `web/` (vì đó là giao diện của bản Windows) và các bài kiểm thử vẫn chạy bằng Chromium; workflow `pages.yml` (triển khai bản web) đã bị xoá theo yêu cầu của chủ dự án.
 - **⚠️ Thương mại hoá: 2 vấn đề giấy phép còn ngỏ** (espeak-ng GPL-3.0 trong `piper_phonemize.js`; giấy phép từng giọng Piper). Chủ dự án chủ động giữ tạm vì giọng đọc là chức năng quan trọng. Xem khung cảnh báo ở đầu `README.md` và `THIRD_PARTY_NOTICES.md` mục 4.
-- Phiên bản hiện tại: **1.16.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
+- Phiên bản hiện tại: **1.18.0** (khớp `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package-lock.json`; khi nâng phiên bản nhớ sửa đủ 5 file này và tên bộ cài trong README). Nhật ký trong `CHANGELOG.md`.
 - **Nhánh chính và nhánh mặc định là `main`** (chủ repo đã đổi nhánh mặc định và xoá các nhánh `ccr-*` cũ; `pages.yml` đã xoá — không còn triển khai bản web). Phiên mới tạo nhánh riêng từ `origin/main`, gộp vào `main` khi CI xanh.
 - Đợt 1, 2, 3 của lộ trình (`docs/BANG_DOI_CHIEU.md`, mục “Đề xuất lộ trình”) đã xong phần chính. Những gì chưa làm xem mục “Việc còn lại” dưới đây.
 
@@ -92,3 +92,24 @@ Không làm / cần quyết định của chủ dự án:
 - Đã làm: ESLint vào CI (`eslint.config.mjs`, job `lint` trong `test.yml`, chạy tay: `npx eslint@10.1.0`); dọn 12 import / biến thừa; nâng phiên bản lên **1.17.0** (`package.json`, `tauri.conf.json`, `Cargo.toml`, CHANGELOG gộp các mục “Chưa phát hành”).
 - Chưa làm được trong phiên: **ghim bản FFmpeg + ghi sẵn SHA-256** (R3) — phiên này không được đọc kho GitHub ngoài `minkct-ui/minkprocut` nên không lấy được thẻ ngày + mã SHA thật; cần làm ở phiên có quyền đọc kho FFmpeg-Builds (đổi `BASE_URL` trong `ffmpeg_core/src/lib.rs` sang thẻ có ngày và so với SHA hằng số thay vì `checksums.sha256` cùng nguồn). **CSP chặt** (R2) — cần thử từng tính năng trên WebView2 thật, chưa làm. Preset xuất theo nền tảng đã có sẵn (`dialogs.js`: TikTok · Reels · Shorts, YouTube 1080p / 4K).
 - Đề xuất lớn tiếp theo (xem trả lời trong phiên + `docs/RA_SOAT_VA_LO_TRINH.md`): đường dựng 16-bit float (HDR thật, alpha chất lượng cao), xoá vật thể ổn định theo thời gian, hàng đợi AI chạy nền, lồng tiếng tự động một nút, mô hình AI tải khi dùng, kho nội dung CC0, Brand kit / `.mink-template`, cập nhật tự động + ký số.
+
+## Phiên 09/12/2026 (tiếp, chốt 1.18.0)
+- Đã làm (chi tiết trong `CHANGELOG.md` 1.18.0):
+  - Mô hình AI tải khi dùng (`tools/onnx.js`: ghim commit Hugging Face + SHA-256, Cache Storage; CI xoá `web/vendor/models/*.onnx` trước khi build).
+  - Khởi động nhanh nhờ `import()`.
+  - Báo cáo hiệu năng (`tools/benchmark.js`).
+  - Xoá vật thể theo thời gian (`tools/cleanplate.js`).
+  - Lồng tiếng một nút (`tools/dub.js`).
+  - Bể Web Worker cho ONNX (`tools/onnx-worker.js`), hàng đợi AI (`core/aiqueue.js`) + chip (`ui/aichip.js`), `model.liveClip`.
+  - Đường dựng 16-bit float: `FBO(gl,w,h,hp)`, `compositor.hp` / `syncPrecision()`; shader bọc bằng `clampWrap`, chương trình có khoá `raw:` thì không bọc.
+  - Node tuyến tính (`fx.space === 'linear'`; `NODE_LIN_FS`, `MIXER_LIN_FS`).
+  - Xuất 10-bit (`compositor.readYuv10`, `exportVideo({ tenBit })`, `CODECS10`).
+  - Nguồn 10-bit / HDR vào thẳng (`ExportProvider.deep`, `hdr.js` → `YuvToRgb`).
+  - ProRes alpha 10-bit (`ALPHAMERGE10_FILTER` trong `ffmpeg_core`).
+- Chưa làm:
+  - **Xuất HDR thật (PQ/HLG).** Cần bỏ kẹp 0…1 ở các shader (`clampWrap`), giữ ánh sáng tuyến tính tới bước cuối, và tìm bộ mã hoá 10-bit nhận nhãn PQ/HLG (WebCodecs chưa cho đặt `transfer` PQ ở mọi máy). Một lựa chọn là đặt nhãn PQ khi FFmpeg chuyển mã.
+  - **Bộ đệm dựng / proxy thông minh.** Chờ số đo thật từ máy người dùng (Giao diện → Hiệu năng → đo, gửi JSON) để biết công đoạn nào chậm.
+- Chưa kiểm trên WebView2 thật:
+  - 16-bit (`EXT_color_buffer_float`), VP9 10-bit, bể worker.
+  - Đường Tauri của ProRes alpha 10-bit: mới chạy FFmpeg thật trên Linux qua `cargo test` và bài trình duyệt.
+- Bài `hdr.cjs` từng lỗi 1 lần khi chạy toàn bộ song song (“Invalid source state”, do máy quá tải); chạy riêng thì qua. Nếu còn lỗi, nên chuyển bài này vào nhóm chạy riêng như `ort_threads`.

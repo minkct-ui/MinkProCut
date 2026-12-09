@@ -1,5 +1,33 @@
 # Nhật ký thay đổi
 
+## 1.18.0 — Đường dựng 16-bit float, xuất 10-bit thật, chỉnh màu tuyến tính, AI chạy nền, xoá vật thể ổn định theo thời gian, lồng tiếng một nút, mô hình AI tải khi dùng
+
+### Màu và độ sâu bit
+- **🎨 Đường dựng 16-bit float:** bộ đệm trung gian của compositor là RGBA16F khi GPU có `EXT_color_buffer_float`. Đầu ra mỗi shader vẫn bị kẹp về 0…1 nên ảnh gần như y hệt 8-bit (lệch tối đa 2/255), chỉ mịn hơn: dải tối 64 mức qua hai node vẫn còn đủ 64 mức (8-bit chỉ còn 23). Muốn quay về 8-bit thì bật chế độ tiết kiệm hoặc chọn Cài đặt chung → Dựng hình → “Độ chính xác dựng”.
+- **🌈 Chỉnh màu node trong không gian tuyến tính (scene-linear, gam Rec.709):** mỗi đồ thị node có ô chọn sRGB / tuyến tính. Ở chế độ tuyến tính, giá trị trên 1 được giữ lại để node sau kéo vùng cháy sáng về (208 so với 90 ở sRGB). Phơi sáng và node trộn tính theo ánh sáng thật, tương phản xoay quanh xám 18%. Đường cong, HSL và chọn vùng vẫn tính theo sRGB. Máy không có 16-bit thì tự chạy sRGB và Inspector có báo.
+- **📼 Xuất 10-bit thật:** hộp thoại Xuất có thêm hàng “Độ sâu màu 8 / 10-bit”. Bộ đệm 16-bit được đọc thẳng ra I420P10 (BT.709, dải giới hạn) ngay trên GPU, không đi qua 8-bit, rồi mã hoá bằng VP9 Profile 2 (WebM), hoặc HEVC Main10 / AV1 10-bit khi GPU hỗ trợ. Một hàng dải màu cho 446 mức Y, so với 154 mức ở 8-bit.
+- **🎞 Nguồn 10/12-bit và HDR vào thẳng bộ dựng 16-bit:** khi xuất (và khi xem trước HDR), YUV thô được đổi sang RGBA16F trong chính ngữ cảnh GL của compositor (`YuvToRgb`), không còn qua canvas 8-bit. Nguồn 10-bit đi qua một lần xuất 10-bit nữa vẫn giữ 446 mức.
+- **🔳 Xuất chuyên nghiệp 10/12-bit (ProRes, DNxHR HQX/444, H.264/HEVC 10-bit) dùng trung gian WebM VP9 10-bit** thay cho H.264 8-bit. **ProRes 4444 + alpha** cũng có alpha 10-bit: lõi Rust thêm bộ lọc `ALPHAMERGE10_FILTER`, vì `alphamerge` của FFmpeg chỉ giữ 8-bit. Bộ lọc mới tách mặt phẳng Y, nới dải 64–940 về 0–1023 rồi ghép bằng `mergeplanes`. Đo được 141 mức alpha trên một dải mềm, so với khoảng 51 mức ở 8-bit.
+- Kiểm thử mới:
+  - `float_pipeline.cjs`, `export10.cjs`, `ffmpeg_alpha10.cjs` (chạy FFmpeg thật).
+  - Rust: `transcode_with_10bit_matte_keeps_alpha_depth`.
+- **Giới hạn:** chưa xuất HDR (PQ/HLG). Đường dựng vẫn kẹp 0…1 sau mỗi shader, nên nguồn HDR được đổi về SDR như trước, chỉ là ở độ chính xác cao hơn. Nếu máy không có `EXT_color_buffer_float`, bộ dựng ở lại 8-bit và mục 10-bit chỉ đổi codec. Bộ mã hoá VP9 10-bit chạy CPU, chậm hơn H.264 GPU khá nhiều.
+
+### AI
+- **🧵 AI chạy nền, giao diện không đơ:** ONNX chạy trong một bể Web Worker, tối đa min(4, số nhân − 1) worker, mỗi worker một phiên một luồng. Worker đầu nạp xong là dùng được ngay. Khoảng đơ giao diện lớn nhất là 23 ms, so với 4,4 s khi chạy trên luồng chính, và nhanh hơn luồng chính ×2,2. `prefs.aiWorker = false` để quay về luồng chính.
+- **📋 Hàng đợi AI + chip trạng thái:** tăng độ phân giải, xoá vật thể, lồng tiếng, Demucs và phụ đề Whisper chạy lần lượt. Mỗi việc huỷ riêng được, xong hoặc lỗi thì tự báo. Chip trên thanh trên cùng mở ra danh sách việc. Đóng ứng dụng khi còn việc thì có cảnh báo. Kết quả ghi vào project hiện tại (`liveClip`), nên hoàn tác giữa chừng không còn ghi vào bản cũ, và clip đã bị xoá thì báo lỗi rõ ràng.
+- **🧽 Xoá vật thể ổn định theo thời gian (`tools/cleanplate.js`):** nền thật được lấy từ khung trước / sau có vành đai khớp, AI chỉ điền phần chưa từng lộ nền. Cảnh đổi hoặc máy quay lia thì khung đó tự quay về AI như cũ. Với vật di chuyển trên nền đứng yên: 0/16 khung cần AI, sai khác so với nền gốc ngang mức nén (6,5 so với 6,3; AI từng khung là 72,4), nhanh khoảng 10×.
+- **🗣 Lồng tiếng tự động một nút (`tools/dub.js`, Inspector → Âm thanh):** Whisper → dịch → Piper đọc khớp thời lượng (nhanh tối đa ×1,6, không chồng tiếng), ra track Lồng tiếng và phụ đề. Tiếng gốc có thể hạ, tắt, hoặc giữ nhạc nền (dùng Demucs).
+- **📥 Mô hình AI tải khi dùng:** Swin2SR (8 MB) và MI-GAN (28 MB) không còn nằm trong bộ cài. Lần đầu dùng, ứng dụng tải từ Hugging Face (ghim commit, so SHA-256 cố định), sau đó giữ trong Cache Storage. Cài đặt chung → Mô hình AI có trạng thái, nút tải trước và nút xoá.
+- Kiểm thử mới:
+  - `ai_queue.cjs`, `inpaint_temporal.cjs`, `dub.cjs`, `ai_models_dl.cjs`.
+  - `ort_threads.cjs` đo thêm bể worker.
+
+### Hiệu năng và khởi động
+- **🚀 Khởi động nhanh hơn:** mp4box, muxer, phonemizer và các hộp thoại ít dùng chuyển sang tải bằng `import()` lúc cần, nên JS tải lúc mở giảm từ 1855 KB xuống 1226 KB.
+- **📊 Báo cáo hiệu năng một chạm (`tools/benchmark.js`, Giao diện → Hiệu năng):** đo máy, mã hoá / giải mã H.264 1080p và 4K, dựng và xuất dự án mẫu (ms từng công đoạn), RAM và lần xuất thật gần nhất. Kết quả sao chép được hoặc lưu thành JSON. Kiểm thử `perf_report.cjs`.
+- **Chưa làm:** bộ đệm dựng / proxy thông minh. Theo chính đề xuất, việc này chờ số đo thật từ máy người dùng qua báo cáo hiệu năng ở trên.
+
 ## 1.17.0 — AI chạy GPU (WebGPU) / đa luồng, ProRes 4444 có alpha, timeline kiểu CapCut, 21 chủ đề giao diện, mẫu có ô nội dung, ESLint trong CI
 
 - **🧹 ESLint trong CI:** `eslint.config.mjs` (biến chưa khai báo, import / biến thừa, lỗi logic cơ bản) cho `web/js`; danh sách biến toàn cục lấy từ Chromium thật (`tools/lint/browser-globals.json`). Job `lint` mới trong `test.yml`. Dọn 12 import / biến thừa (không đổi hành vi).

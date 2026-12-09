@@ -20,6 +20,14 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 
 | File | Kiểm tra |
 |---|---|
+| `float_pipeline.cjs` | Dựng 16-bit: lệch ≤ 2/255 so với 8-bit, dải tối giữ 64 mức, node tuyến tính lấy lại vùng cháy sáng, node trộn tuyến tính đúng, chế độ tiết kiệm / “8-bit” tắt 16-bit |
+| `export10.cjs` | Xuất 10-bit: VP9 Profile 2 giải mã ra I420P10, 446 mức Y (8-bit 154), màu khớp, nguồn 10-bit giữ độ sâu qua lần xuất thứ hai |
+| `ffmpeg_alpha10.cjs` | ProRes 4444 + alpha 10-bit qua FFmpeg thật: 141 mức alpha, alpha 0 / 1 và màu đúng (cần `ffmpeg` trên PATH) |
+| `ai_queue.cjs` | Hàng đợi AI: chạy lần lượt, gộp việc trùng, chip, huỷ khi chờ / khi chạy, Inspector vẽ lại vẫn thấy tiến độ, hoàn tác giữa chừng, clip bị xoá |
+| `inpaint_temporal.cjs` | Xoá vật thể theo thời gian: nền thật từ khung khác, số khung phải gọi AI, sai khác so với nền gốc |
+| `dub.cjs` | Lồng tiếng tự động (Whisper / dịch / Piper giả lập): gom câu, đọc nhanh ≤ ×1,6 khi thiếu chỗ, không chồng tiếng, track “Lồng tiếng” + phụ đề vi, hạ / tắt tiếng gốc, giữ nhạc nền, không có lời, huỷ giữa chừng |
+| `ai_models_dl.cjs` | Mô hình tải khi dùng: có bản đóng gói → không tải; không có → tải 1 lần có tiến độ; offline dùng bản đã tải; SHA-256 sai bị từ chối và không lưu; mất mạng báo rõ; Cài đặt chung → Mô hình AI |
+| `perf_report.cjs` | Báo cáo hiệu năng: thông tin máy, mã hoá / giải mã H.264, xuất dự án mẫu (ms từng công đoạn), lần xuất thật gần nhất (không chứa nội dung dự án), dự án đang mở không đổi |
 | `timeline_ux.cjs`, `timeline_ux2.cjs` | Timeline kiểu CapCut: chuyển cảnh ở điểm nối (thêm / kéo mép / Delete / thả gần điểm nối / hoàn tác / thu phóng / hình pha trộn thật), menu chuột phải, thẻ hiệu ứng, hộp chọn co dãn tự do, chọn nhiều (tô vùng, Shift, Ctrl+A, thư viện media), nút ‹ của thanh tab |
 | `ai_gpu.cjs` | AI WebGPU: bỏ qua GPU phần mềm, ép GPU khớp CPU, GPU lỗi giữa chừng → CPU, không có WebGPU → CPU, GPU quá chậm → CPU (không đo được tốc độ GPU thật) |
 | `ort_threads.cjs` | AI đa luồng: `tauri.conf.json` có COOP + COEP; có header → cô lập chéo nguồn, > 1 luồng, suy luận đúng, nhanh hơn rõ; không header → 1 luồng vẫn chạy |
