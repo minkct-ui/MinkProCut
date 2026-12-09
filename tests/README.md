@@ -20,6 +20,7 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 
 | File | Kiểm tra |
 |---|---|
+| `themes.cjs` | Mọi chủ đề giao diện: áp được, tương phản chữ / chữ mờ / chữ trên nút đạt ngưỡng WCAG, không lỗi trang (`SHOTS=thư-mục` lưu ảnh) |
 | `scopes.cjs`, `colormatch.cjs` | Waveform / vectorscope (nhấp đổi kiểu); khớp màu 2 clip |
 | `smoke.cjs` | App đầy đủ khởi động không lỗi, hộp thoại Mẫu, tab Nhãn dán / Văn bản |
 | `curves_test.cjs`, `curve_ui.cjs` | Đường cong màu (shader) và trình chỉnh kéo điểm |

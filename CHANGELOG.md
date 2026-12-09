@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành — Bộ chủ đề “Moodboard UI”
+- **🎨 +13 chủ đề giao diện** dựng theo 18 ảnh tham khảo giao diện (tổng 21): Đêm mộng sao, Phố đêm Tokyo, Núi tím hổ phách, Pha lê bạc, Tím lam thương mại, Nắng pastel, Nhiệt đới bạc hà, San hô & lam rêu, Sương mai xanh sage, Đêm sen, Đất & rêu, Xanh đêm tài chính, Xám mây. Ảnh dạng neon-dashboard và neumorphism be trùng với hai chủ đề đã có (Neon cyberpunk, Neumorphism be) nên không làm lại. Mỗi chủ đề có bảng màu, bo góc, nền hoạ tiết và điểm nhấn riêng (`web/js/ui/theme.js`, `web/css/app.css`).
+- **Chữ trên nút chính tự chọn trắng / tối** theo độ tương phản với màu nhấn (`--on-accent`), kể cả khi người dùng tự chọn màu nhấn sáng. Cờ `glass` trong định nghĩa chủ đề bật nền mờ kính dùng chung (`data-glass`); chế độ tiết kiệm vẫn tắt `backdrop-filter`.
+- Chữ mờ của Kawaii đậm lên (tương phản 2,97 → ≥ 3).
+- Kiểm thử mới `tests/browser/themes.cjs`: áp từng chủ đề, đo tương phản WCAG (chữ chính ≥ 4,5; chữ mờ ≥ 3; chữ trên nút ≥ 3) trên màu nền thật; `SHOTS=thư-mục` để lưu ảnh chụp. 21/21 đạt. **Chưa xem trên WebView2 / màn hình thật**; hoạ tiết nền chỉ thấy rõ ở rìa vì các bảng khá đặc.
+
 ## 1.16.0 — Dựng đa camera, chỉnh màu theo node, tự đồng bộ âm thanh, HDR → SDR, AI tăng độ phân giải / xoá vật thể, FFmpeg tải riêng, nâng cấp slow-motion / rolling-shutter / tracking
 - **🔎 Rà soát chuyên sâu (lượt cuối 1.16.0):** ESLint 0 lỗi; dọn 10 import thừa. **Rust:** bộ lọc tham số FFmpeg trước đây không chặn dạng có hậu tố luồng (`-filter:v`, `-vf:0`, `-map:a`, `-f:v`) — nay so tên tuỳ chọn không kể hậu tố (+5 ca kiểm); giải nén dự phòng bằng PowerShell không còn hỏng khi đường dẫn có dấu `'`. Gỡ workflow GitHub Pages (chỉ phát hành bản Windows). Rủi ro còn mở, đề xuất cải tiến và so sánh với phần mềm khác: [`docs/RA_SOAT_VA_LO_TRINH.md`](docs/RA_SOAT_VA_LO_TRINH.md).
 - **📦 Dung lượng:** 1.16.0 đóng gói thêm ~51 MB tài nguyên AI chưa nén (`web/vendor/onnx` 15 MB, `web/vendor/models` 36 MB; nguồn / giấy phép: `NOTICE.md` cùng thư mục và `THIRD_PARTY_NOTICES.md`). **Chưa đo lại kích thước bộ cài** (1.15.0: 9,6 MB). Hai tính năng AI mới chạy 100% trên máy, không tải gì từ mạng.

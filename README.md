@@ -196,6 +196,19 @@ Nhấn nút **🖌 (Giao diện)** trên thanh công cụ để chọn:
 | 🌅 Hoàng hôn tím | Tím than, cam hoàng hôn |
 | 🧊 Kính băng (glass) | Trong suốt, mờ kính |
 | 🇻🇳 Việt Nam đỏ – vàng | Đỏ cờ, sao vàng |
+| 🌙 Đêm mộng sao | Xanh chàm, sao lấp lánh, viền hồng phát sáng, nút tròn (kawaii đêm) |
+| 🌆 Phố đêm Tokyo | Trời tím chuyển hồng, thẻ kính tối, nhấn hồng |
+| 🏔️ Núi tím hổ phách | Bảng tối tím, viền và nút cam hổ phách |
+| 💎 Pha lê bạc | Sáng, kính trong, ánh kim xanh bạc |
+| 🛍️ Tím lam thương mại | Sáng, kính mờ tím lam |
+| 🌤️ Nắng pastel | Sáng, tranh sơn dầu vàng – tím – lam |
+| 🌿 Nhiệt đới bạc hà | Sáng, xanh bạc hà, nhấn hồng đào, nút tròn |
+| 🪸 San hô & lam rêu | Tối xanh rêu kiểu bản vẽ kỹ thuật, nhấn cá hồi |
+| 🌫️ Sương mai xanh sage | Sáng, kính mờ xanh sage, nhấn hồng nhạt |
+| 🪷 Đêm sen | Xanh thẫm, bokeh vàng – hồng, nhấn ngọc lam |
+| 🍂 Đất & rêu | Sáng, be – rêu – đất nung |
+| 📈 Xanh đêm tài chính | Xanh navy, nhấn xanh dương – lục |
+| ☁️ Xám mây | Sáng, xám trung tính kiểu Material, nhấn xanh dương – cam |
 
 Ngoài ra bạn có thể chọn **10 màu nhấn**, **độ bo góc**, **mật độ** (gọn / vừa / thoáng), bật / tắt **linh vật Mink**, và chọn **giảm chuyển động**.
 57 icon SVG vẽ riêng, logo Mink đeo tai nghe dùng cho icon Windows (.ico đủ cỡ 16–256 px), ảnh bộ cài và icon PWA.
@@ -262,7 +275,7 @@ Dự án chỉ phát hành bản Windows; không còn triển khai bản web (đ
 
 ```
 web/                      ứng dụng (HTML/CSS/JS thuần, không cần build)
-  index.html, css/app.css   giao diện + 8 chủ đề
+  index.html, css/app.css   giao diện + 21 chủ đề
   js/main.js                khởi động, phím tắt, tự lưu, giám sát tài nguyên
   js/core/                  mô hình dự án, undo/redo, IndexedDB, file .mink,
                             perf.js (tiết kiệm/giám sát), native.js (lưu file Windows)

@@ -22,7 +22,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- nút ---------- */
 .btn { border: 1px solid var(--line2); background: var(--panel2); padding: 7px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: .15s; }
 .btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--grad); border: 0; color: #fff; font-weight: 700; box-shadow: 0 4px 18px #22d3ee33; }
+.btn.primary { background: var(--grad); border: 0; color: var(--on-accent, #fff); font-weight: 700; box-shadow: 0 4px 18px #22d3ee33; }
 .btn.primary:hover { filter: brightness(1.1); }
 .btn.ghost { background: transparent; }
 .btn.small { padding: 4px 9px; font-size: 12px; }
@@ -257,7 +257,7 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 /* ---------- theme sáng: chỉnh chi tiết ---------- */
 [data-light="1"] .clip { color: #fff; }
 [data-light="1"] .frame { box-shadow: 0 12px 40px #0002; }
-[data-light="1"] .btn.primary { color: #fff; }
+[data-light="1"] .btn.primary { color: var(--on-accent, #fff); }
 [data-light="1"] .playhead, [data-light="1"] .playhead::before { background: var(--text); border-top-color: var(--text); }
 [data-light="1"] .playhead::before { background: transparent; }
 [data-light="1"] .transport .tc, [data-light="1"] .vopts select { color: var(--text); }
@@ -321,6 +321,104 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 [data-theme="vietnam"] .ibtn.play { background: linear-gradient(135deg, #dc2626, #facc15); }
 [data-theme="vietnam"] .sidetabs button.active { box-shadow: inset 0 -2px 0 #facc15; color: #facc15; }
 [data-theme="vietnam"] .panel h3::before { content: '★ '; color: #facc15; }
+
+/* ---------- Bộ chủ đề “Moodboard UI” (1.17.0) ---------- */
+/* Kính mờ dùng chung cho chủ đề có cờ glass */
+[data-glass="1"] .topbar, [data-glass="1"] .sidetabs, [data-glass="1"] .panel, [data-glass="1"] .inspector, [data-glass="1"] .timeline-wrap, [data-glass="1"] .tl-head, [data-glass="1"] .tl-ruler, [data-glass="1"] .tl-ruler .corner, [data-glass="1"] .insp-head, [data-glass="1"] dialog {
+  backdrop-filter: blur(20px) saturate(1.35); -webkit-backdrop-filter: blur(20px) saturate(1.35); }
+[data-glass="1"][data-light="1"] .tl-head, [data-glass="1"][data-light="1"] .tl-ruler, [data-glass="1"][data-light="1"] .tl-ruler .corner, [data-glass="1"][data-light="1"] .insp-head { background: rgba(255,255,255,.66); }
+/* hộp thoại cần nền đặc hơn để đọc được */
+[data-glass="1"][data-light="1"] dialog { background: rgba(250,252,255,.92); }
+
+/* Đêm mộng sao: sao lấp lánh, viền hồng phát sáng */
+[data-theme="dreamnight"] body { background: radial-gradient(1.4px 1.4px at 12% 18%, #fff9, transparent), radial-gradient(1.2px 1.2px at 78% 12%, #ffd1ea99, transparent), radial-gradient(1.6px 1.6px at 36% 64%, #bfe0ff99, transparent), radial-gradient(1.2px 1.2px at 90% 72%, #fff8, transparent), radial-gradient(60% 40% at 85% 0%, #ffd9a233, transparent 70%), linear-gradient(180deg, #1d2152, #2b2f6e 70%, #35307a); }
+[data-theme="dreamnight"] .topbar, [data-theme="dreamnight"] .sidetabs, [data-theme="dreamnight"] .panel, [data-theme="dreamnight"] .inspector, [data-theme="dreamnight"] .timeline-wrap { background: color-mix(in srgb, var(--panel) 80%, transparent); box-shadow: inset 0 0 0 1px #ff9ccf44, 0 0 16px #ff9ccf1c; }
+[data-theme="dreamnight"] .btn, [data-theme="dreamnight"] .ibtn.play { border-radius: 999px; }
+[data-theme="dreamnight"] .btn.primary, [data-theme="dreamnight"] .ibtn.play { box-shadow: 0 0 16px #ff9ccf88; }
+[data-theme="dreamnight"] .sidetabs button.active { color: #ffc2e2; box-shadow: inset 0 -2px 0 #ff9ccf, 0 0 12px #ff9ccf44; }
+[data-theme="dreamnight"] .brand-text b::after { content: ' ✦'; color: #ffd36e; }
+[data-theme="dreamnight"] .tc { color: #ffc2e2; text-shadow: 0 0 8px #ff9ccf88; }
+
+/* Phố đêm Tokyo: trời tím chuyển hồng ở chân trời, thẻ kính tối */
+[data-theme="tokyo"] body { background: radial-gradient(1px 1px at 18% 22%, #fff8, transparent), radial-gradient(1px 1px at 64% 14%, #fff7, transparent), radial-gradient(1.3px 1.3px at 82% 40%, #ffd1e6aa, transparent), linear-gradient(180deg, #121030, #241d52 55%, #4a2a62 85%, #7a3868); }
+[data-theme="tokyo"] .topbar, [data-theme="tokyo"] .sidetabs, [data-theme="tokyo"] .panel, [data-theme="tokyo"] .inspector, [data-theme="tokyo"] .timeline-wrap { background: color-mix(in srgb, var(--panel) 86%, transparent); backdrop-filter: blur(10px); }
+[data-theme="tokyo"] .panel, [data-theme="tokyo"] .inspector { box-shadow: inset 0 0 0 1px #ff7eb322; }
+[data-theme="tokyo"] .btn.primary, [data-theme="tokyo"] .ibtn.play { box-shadow: 0 0 16px #ff7eb377; }
+[data-theme="tokyo"] .sidetabs button.active { color: #ff9fc7; box-shadow: inset 0 -2px 0 #ff7eb3; }
+[data-theme="tokyo"] .tc { color: #ff9fc7; }
+[data-theme="tokyo"] .brand-text b::after { content: ' 希望'; font-size: 10px; color: #ff9fc7; }
+
+/* Núi tím hổ phách: bảng tối, viền hổ phách, thanh trên chuyển cam → tím */
+[data-theme="mountain"] body { background: radial-gradient(70% 45% at 50% 0%, #ff8a3d22, transparent 70%), linear-gradient(180deg, #1b1726, #17121f); }
+[data-theme="mountain"] .topbar { background: linear-gradient(90deg, #2a2236, #3a2a3e 55%, #3b2a4a); border-bottom: 1px solid #ffa65c66; }
+[data-theme="mountain"] .panel, [data-theme="mountain"] .inspector, [data-theme="mountain"] .timeline-wrap { box-shadow: inset 0 0 0 1px #ffa65c22; }
+[data-theme="mountain"] .btn.primary { background: linear-gradient(135deg, #ffb066, #e9803a 55%, #a06cd5); box-shadow: 0 4px 16px #ffa65c44; }
+[data-theme="mountain"] .sidetabs button.active { color: #ffb878; box-shadow: inset 0 -2px 0 #ffa65c; }
+[data-theme="mountain"] .tc { color: #ffb878; }
+
+/* Pha lê bạc: kính trong, ánh kim loại xanh bạc */
+[data-theme="crystal"] body { background: radial-gradient(60% 40% at 80% 0%, #d6e6ff, transparent 70%), radial-gradient(50% 50% at 5% 60%, #e6dcff99, transparent 70%), radial-gradient(60% 50% at 70% 100%, #cfe9ff, transparent 70%), linear-gradient(160deg, #f1f6ff, #dde8f8); }
+[data-theme="crystal"] .panel, [data-theme="crystal"] .inspector, [data-theme="crystal"] .timeline-wrap, [data-theme="crystal"] .sidetabs { box-shadow: inset 0 1px 0 #ffffffcc, inset 0 0 0 1px #ffffff88; }
+[data-theme="crystal"] .btn.primary { background: linear-gradient(135deg, #4f6ef0, #5f86f5 60%, #6f9cf7); box-shadow: 0 6px 18px #5b7cfa44; }
+[data-theme="crystal"] .btn { border-radius: 999px; }
+[data-theme="crystal"] .brand-text b { background: linear-gradient(180deg, #7b8aa6, #2b3a5a 55%, #9fb0cc); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: .04em; }
+
+/* Tím lam thương mại */
+[data-theme="periwinkle"] body { background: radial-gradient(50% 40% at 90% 0%, #cbd3ff, transparent 70%), radial-gradient(50% 50% at 0% 100%, #e6d3ff, transparent 70%), linear-gradient(180deg, #eaedff, #dfe3fb); }
+[data-theme="periwinkle"] .btn.primary { background: linear-gradient(135deg, #5560e0, #8b6cf0 60%, #c78bf0); box-shadow: 0 6px 18px #5560e044; }
+[data-theme="periwinkle"] .sidetabs button.active { background: #ffffffcc; box-shadow: 0 2px 8px #5560e022; color: #4650d0; }
+
+/* Nắng pastel: sơn dầu vàng – tím – lam */
+[data-theme="sunwash"] body { background: radial-gradient(40% 35% at 10% 10%, #ffe9a8aa, transparent 70%), radial-gradient(45% 40% at 90% 20%, #d9c9f2bb, transparent 70%), radial-gradient(60% 50% at 40% 100%, #bcd5f0aa, transparent 70%), #f3ead9; }
+[data-theme="sunwash"] .btn.primary { background: linear-gradient(135deg, #2f86c9, #6aa8e0 60%, #e9b872); box-shadow: 0 6px 18px #2f86c944; }
+[data-theme="sunwash"] .sidetabs button.active { background: #ffffffd9; color: #1f6fae; box-shadow: 0 2px 10px #e9b87266; }
+[data-theme="sunwash"] .brand-text b::after { content: ' ✦'; color: #e9b872; }
+
+/* Nhiệt đới bạc hà: lá cọ, nút bo tròn */
+[data-theme="tropical"] body { background: radial-gradient(45% 35% at 0% 0%, #fbd5d0aa, transparent 70%), radial-gradient(50% 40% at 100% 100%, #b6dfc7aa, transparent 70%), #d9ede1; }
+[data-theme="tropical"] .btn, [data-theme="tropical"] .ibtn.play { border-radius: 999px; }
+[data-theme="tropical"] .btn.primary { background: linear-gradient(135deg, #2a8a62, #35a074); box-shadow: 0 4px 14px #2a8a6244; }
+[data-theme="tropical"] .sidetabs button.active { background: #ffffff; color: #2a8a62; box-shadow: 0 2px 10px #2a8a6222; }
+[data-theme="tropical"] .brand-text b::after { content: ' 🌿'; font-size: 11px; }
+[data-theme="tropical"] .panel, [data-theme="tropical"] .inspector { box-shadow: 0 6px 18px #2a8a6212; }
+
+/* San hô & lam rêu: bảng tối kiểu bản vẽ kỹ thuật, nhấn cá hồi */
+[data-theme="coral"] body { background: radial-gradient(60% 40% at 0% 0%, #ff9a8644, transparent 70%), linear-gradient(#ffffff08 1px, transparent 1px) 0 0/28px 28px, linear-gradient(90deg, #ffffff08 1px, transparent 1px) 0 0/28px 28px, linear-gradient(160deg, #2c3f44, #213034); }
+[data-theme="coral"] .btn.primary { background: linear-gradient(135deg, #ff9a86, #ffb59f); box-shadow: 0 4px 14px #ff9a8644, inset 0 0 0 1px #ffd0c4; }
+[data-theme="coral"] .panel, [data-theme="coral"] .inspector, [data-theme="coral"] .timeline-wrap { box-shadow: inset 0 0 0 1px #ff9a8622; }
+[data-theme="coral"] .sidetabs button.active { color: #ffb6a6; box-shadow: inset 0 -2px 0 #ff9a86; }
+[data-theme="coral"] .tc { color: #ffb6a6; }
+
+/* Sương mai sage */
+[data-theme="mist"] body { background: radial-gradient(70% 45% at 50% 0%, #e9f1f2cc, transparent 70%), linear-gradient(180deg, #d7e3e4, #bfcfd1 60%, #a9bfc0); }
+[data-theme="mist"] .btn.primary { background: linear-gradient(135deg, #4a786b, #6c9a8d); box-shadow: 0 4px 14px #4a786b44; }
+[data-theme="mist"] .btn { border-radius: 12px; }
+[data-theme="mist"] .sidetabs button.active { background: #ffffffcc; color: #3d6b5e; }
+
+/* Đêm sen: xanh thẫm, bokeh vàng – hồng */
+[data-theme="lotus"] body { background: radial-gradient(40% 30% at 95% 0%, #e8a9c455, transparent 70%), radial-gradient(1.6px 1.6px at 20% 30%, #ffd98a99, transparent), radial-gradient(2px 2px at 60% 20%, #5fd6c477, transparent), radial-gradient(60% 40% at 50% 110%, #f3c37055, transparent 70%), linear-gradient(180deg, #08151e, #0d2431 70%, #123142); }
+[data-theme="lotus"] .panel, [data-theme="lotus"] .inspector, [data-theme="lotus"] .timeline-wrap, [data-theme="lotus"] .sidetabs { box-shadow: inset 0 0 0 1px #5fd6c426; }
+[data-theme="lotus"] .btn.primary, [data-theme="lotus"] .ibtn.play { background: linear-gradient(135deg, #5fd6c4, #8fb6ff 60%, #e8a9c4); box-shadow: 0 0 16px #5fd6c466; }
+[data-theme="lotus"] .sidetabs button.active { color: #8fece0; box-shadow: inset 0 -2px 0 #5fd6c4; }
+[data-theme="lotus"] .brand-text b::after { content: ' 🪷'; font-size: 11px; }
+
+/* Đất & rêu */
+[data-theme="earth"] body { background: radial-gradient(50% 35% at 50% 0%, #f5c98a44, transparent 70%), linear-gradient(180deg, #ece2d2, #ddd0bb); }
+[data-theme="earth"] .btn.primary { background: linear-gradient(135deg, #4f6b59, #6f8b78); box-shadow: 0 4px 12px #4f6b5933; }
+[data-theme="earth"] .sidetabs button.active { background: #ffffffb0; color: #3f5a49; box-shadow: inset 0 -2px 0 #d9a36a; }
+
+/* Xanh đêm tài chính */
+[data-theme="finance"] body { background: radial-gradient(60% 35% at 50% 0%, #1d4ed844, transparent 70%), linear-gradient(180deg, #060d1f, #08122a); }
+[data-theme="finance"] .panel, [data-theme="finance"] .inspector, [data-theme="finance"] .timeline-wrap { box-shadow: inset 0 0 0 1px #4b8cff1f; }
+[data-theme="finance"] .btn.primary { background: linear-gradient(135deg, #3b82f6, #22d3ee); box-shadow: 0 4px 16px #3b82f655; }
+[data-theme="finance"] .sidetabs button.active { color: #7fb0ff; box-shadow: inset 0 -2px 0 #4b8cff; }
+[data-theme="finance"] .tc { color: #34d399; }
+
+/* Xám mây */
+[data-theme="cloud"] body { background: linear-gradient(180deg, #e4e8ed, #d6dce3); }
+[data-theme="cloud"] .btn.primary { background: linear-gradient(135deg, #3472e0, #5b95f0); box-shadow: 0 4px 12px #3472e044; }
+[data-theme="cloud"] .panel, [data-theme="cloud"] .inspector, [data-theme="cloud"] .timeline-wrap { box-shadow: 0 1px 0 #ffffffaa, 0 6px 16px #3a4a5a14; }
+[data-theme="cloud"] .sidetabs button.active { background: #fff; color: #2b5fc4; box-shadow: 0 2px 8px #3a4a5a1f; }
 
 .sidetabs button .ico + span { margin-left: 0; }
 .tl-head .nm { display: flex; align-items: center; gap: 5px; min-width: 0; }
