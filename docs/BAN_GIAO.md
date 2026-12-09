@@ -66,7 +66,7 @@ Làm được bằng mã:
 - Demucs đa luồng / WebGPU (cần COOP/COEP trong Tauri, chưa đổi).
 - (Đã xong 1.15.0: RGB parade, tracking xoay / phóng to, mô hình mặt đóng gói sẵn, bù rolling-shutter, làm mượt slow-motion.) Còn lại: ô thay nội dung cho mẫu dự án.
 - (Đã xong 1.16.0: FFmpeg tải riêng cho ProRes / DNxHD / 10-bit — còn thiếu kênh alpha; phần tải FFmpeg trên Windows thật chưa thử. Cũng xong 1.16.0: dựng đa camera, chỉnh màu theo node, tự đồng bộ âm thanh, HDR → SDR, AI tăng độ phân giải ×2, AI xoá vật thể, sửa trực tiếp trong clip lồng, tay cầm Bezier từng điểm mặt nạ, bám mặt nạ / phối cảnh, bù rung thạch.)
-- Tăng tốc AI (tăng độ phân giải / xoá vật thể): hiện CPU một luồng; việc tiếp theo là onnxruntime-web WebGPU (bản `jsep` ~29 MB) hoặc đa luồng (cần COOP/COEP trong Tauri). HDR đầu cuối (dựng + xuất HDR, hiện chỉ tone-map về SDR). Kênh alpha cho ProRes 4444. Ô thay nội dung cho mẫu dự án.
+- Tăng tốc AI (tăng độ phân giải / xoá vật thể): đã bật đa luồng (COOP + COEP `credentialless` trong `tauri.conf.json`, ×2–2,7 trong Chromium — cần xác nhận trên WebView2 thật); còn lại: onnxruntime-web WebGPU (bản `jsep` ~29 MB). HDR đầu cuối (dựng + xuất HDR, hiện chỉ tone-map về SDR). Kênh alpha cho ProRes 4444. Ô thay nội dung cho mẫu dự án.
 
 Không làm / cần quyết định của chủ dự án:
 - Kho nhạc / mẫu dựng sẵn (cần nội dung có bản quyền), đăng thẳng lên mạng xã hội (cần khoá API từng nền tảng), làm việc nhóm / đám mây (trái hướng offline).
