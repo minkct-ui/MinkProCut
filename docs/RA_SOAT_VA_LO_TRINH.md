@@ -34,7 +34,7 @@ Tài liệu này gồm: (1) kết quả rà soát lần này, (2) đề xuất c
 | R2 | **`csp: null`** trong `tauri.conf.json` | Ứng dụng có tải mô hình / thư viện từ `cdn.jsdelivr.net`, `huggingface.co`, `storage.googleapis.com` và dùng worker / WASM / `blob:`; một CSP chặt mà không thử trên WebView2 thật dễ làm hỏng tính năng | Soạn CSP theo danh sách nguồn thật (`default-src 'self'`, `connect-src` đúng 3 máy chủ trên, `worker-src blob:`, `script-src 'self' 'wasm-unsafe-eval'`) và thử từng tính năng trên bản Windows. Hiện chưa có lỗ XSS nên đây là **gia cố**, không phải sửa lỗi |
 | R3 | **FFmpeg tải bản “latest” và mã SHA-256 lấy từ cùng nơi phát hành** | Mã kiểm chỉ chống file hỏng / bị cắt, **không chống nguồn bị chiếm** | Ghim một bản có ngày cố định (BtbN có bản gắn thẻ ngày) và ghi sẵn SHA-256 trong mã |
 | R4 | **Bộ cài chưa ký số** → SmartScreen cảnh báo | Cần chứng chỉ (tốn tiền) | Mua chứng chỉ hoặc dùng dịch vụ ký (Azure Trusted Signing) trước khi phát hành rộng |
-| R5 | **Dung lượng bộ cài chưa đo lại** sau khi thêm ~51 MB mô hình / WASM (bản 1.15.0 là 9,6 MB) | Chưa có build Windows tải về đo | Đo từ artifact của `windows.yml`; nếu quá lớn thì chuyển mô hình AI sang “tải khi dùng” như Demucs / Piper |
+| R5 | **Dung lượng bộ cài tăng mạnh**: đo thật từ build CI 1.16.0 là `.exe` 41,6 MB / `.msi` 41,8 MB (1.15.0: 9,6 / 10,0 MB) do ~51 MB mô hình / WASM AI | Đã đo, chưa quyết định | Nếu muốn nhẹ lại: chuyển hai mô hình AI (36 MB) sang “tải khi dùng” như Demucs / Piper |
 | R6 | **Hai vấn đề giấy phép** (ở đầu tài liệu) | Quyết định thương mại của bạn | Trước khi bán / phát hành rộng: thay phonemizer GPL (hoặc chọn GPL cho cả ứng dụng), rà từng giọng Piper |
 | R7 | **AI chạy CPU một luồng**: tăng độ phân giải ≈ 4–5 nghìn điểm ảnh/giây, xoá vật thể 2–4 giây/khung | Giới hạn của WASM CPU; WebView2 chưa cô lập chéo nguồn (crossOriginIsolated) để bật đa luồng | Xem mục 2 (WebGPU / đa luồng) |
 | R8 | **HDR chỉ tone-map về SDR**; dựng và xuất vẫn 8-bit | Chưa có đường 10-bit đầu cuối | Xem mục 3 |
@@ -88,7 +88,7 @@ Xếp theo (giá trị ÷ công sức). Ký hiệu công sức: **S** ≤ vài g
 |---|---|---|---|---|---|---|
 | Giá | **Miễn phí, không hình mờ** | Miễn phí có giới hạn; gói Pro trả phí | Miễn phí; Studio trả một lần | Thuê bao | Miễn phí có hình mờ; trả phí | Miễn phí, mã nguồn mở |
 | Tài khoản / mạng | **Không cần** (chỉ tải mô hình khi dùng) | Cần cho nhiều tính năng | Không (bản miễn phí) | Cần Adobe ID | Cần cho gói trả phí | Không |
-| Dung lượng cài | Nhỏ (9,6 MB ở 1.15.0; 1.16.0 thêm ~51 MB AI, **chưa đo lại**) | Lớn | Rất lớn (vài GB) | Rất lớn | Lớn | Trung bình |
+| Dung lượng cài | Nhỏ (đo thật 1.16.0: **41,6 MB**; trước khi thêm AI là 9,6 MB) | Lớn | Rất lớn (vài GB) | Rất lớn | Lớn | Trung bình |
 | Riêng tư (xử lý trên máy) | **Toàn bộ trên máy** | Nhiều AI chạy đám mây | Trên máy | Một phần đám mây | Một phần đám mây | Trên máy |
 | Tiếng Việt: giọng đọc, phụ đề, chữ | **Mạnh nhất nhóm, offline** | Có (đám mây) | Yếu | Yếu | Một phần | Yếu |
 | Kho hiệu ứng / chuyển cảnh | >2200 / ~600 (họ shader khác nhau ~170 / ~175) | Nhiều hơn, cập nhật liên tục | Chất lượng cao (Fusion) | Nhiều + chợ plugin | Rất nhiều (kho trả phí) | Vừa |
@@ -122,7 +122,7 @@ Xếp theo (giá trị ÷ công sức). Ký hiệu công sức: **S** ≤ vài g
 1. **Đo trên máy Windows thật** (R1) — mọi ưu tiên còn lại phụ thuộc vào số đo này.
 2. **Chốt hai vấn đề giấy phép** (R6) và quyết định hướng thương mại (đóng / GPL).
 3. **Gia cố an toàn nhỏ**: ghim FFmpeg + SHA (R3), CSP (R2), lint trong CI.
-4. **Đo dung lượng bộ cài** (R5); nếu cần, chuyển mô hình AI sang “tải khi dùng”.
+4. ~~Đo dung lượng bộ cài~~ (xong: 41,6 MB); cân nhắc chuyển mô hình AI sang “tải khi dùng”.
 5. **Ký số + cập nhật tự động** (R4, mục 2.7) trước khi phát hành rộng.
 6. **Kho nội dung miễn phí bản quyền + mẫu / Brand kit** — giá trị lớn nhất với người dùng cuối.
 7. **AI nhanh hơn** (WebGPU / đa luồng) và **HDR đầu cuối** — làm sau khi có số đo.

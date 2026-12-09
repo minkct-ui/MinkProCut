@@ -23,7 +23,7 @@ Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào 
 
 | | |
 |---|---|
-| **Bộ cài** | `MinkProCut_1.16.0_x64-setup.exe` và `MinkProCut_1.16.0_x64_en-US.msi` — bản 1.15.0 là **9,6 MB** (`.exe`) và **10,0 MB** (`.msi`) *(số đo thật từ bản build CI; 1.14.0 là 3,5 / 4,0 MB)*. **1.16.0 thêm ~51 MB tài nguyên AI chưa nén** (onnxruntime-web 15 MB + 2 mô hình ONNX 36 MB) nên bộ cài sẽ lớn hơn đáng kể — **chưa đo lại bộ cài 1.16.0** |
+| **Bộ cài** | `MinkProCut_1.16.0_x64-setup.exe` và `MinkProCut_1.16.0_x64_en-US.msi` — bản 1.15.0 là **9,6 MB** (`.exe`) và **10,0 MB** (`.msi`) *(số đo thật từ bản build CI; 1.14.0 là 3,5 / 4,0 MB)*. **1.16.0 thêm ~51 MB tài nguyên AI chưa nén** (onnxruntime-web 15 MB + 2 mô hình ONNX 36 MB) nên bộ cài sẽ lớn hơn đáng kể — **đo thật từ build CI 1.16.0: `.exe` 41,6 MB, `.msi` 41,8 MB** |
 | **Yêu cầu** | Windows 10 / 11 64-bit. Dùng **WebView2** có sẵn trong Windows (máy thiếu sẽ được tự cài) |
 | **Quyền** | Cài cho người dùng hiện tại, **không cần quyền Admin** |
 | **Tải về** | Tab **Actions → Build Windows app → Artifacts** (mỗi lần đẩy code), hoặc **Releases** khi gắn tag `v*` |
@@ -41,7 +41,7 @@ Bản Windows có thêm:
 
 | Tối ưu | Cách làm |
 |---|---|
-| 📦 **Bộ cài 9,6 MB ở 1.15.0** (1.16.0 thêm ~51 MB tài nguyên AI chưa nén, chưa đo lại; đã gồm 2 mô hình khử ồn AI, mô hình nhận diện mặt + tách nền và 27 phông chữ) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
+| 📦 **Bộ cài 9,6 MB ở 1.15.0** (1.16.0 thêm ~51 MB tài nguyên AI → đo thật từ CI: 41,6 MB; đã gồm 2 mô hình khử ồn AI, mô hình nhận diện mặt + tách nền và 27 phông chữ) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
 | 🚀 **Giải mã tuần tự WebCodecs khi xuất** | Không "tua" từng khung như thẻ `<video>`: bộ giải mã đọc MP4/MOV/WebM theo từng cửa sổ nhỏ (256 KB–4 MB) và giải mã liên tục, nhanh hơn tua 14–70×. Khung hình được chép sang bộ đệm RGBA dùng lại, không để Chromium giữ bản sao ~500 MB trong GPU. **Xuất nhanh ≈ 2×, RAM khi xuất ~1,1 GB → ~600 MB và không tăng theo độ dài video** |
 | 🎮 **Mã hoá phần cứng (GPU)** | Thử encoder GPU trước (NVENC / Quick Sync / AMF qua Media Foundation của Windows), kiểm tra bằng một khung thật, không được thì chuyển sang CPU. Hỗ trợ H.264, **HEVC (H.265)**, **AV1**, VP9 |
 | 🪶 **Proxy Mode** | Video ≥ 720p tự (hoặc theo yêu cầu) tạo bản nháp 540p, keyframe dày, để xem trước và tua **nhanh 3,5–6×**. Khi xuất luôn dùng file gốc. Tạo lần lượt từng file nên máy không bị đơ |

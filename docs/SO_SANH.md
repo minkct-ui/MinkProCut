@@ -11,7 +11,7 @@
 
 ## Tóm tắt 30 giây
 
-- **MinkProCut mạnh ở:** miễn phí hoàn toàn, nhẹ (bộ cài 9,6 MB ở 1.15.0; 1.16.0 thêm ~51 MB tài nguyên AI chưa nén, chưa đo lại bộ cài), chạy offline và riêng tư (không đăng nhập, không gửi video lên máy chủ), chữ / phụ đề / giọng đọc tiếng Việt chạy trên máy, kho hiệu ứng rất lớn (hơn 2200 hiệu ứng, ~600 chuyển cảnh), viết được hiệu ứng bằng GLSL, đường cong tốc độ, chuẩn hoá độ to theo LUFS.
+- **MinkProCut mạnh ở:** miễn phí hoàn toàn, nhẹ (bộ cài 41,6 MB ở 1.16.0 đo thật (9,6 MB ở 1.15.0, trước khi thêm ~51 MB tài nguyên AI) bộ cài), chạy offline và riêng tư (không đăng nhập, không gửi video lên máy chủ), chữ / phụ đề / giọng đọc tiếng Việt chạy trên máy, kho hiệu ứng rất lớn (hơn 2200 hiệu ứng, ~600 chuyển cảnh), viết được hiệu ứng bằng GLSL, đường cong tốc độ, chuẩn hoá độ to theo LUFS.
 - **MinkProCut yếu ở:** chưa kiểm trên phần cứng và dự án thật, không có thư viện nhạc / mẫu bản quyền, HDR chỉ mới tone-map về SDR (không dựng / xuất HDR), hai tính năng AI mới của 1.16.0 (xoá vật thể, tăng độ phân giải) chạy bằng CPU nên chậm và kém mô hình đám mây, ProRes / DNxHD cần FFmpeg tải riêng. Cộng đồng, mẫu và nội dung có sẵn kém xa CapCut / Filmora.
 - **Nên chọn MinkProCut khi:** cần một công cụ dựng gọn, miễn phí, không ràng buộc tài khoản, làm video ngắn kiểu CapCut (đặc biệt tiếng Việt), cài được trên máy yếu.
 - **Nên chọn phần mềm khác khi:** cần chỉnh màu chuyên nghiệp (Resolve), làm việc nhóm hoặc quy trình phát sóng (Premiere, Resolve), cần thư viện nhạc / mẫu / hiệu ứng AI đám mây có sẵn (CapCut, Filmora), hoặc cần chạy trên macOS / Linux / điện thoại một cách chính thức (CapCut, Kdenlive, Filmora).
@@ -23,7 +23,7 @@
 | Giá (tham khảo, nguồn mâu thuẫn) | **Miễn phí** | Bản miễn phí có giới hạn; Pro khoảng 10–20 USD/tháng tuỳ nguồn và nền tảng | Miễn phí; Studio khoảng 295 USD mua một lần | Khoảng 21–23 USD/tháng | Có bản miễn phí (có hình mờ); trả phí khoảng 5–20 USD/tháng tuỳ gói và nguồn | Miễn phí, mã nguồn mở | Miễn phí; trả phí khoảng 10 USD/tháng |
 | Nền tảng | Windows (cài đặt) + trình duyệt | Windows, macOS, web, điện thoại | Windows, macOS, Linux | Windows, macOS | Windows, macOS, điện thoại | Windows, macOS, Linux | Windows, web |
 | Cần tài khoản / mạng | Không (tải mô hình AI một lần khi dùng) | Có tài khoản cho nhiều tính năng | Không (miễn phí) | Có (Adobe ID) | Có tài khoản cho gói trả phí | Không | Có tài khoản Microsoft |
-| Dung lượng cài | 9,6 MB ở 1.15.0 (1.16.0 thêm ~51 MB AI, chưa đo lại) | Lớn (hàng trăm MB) | Rất lớn (vài GB) | Rất lớn | Lớn | Trung bình | Chạy trên web |
+| Dung lượng cài | 41,6 MB ở 1.16.0 (đo thật; 9,6 MB ở 1.15.0 trước khi thêm AI) | Lớn (hàng trăm MB) | Rất lớn (vài GB) | Rất lớn | Lớn | Trung bình | Chạy trên web |
 | Mã nguồn | Công khai trên GitHub nhưng **chưa có file giấy phép** (chưa phải mã nguồn mở theo nghĩa pháp lý) | Không | Không | Không | Không | Có | Không |
 | Mạnh nhất | Gọn, riêng tư, tiếng Việt, kho hiệu ứng, GLSL | Video ngắn, mẫu, AI, nội dung có sẵn | Chỉnh màu, âm thanh Fairlight, VFX Fusion | Quy trình chuyên nghiệp, hợp tác, hệ sinh thái Adobe | Dễ dùng, nhiều mẫu và hiệu ứng AI | Linh hoạt, miễn phí, mã nguồn mở | Đơn giản, tích hợp Microsoft |
 
