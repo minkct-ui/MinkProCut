@@ -1,6 +1,8 @@
 # MinkProCut — Tính năng hiện có, so sánh và đề xuất nâng cấp
 
-> Ngày: 08/12/2026 · Phạm vi: bản web và bản Windows (Tauri). Phần so sánh với phần mềm khác dựa trên hiểu biết chung về các sản phẩm này; **tính năng, gói miễn phí và giá của họ thay đổi thường xuyên**, hãy kiểm tra lại trước khi dùng làm căn cứ quyết định.
+> Ngày: 08/12/2026 · Phạm vi: bản Windows (Tauri); từ 1.16.0 bản web không còn phát hành. **Rà soát chuyên sâu và lộ trình mới nhất (09/12/2026): [`RA_SOAT_VA_LO_TRINH.md`](RA_SOAT_VA_LO_TRINH.md).** Phần so sánh với phần mềm khác dựa trên hiểu biết chung về các sản phẩm này; **tính năng, gói miễn phí và giá của họ thay đổi thường xuyên**, hãy kiểm tra lại trước khi dùng làm căn cứ quyết định.
+
+> ⚠️ **Tài liệu lịch sử.** Đây là ảnh chụp lúc viết đề xuất ban đầu (khoảng bản 1.0–1.1); nhiều mục bên dưới đã làm xong. **Trạng thái hiện hành xem `docs/BANG_DOI_CHIEU.md` (từng tính năng, có số đếm từ mã) và `docs/BAN_GIAO.md` (kiến trúc, lịch sử bản).** Các chỗ sai rõ nhất đã được sửa tại chỗ và đánh dấu “(cập nhật 1.15.0)”; phần còn lại giữ nguyên để lưu lại bối cảnh quyết định.
 
 ---
 
@@ -9,7 +11,7 @@
 | Nhóm | Nội dung |
 |---|---|
 | **Biên tập** | Timeline nhiều lớp, kéo thả, hít dính, tách / tỉa / nhân bản / dồn khoảng trống, keyframe 6 thuộc tính + 8 kiểu easing, tốc độ 0.1–10× và **đường cong tốc độ**, đóng băng khung, mặt nạ, chroma key, 12 chế độ hoà trộn, lớp điều chỉnh, mốc / In–Out, hoàn tác 120 bước |
-| **Hiệu ứng video** | **79 hiệu ứng GPU** chia 11 nhóm (Phổ biến, Glitch, Retro, Ánh sáng, Nghệ thuật, Méo, Chuyển động, Thời tiết, Khung & viền, Màu động, Cơ bản), có tìm kiếm; + GLSL tự viết, LUT `.cube` |
+| **Hiệu ứng video** | **79 hiệu ứng GPU lõi** (cập nhật 1.15.0: Kho đã thêm ~2000 biến thể, xem `BAN_GIAO.md`) chia 11 nhóm (Phổ biến, Glitch, Retro, Ánh sáng, Nghệ thuật, Méo, Chuyển động, Thời tiết, Khung & viền, Màu động, Cơ bản), có tìm kiếm; + GLSL tự viết, LUT `.cube` |
 | **Chuyển cảnh** | **135 kiểu** chia 9 nhóm (Cơ bản, Trượt & đẩy, Quét & hình khối, 3D & lật, Glitch & TV, Biến dạng, Ánh sáng & màu, Thiên nhiên & vui, Phong cách) + nhóm “Phổ biến”, có tìm kiếm |
 | **Màu** | 30 bộ lọc chia 4 nhóm, chỉnh màu 14 thông số, biểu đồ RGB |
 | **Chữ** | **58 mẫu** chia 9 nhóm; **31 hoạt ảnh chữ** theo từng ký tự / từ / cả dòng (20 vào–ra + 11 lặp); hiệu ứng chữ: cong vòm / lõm, khối 3D, bóng dài, viền kép, bóng lặp, glitch RGB, chữ rỗng; karaoke; **27 phông đóng gói sẵn** (Latin + tiếng Việt) |
@@ -27,21 +29,21 @@ Ký hiệu: ✅ có · 🟡 có một phần / tuỳ gói · ❌ không có · �
 | Tiêu chí | **MinkProCut** | CapCut | DaVinci Resolve | Shotcut / Kdenlive | Clipchamp | Filmora |
 |---|---|---|---|---|---|---|
 | Giá | Miễn phí, không watermark | Miễn phí + gói trả phí (nhiều hiệu ứng / xuất 4K bị khoá theo gói) | Bản miễn phí rất mạnh; Studio trả phí | Miễn phí, mã nguồn mở | Miễn phí có giới hạn + trả phí | Trả phí (bản dùng thử có watermark) |
-| Dung lượng cài | **3,5 MB** (Tauri + WebView2, đo thật trên CI) | Hàng trăm MB | Rất lớn (vài GB) | Vài trăm MB | Chạy trên web | Vài trăm MB – GB |
+| Dung lượng cài | **3,5 MB ở 1.14.0, 9,6 MB ở 1.15.0** (Tauri + WebView2) | Hàng trăm MB | Rất lớn (vài GB) | Vài trăm MB | Chạy trên web | Vài trăm MB – GB |
 | Riêng tư (xử lý trên máy) | ✅ không upload | 🟡 nhiều tính năng AI dùng đám mây | ✅ | ✅ | 🟡 | 🟡 |
 | Giọng đọc tiếng Việt AI | ✅ offline | ✅ (đám mây) | ❌ | ❌ | 🟡 | 🟡 |
-| Hiệu ứng / chuyển cảnh dựng sẵn | 79 + 135, có nhóm & tìm kiếm | Hàng nghìn, cập nhật liên tục, có xem trước động | Nhiều, chất lượng điện ảnh (Fusion) | Vừa phải | Vừa phải | Rất nhiều (kho trả phí) |
+| Hiệu ứng / chuyển cảnh dựng sẵn | 79 + 135 lõi (nay thêm Kho ~2000 hiệu ứng / ~470 chuyển cảnh), có nhóm & tìm kiếm | Hàng nghìn, cập nhật liên tục, có xem trước động | Nhiều, chất lượng điện ảnh (Fusion) | Vừa phải | Vừa phải | Rất nhiều (kho trả phí) |
 | Hoạt ảnh chữ theo ký tự | ✅ 31 kiểu | ✅ rất nhiều | ✅ (Text+ / Fusion) | 🟡 | 🟡 | ✅ |
-| Phụ đề tự động (nhận dạng giọng nói) | ❌ *(chưa có)* | ✅ | ✅ (Studio) | 🟡 (Kdenlive có Whisper) | ✅ | ✅ |
-| Tách nền / xoá phông bằng AI | ❌ *(chỉ chroma key)* | ✅ | ✅ (Magic Mask, Studio) | ❌ | 🟡 | ✅ |
-| Theo dõi chuyển động (tracking) | ❌ | ✅ | ✅ | 🟡 | ❌ | ✅ |
-| Chỉnh màu chuyên sâu (curves, scopes, node) | 🟡 (thông số + LUT + RGB histogram) | 🟡 | ✅ (chuẩn ngành) | 🟡 | ❌ | 🟡 |
+| Phụ đề tự động (nhận dạng giọng nói) | ✅ *(Whisper offline, cập nhật 1.15.0)* | ✅ | ✅ (Studio) | 🟡 (Kdenlive có Whisper) | ✅ | ✅ |
+| Tách nền / xoá phông bằng AI | 🟡 *(MediaPipe Selfie Segmenter tách người; cập nhật 1.15.0)* | ✅ | ✅ (Magic Mask, Studio) | ❌ | 🟡 | ✅ |
+| Theo dõi chuyển động (tracking) | ✅ *(bám điểm + xoay / phóng to, cập nhật 1.15.0)* | ✅ | ✅ | 🟡 | ❌ | ✅ |
+| Chỉnh màu chuyên sâu (curves, scopes, node) | ✅ *(cập nhật 1.16.0: đường cong, 3 vùng, HSL, scopes RGB parade, chỉnh màu theo node)* | 🟡 | ✅ (chuẩn ngành) | 🟡 | ❌ | 🟡 |
 | Đường cong tốc độ / speed ramp | ✅ | ✅ | ✅ | 🟡 | ❌ | ✅ |
 | Khử ồn AI & đo LUFS | ✅ | 🟡 | ✅ (Studio / Fairlight) | 🟡 | 🟡 | 🟡 |
 | Xuất 4K 60 fps, HEVC, AV1 | ✅ (tuỳ GPU / hệ điều hành) | ✅ (tuỳ gói) | ✅ | ✅ (qua FFmpeg, rất nhiều codec) | 🟡 | ✅ |
-| Codec chuyên nghiệp (ProRes, DNxHD, 10-bit, HDR) | ❌ | 🟡 | ✅ | ✅ | ❌ | 🟡 |
+| Codec chuyên nghiệp (ProRes, DNxHD, 10-bit, HDR) | 🟡 *(cập nhật 1.16.0: ProRes / DNxHD / 10-bit qua FFmpeg tải riêng; HDR chỉ tone-map về SDR, không xuất HDR)* | 🟡 | ✅ | ✅ | ❌ | 🟡 |
 | Dự án nhiều giờ, nhiều lớp 4K | 🟡 (web engine, đã có proxy) | ✅ | ✅ (tối ưu rất sâu) | ✅ | ❌ | ✅ |
-| Mẫu dựng sẵn (template) / kho nhạc, ảnh | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| Mẫu dựng sẵn (template) / kho nhạc, ảnh | 🟡 *(có mẫu dự án dựng sẵn và Kho hiệu ứng; không có kho nhạc / ảnh, cập nhật 1.15.0)* | ✅ | ❌ | ❌ | ✅ | ✅ |
 
 **Nhận định thẳng thắn**
 - **Thế mạnh thật của MinkProCut:** miễn phí không điều kiện, rất nhẹ, riêng tư, giọng đọc tiếng Việt chạy offline, bộ công cụ cho nội dung ngắn (TikTok / Reels) khá đầy đủ, và giờ có kho hiệu ứng / chữ đủ rộng để làm các kiểu phổ biến.

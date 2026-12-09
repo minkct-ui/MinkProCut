@@ -9,6 +9,8 @@ import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, Aud
 import { engineProject, sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration, rateAt } from '../core/model.js';
 import { clamp, waitEvent, sleep } from '../core/util.js';
 import { reversedBuffer, reverseArray } from '../media/reverse.js';
+import { hdrKind, hdrParams, sharedConverter, hdrSupported } from '../render/hdr.js';
+import { mixFactor, blockFlow, grayOf, packFlow, FLOW_W, FLOW_H } from '../tools/interp.js';
 
 const SR = 48000;
 
@@ -227,8 +229,11 @@ class ExportProvider {
     this.frames = new Map(); // clip.id -> VideoFrame hoặc { data (RGBA), w, h, stamp } của khung hiện tại
     this.rgba = new Map();   // clip.id -> bộ đệm RGBA tái sử dụng
     this.copyOk = true;
-    this.stats = { fast: 0, fallback: 0 };
+    this.stats = { fast: 0, fallback: 0, interp: 0, cuts: 0 };
+    this.nextInfo = new Map(); // clip.id -> { entry, f, cut, flow } khung kế tiếp để nội suy (clip.interp)
+    this.rgbaNext = new Map(); this.grayMemo = new Map(); this.pairMemo = new Map();
   }
+  frameNext(clip) { return this.nextInfo.get(clip.id); }
   videoFor(clip) { return this.pool.items.get(clip.id)?.el; }
   frameFor(clip) { return this.frames.get(clip.id); }
 
@@ -254,7 +259,23 @@ class ExportProvider {
    * Khung giải mã bằng CPU: chép sang RGBA vào bộ đệm dùng lại rồi tải lên GPU.
    * (texImage2D(VideoFrame) của Chromium tạo bản đệm ẩn ~500 MB khi xuất 1080p – cách này chỉ ~8 MB/clip)
    */
-  async present(id, rd, f) {
+  async present(id, rd, f, clip) {
+    // video HDR (HLG / PQ): tự chuyển về SDR bằng dữ liệu YUV thô (Chromium tự đổi sẽ cắt vùng sáng)
+    const kind = this.project.media?.[clip?.mediaId]?.hdr || hdrKind(f.colorSpace); // khung của VideoDecoder không mang colorSpace của container → dựa vào nhận diện lúc nhập
+    const hp = clip && kind ? hdrParams(clip, { hdr: kind }) : null;
+    if (hp && this.hdrOk !== false && hdrSupported(f)) {
+      const prev = this.frames.get(id);
+      if (prev && prev.stamp === f.timestamp) return;
+      const vr = f.visibleRect, w = vr.width, h = vr.height;
+      let buf = this.rgba.get(id);
+      if (!buf || buf.length !== w * h * 4) { buf = new Uint8Array(w * h * 4); this.rgba.set(id, buf); }
+      try {
+        const cv = sharedConverter(); if (!cv) throw new Error('không có bộ chuyển HDR');
+        await cv.toRgba(f, hp, buf);
+        this.frames.set(id, { data: buf, w, h, stamp: f.timestamp }); this.stats.hdr = (this.stats.hdr || 0) + 1;
+        return;
+      } catch (e) { console.warn('HDR → SDR lỗi, dùng chuyển đổi của trình duyệt', e); this.hdrOk = false; }
+    }
     if (!rd.software || !this.copyOk) { this.frames.set(id, f); return; }
     const prev = this.frames.get(id);
     if (prev && prev.stamp === f.timestamp) return;
@@ -269,7 +290,46 @@ class ExportProvider {
     }
   }
 
+  /**
+   * Nội suy khung (clip.interp): khung ngay sau khung hiện tại + vị trí f giữa hai khung; 'flow' thêm vector chuyển động theo khối.
+   * Cắt cảnh cứng giữa hai khung → không nội suy.
+   */
+  async prepareNext(c, rd, cur, want) {
+    const id = c.id;
+    this.nextInfo.delete(id);
+    if (!c.interp || c.interp === 'off' || !rd.peekNext) return;
+    const nxt = rd.peekNext();
+    if (!nxt) return;
+    const f = mixFactor(want, cur.timestamp / 1e6, nxt.timestamp / 1e6, 0.25);
+    if (!(f > 0.002)) return;
+    // khung kế tiếp: RGBA (giải mã CPU) hoặc chính VideoFrame
+    let entry = nxt;
+    if (rd.software && this.copyOk) {
+      const vr = nxt.visibleRect, w = vr.width, h = vr.height;
+      let buf = this.rgbaNext.get(id);
+      if (!buf || buf.length !== w * h * 4) { buf = new Uint8Array(w * h * 4); this.rgbaNext.set(id, buf); }
+      try { await nxt.copyTo(buf, { format: 'RGBA', colorSpace: 'srgb' }); entry = { data: buf, w, h, stamp: nxt.timestamp }; } catch { return; }
+    }
+    // chuyển động / phát hiện cắt: tính một lần cho mỗi cặp khung nguồn
+    const pk = cur.timestamp + '|' + nxt.timestamp;
+    let pair = this.pairMemo.get(id);
+    if (!pair || pair.key !== pk) {
+      const g = this.grayMemo.get(id);
+      const curEntry = this.frames.get(id);
+      const gA = g && g.ts === cur.timestamp ? g.gray : await grayOf(curEntry && (curEntry.data || curEntry.displayWidth) ? curEntry : cur);
+      const gB = await grayOf(entry);
+      this.grayMemo.set(id, { ts: nxt.timestamp, gray: gB });
+      const fl = blockFlow(gA, gB, FLOW_W, FLOW_H);
+      pair = { key: pk, cut: fl.cut, flow: c.interp === 'flow' && !fl.cut ? packFlow(fl) : null };
+      this.pairMemo.set(id, pair);
+      if (fl.cut) this.stats.cuts++;
+    }
+    this.stats.interp++;
+    this.nextInfo.set(id, { entry, f, cut: pair.cut, flow: pair.flow });
+  }
+
   dropClip(id) {
+    this.nextInfo.delete(id); this.rgbaNext.delete(id); this.grayMemo.delete(id); this.pairMemo.delete(id);
     this.rgba.delete(id);
     const rd = this.readers.get(id);
     if (rd) rd.close();
@@ -314,7 +374,7 @@ class ExportProvider {
         const rd = this.readers.get(c.id);
         if (rd) {
           const want = clamp(sourceTime(c, t), 0, Math.max(0, (mdur || 1e9) - 0.001));
-          waits.push(rd.frameAt(want).then((f) => this.present(c.id, rd, f), (err) => {
+          waits.push(rd.frameAt(want).then(async (f) => { await this.present(c.id, rd, f, c); await this.prepareNext(c, rd, f, want); }, (err) => {
             // giải mã lỗi giữa chừng → chuyển clip này sang đường dự phòng
             console.warn('decoder → fallback', err);
             rd.close(); this.readers.set(c.id, null); this.frames.delete(c.id);
@@ -422,8 +482,9 @@ export async function exportVideo(project, opts) {
 
   // ----- hình ảnh -----
   const canvas = document.createElement('canvas');
-  const comp = new Compositor(canvas);
-  comp.resize(w, h);
+  const comp = new Compositor(canvas); comp.syncOnly = true;
+  // renderWidth/renderHeight + post: dựng ở một cỡ rồi cho `post(canvas, i, t)` đổi thành ảnh cỡ w×h trước khi mã hoá (AI tăng độ phân giải, xoá vật thể…)
+  comp.resize(opts.post ? Math.round((opts.renderWidth || w) / 2) * 2 : w, opts.post ? Math.round((opts.renderHeight || h) / 2) * 2 : h);
   const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });
   await document.fonts?.ready;
   await prov.preload(t0);
@@ -443,7 +504,7 @@ export async function exportVideo(project, opts) {
       prof.decode += performance.now() - q; q = performance.now();
       comp.render(project, t, prov);
       prof.render += performance.now() - q; q = performance.now();
-      const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
+      const frame = new VideoFrame(opts.post ? await opts.post(canvas, i, t) : canvas, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
       venc.encode(frame, { keyFrame: i % (fps * 2) === 0 });
       frame.close();
       prof.frame += performance.now() - q; q = performance.now();
@@ -485,7 +546,7 @@ async function exportRealtime(project, opts) {
   project = engineProject(project);
   const { width: w, height: h, fps, t0, t1 } = opts;
   const canvas = document.createElement('canvas');
-  const comp = new Compositor(canvas);
+  const comp = new Compositor(canvas); comp.syncOnly = true;
   comp.resize(w, h);
   const prov = new ExportProvider(project);
   await prov.preload(t0);
@@ -576,7 +637,7 @@ export async function exportImages(project, opts) {
   const total = Math.max(1, Math.round((t1 - t0) * fps));
   if (kind === 'gif' && total > 1500) throw new Error(`GIF quá dài (${total} khung). Hãy rút ngắn, giảm khung hình/giây hoặc dùng vùng In/Out`);
   const canvas = document.createElement('canvas');
-  const comp = new Compositor(canvas);
+  const comp = new Compositor(canvas); comp.syncOnly = true;
   comp.resize(w, h);
   const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });
   await document.fonts?.ready;

@@ -1,9 +1,18 @@
 # 🐵 MinkProCut — Trình biên tập video miễn phí, nhẹ, cho Windows
 
+> ## ⚠️ LƯU Ý QUAN TRỌNG NẾU ĐỊNH THƯƠNG MẠI HOÁ PHẦN MỀM
+> Hai vấn đề giấy phép **chưa được xử lý** (giữ lại tạm thời vì giọng đọc tiếng Việt là chức năng quan trọng). Xử lý chúng **trước khi** bán, thu phí, hoặc phát hành rộng:
+> 1. **espeak-ng (GPL-3.0) nằm trong `web/vendor/piper/piper_phonemize.js`.** Gói npm ghi MIT nhưng bản dựng nhúng espeak-ng. GPL có thể buộc cả chương trình phân phối kèm nó phải theo GPL (mở mã nguồn), mâu thuẫn với `LICENSE` “All rights reserved”. Cách xử lý: thay bộ phiên âm không GPL, hoặc chuyển giấy phép app sang GPL-3.0, hoặc xin ý kiến người am hiểu giấy phép; chưa xác nhận đây có phải vi phạm thật hay không.
+> 2. **Giấy phép từng giọng Piper tiếng Việt** (`vais1000`, `25hours`, `vivos`): mỗi giọng từ một bộ dữ liệu có điều kiện riêng (có loại chỉ phi thương mại hoặc yêu cầu ghi công / chia sẻ tương tự). Đối chiếu model card trên Hugging Face trước khi dùng giọng cho video thương mại.
+>
+> Từ 1.16.0 có thêm một điểm cần xác minh nếu thương mại hoá tính năng *AI xoá vật thể*: bản ONNX của mô hình MI-GAN đóng gói sẵn không khai báo giấy phép (mục 4.8).
+>
+> Chi tiết và các điểm cần xác minh khác: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) mục 4. Đây là ghi chú kỹ thuật, không phải tư vấn pháp lý.
+
 ![MinkProCut](docs/screenshots/01_tong_quan.jpg)
 
 MinkProCut là trình biên tập video kiểu CapCut: **miễn phí 100%**, **không watermark**, **không cần tài khoản**, có **giọng đọc AI tiếng Việt**.
-Ứng dụng chạy trên **Windows 10 / 11** (bộ cài chỉ **3,5 MB**, đã gồm 27 phông chữ), và cũng chạy được ngay trên trình duyệt Chrome / Edge.
+Ứng dụng chạy trên **Windows 10 / 11** (bộ cài **9,6 MB**, đã gồm 27 phông chữ và mô hình nhận diện khuôn mặt), và cũng chạy được ngay trên trình duyệt Chrome / Edge.
 Mọi xử lý (dựng hình, hiệu ứng, giọng đọc, xuất file) đều diễn ra **trên máy bạn**: video không bị tải lên máy chủ nào.
 
 Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào khi mở app, đọc tài liệu khi xuất video, ăn mừng khi xong, và báo lỗi khi có sự cố.
@@ -14,7 +23,7 @@ Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào 
 
 | | |
 |---|---|
-| **Bộ cài** | `MinkProCut_1.14.0_x64-setup.exe` **3,5 MB**, hoặc `MinkProCut_1.14.0_x64_en-US.msi` 4,0 MB *(số đo thật từ bản build CI, đã gồm 27 phông chữ)* |
+| **Bộ cài** | `MinkProCut_1.16.0_x64-setup.exe` và `MinkProCut_1.16.0_x64_en-US.msi` — bản 1.15.0 là **9,6 MB** (`.exe`) và **10,0 MB** (`.msi`) *(số đo thật từ bản build CI; 1.14.0 là 3,5 / 4,0 MB)*. **1.16.0 thêm ~51 MB tài nguyên AI chưa nén** (onnxruntime-web 15 MB + 2 mô hình ONNX 36 MB) nên bộ cài sẽ lớn hơn đáng kể — **đo thật từ build CI 1.16.0: `.exe` 41,6 MB, `.msi` 41,8 MB** |
 | **Yêu cầu** | Windows 10 / 11 64-bit. Dùng **WebView2** có sẵn trong Windows (máy thiếu sẽ được tự cài) |
 | **Quyền** | Cài cho người dùng hiện tại, **không cần quyền Admin** |
 | **Tải về** | Tab **Actions → Build Windows app → Artifacts** (mỗi lần đẩy code), hoặc **Releases** khi gắn tag `v*` |
@@ -32,11 +41,12 @@ Bản Windows có thêm:
 
 | Tối ưu | Cách làm |
 |---|---|
-| 📦 **Bộ cài 3,5 MB** (đã gồm 2 mô hình khử ồn AI + 27 phông chữ) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
+| 📦 **Bộ cài 9,6 MB ở 1.15.0** (1.16.0 thêm ~51 MB tài nguyên AI → đo thật từ CI: 41,6 MB; đã gồm 2 mô hình khử ồn AI, mô hình nhận diện mặt + tách nền và 27 phông chữ) | Dùng **Tauri + WebView2** của Windows, không đóng gói nguyên một trình duyệt Chromium như Electron (thường 80–150 MB) |
 | 🚀 **Giải mã tuần tự WebCodecs khi xuất** | Không "tua" từng khung như thẻ `<video>`: bộ giải mã đọc MP4/MOV/WebM theo từng cửa sổ nhỏ (256 KB–4 MB) và giải mã liên tục, nhanh hơn tua 14–70×. Khung hình được chép sang bộ đệm RGBA dùng lại, không để Chromium giữ bản sao ~500 MB trong GPU. **Xuất nhanh ≈ 2×, RAM khi xuất ~1,1 GB → ~600 MB và không tăng theo độ dài video** |
 | 🎮 **Mã hoá phần cứng (GPU)** | Thử encoder GPU trước (NVENC / Quick Sync / AMF qua Media Foundation của Windows), kiểm tra bằng một khung thật, không được thì chuyển sang CPU. Hỗ trợ H.264, **HEVC (H.265)**, **AV1**, VP9 |
 | 🪶 **Proxy Mode** | Video ≥ 720p tự (hoặc theo yêu cầu) tạo bản nháp 540p, keyframe dày, để xem trước và tua **nhanh 3,5–6×**. Khi xuất luôn dùng file gốc. Tạo lần lượt từng file nên máy không bị đơ |
 | 🧹 **Ảnh thu nhỏ không rò bộ nhớ** | Ảnh timeline lấy từ keyframe và tự đổi YUV → RGB, không qua `drawImage(VideoFrame)` (vốn giữ bản sao lớn). RAM sau khi nhập: 562 → 249 MB |
+| 🎞 **ProRes / DNxHD / 10-bit (FFmpeg tải riêng)** | Định dạng *Chuyên nghiệp* trong hộp thoại Xuất: ProRes 422 Proxy–HQ / 4444, DNxHR, DNxHD, H.264 / HEVC 10-bit cho DaVinci, Premiere… FFmpeg **không nằm trong bộ cài**: bấm *Tải FFmpeg* (~180 MB, kiểm SHA-256) hoặc dùng bản có sẵn trong PATH. Dựng hình bên trong là 8-bit (không tăng dải động / HDR), chưa có alpha. Bản web chỉ lưu MP4 trung gian kèm lệnh FFmpeg |
 | 💾 **Xuất video không giữ trong RAM** | Video được mã hoá và **ghi từng khối xuống ổ đĩa** ngay khi dựng. Âm thanh được trộn và mã hoá **theo từng đoạn 10 giây**, xen kẽ với hình. Xuất video 1 giờ hay 1 phút đều dùng lượng RAM gần như nhau |
 | 🎵 **Bộ đệm âm thanh có giới hạn** | Âm thanh đã giải mã nằm trong bộ đệm **LRU** (448 MB, chế độ tiết kiệm 160 MB). Các file được giải mã **lần lượt từng file** nên RAM không bùng lên khi nhập hàng loạt. Dạng sóng được lưu sẵn, mở lại dự án không phải giải mã lại |
 | 🎞 **Giới hạn bộ giải mã video** | Chỉ giữ tối đa 12 bộ giải mã video (tiết kiệm: 6). Clip ở xa đầu phát được trả bộ giải mã cho hệ thống |
@@ -122,6 +132,12 @@ Bản Windows có thêm:
 | Tính năng | Mô tả |
 |---|---|
 | 📝 **Kịch bản → Video** | Dán kịch bản (mỗi đoạn là 1 cảnh): Mink tự đọc bằng giọng AI, ghép ảnh / video làm nền (có Ken Burns), chèn phụ đề và chuyển cảnh |
+| 🎥 **Dựng đa camera** | Chọn các clip video đặt chồng nhau (mỗi clip một góc máy) → menu Cắt/nối → *Dựng đa camera*: xem các góc cùng lúc, bấm phím **1–9** để cắt sang góc khác khi phát, chọn nguồn tiếng, nút *Đồng bộ theo âm thanh*. Áp dụng = cắt thành đoạn trên timeline, có *Sửa lại*. **Ctrl+Alt+M** |
+| 🔊 **Tự đồng bộ theo âm thanh** | Chọn ≥ 2 clip có tiếng → *Đồng bộ clip đã chọn theo âm thanh* (**Ctrl+Alt+Y**): tương quan chéo GCC-PHAT, bỏ qua kết quả kém tin cậy |
+| 🎛 **Chỉnh màu theo node** | Tab Màu → *Chỉnh màu theo node*: đồ thị node màu nối tiếp / song song, node trộn, qualifier HSL (tối đa 24 node), sơ đồ ngay trong Inspector |
+| 🌈 **HDR → SDR** | Video HDR (PQ / HLG, BT.2020 10-bit) tự được nhận diện và tone-map về SDR trên GPU từ dữ liệu YUV thô — không cắt trắng vùng sáng như trình duyệt (Tab Màu → *HDR → SDR*). **Chỉ là tone-mapping:** dự án và file xuất vẫn SDR 8-bit, không xuất được HDR |
+| 🔍 **AI tăng độ phân giải ×2** | Tab Cơ bản → *AI tăng độ phân giải ×2* cho ảnh / video (Swin2SR, chạy trên máy bằng CPU, không cần mạng, giữ tiếng). **Chậm:** ≈ 4–5 nghìn điểm ảnh gốc/giây (ảnh 640×360 ≈ 1 phút; video rất chậm) — có ước tính, thanh tiến độ và nút Huỷ |
+| 🧽 **AI xoá vật thể** | Vẽ mặt nạ (chữ nhật / elip / vẽ tay, kể cả *Bám mặt nạ theo vật*) → tab Mặt nạ → *AI xoá vật thể* (MI-GAN, chạy trên máy). Ảnh và video. **Giới hạn:** điền từng khung nên video có thể nhấp nháy, vật lớn trên nền phức tạp lộ vết; giấy phép ONNX của MI-GAN chưa đối chiếu (xem `THIRD_PARTY_NOTICES.md` 4.8) |
 | 🔉 **Auto-ducking** | Tự hạ nhạc nền khi có giọng nói, chỉnh được mức giảm (dB) và độ mượt |
 | ◆ **Keyframe cho hiệu ứng** | Mọi tham số số của hiệu ứng (và cường độ) có nút ◆: đặt giá trị tại các mốc, Mink nội suy mượt (8 kiểu easing). Tách clip vẫn giữ nguyên chuyển động |
 | 🎤 **Phụ đề tự động (Whisper)** | Tab Văn bản → Phụ đề → chọn mô hình (Tiny / Base / Small) và ngôn ngữ. **Tiếng Việt nên dùng Small** (đo trên 40 câu FLEURS: sai ~23 % số từ; Base ~43 %; Tiny không dùng được). Nhận dạng giọng nói **ngay trên máy**, ra từng dòng phụ đề đúng mốc từng từ; đúng cả khi clip đổi tốc độ hoặc phát ngược. Lần đầu tải mô hình (40–250 MB) từ Internet, sau đó dùng offline |
@@ -129,9 +145,9 @@ Bản Windows có thêm:
 | 🎯 **Bám vật thể** | Chữ / nhãn dán / ảnh đặt trên video → tab **Cơ bản** → *Bám vật thể*: đặt tâm clip lên vật cần bám, bấm một nút, clip đi theo vật (ghép mẫu NCC dưới điểm ảnh, không cần mô hình AI) và ghi thành keyframe X/Y sửa được. Hỗ trợ video đã phóng to/dịch/xoay/lật/cắt khung, phát ngược, đổi tốc độ. Chỉ bám vị trí |
 | 🧠 **Tách giọng / nhạc bằng AI (Demucs)** | Clip âm thanh / video → tab **Công cụ Pro** → *Tách giọng / nhạc bằng AI*: mô hình **HTDemucs** (Meta) chạy ngay trên máy, ra 2 clip *Giọng* và *Nhạc nền*, dùng được cả nguồn mono, có nút huỷ. Tải mô hình ~180 MB lần đầu rồi dùng offline. Chạy bằng WASM một luồng nên chậm: ~2× thời lượng bài trên CPU 4 nhân (bài 3 phút ≈ 8 phút) |
 | 🎼 **Bỏ giọng / chỉ giữ giọng nhanh** | Clip âm thanh → tab **Công cụ Pro** → *Tách giọng / nhạc nhanh*: trừ hoặc giữ phần chính giữa của bản stereo (giữ nguyên bass). Không phải AI nên không sạch như tách bằng Demucs ở trên; chỉ dùng cho bài stereo thật |
-| 🧩 **Clip lồng nhau (nested)** | Chọn nhiều clip (cả chữ, ảnh, video, âm thanh, nhiều track) → **Ctrl+Alt+G** gom thành một clip lồng: di chuyển, cắt, nhân bản, đổi độ mờ đục / hoà trộn / hiệu ứng / màu / hoạt ảnh / chuyển cảnh như **một lớp duy nhất**, âm lượng chung. Lồng được nhiều tầng. **Ctrl+Alt+Shift+G** mở ra, trả đúng track và thứ tự lớp. Muốn sửa bên trong thì mở ra, chỉnh rồi gom lại |
+| 🧩 **Clip lồng nhau (nested)** | Chọn nhiều clip (cả chữ, ảnh, video, âm thanh, nhiều track) → **Ctrl+Alt+G** gom thành một clip lồng: di chuyển, cắt, nhân bản, đổi độ mờ đục / hoà trộn / hiệu ứng / màu / hoạt ảnh / chuyển cảnh như **một lớp duy nhất**, âm lượng chung. Lồng được nhiều tầng. **Ctrl+Alt+Shift+G** mở ra, trả đúng track và thứ tự lớp. **Nhấp đúp** clip lồng (hoặc **Ctrl+Alt+Enter**) để **sửa trực tiếp bên trong**: timeline hiện các track bên trong, hoàn tác riêng, thanh “Đang sửa bên trong” có nút Thoát; thoát xong clip lồng tự dài / ngắn theo nội dung và toàn bộ lần sửa là một bước hoàn tác của dự án |
 | 🧩 **Dựng nâng cao** | **Nhóm clip** (Ctrl+G) · **cắt ripple** (Shift+kéo mép), **roll** (Alt+kéo mép), **slip** (Alt+kéo thân), **slide** (Alt+Shift+kéo thân) · **phím tắt đổi được** (Trợ giúp → Tuỳ chỉnh phím tắt) · **nhập phông riêng** .ttf/.otf (tự đóng gói theo file .mink) |
-| 📈 **Đường cong & mặt nạ** | Keyframe có **đường cong Bezier** kéo tay (có mẫu sẵn) · **mặt nạ vẽ tự do** (đa giác, làm mềm, đảo ngược) dùng được cả khi xuất |
+| 📈 **Đường cong & mặt nạ** | Keyframe có **đường cong Bezier** kéo tay (có mẫu sẵn) · **mặt nạ vẽ tự do** (đa giác, **tay cầm Bezier riêng từng điểm**, **keyframe điểm** để hình đổi theo thời gian, làm mềm, đảo ngược, **bám theo vật** trong video) dùng được cả khi xuất |
 | 🎚 **Chỉnh âm EQ, vang & nén** | Tab *Âm thanh* của clip: EQ 3 dải, **vang (reverb)** chỉnh lượng / độ dài / độ tối / trễ trước, nén, chặn đỉnh, 7 mẫu nhanh (có *Hội trường*); nghe ngay và giữ nguyên khi xuất |
 | 🖼 **Xuất GIF / chuỗi ảnh · hàng đợi** | Hộp thoại xuất: **GIF động** (bảng màu chung, chỉ ghi vùng thay đổi nên nhẹ), **chuỗi PNG .zip**, và **hàng đợi** để xếp nhiều cấu hình xuất rồi chạy lần lượt |
 | 🖥 **Ghi màn hình & webcam** | Tab Media → **Ghi màn hình** (chọn màn hình, cửa sổ hoặc thẻ; ghi được cả tiếng hệ thống) hoặc **Ghi webcam**, tuỳ chọn ghi kèm micro. Có thanh nổi hiện thời gian và nút dừng; xong tự đưa vào thư viện và timeline |
@@ -146,7 +162,7 @@ Bản Windows có thêm:
 | 〰 **Đường cong tốc độ (speed ramp)** | 8 mẫu (Anh hùng, Viên đạn, Lướt nhanh, Dựng nhịp…) hoặc tự kéo điểm. Hình và **âm thanh** đều theo đường cong, khớp đến ~1 ms; tách clip vẫn giữ đường cong |
 | 📈 **Đường cong màu (curves)** | Tab *Màu* → *Đường cong màu*: bốn đường Sáng / Đỏ / Lục / Lam, kéo điểm, nhấp để thêm, nhấp đúp để xoá; nội suy mượt không gợn sóng, chạy trên GPU, dùng được cho clip lẫn lớp điều chỉnh và khi xuất |
 | 🎚 **Cân bằng màu 3 vùng & HSL theo dải** | Tab *Màu*: pha màu riêng cho vùng tối / giữa / sáng (kiểu “teal & orange”) và chỉnh sắc / bão hoà / độ sáng cho từng nhóm màu (đỏ, cam, vàng, lục, lơ, lam, tím, hồng) — màu khác và vùng xám không đổi; chạy trên GPU và dùng được khi xuất |
-| 📊 **Scopes & khớp màu** | Biểu đồ RGB / waveform / vectorscope trên khung xem trước (nhấp để đổi kiểu); chọn 2 clip để đưa màu clip này về clip kia, ghi thành đường cong màu chỉnh tiếp được |
+| 📊 **Scopes & khớp màu** | Biểu đồ RGB / waveform / RGB parade / vectorscope trên khung xem trước (nhấp để đổi kiểu); chọn 2 clip để đưa màu clip này về clip kia, ghi thành đường cong màu chỉnh tiếp được |
 | 📑 **Mẫu dự án** | Nút *Mẫu* trên thanh trên: lưu khung (kích thước, fps, chữ, nhãn dán, hình vẽ, lớp điều chỉnh, hiệu ứng) và tạo dự án mới từ mẫu bất cứ lúc nào; video / âm thanh / ảnh nhập không nằm trong mẫu |
 | 🔷 **Hình vẽ vector** | Tab *Nhãn dán* → 15 hình (chữ nhật, tròn, sao, tim, mũi tên, khung thoại, khung viền…) với màu nền / viền / độ dày tuỳ chọn; là ảnh SVG nên kéo to vẫn nét |
 | 🖼 **GIF / WebP / APNG động** | Nhập ảnh động như một clip ảnh: các khung phát lặp theo thời gian clip, kéo dài tuỳ ý, áp được hiệu ứng / chuyển động / xuất file |
@@ -188,7 +204,7 @@ Ngoài ra bạn có thể chọn **10 màu nhấn**, **độ bo góc**, **mật 
 
 ## ▶️ Chạy & build từ mã nguồn
 
-**Chạy bản web** (không cần build):
+**Chạy giao diện trong trình duyệt để phát triển / kiểm thử** (không phải bản phát hành; sản phẩm chỉ là bản Windows):
 ```bash
 npm run serve            # hoặc: cd web && python3 -m http.server 8080
 ```
@@ -205,9 +221,9 @@ Build chéo từ Linux (chỉ ra NSIS): cài `mingw-w64` và `nsis`, rồi
 `rustup target add x86_64-pc-windows-gnu && npx tauri build --target x86_64-pc-windows-gnu --bundles nsis`.
 
 Mỗi lần đẩy code, GitHub Actions (`.github/workflows/windows.yml`) tự build trên Windows (MSVC) và đính kèm bộ cài vào mục Artifacts.
-Bản web có thể đưa lên GitHub Pages bằng workflow `pages.yml`.
+Dự án chỉ phát hành bản Windows; không còn triển khai bản web (đã bỏ workflow `pages.yml`).
 
-### Yêu cầu khi dùng bản web
+### Yêu cầu khi chạy giao diện trong trình duyệt (chỉ để phát triển)
 - **Chrome / Edge 113+** (khuyên dùng): đủ WebGL2 + WebCodecs, xuất nhanh nhất
 - Firefox 130+ / Safari 17+: dùng được; nếu thiếu WebCodecs, app tự chuyển sang chế độ ghi thời gian thực (MediaRecorder)
 
@@ -231,6 +247,13 @@ Bản web có thể đưa lên GitHub Pages bằng workflow `pages.yml`.
 | `M`, `I`, `O` | Thêm mốc, điểm In, điểm Out |
 | `+ / -`, `Shift+Z` | Phóng to / thu nhỏ / vừa khung timeline |
 | `Ctrl+E`, `Ctrl+S` | Xuất video, lưu file dự án |
+| `A` / `B` | Công cụ chọn / **dao cắt** (bấm lên clip để cắt) |
+| `P` | Nam châm track chính (khoảng trống tự dồn khít) |
+| `~` (hoặc `` ` ``) | Liên kết / bỏ liên kết hình ↔ tiếng |
+| `Ctrl+Alt+M` | Dựng đa camera (các clip video đã chọn) |
+| `Ctrl+Alt+Y` | Đồng bộ các clip đã chọn theo âm thanh |
+| `Ctrl+Alt+Enter` (hoặc nhấp đúp) | Vào / thoát sửa **bên trong clip lồng** |
+| `Enter` / `Ctrl+Enter` (ô chữ phụ đề) | Tách dòng tại con trỏ / gộp với dòng sau |
 | `?` hoặc `F1` | Trợ giúp |
 
 ---
@@ -247,7 +270,8 @@ web/                      ứng dụng (HTML/CSS/JS thuần, không cần build)
   js/engine/                phát xem trước, xuất video (WebCodecs + ghi luồng)
   js/tts/                   Piper TTS, chuẩn hoá tiếng Việt, giọng + phụ đề, kịch bản → video
   js/tools/                 nhịp, khoảng lặng, đổi giọng, phụ đề, công cụ pro,
-                            loudness.js (LUFS), scenes.js (tách cảnh), denoise.js (khử ồn AI)
+                            loudness.js (LUFS), scenes.js (tách cảnh), denoise.js (khử ồn AI),
+                            onnx.js + upscale.js + inpaint.js (AI tăng độ phân giải / xoá vật thể)
   js/media/                 thư viện media, decoder.js (WebCodecs + MP4/WebM), proxy.js
   js/ui/                    timeline, preview, inspector, bảng, hộp thoại, icon, chủ đề
   assets/                   logo, icon, linh vật Mink
@@ -262,7 +286,8 @@ docs/screenshots/         hình minh hoạ
 - [mp4box.js](https://github.com/gpac/mp4box.js): BSD-3-Clause, © GPAC
 - [web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor): MIT; mô hình [RNNoise](https://github.com/xiph/rnnoise) (BSD-3-Clause) và [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT; bản WASM kèm pffft theo giấy phép FFTPACK)
 - [Tauri](https://tauri.app): MIT / Apache-2.0
-- [ONNX Runtime Web](https://github.com/microsoft/onnxruntime): MIT, tải từ CDN
+- [ONNX Runtime Web](https://github.com/microsoft/onnxruntime): MIT — 1.31.1 đóng gói trong `web/vendor/onnx/` (AI tăng độ phân giải / xoá vật thể); bản 1.18.0 tải từ CDN cho Demucs / Piper
+- Mô hình [Swin2SR](https://github.com/mv-lab/swin2sr) lightweight ×2 (Apache-2.0) và [MI-GAN](https://github.com/Picsart-AI-Research/MI-GAN) (MIT; bản ONNX của bên thứ ba chưa rõ giấy phép) đóng gói trong `web/vendor/models/`
 - [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) và mô hình Selfie Segmenter: Apache-2.0 (tải từ Internet khi dùng *Tách nền AI*)
 - [Demucs](https://github.com/facebookresearch/demucs) (MIT, Meta): mô hình HTDemucs bản ONNX từ [timcsy/demucs-web-onnx](https://huggingface.co/timcsy/demucs-web-onnx) (tải khi dùng *Tách giọng AI*)
 - [transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0) và mô hình [Whisper](https://github.com/openai/whisper) (MIT) của OpenAI (tải khi dùng *Phụ đề tự động*)

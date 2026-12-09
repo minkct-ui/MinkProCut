@@ -11,6 +11,7 @@ export const PREF_DEFAULTS = {
   newAspect: 'auto',  // tỉ lệ của dự án mới ('auto' = giữ tỉ lệ đang dùng)
   fps: 30,            // tốc độ khung của dự án mới
   quality: 0.5,       // chất lượng xem trước mặc định
+  mainMagnet: false,  // nam châm track chính (P): khoảng trống trên track chính tự dồn khít
   confirmDelete: false, // hỏi trước khi xoá nhiều clip cùng lúc
 };
 export const prefs = { ...PREF_DEFAULTS };

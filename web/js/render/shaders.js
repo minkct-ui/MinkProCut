@@ -105,6 +105,7 @@ uniform float u_maskRot, u_maskFeather, u_maskRound, u_maskInv;
 uniform vec2 u_size;
 uniform sampler2D u_bg; uniform vec3 u_bgp; uniform float u_bgInv;
 uniform sampler2D u_pm; uniform vec2 u_pmp; // mặt nạ vẽ tay: x = bật, y = đảo ngược
+uniform vec4 u_pmt; uniform vec2 u_pmc; // bám mặt nạ vẽ tay: (dịch x, dịch y, xoay rad theo chiều kim đồng hồ, phóng) quanh trọng tâm u_pmc (toạ độ 0..1, y xuống)
 vec2 chromaVec(vec3 c){ return vec2(-0.1687*c.r - 0.3313*c.g + 0.5*c.b, 0.5*c.r - 0.4187*c.g - 0.0813*c.b); }
 float maskAlpha(vec2 uv){
   if (u_maskType < 0.5) return 1.0;
@@ -149,11 +150,47 @@ void main(){
   }
   if (u_doGrade > 0.5) c.rgb = grade(c.rgb, v_uv);
   if (u_pmp.x > 0.5) {
-    float pm = texture(u_pm, vec2(v_uv.x, 1.0 - v_uv.y)).r;
+    vec2 pq = vec2(v_uv.x, 1.0 - v_uv.y);
+    if (u_pmt.x != 0.0 || u_pmt.y != 0.0 || u_pmt.z != 0.0 || u_pmt.w != 1.0) { // mặt nạ đã bị dời: lấy mẫu ngược
+      float asp = u_size.x / max(u_size.y, 1.0); vec2 r = (pq - u_pmc - u_pmt.xy) * vec2(asp, 1.0);
+      float cs = cos(-u_pmt.z), sn = sin(-u_pmt.z); r = vec2(r.x * cs - r.y * sn, r.x * sn + r.y * cs) / max(u_pmt.w, 1e-3);
+      pq = u_pmc + r / vec2(asp, 1.0);
+    }
+    float pm = pq.x < 0.0 || pq.x > 1.0 || pq.y < 0.0 || pq.y > 1.0 ? 0.0 : texture(u_pm, pq).r;
     c.a *= u_pmp.y > 0.5 ? 1.0 - pm : pm;
   }
   c.a *= maskAlpha(v_uv) * u_opacity;
   outColor = vec4(clamp(c.rgb, 0.0, 1.0) * c.a, c.a);
+}`;
+
+/** Nội suy khung (slow-motion): trộn A và B tại f, tuỳ chọn kéo theo vector chuyển động theo khối (u_flow: texture RG32F gx×gy, hàng 0 ở TRÊN ảnh, vx / vy chuẩn hoá) */
+export const INTERP_FS = HEAD + `
+uniform sampler2D u_a; uniform sampler2D u_b; uniform sampler2D u_flow; uniform float u_f; uniform float u_useFlow; uniform vec2 u_grid;
+// vector chuyển động (hệ toạ độ uv) của khối chứa điểm p, định nghĩa trong toạ độ của khung A
+vec3 flowAt(vec2 p){
+  ivec2 g = ivec2(u_grid + 0.5);
+  ivec2 ix = clamp(ivec2(int(p.x * u_grid.x), int((1.0 - p.y) * u_grid.y)), ivec2(0), g - 1);
+  vec3 t = texelFetch(u_flow, ix, 0).rgb;
+  return vec3(t.x, -t.y, t.z); // trục y của ảnh hướng xuống, của uv hướng lên; z = độ tin cậy
+}
+void main(){
+  vec2 p = v_uv, v = vec2(0.0); float conf = 1.0;
+  if (u_useFlow > 0.5) {
+    // tìm điểm p của khung A sao cho p + f·v(p) = v_uv (lặp điểm bất động; vật chuyển động nên vector phải tra ở chỗ vật ĐANG Ở trong A)
+    for (int i = 0; i < 3; i++) { v = flowAt(p).xy; p = v_uv - u_f * v; }
+    vec3 t = flowAt(p); v = t.xy; conf = t.z;
+  }
+  vec4 A = texture(u_a, p);
+  vec4 B = texture(u_b, p + v);
+  vec4 o = mix(A, B, u_f);
+  if (u_useFlow > 0.5) {
+    // che khuất / vector sai: hai mẫu đã dịch theo chuyển động vẫn khác hẳn nhau VÀ khối khớp kém → không trộn (gây bóng mờ), lấy khung gần hơn tại chỗ không dịch
+    float d = length(A.rgb - B.rgb);
+    float bad = smoothstep(0.4, 0.8, d) * (1.0 - smoothstep(0.15, 0.4, conf));
+    vec4 near = u_f < 0.5 ? texture(u_a, v_uv) : texture(u_b, v_uv);
+    o = mix(o, near, bad);
+  }
+  outColor = o;
 }`;
 
 export const COPY_FS = HEAD + `
@@ -188,6 +225,59 @@ void main(){
   }
   c.rgb = grade(c.rgb, v_uv);
   outColor = mix(o, premul(c), u_mix);
+}`;
+
+// Chỉnh màu theo node: một node màu = bộ chỉnh màu đầy đủ (GRADE) + bộ chọn vùng (qualifier: sắc · bão hoà · độ sáng) + mức trộn
+//   u_qa = (sắc tâm °, nửa độ rộng °, độ mềm °, bật) · u_qb = (bão hoà từ, đến, mềm, đảo) · u_qc = (sáng từ, đến, mềm, xem mặt nạ)
+export const NODE_FS = HEAD + GRADE + `
+uniform sampler2D u_tex; uniform float u_mix;
+uniform vec4 u_qa, u_qb, u_qc;
+float band(float x, float lo, float hi, float soft){ return smoothstep(lo - soft, lo, x) * (1.0 - smoothstep(hi, hi + soft, x)); }
+void main(){
+  vec4 o = texture(u_tex, v_uv);
+  vec4 s = unpremul(o);
+  vec3 c = s.rgb;
+  float key = 1.0;
+  if (u_qa.w > 0.5) {
+    vec3 hv = rgb2hsv(clamp(c, 0.0, 1.0));
+    float hd = abs(hv.x * 360.0 - u_qa.x); hd = min(hd, 360.0 - hd);
+    float kh = (1.0 - smoothstep(u_qa.y, u_qa.y + max(u_qa.z, 0.5), hd)) * smoothstep(0.02, 0.1, hv.y); // vùng xám không có sắc → không chọn theo sắc
+    if (u_qa.y >= 179.5) kh = 1.0; // dải sắc phủ hết vòng màu: bỏ khoá sắc (cho phép chọn thuần theo bão hoà / sáng)
+    key = kh * band(hv.y, u_qb.x, u_qb.y, max(u_qb.z, 1e-3)) * band(luma(c), u_qc.x, u_qc.y, max(u_qc.z, 1e-3));
+    if (u_qb.w > 0.5) key = 1.0 - key;
+  }
+  if (u_qc.w > 0.5) { outColor = vec4(vec3(key) * s.a, s.a); return; } // xem mặt nạ (trắng = được chọn)
+  if (abs(u_g[13]) > 0.001) {
+    vec2 t = 1.0 / u_res;
+    vec4 b = (texture(u_tex, v_uv + vec2(t.x,0)) + texture(u_tex, v_uv - vec2(t.x,0)) + texture(u_tex, v_uv + vec2(0,t.y)) + texture(u_tex, v_uv - vec2(0,t.y))) * 0.25;
+    c = clamp(c + (c - unpremul(b).rgb) * u_g[13] * 3.0, 0.0, 1.0);
+  }
+  vec3 g = grade(c, v_uv);
+  outColor = premul(vec4(mix(s.rgb, g, clamp(key * u_mix, 0.0, 1.0)), s.a));
+}`;
+
+// Node trộn: tối đa 4 đầu vào, hệ số u_gain[i]; u_mode 0 trung bình có trọng số · 1 cộng · 2 screen · 3 nhân
+export const MIXER_FS = HEAD + `
+uniform sampler2D u_t0, u_t1, u_t2, u_t3;
+uniform float u_n, u_mode; uniform float u_gain[4];
+void main(){
+  vec4 a[4];
+  a[0] = unpremul(texture(u_t0, v_uv)); a[1] = unpremul(texture(u_t1, v_uv)); a[2] = unpremul(texture(u_t2, v_uv)); a[3] = unpremul(texture(u_t3, v_uv));
+  int n = int(u_n + 0.5);
+  vec3 r = vec3(0.0); float al = 0.0, wsum = 0.0;
+  if (u_mode > 2.5) r = vec3(1.0); else if (u_mode > 1.5) r = vec3(1.0);
+  for (int i = 0; i < 4; i++) {
+    if (i >= n) break;
+    float g = u_gain[i];
+    if (u_mode < 0.5) { r += a[i].rgb * g; wsum += g; }
+    else if (u_mode < 1.5) r += a[i].rgb * g;
+    else if (u_mode < 2.5) r *= (1.0 - clamp(a[i].rgb * g, 0.0, 1.0));
+    else r *= mix(vec3(1.0), a[i].rgb, clamp(g, 0.0, 1.0));
+    al = max(al, a[i].a);
+  }
+  if (u_mode < 0.5) r /= max(wsum, 1e-4);
+  else if (u_mode > 1.5 && u_mode < 2.5) r = 1.0 - r;
+  outColor = premul(vec4(clamp(r, 0.0, 1.0), al));
 }`;
 
 export const BLEND_MODES = {
@@ -557,6 +647,7 @@ vec4 effect(vec2 uv){
   vec4 c = tex(u); return vec4(tex(u + d).r, c.g, tex(u - d).b, c.a);
 }` },
   lut: { name: 'LUT màu (.cube)', cat: 'Pro', icon: '🎨', special: 'lut', params: [] },
+  nodegrade: { name: 'Chỉnh màu theo node', cat: 'Pro', icon: '🎛', special: 'nodes', params: [] },
   custom: { name: 'GLSL tuỳ chỉnh', cat: 'Pro', icon: '🧪', custom: true, params: [P('p0', 'Tham số A', 0, 100, 50), P('p1', 'Tham số B', 0, 100, 50), C('color', 'Màu', '#ffffff')] },
 };
 
@@ -704,8 +795,8 @@ export function parseCube(text) {
 for (const [k, v] of Object.entries(EFFECT_CAT_OVERRIDE)) if (EFFECTS[k]) EFFECTS[k].cat = v;
 // Hiệu ứng 'Pro' (LUT, GLSL) luôn đứng cuối: chèn hiệu ứng mới trước chúng
 {
-  const pro = { lut: EFFECTS.lut, custom: EFFECTS.custom };
-  delete EFFECTS.lut; delete EFFECTS.custom;
+  const pro = { lut: EFFECTS.lut, nodegrade: EFFECTS.nodegrade, custom: EFFECTS.custom };
+  delete EFFECTS.lut; delete EFFECTS.nodegrade; delete EFFECTS.custom;
   Object.assign(EFFECTS, EXTRA_EFFECTS, pro);
 }
 Object.assign(TRANSITIONS, EXTRA_TRANSITIONS, MORE_TRANSITIONS);

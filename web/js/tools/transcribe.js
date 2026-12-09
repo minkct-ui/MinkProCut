@@ -1,5 +1,5 @@
 // Phụ đề tự động: nhận dạng giọng nói (Whisper) ngay trên máy rồi đặt thành clip chữ có mốc thời gian
-import { state, commit, toast } from '../core/store.js';
+import { state, commit } from '../core/store.js';
 import { findClip, createTrack, visualTracks, timelineTime, srcRange, clipEnd } from '../core/model.js';
 import { pcmSource } from './denoise.js';
 import { addTextClip } from '../core/actions.js';

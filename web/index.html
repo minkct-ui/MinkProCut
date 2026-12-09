@@ -88,7 +88,15 @@
   <div class="hsplit" id="hsplit" title="Kéo để đổi kích thước"></div>
 
   <section class="timeline-wrap" id="timelineWrap">
+    <div class="scopebar" id="scopeBar" hidden></div>
     <div class="tl-toolbar">
+      <div class="tgroup" data-g="Công cụ">
+        <button class="ibtn on" id="tToolSel" data-i="pointer" title="Công cụ chọn (A)"></button>
+        <button class="ibtn" id="tToolBlade" data-i="blade" title="Dao cắt (B): bấm lên clip để cắt tại điểm bấm"></button>
+        <button class="ibtn" id="tMainMagnet" data-i="mainmag" title="Nam châm track chính (P): khoảng trống trên track chính tự dồn khít"></button>
+        <button class="ibtn" id="tLink" data-i="link" title="Liên kết / bỏ liên kết hình ↔ tiếng (~)"></button>
+      </div>
+      <span class="sep"></span>
       <div class="tgroup" data-g="Chỉnh sửa">
         <button class="ibtn" id="tSplit" data-i="scissors" data-label title="Tách tại đầu phát (Ctrl+B)">Tách</button>
         <button class="ibtn" id="tDelete" data-i="trash" data-label title="Xoá (Delete)">Xoá</button>
@@ -104,6 +112,7 @@
         <button class="ibtn" id="tUngroup" data-i="ungroup" title="Bỏ nhóm (Ctrl+Shift+G)"></button>
         <button class="ibtn" id="tCompound" data-i="compound" title="Gom thành clip ghép (Alt+G)"></button>
         <button class="ibtn" id="tUncompound" data-i="uncompound" title="Mở clip lồng (Ctrl+Alt+Shift+G)"></button>
+        <button class="ibtn" id="tEditCompound" data-i="edit" title="Sửa bên trong clip lồng (Ctrl+Alt+Enter hoặc nhấp đúp clip lồng)"></button>
       </div>
       <span class="sep"></span>
       <div class="tgroup" data-g="Đánh dấu">

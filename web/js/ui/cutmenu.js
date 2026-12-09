@@ -19,6 +19,8 @@ const ITEMS = [
   ['Âm thanh', [
     ['detachAudio', '♪ Tách âm thanh khỏi video', 'detachAudio'],
     ['smooth', '〰 Làm mượt chỗ nối âm thanh (fade 40 ms)', null],
+    ['syncAudio', '🔊 Đồng bộ clip đã chọn theo âm thanh (clip đầu = chuẩn)', 'syncAudio'],
+    ['multicam', '🎥 Dựng đa camera (các clip video đã chọn là các góc máy)…', 'multicam'],
     ['audioTool', '🎵 Gộp / chia file âm thanh, lưu MP3…', null],
   ]],
 ];

@@ -47,6 +47,7 @@ export class Preview {
     this.guides = document.getElementById('guides');
     this.overlay = document.getElementById('overlay');
     this.comp = new Compositor(this.canvas);
+    this.comp.onAsync = () => player.requestRender(); // khung HDR chuyển xong → dựng lại
     this.comp.onRestored = () => { toast('Đã khôi phục bộ dựng GPU', 'ok'); this.layout(); };
     player.init(this.comp);
     bus.on('perf', () => this.layout());
@@ -60,8 +61,8 @@ export class Preview {
     bus.on('rendered', () => { this.drawOverlay(); this.scopes(); });
     const sc = document.getElementById('histo'); // nhấp vào biểu đồ để đổi kiểu: histogram → waveform → vectorscope
     if (sc) {
-      sc.style.cursor = 'pointer'; sc.title = 'Nhấp để đổi kiểu: biểu đồ RGB / waveform / vectorscope';
-      sc.addEventListener('click', () => { state.scopeMode = ({ histo: 'wave', wave: 'vector', vector: 'histo' })[state.scopeMode || 'histo']; this.lastScope = 0; this.scopes(); });
+      sc.style.cursor = 'pointer'; sc.title = 'Nhấp để đổi kiểu: biểu đồ RGB / waveform / RGB parade / vectorscope';
+      sc.addEventListener('click', () => { state.scopeMode = ({ histo: 'wave', wave: 'parade', parade: 'vector', vector: 'histo' })[state.scopeMode || 'histo']; this.lastScope = 0; this.scopes(); });
     }
     bus.on('selection', () => this.drawOverlay());
     bus.on('meter', (pk) => { this.meter.style.height = Math.min(100, Math.sqrt(pk) * 100) + '%'; });
@@ -219,10 +220,11 @@ export class Preview {
     const c = document.getElementById('histo');
     const mode = state.scopeMode || 'histo';
     const label = document.querySelector('#scopes .scope-label');
-    if (label) label.textContent = { histo: 'Biểu đồ RGB', wave: 'Waveform (độ sáng)', vector: 'Vectorscope (màu)' }[mode] + ' · nhấp để đổi';
+    if (label) label.textContent = { histo: 'Biểu đồ RGB', wave: 'Waveform (độ sáng)', parade: 'RGB parade', vector: 'Vectorscope (màu)' }[mode] + ' · nhấp để đổi';
     const g = c.getContext('2d');
     g.clearRect(0, 0, 256, 110);
     if (mode === 'wave') return drawWaveform(g, px, 160, 90);
+    if (mode === 'parade') return drawParade(g, px, 160, 90);
     if (mode === 'vector') return drawVectorscope(g, px);
     const bins = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
     for (let i = 0; i < px.length; i += 4) {
@@ -270,6 +272,40 @@ function drawWaveform(g, px, w, h) {
   g.putImageData(img, 0, 0);
   g.strokeStyle = '#ffffff30'; g.lineWidth = 1;
   for (const f of [0, 0.25, 0.5, 0.75, 1]) { const y = Math.round(5 + (1 - f) * 100) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+}
+
+/**
+ * RGB parade: ba waveform đặt cạnh nhau (R | G | B), mỗi kênh một vùng rộng ⌊W/3⌋ cột. Dùng để thấy kênh nào lệch
+ * (ví dụ nền ngả xanh → vùng B cao hơn R) mà waveform độ sáng không cho thấy. Trả về 3 mảng tích luỹ W3×H.
+ */
+export function paradeData(px, w, h, W3 = 85, H = 110) {
+  const acc = [new Float32Array(W3 * H), new Float32Array(W3 * H), new Float32Array(W3 * H)];
+  for (let x = 0; x < w; x++) {
+    const X = Math.min(W3 - 1, Math.floor((x * W3) / w));
+    for (let y = 0; y < h; y++) {
+      const i = (y * w + x) * 4;
+      for (let c = 0; c < 3; c++) acc[c][(H - 1 - Math.min(H - 1, Math.round((px[i + c] / 255) * (H - 1)))) * W3 + X] += 1;
+    }
+  }
+  return acc;
+}
+function drawParade(g, px, w, h) {
+  const W = 256, H = 110, W3 = 85, acc = paradeData(px, w, h, W3, H);
+  const col = [[255, 70, 70], [70, 255, 110], [70, 140, 255]];
+  const img = g.createImageData(W, H);
+  for (let c = 0; c < 3; c++) {
+    let max = 1; for (const v of acc[c]) if (v > max) max = v;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W3; x++) {
+      const a = Math.min(1, Math.sqrt(acc[c][y * W3 + x] / max) * 1.6);
+      if (a <= 0) continue;
+      const k = (y * W + c * (W3 + 0) + x) * 4;
+      img.data[k] = col[c][0]; img.data[k + 1] = col[c][1]; img.data[k + 2] = col[c][2]; img.data[k + 3] = a * 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  g.strokeStyle = '#ffffff30'; g.lineWidth = 1;
+  for (const f of [0, 0.25, 0.5, 0.75, 1]) { const y = Math.round(5 + (1 - f) * 100) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.beginPath(); g.moveTo(W3 + 0.5, 0); g.lineTo(W3 + 0.5, H); g.moveTo(2 * W3 + 0.5, 0); g.lineTo(2 * W3 + 0.5, H); g.stroke();
 }
 
 /** Vectorscope: Cb/Cr (BT.709) của từng điểm ảnh, tâm = không màu, càng xa tâm càng bão hoà */

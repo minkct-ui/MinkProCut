@@ -24,7 +24,7 @@ import { thumbTile, makeDraggable } from './thumbtile.js';
 import { SHAPES, shapeSVG } from '../core/shapes.js';
 import { TRANSLATE_LANGS, translateSubtitles, stopTranslate } from '../tools/translate.js';
 import { icon, mascot, MASCOT } from './icons.js';
-import { toggleRecording, recordSupport, isRecording } from './recorder.js';
+import { toggleRecording, recordSupport } from './recorder.js';
 import { EMOJI_GROUPS } from '../core/emojis.js';
 import { listOverlays, importOverlays, removeOverlay, addOverlayClip } from '../store/overlays.js';
 import { listAssets, importBundle, removeAsset, clearAssets, assetBlob, addAssetClip } from '../store/assetlib.js';
@@ -588,7 +588,7 @@ export class Panels {
 
   // ---------- Hiệu ứng ----------
   p_effects(el) {
-    el.append(h('h3', {}, 'Hiệu ứng ', h('span', { class: 'dim small' }, `${Object.keys(EFFECTS).length - 2} hiệu ứng · ${new Set(Object.entries(EFFECTS).map(([k, d]) => d.fam || k)).size - 2} kiểu`)));
+    el.append(h('h3', {}, 'Hiệu ứng ', h('span', { class: 'dim small' }, `${Object.keys(EFFECTS).length - 3} hiệu ứng · ${new Set(Object.entries(EFFECTS).map(([k, d]) => d.fam || k)).size - 3} kiểu`)));
     el.append(h('div', { class: 'hint' }, 'Kéo hiệu ứng thả lên clip (hoặc lên timeline để tạo lớp hiệu ứng 3 giây), hoặc nhấp để thêm vào clip đang chọn. Rê chuột để xem chuyển động.'));
     el.append(h('button', { class: 'btn small block', onclick: () => addAdjustLayer() }, '＋ Lớp điều chỉnh trống'));
     catalog(el, {

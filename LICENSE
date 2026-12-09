@@ -1,0 +1,30 @@
+Copyright (c) 2026 MinkProCut contributors. All rights reserved.
+Bản quyền (c) 2026 MinkProCut contributors. Bảo lưu mọi quyền.
+
+Mã nguồn, hiệu ứng, bộ lọc, chuyển cảnh, hình ảnh và tài liệu do dự án MinkProCut
+tự tạo ra (mọi thứ trong kho này, trừ các thành phần bên thứ ba nêu dưới đây)
+được công bố để xem. Không có giấy phép nào được cấp: nếu chưa có văn bản cho phép
+của chủ sở hữu bản quyền, không ai được sao chép, sửa đổi, phân phối lại, đăng tải
+lại, bán hay dùng cho mục đích thương mại phần nào của chúng.
+
+All code, effects, filters, transitions, images and documentation created by the
+MinkProCut project (everything in this repository except the third-party components
+listed below) is made available for viewing only. No licence is granted: without
+written permission from the copyright holder, no part of it may be copied, modified,
+redistributed, republished, sold or used commercially.
+
+Thành phần bên thứ ba / Third-party components
+-----------------------------------------------
+Các thành phần bên thứ ba đi kèm hoặc được tải lúc chạy giữ nguyên giấy phép và
+bản quyền riêng của chúng; giấy phép này không thu hồi hay thay đổi các quyền mà
+những giấy phép đó trao cho bạn. Danh sách và điều kiện: THIRD_PARTY_NOTICES.md
+và các file LICENSE trong web/vendor/.
+
+Third-party components bundled with or loaded by this software remain under their
+own licences and copyrights; this notice does not revoke or alter the rights those
+licences give you. See THIRD_PARTY_NOTICES.md and the LICENSE files under web/vendor/.
+
+Phần mềm được cung cấp "nguyên trạng", không bảo hành dưới bất kỳ hình thức nào.
+The software is provided "as is", without warranty of any kind.
+
+Lưu ý thương mại / Commercial note: espeak-ng (GPL-3.0) trong web/vendor/piper/piper_phonemize.js và giấy phép từng giọng Piper chưa được xử lý; xem README.md và THIRD_PARTY_NOTICES.md mục 4 trước khi thương mại hoá. / The espeak-ng (GPL-3.0) code inside web/vendor/piper/piper_phonemize.js and the per-voice Piper licences are unresolved; see README.md and THIRD_PARTY_NOTICES.md section 4 before any commercial use.

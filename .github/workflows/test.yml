@@ -1,0 +1,73 @@
+name: Kiểm thử trình duyệt
+
+# Chạy bộ kiểm thử Playwright (tests/browser/*.cjs) cho mọi pull request và mỗi lần đẩy vào main.
+# Không dùng GPU thật: WebGL chạy bằng SwiftShader nên kết quả đối chiếu theo điểm ảnh có thể lệch rất nhỏ so với máy thật.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-ffmpeg:
+    # lõi tải / chạy FFmpeg (src-tauri/ffmpeg_core): chỉ dùng thư viện chuẩn, kiểm thử không cần Tauri hay mạng
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --manifest-path src-tauri/ffmpeg_core/Cargo.toml
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Cài Playwright + Chromium
+        run: |
+          npm i -g playwright
+          playwright install --with-deps chromium
+
+      - name: FFmpeg + ffprobe cho bài kiểm thử xuất ProRes / DNxHD / 10-bit
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Tải ảnh chân dung cho bài kiểm thử khuôn mặt (ảnh công khai của MediaPipe, không nằm trong repo)
+        run: |
+          mkdir -p "$RUNNER_TEMP/face"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/face/portrait.jpg" https://storage.googleapis.com/mediapipe-assets/portrait.jpg
+          echo "FACE_IMG=$RUNNER_TEMP/face/portrait.jpg" >> "$GITHUB_ENV"
+
+      - name: Chạy toàn bộ kịch bản
+        env:
+          JOBS: 2
+          JSON: ${{ runner.temp }}/ket-qua.json
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          node tests/run_all.cjs
+
+      - name: Tóm tắt
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/ket-qua.json" ] && node -e "
+            const r=require(process.argv[1]);const s=r.summary;
+            const rows=r.results.map(x=>'| '+x.name+' | '+x.s+(x.kind?' ('+x.kind+')':'')+' | '+x.sec+'s |').join('\n');
+            console.log('### Kiểm thử trình duyệt\n\nĐạt '+s.pass+' (assert '+s.passAssert+', chỉ kiểm lỗi trang '+s.passErrorsOnly+') · hỏng '+s.fail+' · bỏ qua '+s.skip+'\n\n| Bài | Kết quả | Thời gian |\n|---|---|---|\n'+rows)" "$RUNNER_TEMP/ket-qua.json" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Lưu kết quả
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ket-qua-kiem-thu
+          path: ${{ runner.temp }}/ket-qua.json
+          if-no-files-found: ignore

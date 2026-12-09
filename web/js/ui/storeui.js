@@ -15,7 +15,7 @@ import { clipAnimGroups } from '../core/clipanim.js';
 /** Mọi mục có ảnh minh họa động: [loại, id, định nghĩa] */
 function allItems() {
   const out = [];
-  for (const [id, d] of Object.entries(EFFECTS)) if (id !== 'lut' && id !== 'custom') out.push(['fx', id, d]);
+  for (const [id, d] of Object.entries(EFFECTS)) if (id !== 'lut' && id !== 'custom' && id !== 'nodegrade') out.push(['fx', id, d]);
   for (const [id, d] of Object.entries(TRANSITIONS)) out.push(['tr', id, d]);
   for (const [id, d] of Object.entries(FILTERS)) if (id !== 'none') out.push(['filter', id, d]);
   for (const [id, d] of Object.entries(TEXT_PRESETS)) out.push(['text', id, d]);

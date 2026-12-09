@@ -1,8 +1,7 @@
 // Nhận diện khuôn mặt chạy trên máy: MediaPipe Face Landmarker (Google, Apache-2.0, ~3,7 MB, 478 điểm gồm cả mống mắt).
-// Dùng cho: làm đẹp tự động, khử mắt đỏ theo vị trí mắt, căn chỉnh khuôn mặt. Không gửi hình lên mạng; mô hình tải 1 lần rồi lưu cache.
-const VER = '0.10.21';
-const TV_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`;
-const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`;
+// Dùng cho: làm đẹp tự động, khử mắt đỏ theo vị trí mắt, căn chỉnh khuôn mặt, đổi khung bám mặt. Không gửi hình lên mạng.
+// Mô hình + thư viện ĐÓNG GÓI SẴN trong web/vendor/mediapipe/ (xem tools/mediapipe.js); thiếu thì rơi về CDN.
+import { loadVision, loadModelBytes } from './mediapipe.js';
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task';
 const CACHE = 'minkprocut-face-v1';
 
@@ -11,27 +10,14 @@ let P = null, lm = null; const listeners = new Set();
 export const onFaceState = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const set = (status, error = null) => { faceState.status = status; faceState.error = error; for (const f of listeners) f(faceState); };
 
-async function modelBytes() {
-  let cache = null;
-  try { cache = await caches.open(CACHE); } catch {}
-  let res = cache && (await cache.match(MODEL_URL));
-  if (!res) {
-    res = await fetch(MODEL_URL);
-    if (!res.ok) throw new Error(`Tải mô hình thất bại (${res.status})`);
-    cache?.put(MODEL_URL, res.clone()).catch(() => {});
-  }
-  return new Uint8Array(await res.arrayBuffer());
-}
-
 /** Tải thư viện + mô hình khuôn mặt (1 lần). Gọi nhiều lần an toàn. */
 export function loadFace() {
   if (lm) return Promise.resolve(lm);
   if (P) return P;
   set('loading');
   P = (async () => {
-    const tv = await import(/* @vite-ignore */ TV_URL);
-    const files = await tv.FilesetResolver.forVisionTasks(WASM_URL);
-    const buf = await modelBytes();
+    const { tv, files } = await loadVision();
+    const buf = await loadModelBytes('face_landmarker.task', MODEL_URL, CACHE);
     lm = await tv.FaceLandmarker.createFromOptions(files, {
       baseOptions: { modelAssetBuffer: buf, delegate: 'CPU' },
       runningMode: 'IMAGE', numFaces: 4, minFaceDetectionConfidence: 0.4, minFacePresenceConfidence: 0.4,

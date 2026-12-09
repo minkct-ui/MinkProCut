@@ -1,8 +1,17 @@
 # Kiểm thử
 
-Không có khung test chung: mỗi file là một kịch bản chạy trong **Chromium không giao diện** (Playwright), tự phục vụ thư mục `web/` qua `page.route` tại `http://localhost:8123` (localhost là secure context nên WebCodecs hoạt động). WebGL chạy bằng SwiftShader (cờ `--use-gl=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`). Mỗi kịch bản in một dòng JSON kết quả — **đọc kết quả và so với kỳ vọng ghi trong file**, không có assert tự động.
+Không có khung test chung: mỗi file là một kịch bản chạy trong **Chromium không giao diện** (Playwright), tự phục vụ thư mục `web/` qua `page.route` tại `http://localhost:8123` (localhost là secure context nên WebCodecs hoạt động). WebGL chạy bằng SwiftShader (cờ `--use-gl=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`). Mỗi kịch bản in một dòng JSON kết quả — **một phần** bài có assert tự kiểm (in `OK …` hoặc thoát mã ≠ 0); bài còn lại phải đọc kết quả và so với kỳ vọng ghi trong file.
 
-## Chạy
+## Chạy tất cả
+```bash
+NODE_PATH=$(npm root -g) FACE_IMG=/đường/dẫn/portrait.jpg JOBS=3 node tests/run_all.cjs
+node tests/run_all.cjs scopes tracker   # chỉ vài bài
+```
+`run_all.cjs` phân loại từng bài: **PASS [assert]** (có dòng `OK`), **PASS [chỉ lỗi]** (không lỗi trang, nhưng bài chưa có assert nên chưa chứng minh kết quả đúng), **FAIL**, **SKIP** (`store_sheet` chỉ để xem ảnh, `translate_ui` cần Internet, `face` cần `FACE_IMG`). Thoát mã 1 nếu có bài hỏng. Biến: `JOBS`, `TIMEOUT` (giây), `SKIP=a,b`, `JSON=` (ghi kết quả). CI `.github/workflows/test.yml` chạy lệnh này cho mọi pull request và mỗi lần đẩy vào `main`.
+
+Kết quả lần chạy đầy đủ cho 1.16.0 trên CI (Chromium + SwiftShader, 60 bài): 58 đạt (22 có assert, 36 chỉ kiểm lỗi), 0 hỏng, 2 bỏ qua (`store_sheet`, `translate_ui`); trong container không có ảnh chân dung nên `face` cũng bỏ qua. Lưu ý: `interp` có thể hỏng ngẫu nhiên khi máy quá tải (ngưỡng đã nới), chạy riêng thì đạt; `hdr` tự bỏ qua nếu ffmpeg trong máy không ghi được thẻ màu HDR vào WebM.
+
+## Chạy một bài
 ```bash
 npm i -g playwright          # Chromium + Playwright dùng sẵn trong môi trường cloud nếu có
 NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đủ, báo lỗi console
@@ -18,6 +27,18 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `nest_test.cjs`, `nest_ops.cjs`, `nest_export.cjs` | Clip lồng nhau: dựng khớp từng điểm ảnh, tạo / mở / hoàn tác, xuất WebM (đường WebCodecs) |
 | `audio_export.cjs` | Xuất âm thanh riêng (Opus / AAC nếu có) |
 | `textedit.cjs` | Chỉnh video bằng văn bản: cắt đoạn theo dòng phụ đề, dồn lại, marker, hoàn tác |
+| `nodegrade.cjs`, `nodegrade_ui.cjs` | Chỉnh màu theo node: shader (nối tiếp / song song / node trộn / qualifier) khớp từng điểm ảnh, FBO cấp phát = trả lại, và giao diện sơ đồ node trong Inspector |
+| `audiosync.cjs` | Tự đồng bộ theo âm thanh (GCC-PHAT): độ lệch đo được khớp độ lệch đã gài, bỏ qua kết quả kém tin cậy, hoàn tác / làm lại |
+| `multicam.cjs` | Dựng đa camera với 3 video WebM thật (do ffmpeg tạo, có tiếng): cắt theo phím số, nguồn tiếng, áp dụng / sửa lại / huỷ |
+| `hdr.cjs` | HDR → SDR: video VP9 10-bit PQ / HLG thật (ffmpeg): mốc chuẩn PQ / HLG, bộ chuyển GPU khớp công thức tham chiếu ≤ 3/255, nhận diện khi nhập, xem trước, xuất file, mục Inspector |
+| `upscale_ai.cjs` | AI tăng độ phân giải ×2 chạy mô hình THẬT (Swin2SR + onnxruntime-web): PSNR tốt hơn hai tuyến, đường nối giữa ô, alpha, clip ảnh / video (giữ tiếng), huỷ. ~1 phút |
+| `inpaint_ai.cjs` | AI xoá vật thể chạy MI-GAN THẬT: vùng mặt nạ đúng hình học (xoay, elip, vẽ tay, crop, bám vật), vật biến mất ở mọi khung video, ngoài vùng không đổi, huỷ. ~1 phút |
+| `ai_ui.cjs` | Mục “AI tăng độ phân giải” / “AI xoá vật thể” trong Inspector: điều kiện hiện, ước tính, tiến độ, huỷ, hoàn tác |
+| `jello.cjs`, `tracker_adv.cjs` | Bù rung thạch theo hàng; bám mặt nạ và bám phối cảnh |
+| `nest_edit.cjs` | Sửa trực tiếp bên trong clip lồng: timeline bên trong, hoàn tác riêng, thoát = một bước hoàn tác |
+| `maskbezier.cjs` | Mặt nạ vẽ tay: tay cầm Bezier riêng từng điểm + keyframe điểm |
+| `capcut_keys2.cjs` | Phím tắt / thao tác CapCut bổ sung (A / B, P, ~, …) |
+| `ffmpeg_pro.cjs` | Xuất ProRes / DNxHD / DNxHR / 10-bit: vỏ Tauri giả lập trong trang, lệnh `ffmpeg_*` chạy FFmpeg + ffprobe THẬT (cần cài trong PATH, không có thì SKIP); đủ 12 định dạng, DNxHD 1080, huỷ không để file tạm, hộp thoại Xuất, chưa có FFmpeg, bản web |
 | `translate_ui.cjs` | Dịch phụ đề Việt → Anh bằng OPUS-MT thật (cần Internet lần đầu để tải mô hình) |
 | `gif_anim.cjs` | GIF động: đúng khung theo thời gian, lặp lại |
 | `shapes.cjs` | 15 hình vector dựng đúng |
@@ -44,6 +65,10 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | `favs.cjs` | ★ Yêu thích + 🕘 Gần đây trong tab Hiệu ứng, còn sau khi tải lại |
 | `mobile.cjs` | Điện thoại 390×800 cảm ứng: không tràn ngang, thanh dưới, bảng trượt lên / đóng, nút Thêm; máy tính không đổi |
 | `textedit_words.cjs` | Chỉnh theo từng từ: bấm từ → cắt đúng đoạn, dòng tách thành mảnh đúng chữ, tách clip phụ đề chia chữ theo từ |
+| `face_local.cjs` | MediaPipe đóng gói sẵn, chạy OFFLINE (chặn mọi yêu cầu ngoài localhost): nạp từ `web/vendor/` (nguồn “local”), nhận mặt trong ảnh chân dung (cần `FACE_IMG`), đổi khung theo mặt bằng bộ Landmarker |
+| `tracker.cjs` | Tracking: chọn điểm neo, xoay / phóng to từ hai điểm (đo độ lệch), tích hợp trên clip thật |
+| `rollingshutter.cjs` | Bù rolling-shutter: hiệu ứng `rsfix` méo đúng chiều / độ lớn, keyframe từ chuyển động cảnh |
+| `interp.cjs` | Nội suy khung (slow-motion): vị trí vật ở khung giữa, phát hiện cảnh cắt, xuất; `SHOT=` lưu ảnh ghép |
 | `reframe_rot.cjs` | Bù xoay (đo 0,5° / 1,5° / −2°, rung xoay giảm), webm thật có xoay + keyframe rotation, đổi khung theo khuôn mặt bằng FaceDetector giả lập |
 | `anim_all.cjs` | Mọi ô (hiệu ứng, chuyển cảnh, bộ lọc, chữ, hoạt ảnh) là ảnh động; bấm “Tải tất cả” trong Kho, kiểm tra bộ nhớ đệm `th:*` và tải lại hiện ngay |
 | `slide.cjs` | Slide (Alt+Shift+kéo thân) bằng chuột thật |

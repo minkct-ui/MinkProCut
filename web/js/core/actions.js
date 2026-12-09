@@ -1,6 +1,6 @@
 // Các thao tác chỉnh sửa (có hoàn tác)
-import { prefs } from './prefs.js';
-import { state, commit, select, toast, bus } from './store.js';
+import { prefs, setPref } from './prefs.js';
+import { state, commit, select, toast, bus, enterScope, leaveScope, scopeDepth, scopeClip, scopeOpenEnd, setTime } from './store.js';
 import {
   createClip, createTrack, findClip, clipEnd, isFree, sortTrack, mainTrack, visualTracks, audioTracks,
   cloneClip, trackAcceptsClip, projectDuration, propValue, sourceTime, subCurve, evalKeys } from './model.js';
@@ -198,6 +198,7 @@ export function deleteSelection(ripple = false) {
     track.clips = track.clips.filter((c) => c !== clip);
     if (ripple) for (const c of track.clips) if (c.start >= clip.start) c.start = Math.max(0, c.start - clip.duration);
   }
+  if (state.mainMagnet) compactMain();
   removeEmptyTracks();
   select([]);
   commit(ripple ? 'Xoá & dồn' : 'Xoá');
@@ -379,6 +380,58 @@ export function ungroupSelection() {
   toast('Đã bỏ nhóm', 'ok');
 }
 
+// ---------- Đồng bộ theo âm thanh ----------
+/** Dời nhiều clip, mỗi clip một độ lệch (giây): gỡ hết khỏi track trước rồi đặt lại, clip va chạm thì sang track trống */
+function shiftClips(list) {
+  const p = P();
+  for (const { clip, track } of list) track.clips = track.clips.filter((c) => c !== clip);
+  for (const { clip, delta } of list) clip.start = Math.max(0, +(clip.start + delta).toFixed(4));
+  for (const { clip, track } of list) placeClip(clip, track);
+  for (const t of p.tracks) sortTrack(t);
+}
+/**
+ * Tự đồng bộ các clip đang chọn theo âm thanh: clip đầu tiên được chọn làm chuẩn, các clip còn lại dời cho khớp
+ * (clip cùng nhóm / cùng nguồn đi theo). Trả về [{ id, name, delta, confidence, ok }] (ok=false: không đủ tin cậy nên KHÔNG dời).
+ */
+export async function syncByAudio(ids = null) {
+  const { syncOffset, MIN_CONFIDENCE } = await import('../tools/audiosync.js');
+  const p = P();
+  const order = (ids || state.selection).map((id) => findClip(p, id)).filter((f) => f && (f.clip.type === 'video' || f.clip.type === 'audio') && p.media[f.clip.mediaId]?.hasAudio !== false);
+  if (order.length < 2) { toast('Chọn ít nhất 2 clip có âm thanh (clip đầu tiên là chuẩn)', 'warn'); return []; }
+  const ref = order[0];
+  const refGroup = new Set(ref.clip.group ? p.tracks.flatMap((t) => t.clips).filter((c) => c.group === ref.clip.group).map((c) => c.id) : [ref.clip.id]);
+  toast('Đang phân tích âm thanh…', 'info');
+  const results = [], moves = [];
+  for (const it of order.slice(1)) {
+    if (refGroup.has(it.clip.id) || it.clip.mediaId === ref.clip.mediaId && Math.abs(it.clip.in - ref.clip.in) < 1e-3) continue; // đã chung nguồn
+    const name = it.clip.name || p.media[it.clip.mediaId]?.name || 'clip';
+    try {
+      const r = await syncOffset(ref.clip, it.clip);
+      if (!r) { results.push({ id: it.clip.id, name, delta: 0, confidence: 0, ok: false, why: 'không có âm thanh' }); continue; }
+      results.push({ id: it.clip.id, name, delta: r.delta, confidence: r.confidence, ok: r.ok });
+      if (r.ok) moves.push({ it, delta: r.delta });
+    } catch (e) { results.push({ id: it.clip.id, name, delta: 0, confidence: 0, ok: false, why: String(e.message || e) }); }
+  }
+  if (moves.length) {
+    // không để clip nào âm: nếu có, dời tất cả (kể cả clip chuẩn) sang phải
+    const minStart = Math.min(ref.clip.start, ...moves.map((m) => m.it.clip.start + m.delta));
+    const lift = minStart < 0 ? -minStart : 0;
+    const moved = new Set();
+    const all = p.tracks.flatMap((t) => t.clips.map((clip) => ({ clip, track: t })));
+    const groupOf = (clip) => (clip.group ? all.filter((x) => x.clip.group === clip.group) : all.filter((x) => x.clip === clip));
+    const plan = new Map(); // clip -> delta
+    const add = (clip, d) => { for (const x of groupOf(clip)) if (!plan.has(x.clip) && !moved.has(x.clip)) plan.set(x.clip, d); };
+    for (const m of moves) add(m.it.clip, m.delta + lift);
+    if (lift > 0) add(ref.clip, lift);
+    shiftClips([...plan].filter(([, d]) => Math.abs(d) >= 1e-4).map(([clip, d]) => ({ clip, track: all.find((y) => y.clip === clip).track, delta: d })));
+    commit('Đồng bộ theo âm thanh');
+  }
+  const okN = results.filter((r) => r.ok).length, bad = results.filter((r) => !r.ok);
+  if (okN) toast(`Đã đồng bộ ${okN} clip theo âm thanh${bad.length ? `; ${bad.length} clip không đủ tin cậy nên giữ nguyên (${bad.map((b) => b.name).join(', ')})` : ''}`, bad.length ? 'warn' : 'ok');
+  else toast(`Không tìm thấy âm thanh chung giữa các clip (${MIN_CONFIDENCE}× đỉnh phụ trở lên mới tin cậy) — giữ nguyên`, 'warn');
+  return results;
+}
+
 // ---------- Clip lồng nhau (compound) ----------
 /** Gom các clip đang chọn thành một clip lồng: di chuyển / cắt / hiệu ứng / hoà trộn như một lớp duy nhất (Ctrl+Alt+G) */
 export function makeCompound() {
@@ -455,6 +508,128 @@ export function breakCompound() {
   select(placed);
   commit('Mở clip lồng');
   toast(`Đã mở clip lồng: ${placed.length} clip trở về timeline`, 'ok');
+}
+
+/** Chiều dài nội dung bên trong một clip lồng */
+const innerEnd = (k) => { let e = 0; for (const t of k.inner?.tracks || []) for (const c of t.clips) e = Math.max(e, clipEnd(c)); return e; };
+
+/** Mở clip lồng ra sửa NGAY BÊN TRONG (timeline hiện các track bên trong; Hoàn tác riêng; thoát bằng exitCompound). Không dùng id → clip lồng đang chọn */
+export function enterCompound(id) {
+  const f = id ? findClip(P(), id) : selectedClips((c) => c.type === 'compound')[0];
+  if (!f || f.clip.type !== 'compound') return toast('Chọn một clip lồng để sửa bên trong', 'warn');
+  const k = f.clip;
+  if (f.track.locked) return toast('Track đang khoá', 'warn');
+  k.inner ||= { tracks: [] };
+  if (!k.inner.tracks.length) k.inner.tracks.push(createTrack('visual', 'Lớp 1'), createTrack('audio', 'Âm thanh'));
+  const local = Math.max(0, Math.min(k.duration, state.time - k.start)) + (k.in || 0); // thời gian bên trong tại đầu phát
+  enterScope(k, innerEnd(k));
+  setTime(local);
+  toast(`Đang sửa bên trong “${k.name || 'Clip lồng'}” – bấm “Thoát” (hoặc Ctrl+Alt+Enter) để quay lại dự án`, 'info');
+}
+
+/** Thoát khỏi clip lồng đang sửa; clip lồng tự dài / ngắn theo nội dung nếu nó đang hiển thị trọn nội dung */
+export function exitCompound() {
+  if (!scopeDepth()) return false;
+  const k = scopeClip(), open = scopeOpenEnd();
+  const wasFull = !(k.in > 0) && Math.abs(k.duration - open) < 0.011;
+  const end = innerEnd(k);
+  const r = leaveScope();
+  let note = '';
+  if (wasFull && end > 0.05 && Math.abs(end - k.duration) > 0.011) {
+    const f = findClip(P(), k.id);
+    if (end < k.duration || (f && isFree(f.track, k.start, end, k.id))) { k.duration = +end.toFixed(4); note = ` · clip lồng ${end > open ? 'dài ra' : 'ngắn lại'} còn ${end.toFixed(2)}s`; }
+    else note = ' · nội dung mới dài hơn nhưng phía sau clip lồng đã có clip khác nên chưa kéo dài (kéo mép clip lồng sau khi dời clip kia)';
+  }
+  commit('Sửa bên trong clip lồng');
+  setTime(Math.max(k.start, Math.min(k.start + k.duration, k.start + r.time - (k.in || 0))));
+  toast('Đã quay lại dự án' + note, 'ok');
+  return true;
+}
+
+export const toggleCompoundEdit = () => (scopeDepth() ? exitCompound() : enterCompound());
+
+// ---------- Công cụ A / B, hút track chính (P), liên kết (~), thay clip ----------
+/** A = công cụ chọn (mặc định), B = dao cắt: bấm lên clip trên timeline là tách tại điểm bấm */
+export function setTool(t) {
+  state.tool = t === 'blade' ? 'blade' : 'select';
+  bus.emit('tool');
+}
+
+/** Dao cắt: tách `clip` tại thời điểm t (đã tính hít dính với đầu phát); clip thuộc nhóm thì tách cả nhóm tại cùng điểm. Trả về số clip đã tách */
+export function bladeAt(clipId, t) {
+  const f = findClip(P(), clipId);
+  if (!f || f.track.locked) return 0;
+  const targets = f.clip.group ? P().tracks.flatMap((tr) => (tr.locked ? [] : tr.clips.filter((c) => c.group === f.clip.group).map((c) => ({ clip: c, track: tr })))) : [f];
+  const gmap = new Map(); let n = 0; const right = [];
+  for (const x of targets) { const r = splitAt(x.clip, x.track, t, gmap); if (r) { n++; right.push(r.id); } }
+  if (n) { commit('Dao cắt'); select(right); } else toast('Bấm vào giữa clip (cách mép ≥ 0,02 s) để cắt', 'warn');
+  return n;
+}
+
+/** P: nam châm track chính — bật thì khoảng trống trên track chính tự được dồn khít sau mỗi thao tác xoá / dời / cắt tỉa */
+export function setMainMagnet(on) {
+  state.mainMagnet = !!on;
+  setPref('mainMagnet', !!on);
+  bus.emit('tool');
+  if (on) { if (compactMain()) commit('Nam châm track chính'); }
+}
+export const toggleMainMagnet = () => { setMainMagnet(!state.mainMagnet); toast(state.mainMagnet ? 'Nam châm track chính: BẬT — khoảng trống trên track chính tự dồn khít' : 'Nam châm track chính: TẮT', 'info'); };
+
+/** Dồn khít track chính (bỏ mọi khoảng trống, kể cả ở đầu). Không commit. Trả về số khoảng đã dồn */
+export function compactMain() {
+  const m = mainTrack(P());
+  if (!m || m.locked) return 0;
+  sortTrack(m);
+  let pos = 0, n = 0;
+  for (const c of m.clips) { if (Math.abs(c.start - pos) > 1e-3) { c.start = pos; n++; } pos = clipEnd(c); }
+  return n;
+}
+
+/** ~ : liên kết / bỏ liên kết hình ↔ tiếng. Chọn video thì tự kéo theo âm thanh đã tách từ nó (cùng nguồn, cùng vị trí) và ngược lại; mọi clip liên kết di chuyển / cắt cùng nhau */
+export function toggleLink() {
+  const p = P();
+  const sel = selectedClips();
+  if (!sel.length) return toast('Chọn clip cần liên kết / bỏ liên kết', 'warn');
+  const set = new Map(sel.map((x) => [x.clip.id, x]));
+  const near = (a, b) => Math.abs(a - b) < 2e-3;
+  for (const { clip } of sel) {
+    if (clip.type !== 'video' && clip.type !== 'audio') continue;
+    for (const t of p.tracks) for (const c of t.clips) {
+      if (c === clip || set.has(c.id) || !(c.type === 'video' || c.type === 'audio') || c.type === clip.type) continue;
+      if (c.mediaId === clip.mediaId && near(c.start, clip.start) && near(c.duration, clip.duration) && near(c.in || 0, clip.in || 0)) set.set(c.id, { clip: c, track: t });
+    }
+  }
+  const items = [...set.values()].filter((x) => !x.track.locked);
+  if (items.length < 2) return toast('Cần ít nhất 2 clip (hoặc một video đã tách tiếng) để liên kết', 'warn');
+  const g = items[0].clip.group;
+  if (g && items.every((x) => x.clip.group === g)) { for (const { clip } of items) delete clip.group; commit('Bỏ liên kết'); toast('Đã bỏ liên kết', 'ok'); }
+  else { const ng = uid('grp'); for (const { clip } of items) clip.group = ng; commit('Liên kết'); select(items.map((x) => x.clip.id)); toast(`Đã liên kết ${items.length} clip (di chuyển / cắt cùng nhau)`, 'ok'); }
+}
+
+/** Thay clip: đổi nguồn media của clip (video / ảnh / âm thanh), GIỮ vị trí, hiệu ứng, màu, hoạt ảnh, mặt nạ… Trả về true nếu thay được */
+export function replaceClipMedia(clipId, mediaId) {
+  const p = P(), f = findClip(p, clipId), m = p.media[mediaId];
+  if (!f || !m) { toast('Không tìm thấy clip hoặc media', 'warn'); return false; }
+  const c = f.clip;
+  if (!['video', 'image', 'audio'].includes(c.type)) { toast('Chỉ thay được clip video / ảnh / âm thanh', 'warn'); return false; }
+  if ((c.type === 'audio') !== (m.type === 'audio')) { toast(c.type === 'audio' ? 'Clip âm thanh chỉ thay được bằng media âm thanh' : 'Clip hình chỉ thay được bằng video / ảnh', 'warn'); return false; }
+  if (f.track.locked) { toast('Track đang khoá', 'warn'); return false; }
+  const was = c.type;
+  c.mediaId = mediaId; c.type = m.type;
+  if (c.type === 'image') { c.in = 0; delete c.speedCurve; delete c.reverse; c.speed = 1; }
+  else {
+    if (was === 'image') c.in = 0;
+    if (c.type === 'video') { c.volume ??= 1; c.fadeIn ??= 0; c.fadeOut ??= 0; c.muted ??= false; c.role ??= 'original'; }
+    const sp = c.speed || 1;
+    if (m.duration > 0 && !c.speedCurve) {
+      if ((c.in || 0) >= m.duration - 0.1) c.in = 0;
+      const maxDur = (m.duration - (c.in || 0)) / sp;
+      if (c.duration > maxDur + 1e-3) { c.duration = Math.max(0.1, +maxDur.toFixed(4)); }
+    }
+  }
+  delete c.words; delete c.wordsBase;
+  commit('Thay clip');
+  return true;
 }
 
 // ---------- Thao tác thêm theo bảng phím CapCut ----------

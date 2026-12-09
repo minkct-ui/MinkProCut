@@ -2,7 +2,7 @@
 import { state, commit, toast, select } from '../core/store.js';
 import { findClip, clipEnd, srcSpan, srcRange, srcAvail, effSpeed, timelineTime, sortTrack, cloneClip, mainTrack, setKeyframe, visualTracks, createClip } from '../core/model.js';
 import { ensureAudio, addMedia } from '../media/library.js';
-import { detectBeats, detectSpeech, normalizeGain, applyVoiceFx, centerSplit } from './audio-tools.js';
+import { detectBeats, detectSpeech, applyVoiceFx, centerSplit } from './audio-tools.js';
 import { placeClip } from '../core/actions.js';
 
 const P = () => state.project;

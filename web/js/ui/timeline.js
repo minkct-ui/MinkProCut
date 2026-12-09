@@ -1,7 +1,7 @@
 // Timeline đa track: kéo thả, cắt tỉa, hít dính, chọn vùng, thumbnail & dạng sóng
 import { state, bus, commit, touch, select, toast } from '../core/store.js';
 import { displayTracks, mainTrack, clipEnd, projectDuration, findClip, isFree, sortTrack, effSpeed, sourceTime, rateAt, srcDir, srcAvail } from '../core/model.js';
-import { moveClip, addMediaClip, removeEmptyTracks } from '../core/actions.js';
+import { moveClip, addMediaClip, removeEmptyTracks, enterCompound, bladeAt, compactMain } from '../core/actions.js';
 import { runtime, importFiles } from '../media/library.js';
 import { player } from '../engine/playback.js';
 import { h, clamp, fmtTime } from '../core/util.js';
@@ -248,7 +248,7 @@ export class Timeline {
     for (const t of kts) el.append(h('div', { class: 'kfdot', style: { left: t * z + 'px' } }));
     el.append(h('div', { class: 'trim l' }), h('div', { class: 'trim r' }));
     el.addEventListener('pointerdown', (e) => this.clipDown(e, clip));
-    el.addEventListener('dblclick', () => { select(clip.id); bus.emit('focus-inspector'); });
+    el.addEventListener('dblclick', () => { select(clip.id); if (clip.type === 'compound') return enterCompound(clip.id); bus.emit('focus-inspector'); });
     return el;
   }
 
@@ -382,6 +382,12 @@ export class Timeline {
     e.stopPropagation();
     const f = findClip(state.project, clip.id);
     if (!f) return;
+    if (state.tool === 'blade') { // dao cắt (B): tách tại điểm bấm, hít dính với đầu phát
+      const r = (this.el.querySelector(`.clip[data-id="${clip.id}"]`) || e.currentTarget).getBoundingClientRect();
+      let t = clip.start + (e.clientX - r.left) / state.zoom;
+      if (state.snap && Math.abs(t - state.time) * state.zoom < 7) t = state.time;
+      bladeAt(clip.id, t); return;
+    }
     const isTrim = e.target.classList.contains('trim') ? (e.target.classList.contains('l') ? 'l' : 'r') : null;
     const additive = (e.shiftKey || e.ctrlKey || e.metaKey) && !(e.altKey && e.shiftKey); // Alt+Shift = slide, không phải chọn thêm
     // Shift + kéo mép = cắt ripple; Alt + kéo mép = roll; Alt + kéo thân = slip; Alt+Shift + kéo thân = slide
@@ -565,6 +571,7 @@ export class Timeline {
       this.showSnap(null);
       for (const r of this.rows) r.classList.remove('drop-target');
       if (!started) return;
+      if (state.mainMagnet) compactMain();
       if (isTrim) { commit({ roll: 'Roll (dời điểm nối)', ripple: 'Cắt tỉa & dồn' }[mode] || 'Cắt tỉa'); return; }
       if (mode === 'slip') { commit('Slip (trượt nội dung)'); return; }
       if (mode === 'slide') { commit('Slide (dời clip, giữ tổng độ dài)'); return; }
@@ -579,6 +586,7 @@ export class Timeline {
         for (const m of moving) sortTrack(m.track);
         removeEmptyTracks();
       }
+      if (state.mainMagnet) compactMain();
       commit('Di chuyển clip');
     };
     addEventListener('pointermove', move);
