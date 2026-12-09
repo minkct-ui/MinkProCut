@@ -448,7 +448,17 @@ export function globalSettingsDialog() {
     row('Hít dính', chk('snap', 'Bật hít dính (N)')), row('Trục xem trước', chk('skim', 'Bật skimming (S)')),
     row('Chất lượng xem trước', sel('quality', [[0.25, '25%'], [0.5, '50%'], [0.75, '75%'], [1, '100%']], Number)),
     h('h4', {}, 'AI (tăng độ phân giải, xoá vật thể)'),
-    row('Bộ máy xử lý', h('span', {}, sel('aiEngine', [['auto', 'Tự chọn nhanh nhất (đo GPU / CPU)'], ['gpu', 'Luôn dùng GPU (WebGPU)'], ['cpu', 'Chỉ dùng CPU']]), ' ', h('button', { class: 'btn small', title: 'Xoá kết quả đo đã nhớ; lần chạy AI kế tiếp sẽ đo lại', onclick: async () => { const O = await import('../tools/onnx.js'); O.resetEpTune(); toast('Sẽ đo lại GPU ở lần chạy AI kế tiếp', 'ok'); } }, '↺ Đo lại'))),
+    row('Bộ máy xử lý', h('span', {}, sel('aiEngine', [['auto', 'Tự chọn nhanh nhất (đo GPU / CPU)'], ['gpu', 'Luôn dùng GPU (WebGPU)'], ['cpu', 'Chỉ dùng CPU']]), ' ', h('button', { class: 'btn small', title: 'Đo ngay tốc độ CPU và GPU trên máy này (vài giây đến vài chục giây) rồi chọn bộ máy nhanh hơn', onclick: async (e) => {
+      const b = e.currentTarget, out = b.closest('.row').querySelector('.ai-bench'); b.disabled = true; b.textContent = '⏳ Đang đo…'; out.textContent = '';
+      try {
+        const O = await import('../tools/onnx.js'); const r = await O.runTune(), t = r.tune || {};
+        out.textContent = `GPU: ${r.gpu?.desc || 'không có WebGPU'}${r.gpu?.soft ? ' (phần mềm)' : ''}\n` + (t.cpuMs != null ? `CPU ${t.cpuMs} ms · GPU ${t.gpuMs ?? 'quá chậm'} ms${t.gpuMs ? ` (×${(t.cpuMs / t.gpuMs).toFixed(2)})` : ''} · lệch ${t.diff ?? '—'}\n` : '') + `→ Dùng: ${r.label}${t.reason ? ' — ' + t.reason : ''}${t.error ? ' — lỗi: ' + t.error : ''}`;
+        out.dataset.json = JSON.stringify({ gpu: r.gpu, tune: r.tune, ep: r.ep, threads: r.threads, isolated: r.isolated, ua: r.ua });
+        const cp = h('button', { class: 'btn small', onclick: () => { navigator.clipboard?.writeText(out.dataset.json); toast('Đã sao chép số đo', 'ok'); } }, '⧉ Sao chép số đo');
+        out.append(document.createElement('br'), cp);
+      } catch (err) { out.textContent = 'Đo thất bại: ' + (err.message || err); }
+      b.disabled = false; b.textContent = '⏱ Đo ngay';
+    } }, '⏱ Đo ngay')), h('div', { class: 'ai-bench hint', style: { whiteSpace: 'pre-line' } })),
     h('h4', {}, 'Ảnh & video mới thêm vào'),
     row('Ảnh / video mới đặt vào khung', sel('defaultFit', [['cover', 'Đầy khung (mặc định)'], ['contain', 'Vừa khung'], ['fill', 'Kéo giãn']])),
     h('h4', {}, 'Lưu & bộ nhớ'),

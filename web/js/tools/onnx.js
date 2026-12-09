@@ -90,6 +90,16 @@ function chooseEp(ort) {
   return epP;
 }
 
+/** Đo ngay (nút “Đo ngay” ở Cài đặt chung → AI): xoá kết quả đã nhớ, đo lại CPU và GPU, trả về số liệu để hiển thị / sao chép */
+export async function runTune() {
+  resetEpTune();
+  const ort = await loadOrt();
+  const ep = await chooseEp(ort);
+  for (const s of Object.values(tuned || {})) { try { await s.release?.(); } catch { /* bỏ qua */ } }
+  tuned = null; stats.ep = ep;
+  return { ep, label: engineLabel(), gpu: stats.gpu, tune: stats.tune, mode: prefs.aiEngine || 'auto', threads: ort.env.wasm.numThreads, isolated: typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated, ua: navigator.userAgent };
+}
+
 /** Nhãn bộ máy đang dùng, để hiện cho người dùng */
 export function engineLabel() {
   const g = stats.gpu?.desc;

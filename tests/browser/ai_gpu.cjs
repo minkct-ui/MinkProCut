@@ -23,6 +23,11 @@ const tile = (n) => `(async()=>{ const O=await import('/js/tools/onnx.js'); cons
   ok(A.gpu && A.gpu.soft, 'nhận ra adapter WebGPU là phần mềm: ' + (A.gpu && A.gpu.desc));
   ok(A.ep === 'wasm' && /phần mềm/.test(A.tune?.reason || ''), 'chế độ tự động: GPU phần mềm → dùng CPU (' + A.label + ')');
   ok(A.dims.join() === '1,3,64,64', 'suy luận CPU ra đúng kích thước ' + A.dims);
+  // nút “Đo ngay” trong Cài đặt chung → AI: ra số liệu (container: GPU phần mềm → CPU) và có nút sao chép
+  await pg.click('#btnGlobal'); await pg.waitForTimeout(500);
+  await pg.locator('#dlg button', { hasText: 'Đo ngay' }).click(); await pg.waitForFunction(() => document.querySelector('.ai-bench')?.dataset.json, null, { timeout: 60000 });
+  const bench = await pg.evaluate(() => ({ text: document.querySelector('.ai-bench').innerText, json: JSON.parse(document.querySelector('.ai-bench').dataset.json), copy: !!document.querySelector('.ai-bench button') }));
+  ok(/phần mềm/.test(bench.text) && bench.json.ep === 'wasm' && bench.copy, 'nút “Đo ngay” hiện số liệu và nút sao chép: ' + bench.text.replace(/\n/g, ' | '));
   await b.close(); ok(!errs.length, 'không lỗi trang (1)');
   // (2) ép GPU: so với CPU
   ({ b, pg, errs } = await page(() => localStorage.setItem('mink.prefs', JSON.stringify({ aiEngine: 'gpu' }))));
