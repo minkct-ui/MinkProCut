@@ -16,6 +16,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    # ESLint cho web/js (cấu hình eslint.config.mjs): biến chưa khai báo, import / biến thừa, lỗi logic cơ bản
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes eslint@10.1.0
+
   rust-ffmpeg:
     # lõi tải / chạy FFmpeg (src-tauri/ffmpeg_core): chỉ dùng thư viện chuẩn, kiểm thử không cần Tauri hay mạng
     runs-on: ubuntu-latest

@@ -21,7 +21,7 @@ import { mascot, icon } from './icons.js';
 import { startTour } from './tour.js';
 import { prefs, setPref, resetPrefs, PREF_DEFAULTS } from '../core/prefs.js';
 import { dbKeys, dbDel } from '../core/db.js';
-import { SHORTCUT_DEFS, keysOf, comboOf, setKeys, resetKeys, applyPreset, prettyCombo, isCustomized } from './shortcuts.js';
+import { SHORTCUT_DEFS, keysOf, comboOf, setKeys, resetKeys, applyPreset, prettyCombo } from './shortcuts.js';
 
 const dlg = () => document.getElementById('dlg');
 
@@ -221,7 +221,6 @@ export function exportDialog() {
     if (isPro() && !ffStatus) refreshFF();
   };
   // ----- hàng đợi xuất -----
-  const queueList = h('div', {});
   const queueBox = h('div', { class: 'card hidden', style: { margin: '8px 0' } });
   const renderQueue = () => {
     queueBox.classList.toggle('hidden', !queue.length);

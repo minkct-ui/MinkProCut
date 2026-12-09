@@ -3,7 +3,7 @@
 //   p.multicam[id] = { angles: [{ snap (clip gốc chưa tách), trackId }], cuts, audio, audioClipId }  → có thể “Sửa lại” (khôi phục các góc gốc rồi cắt lại)
 //   mỗi đoạn sinh ra mang clip.mcam = { id, angle }
 //   audio: 'follow' (tiếng theo hình: mỗi máy một mic) | 'none' (tắt hết) | { angle: n } (một âm thanh liền mạch lấy từ góc n)
-import { state, commit, select, toast, scopeDepth } from './store.js';
+import { state, commit, toast, scopeDepth } from './store.js';
 import { createClip, findClip, clipEnd, sortTrack, createTrack } from './model.js';
 import { deepClone, uid } from './util.js';
 import { splitAt, placeClip } from './actions.js';

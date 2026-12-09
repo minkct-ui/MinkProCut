@@ -522,7 +522,7 @@ export class Inspector {
     if (cur) {
       // trình chỉnh: kéo điểm lên/xuống (tốc độ 0.1×–10×, thang log), nhấp đúp nền để thêm điểm, nhấp đúp điểm để xoá
       const W = 260, H = 110;
-      const y2v = (y) => 10 ** (1 - (2 * y) / H), v2y = (v) => ((1 - Math.log10(Math.max(0.1, Math.min(10, v)))) * H) / 2;
+      const y2v = (y) => 10 ** (1 - (2 * y) / H);
       const ed = curveSvg(cur, W, H, true);
       ed.classList.add('editor');
       const pts = cur;

@@ -9,7 +9,7 @@ import { importFiles, restoreMedia, runtime, unloadMedia, releaseAudio } from '.
 import { requestProxy, restoreProxies, proxyWorthy, removeProxy } from './media/proxy.js';
 import {
   splitAtPlayhead, trimToPlayhead, pasteAttributes, deleteSelection, duplicateSelection, copySelection, paste, detachAudio, freezeFrame, addMarker,
-  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound, setTool, toggleMainMagnet, toggleLink, enterCompound, exitCompound, toggleCompoundEdit, syncByAudio,
+  setInOut, selectAll, changeAspect, addMediaClip, groupSelection, ungroupSelection, makeCompound, breakCompound, setTool, toggleMainMagnet, toggleLink, exitCompound, toggleCompoundEdit, syncByAudio,
   cutSelection, toggleClipOff, toggleLockTrack, splitAllTracks, nudgeVolume, jumpCut, jumpMarker, addColorMarker, rangeFromSelection,
 } from './core/actions.js';
 import { joinSelection, closeGaps, removeRange, smoothAudioJoins, appendUnusedMedia } from './core/joincut.js';
@@ -28,7 +28,7 @@ import { prefs } from './core/prefs.js';
 import { exportDialog, globalSettingsDialog, settingsDialog, helpDialog, appearanceDialog, templatesDialog } from './ui/dialogs.js';
 import { applyTheme } from './ui/theme.js';
 import { initStore } from './store/store.js';
-import { initHome, openHome, closeHome, saveRecent } from './ui/home.js';
+import { initHome, openHome, saveRecent } from './ui/home.js';
 import { storeDialog } from './ui/storeui.js';
 import { hydrateIcons, icon, mascot } from './ui/icons.js';
 import { perf, setPerf, applyPerf, stats, memoryMB } from './core/perf.js';

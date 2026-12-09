@@ -87,3 +87,8 @@ Không làm / cần quyết định của chủ dự án:
 2. Chạy `tests/browser/smoke.cjs` để chắc nền tảng vẫn sạch.
 3. Làm từng tính năng nhỏ, tự kiểm thử trong trình duyệt, cập nhật `docs/BANG_DOI_CHIEU.md` (số đếm đầu file + dòng tính năng) và `CHANGELOG.md`.
 4. Đẩy nhánh, mở PR (nháp) vào `main`, chờ CI `Build Windows app` xanh rồi gộp.
+
+## Phiên 09/12/2026 (chốt 1.17.0)
+- Đã làm: ESLint vào CI (`eslint.config.mjs`, job `lint` trong `test.yml`, chạy tay: `npx eslint@10.1.0`); dọn 12 import / biến thừa; nâng phiên bản lên **1.17.0** (`package.json`, `tauri.conf.json`, `Cargo.toml`, CHANGELOG gộp các mục “Chưa phát hành”).
+- Chưa làm được trong phiên: **ghim bản FFmpeg + ghi sẵn SHA-256** (R3) — phiên này không được đọc kho GitHub ngoài `minkct-ui/minkprocut` nên không lấy được thẻ ngày + mã SHA thật; cần làm ở phiên có quyền đọc kho FFmpeg-Builds (đổi `BASE_URL` trong `ffmpeg_core/src/lib.rs` sang thẻ có ngày và so với SHA hằng số thay vì `checksums.sha256` cùng nguồn). **CSP chặt** (R2) — cần thử từng tính năng trên WebView2 thật, chưa làm. Preset xuất theo nền tảng đã có sẵn (`dialogs.js`: TikTok · Reels · Shorts, YouTube 1080p / 4K).
+- Đề xuất lớn tiếp theo (xem trả lời trong phiên + `docs/RA_SOAT_VA_LO_TRINH.md`): đường dựng 16-bit float (HDR thật, alpha chất lượng cao), xoá vật thể ổn định theo thời gian, hàng đợi AI chạy nền, lồng tiếng tự động một nút, mô hình AI tải khi dùng, kho nội dung CC0, Brand kit / `.mink-template`, cập nhật tự động + ký số.

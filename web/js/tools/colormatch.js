@@ -7,7 +7,7 @@ import { defaultCurves } from '../core/curves.js';
 
 /** Trung bình / độ lệch chuẩn từng kênh (0..1) của dữ liệu RGBA; bỏ điểm gần trong suốt */
 export function rgbStats(data) {
-  const n = [0, 0, 0], s = [0, 0, 0], q = [0, 0, 0];
+  const s = [0, 0, 0], q = [0, 0, 0];
   let cnt = 0;
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 16) continue;

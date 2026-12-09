@@ -12,7 +12,6 @@ import { TEXT_FX_PACKS } from '../core/textpresets.js';
 
 export const FX_MIME = 'application/x-mink-fx';
 export const isFxDrag = (e) => e.dataTransfer?.types?.includes(FX_MIME);
-const NEEDS_CLIP = new Set(['tr']);
 const KIND_LABEL = { fx: 'hiệu ứng', filter: 'bộ lọc', tr: 'chuyển cảnh', text: 'chữ', sticker: 'nhãn dán', textanim: 'hoạt ảnh chữ', vanim: 'hoạt ảnh', textfx: 'hiệu ứng chữ', overlay: 'video phủ', lut: 'LUT', asset: 'tài nguyên' };
 
 /** Gợi ý ngắn khi đang kéo qua vùng thả */

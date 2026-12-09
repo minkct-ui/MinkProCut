@@ -1,6 +1,6 @@
 // Mô hình dữ liệu dự án: dự án → track → clip
 import { prefs } from './prefs.js';
-import { uid, clamp, lerp, EASINGS, easeFn, deepClone } from './util.js';
+import { uid, clamp, lerp, easeFn, deepClone } from './util.js';
 import { ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, applyInOut, applyLoop } from './clipanim.js';
 
 export const ASPECTS = {

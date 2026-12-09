@@ -96,7 +96,7 @@ function build(kind, id, def) {
   const p = createProject({ width: W, height: H });
   p.fps = 30;
   const tr = p.tracks[0];
-  let loop = 2.4, mapT = (e) => e;
+  let mapT = (e) => e;
   if (kind === 'fx') {
     const c = img('__pv_a', 0, 4);
     if (id !== 'custom' && def) c.effects = [newEffect(id, def)];

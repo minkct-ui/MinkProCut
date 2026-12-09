@@ -80,5 +80,5 @@ export function storeDialog() {
     status.textContent = stop ? 'Đã dừng (phần đã dựng được giữ lại).' : `✓ Đã tải tất cả: ${items.length} mục đều có ảnh động.`;
     all.disabled = false; refreshPanel();
   } }, '⬇ Tải tất cả');
-  const d = openDialog('🛒 Kho hiệu ứng', body, [all, status, h('div', { class: 'grow' }), h('button', { class: 'btn', onclick: () => pick.click() }, '📥 Nhập gói .json'), h('button', { class: 'btn', onclick: () => document.getElementById('dlg').close() }, 'Đóng')], { width: 'min(760px, 94vw)', onClose: () => { stop = true; } });
+  openDialog('🛒 Kho hiệu ứng', body, [all, status, h('div', { class: 'grow' }), h('button', { class: 'btn', onclick: () => pick.click() }, '📥 Nhập gói .json'), h('button', { class: 'btn', onclick: () => document.getElementById('dlg').close() }, 'Đóng')], { width: 'min(760px, 94vw)', onClose: () => { stop = true; } });
 }

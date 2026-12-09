@@ -61,7 +61,6 @@ export function specInput(chans) {
 
 /** iSTFT của phổ (kênh L/R, thực/ảo) cộng từ danh sách nguồn `srcs` của đầu ra mô hình [1,S,4,BINS,FRAMES] → 2 kênh × SEG mẫu */
 export function specToWave(spec, srcs) {
-  const S = 4;
   const nfr = FRAMES + 4, L = HOP * (nfr - 1) + NFFT;
   const res = [new Float32Array(SEG), new Float32Array(SEG)];
   const re = new Float32Array(NFFT), im = new Float32Array(NFFT), sc = Math.sqrt(NFFT);

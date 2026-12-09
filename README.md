@@ -23,7 +23,7 @@ Linh vật **Mink** 🐒 đi cùng bạn trong suốt quá trình dựng: chào 
 
 | | |
 |---|---|
-| **Bộ cài** | `MinkProCut_1.16.0_x64-setup.exe` và `MinkProCut_1.16.0_x64_en-US.msi` — bản 1.15.0 là **9,6 MB** (`.exe`) và **10,0 MB** (`.msi`) *(số đo thật từ bản build CI; 1.14.0 là 3,5 / 4,0 MB)*. **1.16.0 thêm ~51 MB tài nguyên AI chưa nén** (onnxruntime-web 15 MB + 2 mô hình ONNX 36 MB) nên bộ cài sẽ lớn hơn đáng kể — **đo thật từ build CI 1.16.0: `.exe` 41,6 MB, `.msi` 41,8 MB** |
+| **Bộ cài** | `MinkProCut_1.17.0_x64-setup.exe` và `MinkProCut_1.17.0_x64_en-US.msi` — bản 1.15.0 là **9,6 MB** (`.exe`) và **10,0 MB** (`.msi`) *(số đo thật từ bản build CI; 1.14.0 là 3,5 / 4,0 MB)*. **1.16.0 thêm ~51 MB tài nguyên AI chưa nén** (onnxruntime-web 15 MB + 2 mô hình ONNX 36 MB) nên bộ cài sẽ lớn hơn đáng kể — **đo thật từ build CI 1.16.0: `.exe` 41,6 MB, `.msi` 41,8 MB** |
 | **Yêu cầu** | Windows 10 / 11 64-bit. Dùng **WebView2** có sẵn trong Windows (máy thiếu sẽ được tự cài) |
 | **Quyền** | Cài cho người dùng hiện tại, **không cần quyền Admin** |
 | **Tải về** | Tab **Actions → Build Windows app → Artifacts** (mỗi lần đẩy code), hoặc **Releases** khi gắn tag `v*`. Artifact `MinkProCut-Windows` = bộ cài (.exe / .msi); `MinkProCut-Portable` = **một file .exe chạy thẳng, không cần cài** (thử nhanh, cập nhật bằng cách thay file; dự án vẫn còn vì dữ liệu nằm ở WebView2 của máy) |
