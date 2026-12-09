@@ -365,6 +365,16 @@ pub fn transcode(exe: &Path, input: &Path, output: &Path, args: &[String], durat
 /// Bộ lọc ghép ma trận alpha (đầu vào 1, ảnh xám) vào màu (đầu vào 0, 4:4:4 10-bit) → `yuva444p10le`. Cố định trong mã, KHÔNG nhận từ ngoài.
 pub const ALPHAMERGE_FILTER: &str = "[1:v]format=gray[a];[0:v]format=yuv444p10le[c];[c][a]alphamerge[v]";
 
+/// Ma trận alpha 10-bit (trung gian WebM VP9 Profile 2 của bộ dựng 16-bit, Y dải giới hạn 64–940): `alphamerge` của FFmpeg chỉ giữ 8-bit
+/// nên ghép bằng `mergeplanes`. Lấy mặt phẳng Y thô (`extractplanes`, không đổi dải), nới 64–940 → 0–1023, gắn làm mặt phẳng alpha;
+/// màu giữ BT.709 dải giới hạn (mergeplanes không mang nhãn màu nên đặt lại bằng `setparams`). Cố định trong mã, KHÔNG nhận từ ngoài.
+pub const ALPHAMERGE10_FILTER: &str = "[1:v]extractplanes=y,lut=c0='clip((val-64)*1023/876,0,1023)'[a];[0:v]format=yuv444p10le[c];[c][a]mergeplanes=0x00010210:yuva444p10le,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709[v]";
+
+/// Bộ lọc ghép theo loại ma trận: `.webm` = trung gian 10-bit của bộ dựng 16-bit, còn lại (MP4 8-bit) = `alphamerge` như cũ
+pub fn matte_filter(matte: &Path) -> &'static str {
+    if matte.extension().is_some_and(|e| e.eq_ignore_ascii_case("webm")) { ALPHAMERGE10_FILTER } else { ALPHAMERGE_FILTER }
+}
+
 /// Như `transcode` nhưng có thể thêm `matte` (video xám = kênh alpha, dựng riêng) → ghép bằng `alphamerge` rồi mới mã hoá (ProRes 4444 có alpha).
 /// Với `matte`, hình lấy từ bộ lọc ghép, tiếng (nếu có) lấy từ `input`.
 #[allow(clippy::too_many_arguments)]
@@ -373,7 +383,7 @@ pub fn transcode_matte(exe: &Path, input: &Path, matte: Option<&Path>, output: &
     let mut c = cmd(exe);
     c.args(["-nostdin", "-hide_banner", "-loglevel", "error", "-nostats", "-y", "-progress", "pipe:1", "-i"]).arg(input);
     if let Some(m) = matte {
-        c.arg("-i").arg(m).args(["-filter_complex", ALPHAMERGE_FILTER, "-map", "[v]", "-map", "0:a?"]);
+        c.arg("-i").arg(m).args(["-filter_complex", matte_filter(m), "-map", "[v]", "-map", "0:a?"]);
     }
     let mut child = c
         .args(args)

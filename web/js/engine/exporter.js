@@ -455,7 +455,7 @@ export async function exportVideo(project, opts) {
   if (!('VideoEncoder' in window)) return exportRealtime(project, { ...opts, width: w, height: h, t0, t1 });
 
   let loudnessInfo = null;
-  const tenBit = !!opts.tenBit && !opts.post && !opts.alphaMode;
+  const tenBit = !!opts.tenBit && !opts.post;
   const vc = await pickVideoCodec(format, w, h, fps, opts.bitrate, opts.codec || (format === 'mp4' ? (tenBit ? 'hevc' : 'h264') : 'vp9'), opts.hardware !== false, true, tenBit);
   if (!vc) throw new Error(tenBit
     ? (format === 'mp4' ? 'Máy này không có bộ mã hoá 10-bit cho MP4 (HEVC Main10 / AV1 10-bit cần GPU hỗ trợ). Chọn WebM: VP9 10-bit chạy bằng CPU trên mọi máy.' : 'Trình duyệt không mã hoá được VP9 / AV1 10-bit.')
@@ -525,7 +525,7 @@ export async function exportVideo(project, opts) {
   const canvas = document.createElement('canvas');
   const comp = new Compositor(canvas, tenBit ? { hiPrec: true } : {}); comp.syncOnly = true;
   if (tenBit && !comp.hp) { comp.gl.getExtension('WEBGL_lose_context')?.loseContext(); throw new Error('GPU này không dựng được 16-bit (thiếu EXT_color_buffer_float) nên không xuất 10-bit được'); }
-  if (opts.alphaMode) { comp.transparentBg = true; comp.alphaOut = opts.alphaMode; } // 'color' | 'matte': xuất có alpha (nền trong suốt) theo 2 lượt
+  if (opts.alphaMode) { comp.transparentBg = true; comp.alphaOut = opts.alphaMode; comp.keepFinal = tenBit; } // 'color' | 'matte': xuất có alpha (nền trong suốt) theo 2 lượt
   // renderWidth/renderHeight + post: dựng ở một cỡ rồi cho `post(canvas, i, t)` đổi thành ảnh cỡ w×h trước khi mã hoá (AI tăng độ phân giải, xoá vật thể…)
   comp.resize(opts.post ? Math.round((opts.renderWidth || w) / 2) * 2 : w, opts.post ? Math.round((opts.renderHeight || h) / 2) * 2 : h);
   const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });

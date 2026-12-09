@@ -365,7 +365,7 @@ export class Compositor {
     for (const f of this.pool) f.dispose();
     this.pool = [];
     this.small?.dispose(); this.small = null;
-    this.y10?.dispose(); this.c10?.dispose(); this.y10 = this.c10 = null; this.f10 = null;
+    this.y10?.dispose(); this.c10?.dispose(); this.y10 = this.c10 = null; this.f10 = null; this.finalFbo?.dispose(); this.finalFbo = null;
   }
 
   // ---------- hình học ----------
@@ -834,6 +834,12 @@ export class Compositor {
     // alphaOut (chỉ khi xuất có alpha, cần transparentBg): 'color' = màu thẳng không alpha, 'matte' = ma trận alpha dạng ảnh xám
     const fs = this.alphaOut === 'matte' ? MATTE_FS : this.alphaOut === 'color' ? STRAIGHT_FS : COPY_FS;
     this.fullPass(this.prog(this.alphaOut ? 'alpha:' + this.alphaOut : 'copy', () => fs), { u_tex: { i: 0 }, u_opacity: 1 }, [this.accum.tex], null);
+    // xuất 10-bit có alpha: giữ cả lượt cuối (màu thẳng / ma trận alpha) ở 16-bit cho readYuv10
+    if (this.alphaOut && this.hp && this.keepFinal) {
+      if (!this.finalFbo || this.finalFbo.w !== this.rw || this.finalFbo.h !== this.rh) { this.finalFbo?.dispose(); this.finalFbo = new FBO(gl, this.rw, this.rh, true); }
+      this.fullPass(this.prog('alpha:' + this.alphaOut, () => fs), { u_tex: { i: 0 }, u_opacity: 1 }, [this.accum.tex], this.finalFbo);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
   }
 
   /** Ghép các track hình (trên → dưới) vào this.accum tại thời điểm t */
@@ -889,10 +895,11 @@ export class Compositor {
     const keep = gl.getParameter(gl.FRAMEBUFFER_BINDING);
     out ||= new Uint16Array(w * h + 2 * cw * ch);
     const rd = (fbo, n) => { const need = fbo.w * fbo.h * 4; if (!this.f10 || this.f10.length < need) this.f10 = new Float32Array(need); fbo.bind(false); gl.readPixels(0, 0, fbo.w, fbo.h, gl.RGBA, gl.FLOAT, this.f10); return this.f10; };
-    this.fullPass(this.prog('raw:yuv10y', () => YUV10_Y_FS), { u_tex: { i: 0 }, u_size: [w, h] }, [this.accum.tex], y);
+    const srcTex = (this.alphaOut && this.keepFinal && this.finalFbo ? this.finalFbo : this.accum).tex;
+    this.fullPass(this.prog('raw:yuv10y', () => YUV10_Y_FS), { u_tex: { i: 0 }, u_size: [w, h] }, [srcTex], y);
     let f = rd(y);
     for (let r = 0, s = yw * 4; r < h; r++) { const o = r * w, i = r * s; for (let x = 0; x < w; x++) out[o + x] = f[i + x]; }
-    this.fullPass(this.prog('raw:yuv10c', () => YUV10_C_FS), { u_tex: { i: 0 }, u_size: [w, h], u_ch: ch }, [this.accum.tex], c);
+    this.fullPass(this.prog('raw:yuv10c', () => YUV10_C_FS), { u_tex: { i: 0 }, u_size: [w, h], u_ch: ch }, [srcTex], c);
     f = rd(c);
     const base = w * h;
     for (let r = 0, s = cw4 * 4; r < ch * 2; r++) { const o = base + r * cw, i = r * s; for (let x = 0; x < cw; x++) out[o + x] = f[i + x]; }

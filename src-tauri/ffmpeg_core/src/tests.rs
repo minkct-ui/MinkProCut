@@ -147,6 +147,52 @@ fn transcode_with_matte_makes_alpha() {
     let _ = fs::remove_dir_all(&d);
 }
 
+/// ProRes 4444 + alpha từ trung gian 10-bit (WebM VP9 Profile 2, ma trận dải giới hạn 64–940): alpha giữ đủ 10-bit (alphamerge chỉ 8-bit),
+/// nới đúng dải (64 → 0, 940 → 1), màu không lệch dải
+#[test]
+fn transcode_with_10bit_matte_keeps_alpha_depth() {
+    let Some(info) = find(Path::new("/nonexistent")) else {
+        eprintln!("BỎ QUA: máy không có ffmpeg");
+        return;
+    };
+    if !info.encoders.prores {
+        eprintln!("BỎ QUA: ffmpeg không có prores_ks");
+        return;
+    }
+    let d = tmp("matte10");
+    let color = d.join("color.webm");
+    let matte = d.join("trung-gian-alpha.webm");
+    let run = |args: &[&str], out: &Path| -> bool { Cmd::new(&info.path).args(["-nostdin", "-loglevel", "error", "-y"]).args(args).arg(out).status().map(|s| s.success()).unwrap_or(false) };
+    // màu: xám giữa (Y 502 ≈ 50%) dải giới hạn; ma trận: dốc Y 64 → 940 theo chiều ngang (alpha 0 → 1), 10-bit không mất dữ liệu
+    let vp9 = ["-c:v", "libvpx-vp9", "-lossless", "1", "-pix_fmt", "yuv420p10le", "-color_range", "tv"];
+    let ok = run(&[&["-f", "lavfi", "-i", "color=c=gray:s=640x64:r=25:d=1,format=yuv420p10le"][..], &vp9].concat(), &color)
+        && run(&[&["-f", "lavfi", "-i", "color=c=black:s=640x64:r=25:d=1,format=yuv420p10le,geq=lum='64+876*X/639':cb=512:cr=512"][..], &vp9].concat(), &matte);
+    if !ok {
+        eprintln!("BỎ QUA: ffmpeg không có libvpx-vp9 10-bit");
+        let _ = fs::remove_dir_all(&d);
+        return;
+    }
+    assert_eq!(matte_filter(&matte), ALPHAMERGE10_FILTER);
+    assert_eq!(matte_filter(&d.join("x.mp4")), ALPHAMERGE_FILTER);
+    let args = s(&["-c:v", "prores_ks", "-profile:v", "4", "-pix_fmt", "yuva444p10le", "-alpha_bits", "16", "-vendor", "apl0"]);
+    let out = d.join("alpha10.mov");
+    let cancel = AtomicBool::new(false);
+    transcode_matte(&info.path, &color, Some(&matte), &out, &args, 1.0, &mut |_| {}, &cancel).unwrap();
+    let o = Cmd::new(&info.path).args(["-nostdin", "-loglevel", "error", "-i"]).arg(&out)
+        .args(["-vf", "format=yuva444p16le,extractplanes=a", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray16le", "-"]).output().unwrap();
+    assert_eq!(o.stdout.len(), 640 * 64 * 2, "khung alpha thô 16-bit");
+    let at = |x: usize| u16::from_le_bytes([o.stdout[(32 * 640 + x) * 2], o.stdout[(32 * 640 + x) * 2 + 1]]) as f64 / 65535.0;
+    assert!(at(0) < 0.01 && at(639) > 0.99 && (at(320) - 0.5).abs() < 0.02, "alpha trái {} giữa {} phải {}", at(0), at(320), at(639));
+    let levels: std::collections::HashSet<u16> = (0..640).map(|x| u16::from_le_bytes([o.stdout[(32 * 640 + x) * 2], o.stdout[(32 * 640 + x) * 2 + 1]]) >> 6).collect();
+    assert!(levels.len() > 500, "alpha phải giữ 10-bit, chỉ có {} mức", levels.len());
+    // màu xám giữa vẫn ≈ 50% (không bị đổi dải)
+    let c = Cmd::new(&info.path).args(["-nostdin", "-loglevel", "error", "-i"]).arg(&out)
+        .args(["-vf", "format=rgba64le", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba64le", "-"]).output().unwrap();
+    let g = u16::from_le_bytes([c.stdout[(32 * 640 + 320) * 8], c.stdout[(32 * 640 + 320) * 8 + 1]]) as f64 / 65535.0;
+    assert!((g - 0.5).abs() < 0.03, "xám giữa {g}");
+    let _ = fs::remove_dir_all(&d);
+}
+
 /// Máy chủ HTTP tối giản: trả `body` cho mọi yêu cầu (chậm dần để thử tiến độ), có chuyển hướng 302 ở đường /go
 fn serve(body: Vec<u8>, sums: String) -> (String, thread::JoinHandle<()>) {
     let l = TcpListener::bind("127.0.0.1:0").unwrap();

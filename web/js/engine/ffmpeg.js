@@ -3,7 +3,7 @@
 // FFmpeg KHÔNG nằm trong bộ cài — người dùng bấm “Tải FFmpeg” (bản Windows), ứng dụng tải về thư mục riêng và chạy như tiến trình riêng.
 // Định dạng 10/12-bit: bộ dựng 16-bit float đọc thẳng ra I420P10 → trung gian WebM VP9 Profile 2 (10-bit thật, không qua 8-bit) → FFmpeg.
 // Máy không dựng được 16-bit / không có VP9 10-bit thì quay về trung gian H.264 8-bit như cũ. Vẫn là SDR BT.709 (chưa xuất HDR PQ/HLG).
-// Kiểu có alpha vẫn dùng trung gian 8-bit (2 lượt). Kênh alpha (ProRes 4444 + alpha): dựng 2 lượt WebCodecs — màu “thẳng” và ma trận alpha — rồi FFmpeg ghép bằng alphamerge (bộ lọc cố định trong lõi Rust).
+// Kiểu có alpha (ProRes 4444 + alpha): 2 lượt (màu thẳng + ma trận alpha), cả hai cũng 10-bit khi được → viền trong suốt mịn hơn. Kênh alpha (ProRes 4444 + alpha): dựng 2 lượt WebCodecs — màu “thẳng” và ma trận alpha — rồi FFmpeg ghép bằng alphamerge (bộ lọc cố định trong lõi Rust).
 import { isDesktop, openSinkAt, pickSavePath } from '../core/native.js';
 import { exportVideo, tenBitIntermediateOk } from './exporter.js';
 
@@ -84,9 +84,9 @@ export async function proExport(opts) {
   const why = whyNot(opts.preset, st, opts); if (why) throw new Error(why);
   const out = await pickSavePath(opts.baseName, pr.ext, pr.ext === 'mov' ? 'Video QuickTime (.mov)' : 'Video MP4');
   if (!out) return null;
-  const deep = pr.bits >= 10 && !pr.alpha && (await tenBitIntermediateOk(opts.width, opts.height, opts.fps));
+  const deep = pr.bits >= 10 && (await tenBitIntermediateOk(opts.width, opts.height, opts.fps));
   const tmp = await invoke('temp_file', { name: deep ? 'trung-gian.webm' : 'trung-gian.mp4' });
-  const tmpA = pr.alpha ? await invoke('temp_file', { name: 'trung-gian-alpha.mp4' }) : null; // ma trận alpha (video xám) của kiểu có alpha
+  const tmpA = pr.alpha ? await invoke('temp_file', { name: deep ? 'trung-gian-alpha.webm' : 'trung-gian-alpha.mp4' }) : null; // ma trận alpha (video xám) của kiểu có alpha
   const sink = await openSinkAt(tmp);
   const sinkA = tmpA ? await openSinkAt(tmpA) : null;
   let off = null, done = false;
