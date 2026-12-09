@@ -1,10 +1,11 @@
 // Xuất chuyên nghiệp qua FFmpeg tải riêng: ProRes, DNxHR / DNxHD, H.264 / HEVC 10-bit.
 // Cách làm: dựng video trung gian chất lượng cao bằng bộ mã hoá có sẵn của trình duyệt (WebCodecs) rồi để FFmpeg chuyển mã sang định dạng đích.
 // FFmpeg KHÔNG nằm trong bộ cài — người dùng bấm “Tải FFmpeg” (bản Windows), ứng dụng tải về thư mục riêng và chạy như tiến trình riêng.
-// Giới hạn nói thẳng: bộ dựng hình nội bộ là 8-bit (WebGL RGBA8) nên “10-bit” cho đúng định dạng / tương thích xưởng hậu kỳ và đỡ vỡ bậc khi chỉnh màu tiếp,
-// chứ KHÔNG tăng dải động hay biến nguồn SDR thành HDR. Kênh alpha (ProRes 4444 + alpha): dựng 2 lượt WebCodecs — màu “thẳng” và ma trận alpha — rồi FFmpeg ghép bằng alphamerge (bộ lọc cố định trong lõi Rust).
+// Định dạng 10/12-bit: bộ dựng 16-bit float đọc thẳng ra I420P10 → trung gian WebM VP9 Profile 2 (10-bit thật, không qua 8-bit) → FFmpeg.
+// Máy không dựng được 16-bit / không có VP9 10-bit thì quay về trung gian H.264 8-bit như cũ. Vẫn là SDR BT.709 (chưa xuất HDR PQ/HLG).
+// Kiểu có alpha vẫn dùng trung gian 8-bit (2 lượt). Kênh alpha (ProRes 4444 + alpha): dựng 2 lượt WebCodecs — màu “thẳng” và ma trận alpha — rồi FFmpeg ghép bằng alphamerge (bộ lọc cố định trong lõi Rust).
 import { isDesktop, openSinkAt, pickSavePath } from '../core/native.js';
-import { exportVideo } from './exporter.js';
+import { exportVideo, tenBitIntermediateOk } from './exporter.js';
 
 const aud = ['-c:a', 'pcm_s16le'];
 const prores = (profile, pix) => ['-c:v', 'prores_ks', '-profile:v', String(profile), '-pix_fmt', pix, '-vendor', 'apl0', ...aud];
@@ -83,7 +84,8 @@ export async function proExport(opts) {
   const why = whyNot(opts.preset, st, opts); if (why) throw new Error(why);
   const out = await pickSavePath(opts.baseName, pr.ext, pr.ext === 'mov' ? 'Video QuickTime (.mov)' : 'Video MP4');
   if (!out) return null;
-  const tmp = await invoke('temp_file', { name: 'trung-gian.mp4' });
+  const deep = pr.bits >= 10 && !pr.alpha && (await tenBitIntermediateOk(opts.width, opts.height, opts.fps));
+  const tmp = await invoke('temp_file', { name: deep ? 'trung-gian.webm' : 'trung-gian.mp4' });
   const tmpA = pr.alpha ? await invoke('temp_file', { name: 'trung-gian-alpha.mp4' }) : null; // ma trận alpha (video xám) của kiểu có alpha
   const sink = await openSinkAt(tmp);
   const sinkA = tmpA ? await openSinkAt(tmpA) : null;
@@ -95,7 +97,7 @@ export async function proExport(opts) {
     const dur = Math.max(0.01, (opts.t1 ?? 0) - (opts.t0 ?? 0));
     const k = pr.alpha ? 0.3 : 0.6; // phần tiến độ dành cho mỗi lượt dựng
     const base = {
-      width: opts.width, height: opts.height, fps: opts.fps, bitrate, format: 'mp4', codec: 'h264', hardware: opts.hardware !== false,
+      width: opts.width, height: opts.height, fps: opts.fps, bitrate, format: deep ? 'webm' : 'mp4', codec: deep ? 'vp9' : 'h264', tenBit: deep, hardware: opts.hardware !== false,
       t0: opts.t0, t1: opts.t1, signal: opts.signal,
     };
     // lượt 1: hình (kiểu có alpha: màu “thẳng” trên nền trong suốt) + tiếng
@@ -109,7 +111,7 @@ export async function proExport(opts) {
     await invoke('ffmpeg_transcode', { input: tmp, output: out, args: pr.args, duration: opts.dur ?? dur, matte: tmpA });
     done = true;
     opts.onProgress?.(1, 'Hoàn tất');
-    return { path: out, name: out.split(/[\\/]/).pop() };
+    return { path: out, name: out.split(/[\\/]/).pop(), tenBit: deep };
   } finally {
     opts.signal?.removeEventListener('abort', onAbort);
     off?.();

@@ -85,6 +85,7 @@ void main(){
   vec3 e = u_matrix > 0.5 ? vec3(yn + 1.4746 * crn, yn - 0.16455312684366 * cbn - 0.57135312684366 * crn, yn + 1.8814 * cbn)
                           : vec3(yn + 1.5748 * crn, yn - 0.1873 * cbn - 0.4681 * crn, yn + 1.8556 * cbn);
   e = clamp(e, 0.0, 1.0);
+  if (u_trc > 1.5) { o = vec4(e, 1.0); return; } // SDR 10/12-bit: chỉ đổi YUV → RGB, giữ đủ độ mịn (đích RGBA16F)
   vec3 lin;
   if (u_trc < 0.5) lin = vec3(pqEotf(e.r), pqEotf(e.g), pqEotf(e.b)) / u_white;
   else { vec3 sc = hlgInv(e); float ys = dot(sc, vec3(0.2627, 0.678, 0.0593)); lin = 1000.0 * pow(ys, 0.2) * sc / u_white; }
@@ -106,11 +107,26 @@ const LAYOUTS = { // format → [bit, chroma ngang, chroma dọc]
 };
 export const hdrSupported = (frame) => !!LAYOUTS[frame?.format];
 
-export class HdrConverter {
-  constructor() {
-    this.canvas = document.createElement('canvas');
-    const gl = this.gl = this.canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: false });
-    if (!gl) throw new Error('WebGL2 không khả dụng');
+/** Khung có bit sâu hơn 8 (10 / 12-bit) */
+export const isDeep = (frame) => (LAYOUTS[frame?.format]?.[0] || 8) > 8;
+
+/** Chép dữ liệu YUV thô của VideoFrame (không đổi màu) → { buf, layout, format, w, h, colorSpace }. reuse: bộ đệm dùng lại nếu đủ lớn */
+export async function copyRaw(frame, reuse) {
+  if (!LAYOUTS[frame.format]) throw new Error('Định dạng điểm ảnh chưa hỗ trợ: ' + frame.format);
+  const n = frame.allocationSize();
+  const buf = reuse && reuse.length === n ? reuse : new Uint8Array(n);
+  const layout = await frame.copyTo(buf);
+  const vr = frame.visibleRect, cs = frame.colorSpace || {};
+  return { buf, layout, format: frame.format, w: vr.width, h: vr.height, colorSpace: { matrix: cs.matrix, primaries: cs.primaries, transfer: cs.transfer, fullRange: cs.fullRange } };
+}
+
+/**
+ * Đổi YUV thô → RGB bằng GPU trong một ngữ cảnh WebGL2 có sẵn (của bộ dựng hình hoặc riêng).
+ * params: thông số HDR (tone-map về SDR) hoặc null = SDR (chỉ đổi ma trận màu). Kết quả ghi vào framebuffer đang gắn; caller lo viewport / đích.
+ */
+export class YuvToRgb {
+  constructor(gl) {
+    this.gl = gl;
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
     const p = this.prog = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
@@ -120,22 +136,20 @@ export class HdrConverter {
     this.loc = {}; for (const n of ['u_y', 'u_u', 'u_v', 'u_dim', 'u_cdim', 'u_sub', 'u_bits', 'u_full', 'u_matrix', 'u_trc', 'u_peak', 'u_white', 'u_sat', 'u_method', 'u_flip']) this.loc[n] = gl.getUniformLocation(p, n);
   }
 
-  /** Chép dữ liệu YUV thô của khung rồi vẽ vào canvas nội bộ. flip=true: hàng đầu ảnh nằm ở hàng đáy gl (dùng khi readPixels). → { w, h } */
-  async draw(frame, params, flip) {
-    const fmt = LAYOUTS[frame.format];
-    if (!fmt) throw new Error('Định dạng điểm ảnh chưa hỗ trợ: ' + frame.format);
-    const gl = this.gl, [bits, sx, sy] = fmt;
-    const vr = frame.visibleRect, w = vr.width, h = vr.height, cw = Math.ceil(w / sx), ch = Math.ceil(h / sy);
-    const buf = new Uint8Array(frame.allocationSize());
-    const layout = await frame.copyTo(buf);
+  /** Tải 3 mặt phẳng lên GPU rồi vẽ một tam giác phủ đích. flip=true: hàng đầu ảnh ở hàng đáy gl. Giữ nguyên trạng thái GL của caller (chương trình, VAO, texture unit 0–2, unpack). */
+  draw(raw, params, flip) {
+    const fmt = LAYOUTS[raw.format];
+    if (!fmt) throw new Error('Định dạng điểm ảnh chưa hỗ trợ: ' + raw.format);
+    const gl = this.gl, [bits, sx, sy] = fmt, { buf, layout, w, h } = raw, cw = Math.ceil(w / sx), ch = Math.ceil(h / sy);
     const bytes = bits > 8 ? 2 : 1;
-    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
-    gl.viewport(0, 0, w, h);
-    gl.useProgram(this.prog); gl.bindVertexArray(this.vao);
+    const keep = { prog: gl.getParameter(gl.CURRENT_PROGRAM), vao: gl.getParameter(gl.VERTEX_ARRAY_BINDING), unit: gl.getParameter(gl.ACTIVE_TEXTURE),
+      flipY: gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL), pre: gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL), align: gl.getParameter(gl.UNPACK_ALIGNMENT), blend: gl.isEnabled(gl.BLEND) };
+    const bound = [0, 1, 2].map((i) => { gl.activeTexture(gl.TEXTURE0 + i); return gl.getParameter(gl.TEXTURE_BINDING_2D); });
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.useProgram(this.prog); gl.bindVertexArray(this.vao); gl.disable(gl.BLEND);
     [[w, h], [cw, ch], [cw, ch]].forEach(([pw, ph], i) => {
       const { offset, stride } = layout[i];
       gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       if (bytes === 2) {
         const arr = new Uint16Array(buf.buffer, buf.byteOffset + offset, (stride / 2) * (ph - 1) + pw);
         gl.pixelStorei(gl.UNPACK_ROW_LENGTH, stride / 2);
@@ -148,15 +162,39 @@ export class HdrConverter {
       }
     });
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-    const cs = frame.colorSpace || {}, L = this.loc;
+    const cs = raw.colorSpace || {}, L = this.loc;
     gl.uniform1i(L.u_y, 0); gl.uniform1i(L.u_u, 1); gl.uniform1i(L.u_v, 2);
     gl.uniform2i(L.u_dim, w, h); gl.uniform2i(L.u_cdim, cw, ch); gl.uniform2f(L.u_sub, sx, sy);
     gl.uniform1f(L.u_bits, bits); gl.uniform1f(L.u_full, cs.fullRange ? 1 : 0);
     gl.uniform1f(L.u_matrix, /2020/.test(cs.matrix || '') || /2020/.test(cs.primaries || '') ? 1 : 0);
-    gl.uniform1f(L.u_trc, params.trc === 'pq' ? 0 : 1); gl.uniform1f(L.u_peak, params.peak); gl.uniform1f(L.u_white, params.white);
-    gl.uniform1f(L.u_sat, params.sat); gl.uniform1f(L.u_method, params.method === 'clip' ? 1 : 0); gl.uniform1f(L.u_flip, flip ? 1 : 0);
+    gl.uniform1f(L.u_trc, !params ? 2 : params.trc === 'pq' ? 0 : 1);
+    if (params) { gl.uniform1f(L.u_peak, params.peak); gl.uniform1f(L.u_white, params.white); gl.uniform1f(L.u_sat, params.sat); gl.uniform1f(L.u_method, params.method === 'clip' ? 1 : 0); }
+    gl.uniform1f(L.u_flip, flip ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // trả trạng thái
+    [0, 1, 2].forEach((i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, bound[i]); });
+    gl.activeTexture(keep.unit); gl.useProgram(keep.prog); gl.bindVertexArray(keep.vao);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, keep.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, keep.pre); gl.pixelStorei(gl.UNPACK_ALIGNMENT, keep.align);
+    if (keep.blend) gl.enable(gl.BLEND);
     return { w, h };
+  }
+}
+
+/** Bộ chuyển HDR → SDR 8-bit dùng ngữ cảnh WebGL2 riêng (đường cũ: bộ dựng hình không có 16-bit, hoặc xuất PNG / thumbnail) */
+export class HdrConverter {
+  constructor() {
+    this.canvas = document.createElement('canvas');
+    const gl = this.gl = this.canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: false });
+    if (!gl) throw new Error('WebGL2 không khả dụng');
+    this.yuv = new YuvToRgb(gl);
+  }
+
+  /** Chép dữ liệu YUV thô của khung rồi vẽ vào canvas nội bộ. flip=true: hàng đầu ảnh nằm ở hàng đáy gl (dùng khi readPixels). → { w, h } */
+  async draw(frame, params, flip) {
+    const raw = await copyRaw(frame);
+    if (this.canvas.width !== raw.w || this.canvas.height !== raw.h) { this.canvas.width = raw.w; this.canvas.height = raw.h; }
+    this.gl.viewport(0, 0, raw.w, raw.h);
+    return this.yuv.draw(raw, params, flip);
   }
 
   /** Chuyển khung HDR → RGBA 8-bit (SDR) vào `out` (hàng trên cùng trước, như copyTo RGBA). out phải có w·h·4 byte */

@@ -2,7 +2,7 @@
 import { traceMask, maskPointsAt } from '../core/maskpath.js';
 import { Program, FBO, VERT_QUAD, VERT_FULL, createTexture, quadMatrix } from './gl.js';
 import {
-  LAYER_FS, COPY_FS, STRAIGHT_FS, MATTE_FS, INTERP_FS, BLUR_FS, LUT_FS, GRADE_FS, NODE_FS, MIXER_FS, NODE_LIN_FS, MIXER_LIN_FS, TO_LINEAR_FS, FROM_LINEAR_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
+  LAYER_FS, COPY_FS, STRAIGHT_FS, MATTE_FS, INTERP_FS, BLUR_FS, LUT_FS, GRADE_FS, NODE_FS, MIXER_FS, NODE_LIN_FS, MIXER_LIN_FS, TO_LINEAR_FS, FROM_LINEAR_FS, YUV10_Y_FS, YUV10_C_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
   buildEffectSource, effectUniforms, gradeUniforms, buildTransitionSource, transitionUniforms,
 } from './shaders.js';
 import { rasterizeText } from './text.js';
@@ -11,7 +11,7 @@ import { runtime } from '../media/library.js';
 import { propValue, animModifiers, clipEnd, fxResolve, engineProject, evalKeys } from '../core/model.js';
 import { hexToRgb, clamp } from '../core/util.js';
 import { compileGraph } from '../core/nodes.js';
-import { hdrParams, hdrKey, sharedConverter } from './hdr.js';
+import { hdrParams, hdrKey, sharedConverter, YuvToRgb, copyRaw, hdrSupported } from './hdr.js';
 import { prefs as prefsRef } from '../core/prefs.js';
 import { perf as perfRef } from '../core/perf.js';
 
@@ -155,6 +155,7 @@ export class Compositor {
     } else if (clip.type === 'video') {
       key = 'v:' + clip.id;
       const vf = provider.frameFor?.(clip); // VideoFrame từ bộ giải mã tuần tự (khi xuất file)
+      if (vf?.yuv) return this.yuvTexture(clip, key, vf, provider); // YUV thô 10/12-bit hoặc HDR → RGBA16F ngay trên GPU này
       if (vf?.data) { // điểm ảnh RGBA đã chép sẵn (xuất file)
         let tx = this.textures.get(key);
         if (!tx) { tx = { tex: createTexture(gl), stamp: null, w: 0, h: 0 }; this.textures.set(key, tx); }
@@ -200,6 +201,30 @@ export class Compositor {
     return tx;
   }
 
+  /** Đổi YUV thô vào texture của `tx` (FBO riêng, RGBA16F khi bật 16-bit) — không qua 8-bit ở bước nào */
+  yuvInto(tx, raw, hdr) {
+    const gl = this.gl;
+    if (!tx.fbo || tx.fbo.w !== raw.w || tx.fbo.h !== raw.h || tx.fbo.hp !== this.hp) {
+      tx.fbo?.dispose(); tx.fbo = new FBO(gl, raw.w, raw.h, this.hp); tx.tex = tx.fbo.tex;
+    }
+    const keepFb = gl.getParameter(gl.FRAMEBUFFER_BINDING), vp = gl.getParameter(gl.VIEWPORT);
+    tx.fbo.bind(false);
+    (this.yuvConv ||= new YuvToRgb(gl)).draw(raw, hdr, true);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, keepFb); gl.viewport(vp[0], vp[1], vp[2], vp[3]);
+    tx.w = raw.w; tx.h = raw.h;
+  }
+
+  yuvTexture(clip, key, vf, provider) {
+    let tx = this.textures.get(key);
+    if (tx && !tx.yuv) { this.dropTexture(key); tx = null; }
+    if (!tx) { tx = { tex: null, fbo: null, stamp: null, w: 0, h: 0, yuv: true }; this.textures.set(key, tx); }
+    tx.used = this.frameNo;
+    const st = vf.stamp + '|' + hdrKey(vf.hdr) + '|' + this.hp;
+    if (tx.stamp !== st) { this.yuvInto(tx, vf.yuv, vf.hdr); tx.stamp = st; }
+    tx.src = null; tx.rgba = null;
+    return this.interpTexture(clip, tx, provider) || tx;
+  }
+
   /**
    * Video HDR trong khung xem trước: chuyển bất đồng bộ (VideoFrame → YUV thô → tone-map) rồi tải lên texture; trong lúc chờ giữ khung cũ.
    * Trả về texture, null (chưa có khung nào → chưa vẽ clip), hoặc undefined (không chuyển được → dùng đường thường).
@@ -217,7 +242,18 @@ export class Compositor {
       let vf = null;
       try { if (!cv) throw new Error('không có bộ chuyển HDR'); vf = new VideoFrame(el, { timestamp: 0 }); } catch (e) { tx.hdrFail = true; console.warn('HDR xem trước:', e); return undefined; }
       tx.busy = true;
+      if (this.hp && hdrSupported(vf)) { // 16-bit: YUV thô → RGBA16F ngay trong ngữ cảnh này (không ép về 8-bit)
+        copyRaw(vf).then((raw) => {
+          if (this.lost || gl.isContextLost()) return;
+          if (!tx.yuv) { if (!tx.fbo) gl.deleteTexture(tx.tex); tx.fbo = null; tx.yuv = true; }
+          this.yuvInto(tx, raw, hp); tx.stamp = want; tx.w = w; tx.h = h; tx.src = el; tx.rgba = null;
+        }).catch((e) => { tx.hdrFail = true; console.warn('HDR xem trước:', e); })
+          .finally(() => { try { vf.close(); } catch {} tx.busy = false; this.onAsync?.(); });
+        tx.src = el; tx.rgba = null;
+        return tx.w ? tx : null;
+      }
       cv.toCanvas(vf, hp).then((canvas) => {
+        if (tx.yuv) return; // đã chuyển sang đường 16-bit
         gl.bindTexture(gl.TEXTURE_2D, tx.tex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
         tx.stamp = want; tx.w = w; tx.h = h; tx.src = el; tx.rgba = null;
@@ -329,6 +365,7 @@ export class Compositor {
     for (const f of this.pool) f.dispose();
     this.pool = [];
     this.small?.dispose(); this.small = null;
+    this.y10?.dispose(); this.c10?.dispose(); this.y10 = this.c10 = null; this.f10 = null;
   }
 
   // ---------- hình học ----------
@@ -837,6 +874,30 @@ export class Compositor {
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return px;
+  }
+
+  /**
+   * Khung vừa dựng → I420P10 (Y, Cb, Cr 10-bit BT.709 giới hạn) vào `out` (Uint16Array w·h·1,5), không qua 8-bit. Cần bộ đệm 16-bit (this.hp).
+   * Trả về out (tạo mới nếu không truyền).
+   */
+  readYuv10(out) {
+    const gl = this.gl, w = this.rw, h = this.rh, cw = w >> 1, ch = h >> 1;
+    if (!this.accum || !this.hp) throw new Error('Cần đường dựng 16-bit để xuất 10-bit');
+    const yw = Math.ceil(w / 4), cw4 = Math.ceil(cw / 4);
+    const y = this.y10 && this.y10.w === yw && this.y10.h === h ? this.y10 : (this.y10?.dispose(), this.y10 = new FBO(gl, yw, h, 32));
+    const c = this.c10 && this.c10.w === cw4 && this.c10.h === ch * 2 ? this.c10 : (this.c10?.dispose(), this.c10 = new FBO(gl, cw4, ch * 2, 32));
+    const keep = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    out ||= new Uint16Array(w * h + 2 * cw * ch);
+    const rd = (fbo, n) => { const need = fbo.w * fbo.h * 4; if (!this.f10 || this.f10.length < need) this.f10 = new Float32Array(need); fbo.bind(false); gl.readPixels(0, 0, fbo.w, fbo.h, gl.RGBA, gl.FLOAT, this.f10); return this.f10; };
+    this.fullPass(this.prog('raw:yuv10y', () => YUV10_Y_FS), { u_tex: { i: 0 }, u_size: [w, h] }, [this.accum.tex], y);
+    let f = rd(y);
+    for (let r = 0, s = yw * 4; r < h; r++) { const o = r * w, i = r * s; for (let x = 0; x < w; x++) out[o + x] = f[i + x]; }
+    this.fullPass(this.prog('raw:yuv10c', () => YUV10_C_FS), { u_tex: { i: 0 }, u_size: [w, h], u_ch: ch }, [this.accum.tex], c);
+    f = rd(c);
+    const base = w * h;
+    for (let r = 0, s = cw4 * 4; r < ch * 2; r++) { const o = base + r * cw, i = r * s; for (let x = 0; x < cw; x++) out[o + x] = f[i + x]; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, keep);
+    return out;
   }
 
   /** Thử biên dịch GLSL tuỳ chỉnh, trả về lỗi (nếu có) */

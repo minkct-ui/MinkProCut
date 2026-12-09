@@ -10,7 +10,7 @@ import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, Aud
 import { engineProject, sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration, rateAt } from '../core/model.js';
 import { clamp, waitEvent, sleep } from '../core/util.js';
 import { reversedBuffer, reverseArray } from '../media/reverse.js';
-import { hdrKind, hdrParams, sharedConverter, hdrSupported } from '../render/hdr.js';
+import { hdrKind, hdrParams, sharedConverter, hdrSupported, isDeep, copyRaw } from '../render/hdr.js';
 import { mixFactor, blockFlow, grayOf, packFlow, FLOW_W, FLOW_H } from '../tools/interp.js';
 
 const SR = 48000;
@@ -109,52 +109,76 @@ const CODECS = {
   av1: [['av01.0.13M.08', 'av1'], ['av01.0.12M.08', 'av1'], ['av01.0.08M.08', 'av1']],
   vp9: [['vp09.00.51.08', 'vp9'], ['vp09.00.41.08', 'vp9']],
 };
+// 10-bit (Main10 / Profile 2): khung I420P10 dựng thẳng từ bộ đệm 16-bit
+const CODECS10 = {
+  hevc: [['hvc1.2.4.L153.B0', 'hevc'], ['hvc1.2.4.L150.B0', 'hevc'], ['hvc1.2.4.L123.B0', 'hevc']],
+  av1: [['av01.0.13M.10', 'av1'], ['av01.0.12M.10', 'av1'], ['av01.0.08M.10', 'av1']],
+  vp9: [['vp09.02.51.10', 'vp9'], ['vp09.02.41.10', 'vp9'], ['vp09.02.31.10', 'vp9'], ['vp09.02.10.10', 'vp9']],
+};
 const WEBM_MUX = { vp9: 'V_VP9', av1: 'V_AV1', vp8: 'V_VP8' };
+export const COLOR_709 = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
 
 /** Thử mã hoá 1 khung thật: một số GPU báo "hỗ trợ" nhưng lỗi khi tạo bộ mã hoá → phát hiện sớm */
-async function probeEncoder(cfg) {
-  let ok = true;
-  const enc = new VideoEncoder({ output: () => {}, error: () => { ok = false; } });
+async function probeEncoder(cfg, tenBit = false) {
+  let ok = true, got = 0;
+  const enc = new VideoEncoder({ output: () => { got++; }, error: () => { ok = false; } });
   try {
     enc.configure(cfg);
-    const c = new OffscreenCanvas(cfg.width, cfg.height);
-    c.getContext('2d').fillRect(0, 0, 1, 1);
-    const f = new VideoFrame(c, { timestamp: 0 });
+    let f;
+    if (tenBit) { // khung 10-bit thật: bộ mã hoá nhận cấu hình 10-bit nhưng có thể từ chối khung I420P10
+      const w = cfg.width, h = cfg.height, a = new Uint16Array(w * h + 2 * (w >> 1) * (h >> 1)).fill(512);
+      f = new VideoFrame(a, { format: 'I420P10', codedWidth: w, codedHeight: h, timestamp: 0, colorSpace: COLOR_709 });
+    } else {
+      const c = new OffscreenCanvas(cfg.width, cfg.height);
+      c.getContext('2d').fillRect(0, 0, 1, 1);
+      f = new VideoFrame(c, { timestamp: 0 });
+    }
     enc.encode(f, { keyFrame: true }); f.close();
     await enc.flush();
   } catch { ok = false; }
   try { enc.close(); } catch {}
-  return ok;
+  return ok && (!tenBit || got > 0);
 }
 
 /** Chọn codec video. pref: 'h264' | 'hevc' | 'av1' | 'vp9'; hardware: ưu tiên GPU */
-export async function pickVideoCodec(format, w, h, fps, bitrate, pref = 'h264', hardware = true, probe = true) {
-  const order = format === 'mp4' ? [pref, 'h264', 'hevc', 'av1', 'vp9'] : [pref, 'vp9', 'av1'];
+export async function pickVideoCodec(format, w, h, fps, bitrate, pref = 'h264', hardware = true, probe = true, tenBit = false) {
+  const TABLE = tenBit ? CODECS10 : CODECS;
+  const order = tenBit ? (format === 'mp4' ? [pref, 'hevc', 'av1', 'vp9'] : [pref, 'vp9', 'av1']) : format === 'mp4' ? [pref, 'h264', 'hevc', 'av1', 'vp9'] : [pref, 'vp9', 'av1'];
   const tried = new Set();
   for (const name of order) {
-    if (tried.has(name) || !CODECS[name] || (format === 'webm' && !WEBM_MUX[name])) continue;
+    if (tried.has(name) || !TABLE[name] || (format === 'webm' && !WEBM_MUX[name])) continue;
     tried.add(name);
     for (const accel of hardware ? ['prefer-hardware', 'no-preference'] : ['prefer-software', 'no-preference']) {
-      for (const [codec, mux] of CODECS[name]) {
+      for (const [codec, mux] of TABLE[name]) {
         const cfg = { codec, width: w, height: h, bitrate, framerate: fps, latencyMode: 'quality', bitrateMode: 'variable', hardwareAcceleration: accel };
         if (name === 'h264') cfg.avc = { format: 'avc' };
         if (name === 'hevc') cfg.hevc = { format: 'hevc' };
         let r;
         try { r = await VideoEncoder.isConfigSupported(cfg); } catch { continue; }
         if (!r?.supported) continue;
-        if (probe && accel === 'prefer-hardware' && !(await probeEncoder(cfg))) continue;
-        return { cfg, mux: format === 'mp4' ? mux : WEBM_MUX[name], name, gpu: accel === 'prefer-hardware' };
+        if (probe && (accel === 'prefer-hardware' || tenBit) && !(await probeEncoder(cfg, tenBit))) continue;
+        return { cfg, mux: format === 'mp4' ? mux : WEBM_MUX[name], name, gpu: accel === 'prefer-hardware', tenBit };
       }
     }
   }
   return null;
 }
 
+/** GPU dựng được 16-bit float (điều kiện để xuất 10-bit thật) */
+export function canRender16() {
+  try { const gl = document.createElement('canvas').getContext('webgl2'); const ok = !!gl?.getExtension('EXT_color_buffer_float'); gl?.getExtension('WEBGL_lose_context')?.loseContext(); return ok; } catch { return false; }
+}
+
+/** Trung gian cho FFmpeg giữ được 10-bit thật: WebM VP9 Profile 2 (CPU, có trên mọi bản Chromium / WebView2) khi GPU dựng được 16-bit */
+export async function tenBitIntermediateOk(w, h, fps) {
+  return canRender16() && !!(await pickVideoCodec('webm', w, h, fps, 50e6, 'vp9', false, true, true));
+}
+
 /** Codec nào máy này mã hoá được (để hiện trong hộp thoại xuất) */
-export async function codecSupport(format, w = 1920, h = 1080, fps = 30) {
+export async function codecSupport(format, w = 1920, h = 1080, fps = 30, tenBit = false) {
   const out = {};
-  for (const name of format === 'mp4' ? ['h264', 'hevc', 'av1'] : ['vp9', 'av1']) {
-    const r = await pickVideoCodec(format, w, h, fps, 8e6, name, true, false);
+  for (const name of format === 'mp4' ? (tenBit ? ['hevc', 'av1'] : ['h264', 'hevc', 'av1']) : ['vp9', 'av1']) {
+    const r = await pickVideoCodec(format, w, h, fps, 8e6, name, true, tenBit, tenBit);
     out[name] = r && r.name === name ? (r.gpu ? 'gpu' : 'cpu') : null;
   }
   return out;
@@ -228,7 +252,8 @@ class ExportProvider {
     this.fast = fastDecode;
     this.readers = new Map(); // clip.id -> FrameReader | null (null = dùng <video>)
     this.opening = new Map();
-    this.frames = new Map(); // clip.id -> VideoFrame hoặc { data (RGBA), w, h, stamp } của khung hiện tại
+    this.frames = new Map(); // clip.id -> VideoFrame hoặc { data (RGBA), w, h, stamp } hoặc { yuv (thô 10-bit / HDR), hdr, w, h, stamp } của khung hiện tại
+    this.raw = new Map(); this.deep = false; // deep: bộ dựng 16-bit nhận YUV thô (exporter bật khi comp.hp)
     this.rgba = new Map();   // clip.id -> bộ đệm RGBA tái sử dụng
     this.copyOk = true;
     this.stats = { fast: 0, fallback: 0, interp: 0, cuts: 0 };
@@ -265,6 +290,16 @@ class ExportProvider {
     // video HDR (HLG / PQ): tự chuyển về SDR bằng dữ liệu YUV thô (Chromium tự đổi sẽ cắt vùng sáng)
     const kind = this.project.media?.[clip?.mediaId]?.hdr || hdrKind(f.colorSpace); // khung của VideoDecoder không mang colorSpace của container → dựa vào nhận diện lúc nhập
     const hp = clip && kind ? hdrParams(clip, { hdr: kind }) : null;
+    // bộ dựng 16-bit: video 10/12-bit (và HDR) đưa YUV thô thẳng cho GPU → không qua RGBA 8-bit (tách nền AI cần RGBA nên giữ đường cũ)
+    if (this.deep && (hp || isDeep(f)) && hdrSupported(f) && !clip?.bgremove?.enabled) {
+      const prev = this.frames.get(id);
+      if (prev && prev.stamp === f.timestamp) return;
+      try {
+        const raw = await copyRaw(f, this.raw.get(id)?.buf); this.raw.set(id, raw);
+        this.frames.set(id, { yuv: raw, hdr: hp, w: raw.w, h: raw.h, stamp: f.timestamp }); this.stats.deep = (this.stats.deep || 0) + 1;
+        return;
+      } catch (e) { console.warn('YUV thô lỗi, dùng đường 8-bit', e); this.deep = false; }
+    }
     if (hp && this.hdrOk !== false && hdrSupported(f)) {
       const prev = this.frames.get(id);
       if (prev && prev.stamp === f.timestamp) return;
@@ -420,8 +455,11 @@ export async function exportVideo(project, opts) {
   if (!('VideoEncoder' in window)) return exportRealtime(project, { ...opts, width: w, height: h, t0, t1 });
 
   let loudnessInfo = null;
-  const vc = await pickVideoCodec(format, w, h, fps, opts.bitrate, opts.codec || (format === 'mp4' ? 'h264' : 'vp9'), opts.hardware !== false);
-  if (!vc) throw new Error('Trình duyệt không có bộ mã hoá video phù hợp cho định dạng này. Hãy thử WebM hoặc độ phân giải thấp hơn.');
+  const tenBit = !!opts.tenBit && !opts.post && !opts.alphaMode;
+  const vc = await pickVideoCodec(format, w, h, fps, opts.bitrate, opts.codec || (format === 'mp4' ? (tenBit ? 'hevc' : 'h264') : 'vp9'), opts.hardware !== false, true, tenBit);
+  if (!vc) throw new Error(tenBit
+    ? (format === 'mp4' ? 'Máy này không có bộ mã hoá 10-bit cho MP4 (HEVC Main10 / AV1 10-bit cần GPU hỗ trợ). Chọn WebM: VP9 10-bit chạy bằng CPU trên mọi máy.' : 'Trình duyệt không mã hoá được VP9 / AV1 10-bit.')
+    : 'Trình duyệt không có bộ mã hoá video phù hợp cho định dạng này. Hãy thử WebM hoặc độ phân giải thấp hơn.');
   const ac = opts.audio === false ? null : await pickAudioCodec(format, opts.audioBitrate || 192000);
 
   const sink = opts.sink;
@@ -485,15 +523,18 @@ export async function exportVideo(project, opts) {
 
   // ----- hình ảnh -----
   const canvas = document.createElement('canvas');
-  const comp = new Compositor(canvas); comp.syncOnly = true;
+  const comp = new Compositor(canvas, tenBit ? { hiPrec: true } : {}); comp.syncOnly = true;
+  if (tenBit && !comp.hp) { comp.gl.getExtension('WEBGL_lose_context')?.loseContext(); throw new Error('GPU này không dựng được 16-bit (thiếu EXT_color_buffer_float) nên không xuất 10-bit được'); }
   if (opts.alphaMode) { comp.transparentBg = true; comp.alphaOut = opts.alphaMode; } // 'color' | 'matte': xuất có alpha (nền trong suốt) theo 2 lượt
   // renderWidth/renderHeight + post: dựng ở một cỡ rồi cho `post(canvas, i, t)` đổi thành ảnh cỡ w×h trước khi mã hoá (AI tăng độ phân giải, xoá vật thể…)
   comp.resize(opts.post ? Math.round((opts.renderWidth || w) / 2) * 2 : w, opts.post ? Math.round((opts.renderHeight || h) / 2) * 2 : h);
   const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });
+  prov.deep = comp.hp; // nguồn 10/12-bit + HDR: YUV thô thẳng vào bộ đệm 16-bit
+  const yuvBuf = tenBit ? new Uint16Array(w * h + 2 * (w >> 1) * (h >> 1)) : null;
   await document.fonts?.ready;
   await prov.preload(t0);
   const total = Math.max(1, Math.round((t1 - t0) * fps));
-  const label = `${vc.name.toUpperCase()} ${vc.gpu ? '(GPU)' : '(CPU)'}${ac ? ' + ' + ac.mux.toUpperCase().replace('A_', '') : ''}`;
+  const label = `${vc.name.toUpperCase()}${tenBit ? ' 10-bit' : ''} ${vc.gpu ? '(GPU)' : '(CPU)'}${ac ? ' + ' + ac.mux.toUpperCase().replace('A_', '') : ''}`;
   const tStart = performance.now();
   const prof = { audio: 0, decode: 0, render: 0, frame: 0, encodeWait: 0 }; // thời gian từng công đoạn (ms)
   try {
@@ -508,7 +549,9 @@ export async function exportVideo(project, opts) {
       prof.decode += performance.now() - q; q = performance.now();
       comp.render(project, t, prov);
       prof.render += performance.now() - q; q = performance.now();
-      const frame = new VideoFrame(opts.post ? await opts.post(canvas, i, t) : canvas, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
+      const ts = { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) };
+      const frame = tenBit ? new VideoFrame(comp.readYuv10(yuvBuf), { format: 'I420P10', codedWidth: w, codedHeight: h, colorSpace: COLOR_709, ...ts })
+        : new VideoFrame(opts.post ? await opts.post(canvas, i, t) : canvas, ts);
       venc.encode(frame, { keyFrame: i % (fps * 2) === 0 });
       frame.close();
       prof.frame += performance.now() - q; q = performance.now();
@@ -548,7 +591,7 @@ export async function exportVideo(project, opts) {
     import('../tools/benchmark.js').then((B) => B.recordExport({ width: w, height: h, fps, frames: total, seconds: Math.round(secs * 100) / 100, codec: label, tracks: project.tracks.length, clips,
       effects: project.tracks.reduce((n, t) => n + t.clips.reduce((k, c) => k + (c.effects?.length || 0), 0), 0), msPerFrame: { audio: per(prof.audio), decode: per(prof.decode), render: per(prof.render), frame: per(prof.frame), encodeWait: per(prof.encodeWait) } })).catch(() => {});
   }
-  return { blob, sink, mime, codec: vc.cfg.codec, audioCodec: ac?.cfg.codec, gpu: vc.gpu, codecName: vc.name, decode: prov.stats, prof, loudness: loudnessInfo, seconds: (performance.now() - tStart) / 1000 };
+  return { blob, sink, mime, codec: vc.cfg.codec, bitDepth: tenBit ? 10 : 8, deepFrames: prov.stats.deep || 0, audioCodec: ac?.cfg.codec, gpu: vc.gpu, codecName: vc.name, decode: prov.stats, prof, loudness: loudnessInfo, seconds: (performance.now() - tStart) / 1000 };
 }
 
 /** Dự phòng khi không có WebCodecs: ghi thời gian thực bằng MediaRecorder */

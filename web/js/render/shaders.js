@@ -849,5 +849,35 @@ Object.assign(TRANSITIONS, EXTRA_TRANSITIONS, MORE_TRANSITIONS);
 for (const [cat, ids] of Object.entries(TRANSITION_CATS)) for (const id of ids) if (TRANSITIONS[id]) TRANSITIONS[id].cat = cat;
 for (const t of Object.values(TRANSITIONS)) t.cat ||= 'Hiệu ứng';
 
+/**
+ * Xuất 10-bit: đọc bộ đệm dựng 16-bit → mã Y'CbCr BT.709 giới hạn (64–940 / 64–960) 10-bit. Mỗi điểm ảnh đích chứa 4 mẫu liền nhau
+ * (đọc về CPU bằng RGBA32F là ra đúng thứ tự hàng), hàng 0 = hàng trên cùng của ảnh.
+ */
+export const YUV10_Y_FS = HEAD + `
+uniform sampler2D u_tex; uniform vec2 u_size;
+void main(){
+  vec2 fc = floor(gl_FragCoord.xy); vec4 r;
+  for (int k = 0; k < 4; k++) {
+    float x = min(fc.x * 4.0 + float(k), u_size.x - 1.0);
+    vec3 c = clamp(texture(u_tex, vec2((x + 0.5) / u_size.x, 1.0 - (fc.y + 0.5) / u_size.y)).rgb, 0.0, 1.0);
+    r[k] = clamp(floor(64.0 + 876.0 * dot(c, vec3(0.2126, 0.7152, 0.0722)) + 0.5), 0.0, 1023.0);
+  }
+  outColor = r;
+}`;
+/** Chroma 4:2:0: trung bình 2×2 (lấy mẫu song tuyến đúng góc chung của 4 điểm ảnh); nửa dưới đích = Cb, nửa trên = Cr */
+export const YUV10_C_FS = HEAD + `
+uniform sampler2D u_tex; uniform vec2 u_size; uniform float u_ch;
+void main(){
+  vec2 fc = floor(gl_FragCoord.xy); bool isV = fc.y >= u_ch; float cy = isV ? fc.y - u_ch : fc.y; vec4 r;
+  for (int k = 0; k < 4; k++) {
+    float cx = fc.x * 4.0 + float(k);
+    vec2 uv = vec2(min(2.0 * cx + 1.0, u_size.x - 0.5) / u_size.x, 1.0 - min(2.0 * cy + 1.0, u_size.y - 0.5) / u_size.y);
+    vec3 c = clamp(texture(u_tex, uv).rgb, 0.0, 1.0); float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float v = isV ? 512.0 + 896.0 * (c.r - y) / 1.5748 : 512.0 + 896.0 * (c.b - y) / 1.8556;
+    r[k] = clamp(floor(v + 0.5), 0.0, 1023.0);
+  }
+  outColor = r;
+}`;
+
 /** Node trộn trong không gian tuyến tính: không kẹp trên (cộng / trung bình giữ vùng sáng > 1) */
 export const MIXER_LIN_FS = MIXER_FS.replace('outColor = premul(vec4(clamp(r, 0.0, 1.0), al));', 'outColor = premul(vec4(max(r, 0.0), al));');

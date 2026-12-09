@@ -67,11 +67,13 @@ function compile(gl, type, src) {
 }
 
 export class FBO {
-  /** hp = true: RGBA16F (nửa độ chính xác float, cần EXT_color_buffer_float) — chỉnh màu nhiều lượt không bể dải, giữ được giá trị ngoài 0…1 */
+  /** hp = true: RGBA16F (nửa độ chính xác float, cần EXT_color_buffer_float) — chỉnh màu nhiều lượt không bể dải, giữ được giá trị ngoài 0…1.
+   *  hp = 32: RGBA32F (đọc số liệu chính xác về CPU, vd. mã 10-bit khi xuất) */
   constructor(gl, w, h, hp = false) {
     this.gl = gl; this.w = w; this.h = h; this.hp = hp;
     this.tex = createTexture(gl);
-    if (hp) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    if (hp === 32) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, null);
+    else if (hp) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
     else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     this.fb = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb);

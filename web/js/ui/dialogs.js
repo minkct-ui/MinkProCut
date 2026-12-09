@@ -5,7 +5,7 @@ import { h, fmtTime } from '../core/util.js';
 import { pickSaveTarget, saveBlob, revealFile, isDesktop } from '../core/native.js';
 import { PRO_PRESETS, DEFAULT_PRO, ffmpegStatus, ffmpegInstall, ffmpegCancel, ffmpegUninstall, ffmpegCommand, whyNot, proExport } from '../engine/ffmpeg.js';
 import { projectDuration, ASPECTS } from '../core/model.js';
-import { exportVideo, exportImages, mixAudio, codecSupport, encodeAudioFile } from '../engine/exporter.js';
+import { exportVideo, exportImages, mixAudio, codecSupport, encodeAudioFile, tenBitIntermediateOk } from '../engine/exporter.js';
 import { queue, addJob, removeJob, clearFinished, runQueue, stopQueue, isRunning } from '../engine/exportqueue.js';
 import { LOUDNESS_TARGETS, measureProject, gainForTarget } from '../tools/loudness.js';
 import { audioBufferToWav } from '../media/library.js';
@@ -59,7 +59,7 @@ export function exportDialog() {
   const res = [['project', `Gốc dự án (${p.width}×${p.height})`], ['480', '480p'], ['720', '720p HD'], ['1080', '1080p Full HD'], ['1440', '2K'], ['2160', '4K UHD']];
   const saved = (() => { try { return JSON.parse(localStorage.getItem('mink-export')) || {}; } catch { return {}; } })();
   const loudOpts = LOUDNESS_TARGETS.map(([v, l]) => [v == null ? 'off' : v, l]);
-  const o = Object.assign({ loud: p.master?.loudness == null ? 'off' : p.master.loudness, preset: 'custom', res: short >= 1080 ? '1080' : 'project', fps: p.fps, quality: 'high', format: 'mp4', codec: 'h264', gpu: true, range: 'all', customMbps: 12, audioKbps: 192, srt: false, pro: DEFAULT_PRO }, saved, { range: 'all' });
+  const o = Object.assign({ loud: p.master?.loudness == null ? 'off' : p.master.loudness, preset: 'custom', res: short >= 1080 ? '1080' : 'project', fps: p.fps, quality: 'high', format: 'mp4', codec: 'h264', gpu: true, range: 'all', customMbps: 12, audioKbps: 192, srt: false, pro: DEFAULT_PRO, bits: 8 }, saved, { range: 'all' });
   if (!PRO_PRESETS[o.pro]) o.pro = DEFAULT_PRO;
   let support = null; // { h264: 'gpu'|'cpu'|null, ... }
   const sels = {};
@@ -110,7 +110,7 @@ export function exportDialog() {
       warnEl.classList.add('hidden');
       return;
     }
-    infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ${o.codec.toUpperCase()} ~${(bitrate() / 1e6).toFixed(1)} Mbps · ${fmtTime(b - a, o.fps)} · dung lượng ước tính ~${(((bitrate() + (+o.audioKbps || 192) * 1000) * (b - a)) / 8 / 1048576).toFixed(0)} MB`;
+    infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ${o.codec.toUpperCase()}${+o.bits === 10 ? ' 10-bit' : ''} ~${(bitrate() / 1e6).toFixed(1)} Mbps · ${fmtTime(b - a, o.fps)} · dung lượng ước tính ~${(((bitrate() + (+o.audioKbps || 192) * 1000) * (b - a)) / 8 / 1048576).toFixed(0)} MB`;
     const pr = PRESETS[o.preset];
     const vertical = p.height > p.width;
     if (pr?.aspect && !vertical) {
@@ -146,6 +146,9 @@ export function exportDialog() {
   const qualityRow = mk('Chất lượng', [['low', 'Thấp (nhẹ)'], ['medium', 'Trung bình'], ['high', 'Cao (khuyên dùng)'], ['max', 'Rất cao'], ['custom', 'Tuỳ chỉnh bitrate…']], 'quality');
   const audioRow = mk('Âm thanh', [[128, 'AAC 128 kbps'], [192, 'AAC 192 kbps (khuyên dùng)'], [256, 'AAC 256 kbps'], [320, 'AAC 320 kbps']], 'audioKbps');
   const loudRow = mk('Độ to âm thanh', loudOpts, 'loud');
+  const bitsRow = mk('Độ sâu màu', [[8, '8-bit (phát được ở mọi nơi)'], [10, '10-bit (mịn, không bể dải trời / vùng tối)']], 'bits');
+  const bitsHint = h('div', { class: 'hint' }, '10-bit: dựng 16-bit float rồi mã hoá 10-bit thật (WebM: VP9 Profile 2 bằng CPU, chạy mọi máy; MP4: HEVC Main10 / AV1 10-bit nếu GPU có). Điện thoại / web cũ có thể không phát được — dùng cho lưu trữ, hậu kỳ, YouTube.');
+  bitsRow.append(bitsHint);
   const gpuRow = h('div', { class: 'row' }, h('label', {}, 'Tăng tốc'), h('div', { class: 'ctl' }, h('label', { class: 'check' }, gpu, ' Dùng GPU (mã hoá phần cứng) khi máy hỗ trợ – nhanh hơn, CPU mát hơn')));
   const srtRow = hasText ? h('div', { class: 'row' }, h('label', {}, 'Phụ đề'), h('div', { class: 'ctl' }, h('label', { class: 'check' }, srtChk, ' Xuất kèm file phụ đề .srt (từ các clip chữ)'))) : null;
   const isImg = () => o.format === 'gif' || o.format === 'png';
@@ -161,9 +164,10 @@ export function exportDialog() {
   const renderFF = () => {
     ffBox.classList.toggle('hidden', !isPro());
     if (!isPro()) return;
-    const note = h('div', { class: 'dim small', style: { marginTop: '4px' } }, 'Dựng hình trong ứng dụng là 8-bit: “10-bit” cho đúng định dạng / tương thích hậu kỳ (DaVinci, Premiere, Resolve) và đỡ vỡ bậc khi chỉnh màu tiếp — không tăng dải động, không biến SDR thành HDR, chưa có kênh alpha.');
+    const note = h('div', { class: 'dim small', style: { marginTop: '4px' } }, 'Định dạng 10/12-bit: dựng 16-bit float, trung gian WebM VP9 10-bit thật (không qua 8-bit) rồi FFmpeg chuyển mã — mịn, không bể dải khi chỉnh màu tiếp. Máy không dựng được 16-bit thì trung gian 8-bit như cũ. Vẫn là SDR BT.709 (chưa xuất HDR PQ / HLG).');
     if (!isDesktop()) {
-      const cmd = ffmpegCommand(o.pro, `${p.name}-trung-gian.mp4`, `${p.name}.${PRO_PRESETS[o.pro].ext}`);
+      const deepPro = PRO_PRESETS[o.pro].bits >= 10 && !PRO_PRESETS[o.pro].alpha;
+      const cmd = ffmpegCommand(o.pro, `${p.name}-trung-gian.${deepPro ? 'webm' : 'mp4'}`, `${p.name}.${PRO_PRESETS[o.pro].ext}`);
       ffBox.replaceChildren(h('div', { style: { fontWeight: 600 } }, 'Bản web: dựng sẵn MP4 chất lượng cao, bạn tự chuyển mã'),
         h('div', { class: 'dim small' }, 'Trình duyệt không chạy được FFmpeg. Bấm “Bắt đầu xuất” để lưu MP4 trung gian, rồi chạy lệnh (cần FFmpeg cài trên máy; bản Windows của MinkProCut tự tải và chạy giúp):'),
         h('code', { style: { display: 'block', userSelect: 'all', wordBreak: 'break-all', padding: '6px', margin: '6px 0' } }, cmd),
@@ -202,7 +206,7 @@ export function exportDialog() {
   /** Ẩn các hàng chỉ dành cho video khi chọn GIF / chuỗi ảnh; hàng riêng cho định dạng pro */
   const syncFormat = () => {
     const img = isImg(), pro = isPro();
-    for (const r of [codecRow, audioRow, gpuRow, srtRow]) r?.classList.toggle('hidden', img || pro);
+    for (const r of [codecRow, audioRow, gpuRow, srtRow, bitsRow]) r?.classList.toggle('hidden', img || pro);
     loudRow.classList.toggle('hidden', img);
     qualityRow.classList.toggle('hidden', pro);
     proRow.classList.toggle('hidden', !pro);
@@ -243,6 +247,7 @@ export function exportDialog() {
     mk('Khung hình/giây', [[10, '10 (GIF)'], [12, '12'], [15, '15'], [20, '20'], [24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']], 'fps'),
     qualityRow,
     customRow,
+    bitsRow,
     audioRow,
     mk('Phạm vi', [['all', 'Toàn bộ'], ['io', 'Vùng In/Out']], 'range'),
     loudRow,
@@ -312,8 +317,9 @@ export function exportDialog() {
     const t0 = performance.now();
     let sink;
     try {
+      const deep = !isDesktop() && pr.bits >= 10 && !pr.alpha && (await tenBitIntermediateOk(w, hh, +o.fps));
       if (!isDesktop()) {
-        sink = await pickSaveTarget(`${p.name}-trung-gian`, 'mp4');
+        sink = await pickSaveTarget(`${p.name}-trung-gian`, deep ? 'webm' : 'mp4');
         if (sink === null) return;
       }
       work.classList.remove('hidden');
@@ -325,13 +331,14 @@ export function exportDialog() {
         const r = await proExport({ ...common, project: proj, preset: o.pro, baseName: `${p.name}-${pr.label.replace(/[^A-Za-z0-9]+/g, '-')}`, dur: b - a });
         if (!r) return;
         ({ name, path } = r);
-        status.textContent = `✅ Hoàn tất trong ${((performance.now() - t0) / 1000).toFixed(1)}s · ${pr.label} (.${pr.ext})`;
+        status.textContent = `✅ Hoàn tất trong ${((performance.now() - t0) / 1000).toFixed(1)}s · ${pr.label} (.${pr.ext})${r.tenBit ? ' · dựng 10-bit thật' : ''}`;
       } else {
         const bitrate = Math.min(200e6, Math.max(20e6, Math.round(w * hh * +o.fps * 0.5)));
-        const out = await exportVideo(proj, { ...common, bitrate, format: 'mp4', codec: 'h264', audioBitrate: 320000, sink });
-        name = sink?.name || 'trung-gian.mp4';
-        if (out.blob) { const r = await saveBlob(out.blob, `${p.name}-trung-gian`, 'mp4'); name = r?.name || name; }
-        status.textContent = `✅ Đã lưu MP4 trung gian (${name}). Chạy lệnh FFmpeg ở trên để chuyển sang ${pr.label}.`;
+        const fmt = deep ? 'webm' : 'mp4';
+        const out = await exportVideo(proj, { ...common, bitrate, format: fmt, codec: deep ? 'vp9' : 'h264', tenBit: deep, audioBitrate: 320000, sink });
+        name = sink?.name || 'trung-gian.' + fmt;
+        if (out.blob) { const r = await saveBlob(out.blob, `${p.name}-trung-gian`, fmt); name = r?.name || name; }
+        status.textContent = `✅ Đã lưu ${deep ? 'WebM 10-bit' : 'MP4'} trung gian (${name}). Chạy lệnh FFmpeg ở trên để chuyển sang ${pr.label}.`;
       }
       prog.firstChild.style.width = '100%';
       const openBtn = path && isDesktop() ? h('button', { class: 'btn small', onclick: () => revealFile(path) }, '📂 Mở thư mục') : '';
@@ -346,7 +353,7 @@ export function exportDialog() {
   go.addEventListener('click', async () => {
     go.disabled = true; player.pause();
     p.master = { ...(p.master || {}), loudness: o.loud === 'off' ? null : +o.loud };
-    try { localStorage.setItem('mink-export', JSON.stringify({ preset: o.preset, res: o.res, fps: o.fps, quality: o.quality, format: o.format, codec: o.codec, gpu: o.gpu, customMbps: o.customMbps, audioKbps: o.audioKbps, srt: o.srt, pro: o.pro })); } catch {}
+    try { localStorage.setItem('mink-export', JSON.stringify({ preset: o.preset, res: o.res, fps: o.fps, quality: o.quality, format: o.format, codec: o.codec, gpu: o.gpu, customMbps: o.customMbps, audioKbps: o.audioKbps, srt: o.srt, pro: o.pro, bits: +o.bits })); } catch {}
     if (isPro()) return goPro();
     // chọn nơi lưu trước: video được ghi thẳng xuống ổ đĩa trong lúc xuất (không giữ trong RAM)
     let sink;
@@ -366,7 +373,7 @@ export function exportDialog() {
         kind: o.format, width: w, height: hh, fps: +o.fps, t0: a, t1: b, quality: o.quality === 'custom' ? 'high' : o.quality, signal: ctrl.signal,
         onProgress: (k, msg) => { prog.firstChild.style.width = k * 100 + '%'; status.textContent = msg; },
       }) : await exportVideo(JSON.parse(JSON.stringify(p)), {
-        width: w, height: hh, fps: +o.fps, bitrate: bitrate(), format: o.format, codec: o.codec, hardware: o.gpu !== false,
+        width: w, height: hh, fps: +o.fps, bitrate: bitrate(), format: o.format, codec: o.codec, hardware: o.gpu !== false, tenBit: +o.bits === 10,
         loudness: o.loud === 'off' ? null : +o.loud, audioBitrate: (+o.audioKbps || 192) * 1000,
         t0: a, t1: b, signal: ctrl.signal, sink,
         onProgress: (k, msg) => { prog.firstChild.style.width = k * 100 + '%'; status.textContent = msg; },
@@ -379,7 +386,7 @@ export function exportDialog() {
       work.replaceChildren(mascot('mung', 100), h('div', {}, h('b', {}, 'Xuất xong! 🎉'), h('div', { class: 'dim small' }, name || ''), openBtn));
       const secs = (performance.now() - t0) / 1000;
       const ld = out.loudness ? ` · âm thanh ${out.loudness.measured.toFixed(1)} → ${out.loudness.target} LUFS` : '';
-      status.textContent = img ? `✅ Hoàn tất ${out.frames} khung trong ${secs.toFixed(1)}s · ${(out.blob.size / 1048576).toFixed(1)} MB` : `✅ Hoàn tất trong ${secs.toFixed(1)}s (${((b - a) / secs).toFixed(1)}× thời gian thực) · ${out.codecName.toUpperCase()} ${out.gpu ? 'GPU' : 'CPU'}${out.audioCodec ? ' + ' + out.audioCodec : ''}${ld}${sink ? ' · ghi trực tiếp xuống ổ đĩa' : ''}`;
+      status.textContent = img ? `✅ Hoàn tất ${out.frames} khung trong ${secs.toFixed(1)}s · ${(out.blob.size / 1048576).toFixed(1)} MB` : `✅ Hoàn tất trong ${secs.toFixed(1)}s (${((b - a) / secs).toFixed(1)}× thời gian thực) · ${out.codecName.toUpperCase()}${out.bitDepth === 10 ? ' 10-bit' : ''} ${out.gpu ? 'GPU' : 'CPU'}${out.audioCodec ? ' + ' + out.audioCodec : ''}${ld}${sink ? ' · ghi trực tiếp xuống ổ đĩa' : ''}`;
       toast(img ? 'Đã xuất xong!' : 'Đã xuất video!', 'ok');
     } catch (e) {
       console.error(e);
@@ -396,7 +403,7 @@ export function exportDialog() {
     if (!img) { try { sink = await pickSaveTarget(fileBase, o.format); } catch (e) { console.warn(e); } if (sink === null) return; }
     const proj = JSON.parse(JSON.stringify(p));
     const opts = img ? { width: w, height: hh, fps: +o.fps, t0: a, t1: b, quality: o.quality === 'custom' ? 'high' : o.quality }
-      : { width: w, height: hh, fps: +o.fps, bitrate: bitrate(), format: o.format, codec: o.codec, hardware: o.gpu !== false, loudness: o.loud === 'off' ? null : +o.loud, audioBitrate: (+o.audioKbps || 192) * 1000, t0: a, t1: b };
+      : { width: w, height: hh, fps: +o.fps, bitrate: bitrate(), format: o.format, codec: o.codec, hardware: o.gpu !== false, tenBit: +o.bits === 10, loudness: o.loud === 'off' ? null : +o.loud, audioBitrate: (+o.audioKbps || 192) * 1000, t0: a, t1: b };
     addJob({ name: p.name, fileBase, format: o.format, project: proj, opts, sink, label: `${o.format.toUpperCase()} · ${w}×${hh} · ${o.fps}fps · ${fmtTime(b - a, o.fps)}` });
     toast('Đã thêm vào hàng đợi', 'ok');
   } }, '➕ Hàng đợi');
