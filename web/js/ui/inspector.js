@@ -861,6 +861,10 @@ export class Inspector {
     draw();
     b.append(section('Chỉnh màu theo node',
       check({ label: 'Bật', value: fx.enabled !== false, text: 'Áp đồ thị node cho clip này', set: (v) => { fx.enabled = v; } }),
+      sel({ label: 'Không gian màu', options: [['srgb', 'sRGB (như ảnh hiển thị)'], ['linear', 'Tuyến tính (scene-linear)']], value: fx.space || 'srgb', set: (v) => { fx.space = v === 'linear' ? 'linear' : undefined; } }),
+      fx.space === 'linear' ? h('div', { class: 'hint' }, player.comp && !player.comp.hp
+        ? '⚠ Đường dựng 16-bit đang tắt (chế độ tiết kiệm hoặc Cài đặt chung → Độ chính xác dựng = 8-bit, hoặc GPU không hỗ trợ) nên đồ thị vẫn chạy trong sRGB.'
+        : 'Tuyến tính: phơi sáng, trộn node, làm mờ đúng như ánh sáng thật; node giữ được vùng sáng vượt trắng (> 100%) để node sau kéo lại; tương phản xoay quanh xám 18%. Đường cong, HSL, chọn vùng vẫn tính theo độ sáng nhìn thấy.') : null,
       view, bar, panel,
       h('div', { class: 'hint' }, 'Xanh lá = node đầu ra. Nối tiếp: node sau nhận kết quả node trước. Song song: các nhánh cùng nhận ảnh gốc rồi gộp bằng node trộn. Đồ thị chạy SAU bộ chỉnh màu và bộ lọc ở trên, cùng chỗ với danh sách hiệu ứng (kéo thứ tự ở tab Hiệu ứng).'),
       h('button', { class: 'btn small danger', onclick: () => { clip.effects.splice(clip.effects.indexOf(fx), 1); commit('Gỡ chỉnh màu theo node'); } }, 'Gỡ chỉnh màu theo node')));

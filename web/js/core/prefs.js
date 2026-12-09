@@ -15,6 +15,7 @@ export const PREF_DEFAULTS = {
   quality: 0.5,       // chất lượng xem trước mặc định
   mainMagnet: false,  // nam châm track chính (P): khoảng trống trên track chính tự dồn khít
   confirmDelete: false, // hỏi trước khi xoá nhiều clip cùng lúc
+  renderPrecision: 'auto', // 'auto' = dựng 16-bit float khi GPU hỗ trợ (tắt ở chế độ tiết kiệm); '8' = luôn 8-bit (ít VRAM nhất)
 };
 export const prefs = { ...PREF_DEFAULTS };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* dùng mặc định */ }

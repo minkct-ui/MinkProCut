@@ -2,7 +2,7 @@
 import { traceMask, maskPointsAt } from '../core/maskpath.js';
 import { Program, FBO, VERT_QUAD, VERT_FULL, createTexture, quadMatrix } from './gl.js';
 import {
-  LAYER_FS, COPY_FS, STRAIGHT_FS, MATTE_FS, INTERP_FS, BLUR_FS, LUT_FS, GRADE_FS, NODE_FS, MIXER_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
+  LAYER_FS, COPY_FS, STRAIGHT_FS, MATTE_FS, INTERP_FS, BLUR_FS, LUT_FS, GRADE_FS, NODE_FS, MIXER_FS, NODE_LIN_FS, MIXER_LIN_FS, TO_LINEAR_FS, FROM_LINEAR_FS, BLEND_FS, BLEND_INDEX, EFFECTS, TRANSITIONS,
   buildEffectSource, effectUniforms, gradeUniforms, buildTransitionSource, transitionUniforms,
 } from './shaders.js';
 import { rasterizeText } from './text.js';
@@ -12,6 +12,8 @@ import { propValue, animModifiers, clipEnd, fxResolve, engineProject, evalKeys }
 import { hexToRgb, clamp } from '../core/util.js';
 import { compileGraph } from '../core/nodes.js';
 import { hdrParams, hdrKey, sharedConverter } from './hdr.js';
+import { prefs as prefsRef } from '../core/prefs.js';
+import { perf as perfRef } from '../core/perf.js';
 
 /** Khoảng thời gian clip cần hiển thị (gồm phần chồng lấn chuyển cảnh) */
 export function clipWindow(track, idx) {
@@ -48,8 +50,10 @@ export function trackItemAt(track, t) {
 }
 
 export class Compositor {
-  constructor(canvas) {
+  /** opts.hiPrec: true / false = ép độ chính xác; bỏ trống = theo cài đặt (prefs.renderPrecision) và chế độ tiết kiệm */
+  constructor(canvas, opts = {}) {
     this.canvas = canvas;
+    this.hpOpt = opts.hiPrec;
     const gl = canvas.getContext('webgl2', { alpha: false, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
     if (!gl) throw new Error('Trình duyệt không hỗ trợ WebGL2');
     this.gl = gl;
@@ -70,6 +74,9 @@ export class Compositor {
   /** Tạo (hoặc tạo lại sau khi mất ngữ cảnh) toàn bộ tài nguyên GPU */
   initGL() {
     const gl = this.gl;
+    // RGBA16F làm đích dựng được khi có EXT_color_buffer_float (hầu hết GPU / WebView2); không có thì vẫn 8-bit như cũ
+    this.hpOK = !!gl.getExtension('EXT_color_buffer_float');
+    this.hp = false; this.syncPrecision();
     this.progs.clear(); this.errors.clear(); this.textures.clear(); this.pool = [];
     this.accum = null; this.small = null;
     const rw = this.rw, rh = this.rh;
@@ -96,13 +103,28 @@ export class Compositor {
     this.accum = null;
   }
 
-  acquire() { return this.pool.pop() || new FBO(this.gl, this.rw, this.rh); }
-  release(f) { if (f && f.w === this.rw && f.h === this.rh) this.pool.push(f); else f?.dispose(); }
+  acquire() { return this.pool.pop() || new FBO(this.gl, this.rw, this.rh, this.hp); }
+  release(f) { if (f && f.w === this.rw && f.h === this.rh && f.hp === this.hp) this.pool.push(f); else f?.dispose(); }
+
+  /**
+   * Bật / tắt đường dựng 16-bit float. Bộ đệm trung gian (pool, accum) là RGBA16F; mọi shader được bọc để kẹp đầu ra về 0…1
+   * (nhìn y hệt 8-bit, chỉ mịn hơn: không bể dải sau nhiều lượt chỉnh màu / mờ / hoà trộn). Riêng các lượt "raw:" (chỉnh màu
+   * tuyến tính) giữ giá trị > 1. Đổi chế độ → bỏ bộ đệm + shader đã biên dịch.
+   */
+  syncPrecision() {
+    const want = this.hpOK && (this.hpOpt ?? (prefsRef.renderPrecision !== '8' && !perfRef.eco));
+    if (want === this.hp) return;
+    this.hp = want;
+    for (const f of this.pool) f.dispose();
+    this.pool = []; this.accum?.dispose(); this.accum = null;
+    for (const p of this.progs.values()) p?.dispose();
+    this.progs.clear(); this.errors.clear();
+  }
 
   prog(key, fsFn, vs = VERT_FULL) {
     if (this.progs.has(key)) return this.progs.get(key);
     let p = null;
-    try { p = new Program(this.gl, vs, fsFn()); this.errors.delete(key); }
+    try { p = new Program(this.gl, vs, this.hp && !key.startsWith('raw:') ? clampWrap(fsFn()) : fsFn()); this.errors.delete(key); }
     catch (e) { this.errors.set(key, String(e.message || e)); console.warn('Shader', key, e.message); }
     this.progs.set(key, p);
     return p;
@@ -297,7 +319,7 @@ export class Compositor {
   gpuBytes() {
     let n = 0;
     for (const t of this.textures.values()) n += (t.w || 0) * (t.h || 0) * 4;
-    n += (this.pool.length + (this.accum ? 1 : 0)) * this.rw * this.rh * 4;
+    n += (this.pool.length + (this.accum ? 1 : 0)) * this.rw * this.rh * (this.hp ? 8 : 4);
     return n;
   }
 
@@ -594,19 +616,24 @@ export class Compositor {
     let plan;
     try { plan = compileGraph(fx.graph); } catch { return src; } // đồ thị hỏng (vòng lặp) → bỏ qua
     if (!plan.steps.length) return src;
-    const res = new Map([['in', src]]);
+    // không gian tuyến tính: chỉ khi đường dựng 16-bit bật (8-bit thì vùng tối bể dải) — không có thì chạy sRGB như cũ
+    const lin = fx.space === 'linear' && this.hp;
+    this.lastNodeSpace = lin ? 'linear' : 'srgb';
+    let input = src;
+    if (lin) { input = this.acquire(); input.bind(true); this.fullPass(this.prog('raw:tolin', () => TO_LINEAR_FS), { u_tex: { i: 0 } }, [src.tex], input); }
+    const res = new Map([['in', input]]);
     const refs = { ...plan.refs };
     const dec = (id) => { if (id === 'in') return; if (--refs[id] <= 0 && id !== plan.out) { this.release(res.get(id)); res.delete(id); } };
     for (const { node, inputs } of plan.steps) {
       const out = this.acquire(); out.bind(true);
       if (node.kind === 'mixer') {
-        const p = this.prog('node:mixer', () => MIXER_FS);
+        const p = lin ? this.prog('raw:node:mixer:lin', () => MIXER_LIN_FS) : this.prog('node:mixer', () => MIXER_FS);
         const texs = inputs.map((id) => res.get(id).tex);
         while (texs.length < 4) texs.push(texs[0]);
         const gain = [1, 1, 1, 1]; inputs.forEach((_, i) => { gain[i] = node.gains?.[i] ?? 1; });
         this.fullPass(p, { u_t0: { i: 0 }, u_t1: { i: 1 }, u_t2: { i: 2 }, u_t3: { i: 3 }, u_n: inputs.length, u_mode: ['avg', 'add', 'screen', 'multiply'].indexOf(node.mode || 'avg'), u_gain: { fv: gain } }, texs, out);
       } else {
-        const p = this.prog('node:grade', () => NODE_FS);
+        const p = lin ? this.prog('raw:node:grade:lin', () => NODE_LIN_FS) : this.prog('node:grade', () => NODE_FS);
         const kq = node.key || {};
         const gu = gradeUniforms(node.adjust, null);
         this.fullPass(p, {
@@ -620,8 +647,12 @@ export class Compositor {
       inputs.forEach(dec);
     }
     const final = res.get(plan.out);
-    this.release(src);
-    return final;
+    if (!lin) { this.release(src); return final; }
+    const out = this.acquire(); out.bind(true);
+    this.fullPass(this.prog('fromlin', () => FROM_LINEAR_FS), { u_tex: { i: 0 } }, [final.tex], out);
+    if (final !== input) this.release(final);
+    this.release(input); this.release(src);
+    return out;
   }
 
   /** Áp LUT 3D (.cube) – texture 3D tạo một lần, dùng lại mọi khung */
@@ -752,6 +783,7 @@ export class Compositor {
     this.curProject = project;
     const gl = this.gl;
     if (this.lost || gl.isContextLost()) return;
+    this.syncPrecision();
     this.frameNo++;
     if (this.frameNo % 60 === 0) this.gc();
     this.W = project.width; this.H = project.height;
@@ -813,6 +845,16 @@ export class Compositor {
     this.prog(key, () => buildEffectSource(EFFECTS.custom, code));
     return this.errors.get(key) || null;
   }
+}
+
+/**
+ * Bọc fragment shader: main() gốc đổi tên, main() mới gọi nó rồi kẹp outColor về 0…1 (NaN → 0). Bộ đệm RGBA8 tự kẹp khi ghi;
+ * RGBA16F thì không, nên phải kẹp tay để kết quả mọi hiệu ứng / chuyển cảnh y hệt bản 8-bit.
+ */
+export function clampWrap(src) {
+  const re = /void\s+main\s*\(\s*\)/g;
+  if ((src.match(re) || []).length !== 1 || !/\boutColor\b/.test(src)) return src;
+  return src.replace(re, 'void mink_main()') + '\nvoid main(){ mink_main(); vec4 c = outColor; outColor = any(isnan(c)) ? vec4(0.0) : clamp(c, 0.0, 1.0); }\n';
 }
 
 function hash(s) {

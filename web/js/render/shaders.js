@@ -264,6 +264,44 @@ void main(){
   outColor = premul(vec4(mix(s.rgb, g, clamp(key * u_mix, 0.0, 1.0)), s.a));
 }`;
 
+/**
+ * Chỉnh màu theo node trong không gian TUYẾN TÍNH (scene-linear, gam Rec.709/sRGB): ảnh đổi sang ánh sáng tuyến tính trước đồ thị, mỗi node
+ * giữ giá trị > 1 (vùng cháy sáng lấy lại được ở node sau), đổi về sRGB ở cuối. Phơi sáng / trộn / làm mờ đúng vật lý; tương phản xoay quanh
+ * xám 18%. Thao tác "theo cảm nhận" (đường cong, HSL, xoay sắc, chọn vùng theo sắc / sáng, trọng số vùng tối / sáng) tính trên giá trị sRGB
+ * tương ứng nên vẫn dễ chỉnh như cũ. Chỉ dùng khi đường dựng 16-bit float bật (8-bit thì vùng tối bể dải nặng).
+ */
+export const LIN_FNS = `
+vec3 s2l(vec3 c){ return mix(c / 12.92, pow((max(c, 0.0) + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+vec3 l2s(vec3 c){ c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+`;
+export const TO_LINEAR_FS = HEAD + LIN_FNS + `
+uniform sampler2D u_tex;
+void main(){ vec4 s = unpremul(texture(u_tex, v_uv)); outColor = premul(vec4(s2l(clamp(s.rgb, 0.0, 1.0)), s.a)); }`;
+export const FROM_LINEAR_FS = HEAD + LIN_FNS + `
+uniform sampler2D u_tex;
+void main(){ vec4 s = unpremul(texture(u_tex, v_uv)); outColor = premul(vec4(clamp(l2s(s.rgb), 0.0, 1.0), s.a)); }`;
+function linearize(src, pairs) {
+  for (const [a, b, all] of pairs) {
+    if (!src.includes(a)) { console.warn('Shader tuyến tính: không tìm thấy', a); continue; }
+    src = all ? src.split(a).join(b) : src.replace(a, b);
+  }
+  return src;
+}
+export const NODE_LIN_FS = linearize(NODE_FS.replace(HEAD, HEAD + LIN_FNS), [
+  ['c = (c - 0.5) * (1.0 + u_g[2]) + 0.5;', 'c = 0.18 * pow(max(c, 0.0) / 0.18, vec3(1.0 + u_g[2]));'],
+  ['float l = luma(c);', 'float l = luma(l2s(c));'],
+  ['rgb2hsv(clamp(c, 0.0, 1.0))', 'rgb2hsv(clamp(l2s(c), 0.0, 1.0))', true],
+  ['c = hsv2rgb(h);', 'c = s2l(hsv2rgb(h));'],
+  ['c = hsv2rgb(hv);', 'c = s2l(hsv2rgb(hv));'],
+  ['l = clamp(luma(c), 0.0, 1.0);', 'l = clamp(luma(l2s(c)), 0.0, 1.0);'],
+  ['float lw = clamp(luma(c), 0.0, 1.0);', 'float lw = clamp(luma(l2s(c)), 0.0, 1.0);'],
+  ['vec3 cc = clamp(c, 0.0, 1.0);', 'vec3 cc = clamp(l2s(c), 0.0, 1.0);'],
+  ['c = vec3(cvAt(t.r).a, cvAt(t.g).a, cvAt(t.b).a);', 'c = s2l(vec3(cvAt(t.r).a, cvAt(t.g).a, cvAt(t.b).a));'],
+  ['return clamp(c, 0.0, 1.0);', 'return max(c, 0.0);'],
+  ['band(luma(c), u_qc.x', 'band(luma(l2s(c)), u_qc.x'],
+  ['c = clamp(c + (c - unpremul(b).rgb) * u_g[13] * 3.0, 0.0, 1.0);', 'c = max(c + (c - unpremul(b).rgb) * u_g[13] * 3.0, 0.0);'],
+]);
+
 // Node trộn: tối đa 4 đầu vào, hệ số u_gain[i]; u_mode 0 trung bình có trọng số · 1 cộng · 2 screen · 3 nhân
 export const MIXER_FS = HEAD + `
 uniform sampler2D u_t0, u_t1, u_t2, u_t3;
@@ -810,3 +848,6 @@ for (const [k, v] of Object.entries(EFFECT_CAT_OVERRIDE)) if (EFFECTS[k]) EFFECT
 Object.assign(TRANSITIONS, EXTRA_TRANSITIONS, MORE_TRANSITIONS);
 for (const [cat, ids] of Object.entries(TRANSITION_CATS)) for (const id of ids) if (TRANSITIONS[id]) TRANSITIONS[id].cat = cat;
 for (const t of Object.values(TRANSITIONS)) t.cat ||= 'Hiệu ứng';
+
+/** Node trộn trong không gian tuyến tính: không kẹp trên (cộng / trung bình giữ vùng sáng > 1) */
+export const MIXER_LIN_FS = MIXER_FS.replace('outColor = premul(vec4(clamp(r, 0.0, 1.0), al));', 'outColor = premul(vec4(max(r, 0.0), al));');

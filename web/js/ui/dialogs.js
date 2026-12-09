@@ -446,6 +446,9 @@ export function globalSettingsDialog() {
     h('h4', {}, 'Khi mở ứng dụng'),
     row('Hít dính', chk('snap', 'Bật hít dính (N)')), row('Trục xem trước', chk('skim', 'Bật skimming (S)')),
     row('Chất lượng xem trước', sel('quality', [[0.25, '25%'], [0.5, '50%'], [0.75, '75%'], [1, '100%']], Number)),
+    h('h4', {}, 'Dựng hình'),
+    row('Độ chính xác dựng', sel('renderPrecision', [['auto', '16-bit float (mịn, không bể dải)'], ['8', '8-bit (ít bộ nhớ GPU nhất)']]),
+      '16-bit: các lượt chỉnh màu / mờ / hoà trộn giữ độ mịn, không bể dải ở trời và vùng tối; bật được chỉnh màu node tuyến tính. Tốn gấp đôi bộ nhớ GPU cho bộ đệm dựng; tự về 8-bit ở chế độ tiết kiệm hoặc khi GPU không hỗ trợ. Áp dụng ngay.'),
     h('h4', {}, 'AI (tăng độ phân giải, xoá vật thể)'),
     row('Bộ máy xử lý', h('span', {}, sel('aiEngine', [['auto', 'Tự chọn nhanh nhất (đo GPU / CPU)'], ['gpu', 'Luôn dùng GPU (WebGPU)'], ['cpu', 'Chỉ dùng CPU']]), ' ', h('button', { class: 'btn small', title: 'Đo ngay tốc độ CPU và GPU trên máy này (vài giây đến vài chục giây) rồi chọn bộ máy nhanh hơn', onclick: async (e) => {
       const b = e.currentTarget, out = b.closest('.row').querySelector('.ai-bench'); b.disabled = true; b.textContent = '⏳ Đang đo…'; out.textContent = '';
