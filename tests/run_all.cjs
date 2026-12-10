@@ -7,13 +7,16 @@
 //   PASS (chỉ lỗi)   thoát 0, không "FAIL", mảng "errs" rỗng — bài cũ chưa có assert: chỉ chứng minh không lỗi trang, KHÔNG chứng minh kết quả đúng
 //   FAIL             mã thoát ≠ 0, có dòng "FAIL …", "errs" không rỗng, hoặc quá thời gian
 //   SKIP             cần điều kiện không có (Internet / ảnh chân dung / chỉ để xem ảnh) — lý do ghi trong bảng
-// Biến môi trường: FACE_IMG (ảnh chân dung cho face*.cjs), JOBS (số bài chạy song song, mặc định 1), TIMEOUT (giây mỗi bài, mặc định 420; anim_all ×4, store_compile ×3), JSON (đường dẫn ghi kết quả JSON).
+// Biến môi trường: CSP=1 (chạy dưới CSP của bản Windows, vi phạm = hỏng), ONLINE=1 (chạy cả bài cần Internet), FACE_IMG (ảnh chân dung cho face*.cjs), JOBS (số bài chạy song song, mặc định 1), TIMEOUT (giây mỗi bài, mặc định 420; anim_all ×4, store_compile ×3), JSON (đường dẫn ghi kết quả JSON).
 const { spawn } = require('child_process'); const fs = require('fs'), path = require('path');
 const DIR = path.join(__dirname, 'browser');
 const ALWAYS_SKIP = {
   store_sheet: 'chỉ dựng ảnh để xem bằng mắt, không kiểm tra gì',
-  translate_ui: 'cần Internet để tải mô hình OPUS-MT',
 };
+// Bài cần Internet (tải mô hình hàng trăm MB): chỉ chạy khi ONLINE=1
+const NEED_NET = { translate_ui: 'cần Internet để tải mô hình OPUS-MT (ONLINE=1)', vendor_ai: 'cần Internet để tải mô hình Whisper / Piper / OPUS-MT (ONLINE=1)' };
+// CSP=1: chạy mọi bài dưới CSP của bản Windows (tests/csp_preload.cjs); vi phạm CSP = hỏng
+const CSP_ON = process.env.CSP === '1';
 const NEED_IMG = ['face'];
 // Bài rất nặng (hàng trăm ô ảnh động / hàng nghìn shader trên SwiftShader): nhân thời gian chờ. anim_all mất ~6,5 phút trên máy 4 lõi, quá 7 phút trên runner 2 lõi của CI.
 const SLOW = { anim_all: 4, store_compile: 3 };
@@ -30,11 +33,13 @@ function skipReason(n) {
   if (!all.includes(n)) return 'không có file tests/browser/' + n + '.cjs';
   if (userSkip.has(n)) return 'bỏ qua theo SKIP=';
   if (ALWAYS_SKIP[n]) return ALWAYS_SKIP[n];
+  if (NEED_NET[n] && process.env.ONLINE !== '1') return NEED_NET[n];
   if (NEED_IMG.includes(n) && !hasImg) return 'cần FACE_IMG (ảnh chân dung, ví dụ https://storage.googleapis.com/mediapipe-assets/portrait.jpg)';
   return null;
 }
 function classify(code, out, timedOut) {
   if (timedOut) return { s: 'FAIL', why: 'quá thời gian' };
+  if (/^CSPVIOLATION/m.test(out)) return { s: 'FAIL', why: (out.match(/^CSPVIOLATION.*$/m) || [''])[0].slice(0, 300) };
   if (/^FAIL/m.test(out)) return { s: 'FAIL', why: (out.match(/^FAIL.*$/m) || [''])[0].slice(0, 300) };
   if (/^SKIP/m.test(out)) return { s: 'SKIP', why: (out.match(/^SKIP.*$/m) || [''])[0].slice(0, 200) };
   if (code !== 0) return { s: 'FAIL', why: 'mã thoát ' + code + ' · ' + out.trim().split('\n').slice(-2).join(' | ').slice(0, 300) };
@@ -46,7 +51,7 @@ function classify(code, out, timedOut) {
 function run(name) {
   return new Promise((resolve) => {
     const t0 = Date.now(); let out = '', timedOut = false;
-    const p = spawn(process.execPath, [path.join(DIR, name + '.cjs')], { env: { ...process.env, NODE_PATH: process.env.NODE_PATH || '' }, cwd: path.join(__dirname, '..') });
+    const p = spawn(process.execPath, [...(CSP_ON ? ['--require', path.join(__dirname, 'csp_preload.cjs')] : []), path.join(DIR, name + '.cjs')], { env: { ...process.env, NODE_PATH: process.env.NODE_PATH || '' }, cwd: path.join(__dirname, '..') });
     const to = setTimeout(() => { timedOut = true; p.kill('SIGKILL'); }, TMO * (SLOW[name] || 1));
     p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
     p.on('close', (code) => { clearTimeout(to); resolve({ name, ...classify(code, out, timedOut), sec: +((Date.now() - t0) / 1000).toFixed(1), tail: out.trim().split('\n').slice(-3).join('\n').slice(0, 600) }); });

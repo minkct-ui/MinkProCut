@@ -21,16 +21,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: cargo test --manifest-path src-tauri/ffmpeg_core/Cargo.toml
+
+  lint:
+    # ESLint (eslint.config.mjs): lỗi thật như biến chưa khai báo làm hỏng CI; cảnh báo chỉ hiện trong log
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock --ignore-scripts eslint@9 globals
+      - run: npx eslint web/js
 
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -48,9 +60,10 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/face/portrait.jpg" https://storage.googleapis.com/mediapipe-assets/portrait.jpg
           echo "FACE_IMG=$RUNNER_TEMP/face/portrait.jpg" >> "$GITHUB_ENV"
 
-      - name: Chạy toàn bộ kịch bản
+      - name: Chạy toàn bộ kịch bản (dưới CSP của bản Windows — vi phạm CSP tính là hỏng)
         env:
           JOBS: 2
+          CSP: '1'
           JSON: ${{ runner.temp }}/ket-qua.json
         run: |
           export NODE_PATH="$(npm root -g)"
@@ -66,7 +79,7 @@ jobs:
 
       - name: Lưu kết quả
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ket-qua-kiem-thu
           path: ${{ runner.temp }}/ket-qua.json

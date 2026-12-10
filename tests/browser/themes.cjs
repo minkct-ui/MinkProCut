@@ -11,16 +11,15 @@ const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'te
     fs.existsSync(f) && fs.statSync(f).isFile() ? r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404 }); });
   await pg.goto('http://localhost:8123/?nohome=1'); await pg.waitForTimeout(2500);
   const keys = await pg.evaluate(async () => Object.keys((await import('/js/ui/theme.js')).THEMES));
-  const lumOf = `const lum=(c)=>{const f=(x)=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4;};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2]);};
-    const rgb=(s)=>{const m=s.match(/[\\d.]+/g).map(Number);return m;};
-    const over=(fg,bg)=>{const a=fg[3]??1;return [0,1,2].map(i=>fg[i]*a+bg[i]*(1-a));};
-    const cr=(a,b)=>{const x=lum(a)+.05,y=lum(b)+.05;return x>y?x/y:y/x;};`;
   const out = []; let bad = 0;
   for (const k of keys) {
-    const r = await pg.evaluate(async ([k, lumOf]) => {
+    const r = await pg.evaluate(async ([k]) => {
       const T = await import('/js/ui/theme.js'); T.setAppearance({ theme: k, accent: null, radius: null });
       await new Promise((r) => setTimeout(r, 120));
-      eval(lumOf.replace(/const /g, 'var '));
+      const lum=(c)=>{const f=(x)=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4;};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2]);};
+      const rgb=(s)=>{const m=s.match(/[\d.]+/g).map(Number);return m;};
+      const over=(fg,bg)=>{const a=fg[3]??1;return [0,1,2].map(i=>fg[i]*a+bg[i]*(1-a));};
+      const cr=(a,b)=>{const x=lum(a)+.05,y=lum(b)+.05;return x>y?x/y:y/x;};
       const cs = getComputedStyle(document.documentElement);
       const base = rgb(getComputedStyle(document.body).backgroundColor || 'rgb(0,0,0)');
       const bgv = (n) => { const c = rgb(cs.getPropertyValue('--' + n).trim().startsWith('#') ? hexToRgb(cs.getPropertyValue('--' + n).trim()) : cs.getPropertyValue('--' + n).trim()); return c; };
@@ -33,7 +32,7 @@ const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'te
       const stops = (grad.match(/rgba?\([^)]+\)/g) || []).map(rgb);
       const btnBg = stops.length ? stops[0] : acc;
       return { k, text: +cr(text, panel).toFixed(2), dim: +cr(dim, panel).toFixed(2), dim2: +cr(dim, panel2).toFixed(2), btn: bc ? +cr(bc, btnBg.slice(0, 3)).toFixed(2) : null, btnBg2: stops.length > 1 ? +cr(bc, stops[stops.length - 1].slice(0, 3)).toFixed(2) : null, theme: document.documentElement.dataset.theme };
-    }, [k, lumOf]);
+    }, [k]);
     const fails = []; if (r.text < 4.5) fails.push('text'); if (r.dim < 3) fails.push('dim'); if (r.btn != null && r.btn < 3) fails.push('btn'); if (r.btnBg2 != null && r.btnBg2 < 2.2) fails.push('btn2');
     if (r.theme !== k) fails.push('apply'); if (fails.length) bad++;
     out.push({ ...r, fails: fails.join(',') });

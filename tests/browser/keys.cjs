@@ -12,7 +12,8 @@ const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html'
  const ids=await pg.evaluate(async()=>{ const S=await import('/js/core/store.js'), L=await import('/js/media/library.js'), A=await import('/js/core/actions.js');
    const mk=async(col)=>{ const c=document.createElement('canvas'); c.width=640;c.height=360; const g=c.getContext('2d'); g.fillStyle=col; g.fillRect(0,0,640,360); const blob=await new Promise(r=>c.toBlob(r,'image/png')); return L.addMedia(blob,{type:'image',name:col}); };
    const a=await mk('#c33'), b=await mk('#3c3'); const c1=A.addMediaClip(a.id,{duration:6,noCommit:true}); const c2=A.addMediaClip(b.id,{duration:4,noCommit:true}); S.commit('t'); return [c1.id,c2.id]; });
- const P=(fn,arg)=>pg.evaluate(async([src,arg])=>{ const S=await import('/js/core/store.js'); return (new Function('S','arg','return ('+src+')(S,arg)'))(S,arg); },[fn.toString(),arg]);
+ // hàm dựng ở phía Node rồi đưa vào trang qua CDP (không dùng new Function TRONG trang: bị CSP chặn khi chạy run_all với CSP=1)
+ const P=async(fn,arg)=>{ await pg.evaluate(async()=>{ window.__S ||= await import('/js/core/store.js'); }); return pg.evaluate(new Function('arg','return ('+fn.toString()+')(window.__S,arg)'),arg); };
  const key=async(k)=>{ await pg.keyboard.press(k); await pg.waitForTimeout(250); };
  const clips=()=>P((S)=>S.state.project.tracks.flatMap(t=>t.clips.map(c=>[c.name,+c.start.toFixed(2),+c.duration.toFixed(2),!!c.off])));
  // Ctrl+B tách, Ctrl+Shift+B tách mọi track
