@@ -7,7 +7,7 @@ import { MediaPool } from './playback.js';
 import { ensureAudio, releaseAudio, runtime } from '../media/library.js';
 import { openVideoSource, openAudioSource, hasAudioTrack, softwareDecodable, AudioReader, resample, FrameReader, ReverseFrameReader } from '../media/decoder.js';
 import { engineProject, sourceTime, clipGainAt, duckFactor, voiceIntervals, clipEnd, projectDuration, rateAt } from '../core/model.js';
-import { clamp, waitEvent, sleep } from '../core/util.js';
+import { clamp, waitEvent, sleep, fpsTimescale, gopFrames } from '../core/util.js';
 import { reversedBuffer, reverseArray } from '../media/reverse.js';
 import { hdrKind, hdrParams, sharedConverter, hdrSupported } from '../render/hdr.js';
 import { mixFactor, blockFlow, grayOf, packFlow, FLOW_W, FLOW_H } from '../tools/interp.js';
@@ -429,7 +429,7 @@ export async function exportVideo(project, opts) {
     : (format === 'mp4' ? new Mp4Target() : new WebmTarget());
   const muxer = format === 'mp4'
     ? new Mp4Muxer({ target, fastStart: sink ? false : 'in-memory', firstTimestampBehavior: 'offset',
-        video: { codec: vc.mux, width: w, height: h, frameRate: fps },
+        video: { codec: vc.mux, width: w, height: h, frameRate: fpsTimescale(fps) },
         audio: ac ? { codec: ac.mux, numberOfChannels: 2, sampleRate: SR } : undefined })
     : new WebmMuxer({ target, firstTimestampBehavior: 'offset',
         video: { codec: vc.mux, width: w, height: h, frameRate: fps },
@@ -489,7 +489,7 @@ export async function exportVideo(project, opts) {
   const prov = new ExportProvider(project, { fastDecode: opts.fastDecode !== false });
   await document.fonts?.ready;
   await prov.preload(t0);
-  const total = Math.max(1, Math.round((t1 - t0) * fps));
+  const total = Math.max(1, Math.round((t1 - t0) * fps)), gop = gopFrames(fps);
   const label = `${vc.name.toUpperCase()} ${vc.gpu ? '(GPU)' : '(CPU)'}${ac ? ' + ' + ac.mux.toUpperCase().replace('A_', '') : ''}`;
   const tStart = performance.now();
   const prof = { audio: 0, decode: 0, render: 0, frame: 0, encodeWait: 0 }; // thời gian từng công đoạn (ms)
@@ -506,7 +506,7 @@ export async function exportVideo(project, opts) {
       comp.render(project, t, prov);
       prof.render += performance.now() - q; q = performance.now();
       const frame = new VideoFrame(opts.post ? await opts.post(canvas, i, t) : canvas, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
-      venc.encode(frame, { keyFrame: i % (fps * 2) === 0 });
+      venc.encode(frame, { keyFrame: i % gop === 0 });
       frame.close();
       prof.frame += performance.now() - q; q = performance.now();
       const room = encoderRoom(venc, 4);

@@ -10,7 +10,7 @@ import { segState, onSegState, loadSegmenter } from '../render/segment.js';
 import { EFFECTS, FILTERS, TRANSITIONS, BLEND_MODES, ADJUST_KEYS, ADJUST_LABELS, CUSTOM_GLSL_TEMPLATE } from '../render/shaders.js';
 import { FONTS } from '../render/text.js';
 import { importFont } from '../media/fonts.js';
-import { h, clamp, debounce, EASING_LABELS, easeFn, fmtTime } from '../core/util.js';
+import { h, clamp, debounce, EASING_LABELS, easeFn, fmtTime, fpsLabel } from '../core/util.js';
 import { slider, select as sel, selectGroups, color, check, textInput, seg, section, row, curveEditor } from './controls.js';
 import { traceMask, handlesOf, maskPointsAt, upsertPointKey, removePointKey, insertPointAll, removePointAll } from '../core/maskpath.js';
 import { defaultCurves, defaultHsl, defaultWheels, HSL_BANDS, WHEEL_ZONES } from '../core/curves.js';
@@ -121,7 +121,7 @@ export class Inspector {
       detail('Lưu tại', 'Tự động trong trình duyệt / ứng dụng · “Lưu file” để xuất .mink'),
       detail('Tỉ lệ khung', aspect),
       detail('Độ phân giải', `${p.width}×${p.height}`),
-      detail('Tốc độ khung', `${p.fps || 30}fps`),
+      detail('Tốc độ khung', `${fpsLabel(p.fps || 30)}fps`),
       detail('Thời lượng', fmtTime(projectDuration(p), p.fps || 30, false)),
       detail('Số clip / media', `${nClips} / ${Object.keys(p.media).length}`),
       h('button', { class: 'btn small dt-edit', onclick: () => document.getElementById('btnSettings')?.click() }, 'Sửa đổi')));

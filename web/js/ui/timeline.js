@@ -6,7 +6,7 @@ import { openCtx } from './ctxmenu.js';
 import { prefs } from '../core/prefs.js';
 import { runtime, importFiles } from '../media/library.js';
 import { player } from '../engine/playback.js';
-import { h, clamp, fmtTime } from '../core/util.js';
+import { h, clamp, fmtTime, fpsLabel } from '../core/util.js';
 import { TRANSITIONS, EFFECTS, FILTERS } from '../render/shaders.js';
 import { icon } from './icons.js';
 import { isFxDrag, applyDrop, FX_MIME } from './dropfx.js';
@@ -139,7 +139,7 @@ export class Timeline {
     this.drawRuler(rc, laneW);
     rc.addEventListener('pointerdown', (e) => this.scrub(e));
     inner.append(h('div', { class: 'tl-ruler' },
-      h('div', { class: 'corner dim small' }, `${p.width}×${p.height} · ${p.fps}fps`), rc));
+      h('div', { class: 'corner dim small' }, `${p.width}×${p.height} · ${fpsLabel(p.fps)}fps`), rc));
     const main = mainTrack(p);
     this.rows = [];
     for (const track of displayTracks(p)) {

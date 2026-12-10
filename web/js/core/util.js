@@ -6,6 +6,28 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const EPS = 1e-4;
 
+// Tốc độ khung chuẩn, gồm cả NTSC (23.976 = 24000/1001, 29.97, 59.94). Giữ đúng số hữu tỉ để mốc thời gian không trôi.
+export const FPS_CHOICES = [24000 / 1001, 24, 25, 30000 / 1001, 30, 50, 60000 / 1001, 60];
+/** Chuẩn hoá fps (vd 29.97 gõ tay → 30000/1001); giá trị lạ giữ nguyên, không hợp lệ → 30. */
+export function normFps(f) {
+  f = +f;
+  if (!(f > 0) || !isFinite(f)) return 30;
+  for (const c of FPS_CHOICES) if (Math.abs(c - f) < 0.006) return c;
+  const n = Math.round(f * 1001);
+  if (n % 1000 === 0 && Math.abs(n / 1001 - f) < 0.006) return n / 1001;
+  return f;
+}
+/** Nhãn hiển thị: 24 · 23.976 · 29.97 · 59.94 */
+export const fpsLabel = (f) => (Number.isInteger(+f) ? String(+f) : String(+(+f).toFixed(3)));
+/** Đơn vị thời gian cho MP4 (mp4-muxer cần số nguyên): fps nguyên → fps; NTSC → 24000/30000/60000; khác → 90000. */
+export function fpsTimescale(f) {
+  if (Number.isInteger(f)) return f;
+  const n = Math.round(f * 1001);
+  return Math.abs(n / 1001 - f) < 1e-6 ? n : 90000;
+}
+/** Số khung giữa 2 khung khoá (~2 giây), luôn là số nguyên ≥ 1. */
+export const gopFrames = (f) => Math.max(1, Math.round(f * 2));
+
 export function fmtTime(t, fps = 30, withFrames = true) {
   if (!isFinite(t) || t < 0) t = 0;
   const m = Math.floor(t / 60);

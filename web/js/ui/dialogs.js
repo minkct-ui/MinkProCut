@@ -1,7 +1,7 @@
 // Hộp thoại: xuất video, cài đặt dự án, giao diện (theme), trợ giúp
 import { toSRT } from '../tools/subtitles.js';
 import { state, commit, toast, bus, scopeDepth, liveMediaMaps } from '../core/store.js';
-import { h, fmtTime } from '../core/util.js';
+import { h, fmtTime, FPS_CHOICES, normFps, fpsLabel } from '../core/util.js';
 import { pickSaveTarget, saveBlob, revealFile, isDesktop } from '../core/native.js';
 import { PRO_PRESETS, DEFAULT_PRO, ffmpegStatus, ffmpegInstall, ffmpegCancel, ffmpegUninstall, ffmpegCommand, whyNot, proExport } from '../engine/ffmpeg.js';
 import { projectDuration, ASPECTS } from '../core/model.js';
@@ -62,6 +62,7 @@ export function exportDialog() {
   const loudOpts = LOUDNESS_TARGETS.map(([v, l]) => [v == null ? 'off' : v, l]);
   const o = Object.assign({ loud: p.master?.loudness == null ? 'off' : p.master.loudness, preset: 'custom', res: short >= 1080 ? '1080' : 'project', fps: p.fps, quality: 'high', format: 'mp4', codec: 'h264', gpu: true, range: 'all', customMbps: 12, audioKbps: 192, srt: false, pro: DEFAULT_PRO }, saved, { range: 'all' });
   if (!PRO_PRESETS[o.pro]) o.pro = DEFAULT_PRO;
+  o.fps = normFps(o.fps);
   let support = null; // { h264: 'gpu'|'cpu'|null, ... }
   const sels = {};
   const mk = (label, opts, key) => {
@@ -99,7 +100,7 @@ export function exportDialog() {
     const [w, hh] = sizeOf(); const [a, b] = range();
     if (o.format === 'pro') {
       const pr = PRO_PRESETS[o.pro];
-      infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ${pr.label} (.${pr.ext}, ${pr.bits}-bit) · ${fmtTime(b - a, o.fps)} · ${pr.note}`;
+      infoEl.textContent = `${w}×${hh} · ${fpsLabel(o.fps)} fps · ${pr.label} (.${pr.ext}, ${pr.bits}-bit) · ${fmtTime(b - a, o.fps)} · ${pr.note}`;
       const bad = whyNot(o.pro, ffStatus, { width: w, height: hh });
       warnEl.classList.toggle('hidden', !bad);
       if (bad) warnEl.textContent = '⚠️ ' + bad;
@@ -107,11 +108,11 @@ export function exportDialog() {
     }
     if (o.format === 'gif' || o.format === 'png') {
       const fr = Math.max(1, Math.round((b - a) * o.fps));
-      infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ${fr} khung · ${o.format === 'gif' ? `GIF động (không có âm thanh)${fr > 300 ? ' – khá dài, file sẽ nặng' : ''}` : 'mỗi khung một ảnh PNG, nén vào một file .zip'}`;
+      infoEl.textContent = `${w}×${hh} · ${fpsLabel(o.fps)} fps · ${fr} khung · ${o.format === 'gif' ? `GIF động (không có âm thanh)${fr > 300 ? ' – khá dài, file sẽ nặng' : ''}` : 'mỗi khung một ảnh PNG, nén vào một file .zip'}`;
       warnEl.classList.add('hidden');
       return;
     }
-    infoEl.textContent = `${w}×${hh} · ${o.fps} fps · ${o.codec.toUpperCase()} ~${(bitrate() / 1e6).toFixed(1)} Mbps · ${fmtTime(b - a, o.fps)} · dung lượng ước tính ~${(((bitrate() + (+o.audioKbps || 192) * 1000) * (b - a)) / 8 / 1048576).toFixed(0)} MB`;
+    infoEl.textContent = `${w}×${hh} · ${fpsLabel(o.fps)} fps · ${o.codec.toUpperCase()} ~${(bitrate() / 1e6).toFixed(1)} Mbps · ${fmtTime(b - a, o.fps)} · dung lượng ước tính ~${(((bitrate() + (+o.audioKbps || 192) * 1000) * (b - a)) / 8 / 1048576).toFixed(0)} MB`;
     const pr = PRESETS[o.preset];
     const vertical = p.height > p.width;
     if (pr?.aspect && !vertical) {
@@ -242,7 +243,7 @@ export function exportDialog() {
     proRow, ffBox,
     codecRow,
     mk('Độ phân giải', res, 'res'),
-    mk('Khung hình/giây', [[10, '10 (GIF)'], [12, '12'], [15, '15'], [20, '20'], [24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']], 'fps'),
+    mk('Khung hình/giây', [[10, '10 (GIF)'], [12, '12'], [15, '15'], [20, '20'], ...FPS_CHOICES.map((f) => [f, fpsLabel(f)])], 'fps'),
     qualityRow,
     customRow,
     audioRow,
@@ -398,7 +399,7 @@ export function exportDialog() {
     const proj = JSON.parse(JSON.stringify(p));
     const opts = img ? { width: w, height: hh, fps: +o.fps, t0: a, t1: b, quality: o.quality === 'custom' ? 'high' : o.quality }
       : { width: w, height: hh, fps: +o.fps, bitrate: bitrate(), format: o.format, codec: o.codec, hardware: o.gpu !== false, loudness: o.loud === 'off' ? null : +o.loud, audioBitrate: (+o.audioKbps || 192) * 1000, t0: a, t1: b };
-    addJob({ name: p.name, fileBase, format: o.format, project: proj, opts, sink, label: `${o.format.toUpperCase()} · ${w}×${hh} · ${o.fps}fps · ${fmtTime(b - a, o.fps)}` });
+    addJob({ name: p.name, fileBase, format: o.format, project: proj, opts, sink, label: `${o.format.toUpperCase()} · ${w}×${hh} · ${fpsLabel(o.fps)}fps · ${fmtTime(b - a, o.fps)}` });
     toast('Đã thêm vào hàng đợi', 'ok');
   } }, '➕ Hàng đợi');
   const syncQ = () => addQ.classList.toggle('hidden', isPro());
@@ -413,7 +414,7 @@ export function settingsDialog() {
   const num = (key, label) => { const i = h('input', { type: 'number', value: o[key], min: 16, max: 7680, step: 2 }); i.addEventListener('change', () => { o[key] = +i.value; }); return h('div', { class: 'row' }, h('label', {}, label), h('div', { class: 'ctl' }, i)); };
   const name = h('input', { type: 'text', value: p.name });
   name.addEventListener('input', () => { o.name = name.value; });
-  const fps = h('select', {}, [24, 25, 30, 50, 60].map((f) => h('option', { value: f, selected: f === p.fps }, f + ' fps')));
+  const fps = h('select', {}, FPS_CHOICES.map((f) => h('option', { value: f, selected: Math.abs(f - p.fps) < 1e-6 }, fpsLabel(f) + ' fps')));
   fps.addEventListener('change', () => { o.fps = +fps.value; });
   const presets = h('div', { class: 'grid sm' }, Object.entries(ASPECTS).map(([k, [w, hh]]) => h('div', { class: 'tile', onclick: () => { o.w = w; o.h = hh; body.querySelectorAll('input[type=number]')[0].value = w; body.querySelectorAll('input[type=number]')[1].value = hh; } }, k)));
   const body = h('div', {}, h('div', { class: 'row' }, h('label', {}, 'Tên dự án'), h('div', { class: 'ctl' }, name)), presets, num('w', 'Rộng (px)'), num('h', 'Cao (px)'),
@@ -463,7 +464,7 @@ export function globalSettingsDialog() {
     row('Ảnh', num('imageDur', 0.5, 60)), row('Chữ', num('textDur', 0.5, 60)), row('Nhãn dán', num('stickerDur', 0.5, 60)), row('Chuyển cảnh mới', num('transDur', 0.1, 3)),
     h('h4', {}, 'Dự án mới'),
     row('Tỉ lệ khung', sel('newAspect', [['auto', 'Giữ tỉ lệ đang chọn'], ...Object.keys(ASPECTS).map((k) => [k, k])])),
-    row('Tốc độ khung', sel('fps', [24, 25, 30, 50, 60].map((f) => [f, f + ' fps']), Number)),
+    row('Tốc độ khung', sel('fps', FPS_CHOICES.map((f) => [f, fpsLabel(f) + ' fps']), Number)),
     h('h4', {}, 'Khi mở ứng dụng'),
     row('Hít dính', chk('snap', 'Bật hít dính (N)')), row('Trục xem trước', chk('skim', 'Bật skimming (S)')),
     row('Chất lượng xem trước', sel('quality', [[0.25, '25%'], [0.5, '50%'], [0.75, '75%'], [1, '100%']], Number)),
@@ -677,7 +678,7 @@ export async function templatesDialog(onUse) {
   const draw = async () => {
     const all = await listTemplates();
     list.replaceChildren(...(all.length ? all.map((t) => h('div', { class: 'card', style: { display: 'flex', gap: '8px', alignItems: 'center' } },
-      h('div', { style: { flex: 1 } }, h('b', {}, t.name), h('div', { class: 'dim small' }, `${t.width}×${t.height} · ${t.fps} fps · ${t.clips} lớp · ${new Date(t.created).toLocaleDateString('vi-VN')}`)),
+      h('div', { style: { flex: 1 } }, h('b', {}, t.name), h('div', { class: 'dim small' }, `${t.width}×${t.height} · ${fpsLabel(t.fps || 30)} fps · ${t.clips} lớp · ${new Date(t.created).toLocaleDateString('vi-VN')}`)),
       h('button', { class: 'btn small primary', onclick: async () => {
         if (!confirm('Dùng mẫu này? Dự án hiện tại sẽ bị thay thế (hãy “Lưu file” trước nếu cần).')) return;
         try { const p = await instantiateTemplate(t.id); dlg().close(); await onUse(p); toast(`Đã tạo dự án từ mẫu “${t.name}”`, 'ok'); }

@@ -1,6 +1,6 @@
 // Mô hình dữ liệu dự án: dự án → track → clip
 import { prefs } from './prefs.js';
-import { uid, clamp, lerp, EASINGS, easeFn, deepClone } from './util.js';
+import { uid, clamp, lerp, EASINGS, easeFn, deepClone, normFps } from './util.js';
 import { ANIMS_IN, ANIMS_OUT, ANIMS_LOOP, applyInOut, applyLoop } from './clipanim.js';
 
 export const ASPECTS = {
@@ -16,7 +16,7 @@ export function createProject(opts = {}) {
     name: opts.name || 'Dự án mới',
     width: opts.width || w,
     height: opts.height || h,
-    fps: opts.fps || prefs.fps,
+    fps: normFps(opts.fps || prefs.fps),
     background: { type: 'color', color: '#000000', blur: 40 },
     ducking: { enabled: true, amount: 12, attack: 0.25 },
     media: {},
@@ -380,6 +380,7 @@ export function migrateProject(p) {
   p.ducking ||= { enabled: true, amount: 12, attack: 0.25 };
   p.markers ||= [];
   p.media ||= {};
+  p.fps = normFps(p.fps); // 29.97 gõ tay / dự án cũ → 30000/1001
   for (const m of Object.values(p.media)) if (m.type === 'image' && m.duration == null) m.duration = Infinity; // JSON (.mink) ghi Infinity thành null
   for (const c of allClips(p)) { // kể cả clip con bên trong clip lồng
     const d = createClip(c.type);
