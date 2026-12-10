@@ -1,19 +1,10 @@
 // Worker nhận dạng giọng nói (Whisper chạy bằng ONNX Runtime Web trong transformers.js).
 // Mô hình và thư viện tải 1 lần từ Internet rồi lưu cache của trình duyệt; âm thanh KHÔNG rời khỏi máy.
-const TF_VER = '3.8.1';
-const TF_URL = `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${TF_VER}/dist/transformers.min.js`;
+import { getTF as loadTF } from './tf-load.js';
 
-let tfP = null, pipe = null, pipeId = null;
+let pipe = null, pipeId = null;
 
-function getTF() {
-  tfP ||= import(/* @vite-ignore */ TF_URL).then((m) => {
-    m.env.allowLocalModels = false;
-    m.env.useBrowserCache = true;
-    m.env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
-    return m;
-  }).catch((e) => { tfP = null; throw new Error('Không tải được thư viện nhận dạng giọng nói (cần Internet lần đầu): ' + e.message); });
-  return tfP;
-}
+const getTF = () => loadTF('thư viện nhận dạng giọng nói', (loaded, total) => postMessage({ type: 'progress', phase: 'download', loaded, total }));
 
 async function load(model) {
   if (pipe && pipeId === model) return pipe;

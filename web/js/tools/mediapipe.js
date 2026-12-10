@@ -1,10 +1,9 @@
 // Bộ nạp MediaPipe Tasks Vision dùng chung cho Khuôn mặt AI (face.js), Tách nền (segment.js) và Đổi khung theo mặt (reframe.js).
-// Ưu tiên bản ĐÓNG GÓI SẴN trong web/vendor/mediapipe/ (chạy được khi không có mạng, không phụ thuộc CDN); nếu thiếu file
-// (ví dụ bản cắt gọn) thì rơi về jsDelivr / Google Storage như trước và lưu cache trình duyệt.
-// Chỉ đóng gói bản WASM SIMD (mọi WebView2 / Chromium hiện hành đều có); máy không có SIMD sẽ tự rơi về CDN.
+// Thư viện + WASM: chỉ dùng bản ĐÓNG GÓI SẴN trong web/vendor/mediapipe/ (không còn tải mã từ CDN).
+// Mô hình (dữ liệu, không phải mã): file cục bộ trước, thiếu thì tải từ Google Storage (loadModelBytes).
+// Chỉ đóng gói bản WASM SIMD (mọi WebView2 / Chromium hiện hành đều có).
 export const MP_VER = '0.10.21';
 const LOCAL = new URL('../../vendor/mediapipe/', import.meta.url).href;
-const CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
 
 let visionP = null;
 export const mediapipeSource = { src: null }; // 'local' | 'cdn' (để kiểm thử / chẩn đoán)
@@ -13,24 +12,14 @@ export const mediapipeSource = { src: null }; // 'local' | 'cdn' (để kiểm t
 export function loadVision() {
   if (visionP) return visionP;
   visionP = (async () => {
-    const attempt = async (base) => {
-      const tv = await import(/* @vite-ignore */ `${base}/vision_bundle.mjs`);
-      const files = await tv.FilesetResolver.forVisionTasks(`${base}/wasm`);
-      return { tv, files };
-    };
-    try {
-      // kiểm tra nhanh file WASM cục bộ có tồn tại không (import lỗi sẽ không nói rõ)
-      const head = await fetch(`${LOCAL}wasm/vision_wasm_internal.wasm`, { method: 'HEAD' });
-      if (!head.ok) throw new Error('thiếu WASM cục bộ');
-      const r = await attempt(LOCAL.replace(/\/$/, ''));
-      mediapipeSource.src = 'local';
-      return r;
-    } catch (e) {
-      console.warn('MediaPipe cục bộ không dùng được, rơi về CDN:', e.message || e);
-      const r = await attempt(CDN);
-      mediapipeSource.src = 'cdn';
-      return r;
-    }
+    // chỉ dùng bản ĐÓNG GÓI SẴN: không còn rơi về import() thư viện từ CDN (mã chạy từ xa, không kiểm được toàn vẹn, bị CSP chặn)
+    const head = await fetch(`${LOCAL}wasm/vision_wasm_internal.wasm`, { method: 'HEAD' }).catch(() => null);
+    if (!head?.ok) throw new Error('Thiếu thư viện MediaPipe đóng gói sẵn (web/vendor/mediapipe) — hãy cài lại ứng dụng');
+    const base = LOCAL.replace(/\/$/, '');
+    const tv = await import(/* @vite-ignore */ `${base}/vision_bundle.mjs`);
+    const files = await tv.FilesetResolver.forVisionTasks(`${base}/wasm`);
+    mediapipeSource.src = 'local';
+    return { tv, files };
   })().catch((e) => { visionP = null; throw e; });
   return visionP;
 }

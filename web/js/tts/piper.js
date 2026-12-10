@@ -2,10 +2,8 @@
 // Miễn phí, không cần tài khoản/API key. Mô hình được tải 1 lần rồi lưu cache cục bộ.
 import { createPiperPhonemize } from '../../vendor/piper/piper_phonemize.js';
 
-const ORT_VER = '1.18.0';
-const ORT_URL = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/esm/ort.min.js`;
-const ORT_WASM = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/`;
-const PH_BASE = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
+import { loadOrt } from '../tools/onnx.js';
+import { PINNED, fetchVerified } from '../core/verified.js';
 const HF = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main';
 const CACHE = 'minkprocut-tts-v1';
 
@@ -19,15 +17,14 @@ let ortP = null;
 const sessions = new Map();
 const configs = new Map();
 
-async function getOrt() {
-  ortP ||= import(/* @vite-ignore */ ORT_URL).then((m) => {
-    const ort = m.InferenceSession ? m : m.default;
-    ort.env.wasm.wasmPaths = ORT_WASM;
-    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
-    return ort;
-  }).catch((e) => { ortP = null; throw new Error('Không tải được ONNX Runtime (cần Internet lần đầu): ' + e.message); });
-  return ortP;
-}
+// onnxruntime-web ĐÓNG GÓI SẴN (web/vendor/onnx) — trước đây import() bản 1.18 từ CDN ngay trên luồng chính
+const getOrt = () => loadOrt().catch((e) => { throw new Error('Không nạp được ONNX Runtime: ' + e.message); });
+
+// WASM + dữ liệu espeak-ng của piper-phonemize: tải khi dùng, chỉ dùng khi khớp SHA-256 (core/verified.js); đưa cho Emscripten qua blob: URL
+let phFilesP = null;
+const phFiles = () => (phFilesP ||= Promise.all([fetchVerified(PINNED.phWasm), fetchVerified(PINNED.phData)])
+  .then(([w, d]) => ({ wasm: URL.createObjectURL(new Blob([w], { type: 'application/wasm' })), data: URL.createObjectURL(new Blob([d])) }))
+  .catch((e) => { phFilesP = null; throw new Error('Không tải được bộ phiên âm (lần đầu cần Internet): ' + e.message); }));
 
 async function cachedFetch(url, onProgress, label) {
   let cache = null;
@@ -90,19 +87,34 @@ async function loadSession(id, onProgress) {
   return p;
 }
 
+/** Âm vị → mã theo bảng riêng của giọng (cách Piper làm): ^ _ (âm vị _)… $. Bảng mặc định của piper-phonemize
+ *  có ~156 ký hiệu, một số giọng (vd VIVOS: 130) dùng bảng khác → mã mặc định vượt phạm vi mô hình (lỗi Gather). */
+export function phonemesToIds(phonemes, map) {
+  const one = (p) => (Array.isArray(map[p]) ? map[p] : map[p] != null ? [map[p]] : null);
+  const pad = one('_') || [], ids = [...(one('^') || []), ...pad];
+  for (const p of phonemes) { const v = one(p); if (v) ids.push(...v, ...pad); }
+  ids.push(...(one('$') || []));
+  return ids;
+}
+
 /** Phiên âm văn bản → mã âm vị bằng espeak-ng (WebAssembly) */
-async function phonemize(text, voice) {
+async function phonemize(text, voice, idMap) {
   const lines = [];
   const errs = [];
+  const files = await phFiles();
   const mod = await createPiperPhonemize({
     print: (l) => lines.push(l),
     printErr: (l) => errs.push(l),
-    locateFile: (f) => (f.endsWith('.wasm') ? `${PH_BASE}.wasm` : f.endsWith('.data') ? `${PH_BASE}.data` : f),
+    locateFile: (f) => (f.endsWith('.wasm') ? files.wasm : f.endsWith('.data') ? files.data : f),
   });
   mod.callMain(['-l', voice, '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']);
   const ids = [];
   for (const l of lines) {
-    try { const j = JSON.parse(l); if (j.phoneme_ids) ids.push(...j.phoneme_ids); } catch {}
+    try {
+      const j = JSON.parse(l);
+      if (idMap && j.phonemes) ids.push(...phonemesToIds(j.phonemes, idMap));
+      else if (j.phoneme_ids) ids.push(...j.phoneme_ids);
+    } catch {}
   }
   if (!ids.length) throw new Error('Không phiên âm được: ' + (errs.join(' ') || text));
   return ids;
@@ -115,7 +127,7 @@ async function phonemize(text, voice) {
 export async function synthesize(text, { voiceId = VI_VOICES[0].id, speed = 1, expressive = 1, speaker = 0 } = {}, onProgress) {
   const cfg = await voiceConfig(voiceId);
   const [session, ort] = await Promise.all([loadSession(voiceId, onProgress), getOrt()]);
-  const ids = await phonemize(text, cfg.espeak?.voice || 'vi');
+  const ids = await phonemize(text, cfg.espeak?.voice || 'vi', cfg.phoneme_id_map);
   const inf = cfg.inference || {};
   const feeds = {
     input: new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),

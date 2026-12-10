@@ -1,20 +1,10 @@
 // Worker dịch máy (Marian/OPUS-MT chạy bằng ONNX Runtime Web trong transformers.js).
 // Mô hình ~80–110 MB mỗi chiều, tải 1 lần rồi lưu cache; văn bản KHÔNG rời khỏi máy.
-const TF_VER = '3.8.1';
-const TF_URL = `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${TF_VER}/dist/transformers.min.js`;
+import { getTF as loadTF } from './tf-load.js';
 
-let tfP = null;
 const pipes = new Map();
 
-function getTF() {
-  tfP ||= import(/* @vite-ignore */ TF_URL).then((m) => {
-    m.env.allowLocalModels = false;
-    m.env.useBrowserCache = true;
-    m.env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
-    return m;
-  }).catch((e) => { tfP = null; throw new Error('Không tải được thư viện dịch (cần Internet lần đầu): ' + e.message); });
-  return tfP;
-}
+const getTF = () => loadTF('thư viện dịch', (loaded, total) => postMessage({ type: 'progress', phase: 'download', loaded, total }));
 
 async function load(model, id) {
   if (pipes.has(model)) return pipes.get(model);

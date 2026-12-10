@@ -26,7 +26,7 @@ function getWorker() {
   worker = new Worker(new URL('./translate-worker.js', import.meta.url), { type: 'module' });
   worker.onmessage = (e) => {
     const m = e.data;
-    if (m.type === 'progress') { waiting.get(m.id)?.onProgress?.(m); return; }
+    if (m.type === 'progress') { if (m.id == null) for (const w of waiting.values()) w.onProgress?.(m); else waiting.get(m.id)?.onProgress?.(m); return; }
     const w = waiting.get(m.id);
     if (!w) return;
     waiting.delete(m.id);

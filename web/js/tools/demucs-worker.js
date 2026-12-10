@@ -1,22 +1,21 @@
 // Worker tách giọng / nhạc (HTDemucs ONNX chạy bằng ONNX Runtime Web). Mô hình (~180 MB) tải 1 lần rồi lưu Cache của trình duyệt.
 import { separate, SEG } from './demucs-core.js';
 
-const ORT_VER = '1.18.0';
-const ORT_URL = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/esm/ort.min.js`;
-const ORT_WASM = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/`;
 export const MODEL_URL = 'https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx';
 const CACHE = 'minkprocut-demucs-v1';
 
 let ortP = null, sessP = null;
 const aborts = new Map();
 
+// onnxruntime-web ĐÓNG GÓI SẴN (web/vendor/onnx, cùng bản với AI tăng độ phân giải) — trước đây import() từ CDN lúc chạy
+const ORT_BASE = new URL('../../vendor/onnx/', import.meta.url).href;
 function getOrt() {
-  ortP ||= import(/* @vite-ignore */ ORT_URL).then((m) => {
-    const ort = m.InferenceSession ? m : m.default;
-    ort.env.wasm.wasmPaths = ORT_WASM;
+  ortP ||= import(ORT_BASE + 'ort.webgpu.min.mjs').then((ort) => {
+    ort.env.wasm.wasmPaths = ORT_BASE;
     ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
+    ort.env.logLevel = 'error';
     return ort;
-  }).catch((e) => { ortP = null; throw new Error('Không tải được ONNX Runtime (cần Internet lần đầu): ' + e.message); });
+  }).catch((e) => { ortP = null; throw new Error('Không nạp được ONNX Runtime: ' + e.message); });
   return ortP;
 }
 
