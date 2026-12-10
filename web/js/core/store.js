@@ -24,13 +24,47 @@ export const state = {
   mainMagnet: !!prefs.mainMagnet, // P: nam châm track chính (tự dồn khít)
 };
 
-// ---------- Lịch sử (snapshot JSON) ----------
+// ---------- Lịch sử (ảnh chụp JSON theo từng clip, dùng chung chuỗi của clip không đổi) ----------
+// Ảnh chụp = { head: JSON dự án với clips thay bằng chỉ số, ids, parts: JSON từng clip, bytes }.
+// Clip không đổi so với ảnh chụp trước dùng lại đúng chuỗi cũ (cùng một đối tượng trong bộ nhớ), nên mỗi bước hoàn tác
+// chỉ tốn phần đầu dự án + các clip thực sự đổi — dự án 2000 clip giữ được đủ 120 bước thay vì ~10.
 const undoStack = [];
 const redoStack = [];
-let lastSnap = JSON.stringify(state.project);
 const MAX_HISTORY = 120;
-const HISTORY_BYTES = 24 * 1024 * 1024; // ký tự
+const HISTORY_BYTES = 24 * 1024 * 1024; // ký tự (phần riêng của từng bước)
 let histBytes = 0;
+
+const partMap = (sn) => sn._map || (sn._map = new Map(sn.ids.map((id, i) => [id, sn.parts[i]])));
+function takeSnap(p, prev) {
+  const old = prev ? partMap(prev) : null;
+  const ids = [], parts = [];
+  let bytes = 0;
+  const tracks = p.tracks.map((t) => ({ ...t, clips: t.clips.map((c) => {
+    let js = JSON.stringify(c);
+    const o = old?.get(c.id);
+    if (o === js) js = o; else bytes += js.length;
+    ids.push(c.id); parts.push(js);
+    return parts.length - 1;
+  }) }));
+  const head = JSON.stringify({ ...p, tracks });
+  return { head, ids, parts, bytes: bytes + head.length };
+}
+const sameSnap = (a, b) => a.head === b.head && a.parts.length === b.parts.length && a.parts.every((x, i) => x === b.parts[i]);
+function parseSnap(sn) {
+  const p = JSON.parse(sn.head);
+  for (const t of p.tracks) t.clips = t.clips.map((k) => JSON.parse(sn.parts[k]));
+  return p;
+}
+/** Bỏ bước cũ nhất: chuỗi clip nó chia cho bước kế tiếp được tính sang bước đó */
+function dropOldest() {
+  const a = undoStack.shift(), b = undoStack[0] || lastSnap;
+  histBytes -= a.bytes;
+  const m = partMap(a);
+  let shared = 0;
+  b.ids.forEach((id, i) => { if (m.get(id) === b.parts[i]) shared += b.parts[i].length; });
+  if (b !== lastSnap) { b.bytes += shared; histBytes += shared; }
+}
+let lastSnap = takeSnap(state.project);
 
 // ---------- Phạm vi sửa bên trong clip lồng ----------
 // Khi "mở" một clip lồng để sửa, state.project là một dự án-nhìn (shallow copy: chung media / cỡ khung / fps) mà tracks = chính inner.tracks của clip lồng,
@@ -58,7 +92,7 @@ export function enterScope(clip, openEnd = 0) {
   const view = { ...outer, tracks: clip.inner.tracks, markers: [], inPoint: null, outPoint: null, _scope: clip.id };
   scopes.push({ outer, clip, openEnd, hist: { undo: undoStack.splice(0), redo: redoStack.splice(0), lastSnap, histBytes }, selection: state.selection, time: state.time });
   bumpProjectRev();
-  state.project = view; state.selection = []; histBytes = 0; lastSnap = JSON.stringify(view);
+  state.project = view; state.selection = []; histBytes = 0; lastSnap = takeSnap(view);
   bus.emit('project', { label: 'scope' }); bus.emit('selection'); bus.emit('history'); bus.emit('scope');
 }
 
@@ -81,12 +115,13 @@ export function leaveScope() {
 export function commit(label = '') {
   bumpProjectRev();
   relink();
-  const snap = JSON.stringify(state.project);
-  if (snap === lastSnap) { bus.emit('project', { label }); return; }
+  const snap = takeSnap(state.project, lastSnap);
+  if (sameSnap(snap, lastSnap)) { bus.emit('project', { label }); return; }
+  delete lastSnap._map;
   undoStack.push(lastSnap);
-  histBytes += lastSnap.length;
+  histBytes += lastSnap.bytes;
   // giới hạn cả số bước lẫn dung lượng (≈ 2 byte/ký tự) để dự án lớn không ngốn RAM
-  while (undoStack.length > 10 && (undoStack.length > MAX_HISTORY || histBytes > HISTORY_BYTES)) histBytes -= undoStack.shift().length;
+  while (undoStack.length > 10 && (undoStack.length > MAX_HISTORY || histBytes > HISTORY_BYTES)) dropOldest();
   redoStack.length = 0;
   lastSnap = snap;
   bus.emit('project', { label });
@@ -98,17 +133,19 @@ export function touch() { relink(); bumpProjectRev(); bus.emit('project', { live
 
 export function undo() {
   if (!undoStack.length) return false;
+  delete lastSnap._map;
   redoStack.push(lastSnap);
   lastSnap = undoStack.pop();
-  histBytes -= lastSnap.length;
+  histBytes -= lastSnap.bytes;
   restore(lastSnap);
   return true;
 }
 
 export function redo() {
   if (!redoStack.length) return false;
+  delete lastSnap._map;
   undoStack.push(lastSnap);
-  histBytes += lastSnap.length;
+  histBytes += lastSnap.bytes;
   lastSnap = redoStack.pop();
   restore(lastSnap);
   return true;
@@ -117,7 +154,7 @@ export function redo() {
 function restore(snap) {
   bumpProjectRev();
   const live = state.project.media || {};
-  state.project = JSON.parse(snap);
+  state.project = parseSnap(snap);
   // Thư viện media không bị hoàn tác cuốn theo: giữ mọi media đang có (file vừa nhập sau lần commit trước không biến mất khi Ctrl+Z),
   // và lấy lại media có trong ảnh chụp (hoàn tác “Xoá media”). Ưu tiên đối tượng đang sống: JSON làm mất Infinity (thời lượng ảnh) → null.
   const media = Object.assign(state.project.media || {}, live);
@@ -138,7 +175,7 @@ export function liveMediaMaps() {
   const out = [rootProject().media, state.project.media];
   const snaps = [lastSnap, ...undoStack, ...redoStack];
   for (const sc of scopes) { out.push(sc.outer.media); snaps.push(sc.hist.lastSnap, ...sc.hist.undo, ...sc.hist.redo); }
-  for (const s of snaps) { try { out.push(JSON.parse(s).media); } catch {} }
+  for (const s of snaps) { try { out.push(JSON.parse(s.head).media); } catch {} }
   return out;
 }
 
@@ -153,7 +190,7 @@ export function loadProject(p) {
   undoStack.length = 0;
   redoStack.length = 0;
   histBytes = 0;
-  lastSnap = JSON.stringify(p);
+  lastSnap = takeSnap(p);
   bus.emit('project', { label: 'load' });
   bus.emit('selection');
   bus.emit('history');

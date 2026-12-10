@@ -15,6 +15,9 @@ import { SPEED_CURVES } from '../core/model.js';
 const SPEED_CURVE_NAME = (c) => Object.values(SPEED_CURVES).find((v) => JSON.stringify(v.pts) === JSON.stringify(c.speedCurve))?.name || 'Tuỳ chỉnh';
 
 const HEAD = 176;
+// Dự án nhiều clip: chỉ dựng DOM cho clip nằm trong vùng đang nhìn (± một màn hình) và clip đang chọn;
+// cuộn ra ngoài vùng đã dựng thì dựng lại. Dự án nhỏ dựng hết như cũ.
+const VIRT_MIN = 400;
 
 export class Timeline {
   constructor(el) {
@@ -25,6 +28,7 @@ export class Timeline {
     bus.on('time', () => this.updatePlayhead());
     bus.on('thumbs', () => this.render());
     bus.on('zoom', () => this.render());
+    el.addEventListener('scroll', () => this.onScroll(), { passive: true });
     el.addEventListener('wheel', (e) => {
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
@@ -125,12 +129,42 @@ export class Timeline {
     return Math.max(0, (clientX - r.left + this.el.scrollLeft - HEAD) / state.zoom);
   }
 
+  /** Khoảng thời gian cần dựng clip: null = dựng hết (dự án nhỏ) */
+  visWindow(p) {
+    let n = 0; for (const t of p.tracks) n += t.clips.length;
+    if (n < VIRT_MIN) return null;
+    const z = state.zoom, vw = Math.max(200, this.el.clientWidth || innerWidth) - HEAD;
+    const a = (this.el.scrollLeft) / z, span = vw / z;
+    return [Math.max(0, a - span), a + 2 * span];
+  }
+
+  onScroll() {
+    if (!this.win || this.busy || this.scrollRaf) return;
+    this.scrollRaf = requestAnimationFrame(() => {
+      this.scrollRaf = 0;
+      if (!this.win || this.busy) return;
+      const z = state.zoom, vw = Math.max(200, this.el.clientWidth || innerWidth) - HEAD;
+      const a = this.el.scrollLeft / z, b = a + vw / z;
+      if (a < this.win[0] || b > this.win[1]) this.render();
+    });
+  }
+
+  /** Phần tử DOM của clip (null nếu clip không được dựng vì nằm ngoài vùng nhìn) */
+  clipEl$(id) { const el = this.clipMap?.get(id); return el?.isConnected ? el : null; }
+
+  /** Dựng lại nếu lần cuộn trong lúc kéo bị hoãn */
+  settle() { this.busy = false; this.onScroll(); }
+
   render() {
     const p = state.project;
     const z = state.zoom;
     const dur = projectDuration(p);
     const laneW = Math.max(this.el.clientWidth - HEAD, (dur + 20) * z);
     const scrollL = this.el.scrollLeft, scrollT = this.el.scrollTop;
+    const win = this.win = this.visWindow(p);
+    const selSet = new Set(state.selection);
+    const shown = win ? (c) => (c.start < win[1] && c.start + c.duration > win[0]) || selSet.has(c.id) : () => true;
+    this.clipMap = new Map();
     this.el.innerHTML = '';
     const inner = h('div', { class: 'tl-inner', style: { width: HEAD + laneW + 'px' } });
     // thước thời gian
@@ -149,8 +183,8 @@ export class Timeline {
         this.trackHead(track, isMain), lane);
       lane.addEventListener('contextmenu', (e) => { if (e.target === lane) { e.preventDefault(); this.laneMenu(e); } });
       this.bindDrop(row, track);
-      for (const clip of track.clips) lane.append(this.clipEl(clip, track));
-      if (track.kind === 'visual') this.junctionNodes(lane, track);
+      for (const clip of track.clips) if (shown(clip)) { const ce = this.clipEl(clip, track); this.clipMap.set(clip.id, ce); lane.append(ce); }
+      if (track.kind === 'visual') this.junctionNodes(lane, track, shown);
       inner.append(row);
       this.rows.push(row);
     }
@@ -313,8 +347,8 @@ export class Timeline {
   refreshLive() {
     // cập nhật nhanh vị trí/kích thước khi chỉnh thuộc tính trực tiếp (không dựng lại DOM)
     for (const t of state.project.tracks) for (const c of t.clips) {
-      const el = this.el.querySelector(`.clip[data-id="${c.id}"]`);
-      if (el) { el.style.left = c.start * state.zoom + 'px'; el.style.width = Math.max(4, c.duration * state.zoom) + 'px'; }
+      const el = this.clipMap?.get(c.id);
+      if (el?.isConnected) { el.style.left = c.start * state.zoom + 'px'; el.style.width = Math.max(4, c.duration * state.zoom) + 'px'; }
     }
   }
 
@@ -362,11 +396,18 @@ export class Timeline {
       if (!box) return;
       const ri = this.inner.getBoundingClientRect(), cx = ev.clientX - ri.left, cy = ev.clientY - ri.top;
       Object.assign(box.style, { left: Math.min(ix0, cx) + 'px', top: Math.min(iy0, cy) + 'px', width: Math.abs(cx - ix0) + 'px', height: Math.abs(cy - iy0) + 'px' });
-      const br = box.getBoundingClientRect();
+      // tính theo dữ liệu (không theo DOM): clip chưa dựng vì nằm ngoài vùng nhìn vẫn được chọn
+      const bx0 = Math.min(ix0, cx), bx1 = Math.max(ix0, cx), by0 = Math.min(iy0, cy), by1 = Math.max(iy0, cy), z = state.zoom;
       const ids = [];
-      for (const c of this.el.querySelectorAll('.clip')) {
-        const cr = c.getBoundingClientRect();
-        if (cr.right > br.left && cr.left < br.right && cr.bottom > br.top && cr.top < br.bottom) ids.push(c.dataset.id);
+      for (const row of this.rows) {
+        const lane = row.querySelector('.tl-lane'), lr = lane.getBoundingClientRect();
+        const top = lr.top - ri.top + 3, bot = lr.bottom - ri.top - 3; // clip cách mép lane vài px
+        if (bot <= by0 || top >= by1) continue;
+        const track = state.project.tracks.find((t) => t.id === row.dataset.track);
+        for (const c of track?.clips || []) {
+          const x0 = HEAD + c.start * z, x1 = x0 + Math.max(4, c.duration * z);
+          if (x1 > bx0 && x0 < bx1) ids.push(c.id);
+        }
       }
       select([...new Set([...base, ...ids])], false);
     };
@@ -378,8 +419,9 @@ export class Timeline {
     };
     const timer = setInterval(edge, 40);
     const move = (ev) => { last = ev; if (!raf) raf = requestAnimationFrame(draw); };
+    this.busy = true; // không dựng lại timeline giữa chừng (khung chọn nằm trong DOM của timeline)
     const up = (ev) => {
-      clearInterval(timer);
+      clearInterval(timer); this.settle();
       removeEventListener('pointermove', move); removeEventListener('pointerup', up);
       if (box) box.remove();
       else if (!additive) { select([]); player.seek(this.x2t(ev.clientX)); }
@@ -424,7 +466,7 @@ export class Timeline {
     const f = findClip(state.project, clip.id);
     if (!f) return;
     if (state.tool === 'blade') { // dao cắt (B): tách tại điểm bấm, hít dính với đầu phát
-      const r = (this.el.querySelector(`.clip[data-id="${clip.id}"]`) || e.currentTarget).getBoundingClientRect();
+      const r = (this.clipEl$(clip.id) || e.currentTarget).getBoundingClientRect();
       let t = clip.start + (e.clientX - r.left) / state.zoom;
       if (state.snap && Math.abs(t - state.time) * state.zoom < 7) t = state.time;
       bladeAt(clip.id, t); return;
@@ -452,9 +494,9 @@ export class Timeline {
     const p = state.project;
     const clipEls = new Map();
     const moving = isTrim || mode === 'slip' || mode === 'slide' ? [f] : state.selection.map((id) => findClip(p, id)).filter((x) => x && !x.track.locked);
-    for (const m of moving) clipEls.set(m.clip.id, this.el.querySelector(`.clip[data-id="${m.clip.id}"]`));
+    for (const m of moving) clipEls.set(m.clip.id, this.clipEl$(m.clip.id));
     const orig = new Map(moving.map((m) => [m.clip.id, { start: m.clip.start, duration: m.clip.duration, in: m.clip.in }]));
-    if (isTrim) for (const c of f.track.clips) if (!orig.has(c.id)) { orig.set(c.id, { start: c.start, duration: c.duration, in: c.in }); clipEls.set(c.id, this.el.querySelector(`.clip[data-id="${c.id}"]`)); }
+    if (isTrim) for (const c of f.track.clips) if (!orig.has(c.id)) { orig.set(c.id, { start: c.start, duration: c.duration, in: c.in }); clipEls.set(c.id, this.clipEl$(c.id)); }
     // slide: clip giữ nguyên nội dung, đổi vị trí; clip liền trước kéo dài / co lại, clip liền sau co lại / kéo dài theo
     let slPrev = null, slNext = null;
     if (mode === 'slide') {
@@ -462,7 +504,7 @@ export class Timeline {
       slPrev = f.track.clips.find((c) => c !== clip && near(c.start + c.duration, clip.start)) || null;
       slNext = f.track.clips.find((c) => c !== clip && near(c.start, clip.start + clip.duration)) || null;
       if (!slPrev && !slNext) return toast('Slide cần clip nằm sát cạnh một clip khác trên cùng track', 'warn');
-      for (const c of [slPrev, slNext]) if (c) { orig.set(c.id, { start: c.start, duration: c.duration, in: c.in }); clipEls.set(c.id, this.el.querySelector(`.clip[data-id="${c.id}"]`)); }
+      for (const c of [slPrev, slNext]) if (c) { orig.set(c.id, { start: c.start, duration: c.duration, in: c.in }); clipEls.set(c.id, this.clipEl$(c.id)); }
     }
     const cands = this.snapCandidates(new Set(moving.map((m) => m.clip.id)));
     let started = false, targetRow = null, newTrackTop = false;
@@ -602,7 +644,7 @@ export class Timeline {
       if (minStart + d < 0) d = -minStart;
       for (const m of moving) {
         m.clip.start = orig.get(m.clip.id).start + d;
-        clipEls.get(m.clip.id).style.left = m.clip.start * state.zoom + 'px';
+        const ce = clipEls.get(m.clip.id); if (ce) ce.style.left = m.clip.start * state.zoom + 'px';
       }
       // đổi track (chỉ khi kéo 1 clip)
       if (moving.length === 1) {
@@ -613,13 +655,15 @@ export class Timeline {
         if (under) {
           const tr = p.tracks.find((t) => t.id === under.dataset.track);
           const ok = tr && (tr.kind === 'audio') === (clip.type === 'audio');
-          if (ok) { targetRow = under; under.classList.add('drop-target'); const lane = under.querySelector('.tl-lane'); if (clipEls.get(clip.id).parentNode !== lane) lane.append(clipEls.get(clip.id)); }
+          if (ok) { targetRow = under; under.classList.add('drop-target'); const lane = under.querySelector('.tl-lane'); const ce = clipEls.get(clip.id); if (ce && ce.parentNode !== lane) lane.append(ce); }
         }
       }
       touch();
     };
+    this.busy = true;
     const up = () => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      this.settle();
       this.showSnap(null);
       for (const r of this.rows) r.classList.remove('drop-target');
       if (!started) return;
@@ -647,10 +691,11 @@ export class Timeline {
 
   // ---------- Chuyển cảnh ở điểm nối (kiểu CapCut) ----------
   /** Điểm nối: hai clip hình liền nhau trên cùng track. Chuyển cảnh nằm ở clip phía sau (transitionIn) và hoà vào nhau quanh điểm nối. */
-  junctionNodes(lane, track) {
+  junctionNodes(lane, track, shown = () => true) {
     const z = state.zoom, cl = track.clips;
     for (let i = 1; i < cl.length; i++) {
       const c = cl[i], prev = cl[i - 1];
+      if (!shown(c) && !shown(prev)) continue;
       if (c.type === 'audio' || prev.type === 'audio' || Math.abs(clipEnd(prev) - c.start) >= 0.05) continue;
       const tr = c.transitionIn;
       if (tr && tr.type !== 'none') {

@@ -1,6 +1,7 @@
 // Đóng gói dự án + toàn bộ media thành MỘT file .mink (mang sang máy khác vẫn mở được)
 import { runtime } from '../media/library.js';
 import { customFonts, usedCustomFonts } from '../media/fonts.js';
+import { sparseClipReplacer } from './model.js';
 
 const MAGIC = 'MINKPRJ1';
 
@@ -22,7 +23,7 @@ export async function packProject(project) {
     blobs.push(b);
     offset += b.size;
   }
-  const header = new TextEncoder().encode(JSON.stringify({ project, entries, fonts }));
+  const header = new TextEncoder().encode(JSON.stringify({ project, entries, fonts }, sparseClipReplacer)); // clip ghi gọn, migrateProject điền lại khi mở
   const len = new Uint8Array(4);
   new DataView(len.buffer).setUint32(0, header.length, true);
   return new Blob([MAGIC, len, header, ...blobs], { type: 'application/octet-stream' });

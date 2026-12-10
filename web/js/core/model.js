@@ -375,6 +375,29 @@ export function groupMembers(p, clip) {
 }
 
 /** Kiểm tra/sửa dự án cũ khi tải */
+// ---------- Ghi gọn (tệp .mink) ----------
+// Bỏ thuộc tính clip trùng giá trị mặc định khi ghi tệp; migrateProject điền lại khi mở. Clip văn bản mặc định ~1,5 KB → vài trăm byte.
+const clipDefaultJson = new Map();
+function clipDefaults(type) {
+  let d = clipDefaultJson.get(type);
+  if (!d) {
+    const a = createClip(type), b = createClip(type); // thuộc tính sinh ngẫu nhiên (id…) khác nhau giữa hai lần → không coi là mặc định
+    d = new Map();
+    for (const k of Object.keys(a)) { const ja = JSON.stringify(a[k]); if (k !== 'id' && k !== 'type' && ja !== undefined && ja === JSON.stringify(b[k])) d.set(k, ja); }
+    clipDefaultJson.set(type, d);
+  }
+  return d;
+}
+/** replacer cho JSON.stringify: clip (kể cả clip con trong clip lồng) chỉ giữ thuộc tính khác mặc định */
+export function sparseClipReplacer(key, v) {
+  if (v && typeof v === 'object' && !Array.isArray(v) && typeof v.id === 'string' && typeof v.type === 'string' && typeof v.start === 'number' && 'duration' in v) {
+    const d = clipDefaults(v.type), o = {};
+    for (const k of Object.keys(v)) { const dj = d.get(k); if (dj === undefined || JSON.stringify(v[k]) !== dj) o[k] = v[k]; }
+    return o;
+  }
+  return v;
+}
+
 export function migrateProject(p) {
   p.background ||= { type: 'color', color: '#000000', blur: 40 };
   p.ducking ||= { enabled: true, amount: 12, attack: 0.25 };
