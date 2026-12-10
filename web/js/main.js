@@ -28,7 +28,7 @@ import { prefs } from './core/prefs.js';
 import { exportDialog, globalSettingsDialog, settingsDialog, helpDialog, appearanceDialog, templatesDialog } from './ui/dialogs.js';
 import { applyTheme } from './ui/theme.js';
 import { initStore } from './store/store.js';
-import { initHome, openHome, closeHome, saveRecent } from './ui/home.js';
+import { initHome, openHome, closeHome, saveRecent, saveRecentSoon, flushRecent } from './ui/home.js';
 import { storeDialog } from './ui/storeui.js';
 import { hydrateIcons, icon, mascot } from './ui/icons.js';
 import { perf, setPerf, applyPerf, stats, memoryMB } from './core/perf.js';
@@ -104,6 +104,7 @@ $('#qualitySel').value = String(prefs.quality);
 $('#btnTheme').onclick = () => appearanceDialog();
 /** Thay dự án đang mở bằng dự án p: dọn media / âm thanh / proxy của dự án cũ */
 async function replaceProject(p) {
+  await flushRecent(); // dự án cũ vào danh sách gần đây với trạng thái mới nhất
   for (const id of [...runtime.keys()]) { removeProxy(id); unloadMedia(id, 'keep'); }
   releaseAudio();
   preview.comp.trim();
@@ -148,6 +149,7 @@ async function openProjectFile(f) {
     for (const ft of fonts) await adoptFont(ft.name, await ft.blob.arrayBuffer());
     for (const [id, b] of Object.entries(blobs)) { runtime.delete(id); await dbPut('blobs', id, b); }
     migrateProject(project);
+    await flushRecent();
     await restoreMedia(project);
     await restoreProxies(project);
     loadProject(project);
@@ -360,7 +362,8 @@ addEventListener('mink-db-error', (e) => {
 
 // ---------- Tự động lưu ----------
 let autosaveTimer = 0;
-const autosave = () => { clearTimeout(autosaveTimer); autosaveTimer = setTimeout(() => { const root = rootProject(); dbPut('projects', 'current', root); saveRecent(root); }, prefs.autosaveMs); };
+const autosave = () => { clearTimeout(autosaveTimer); autosaveTimer = setTimeout(() => { const root = rootProject(); dbPut('projects', 'current', root); saveRecentSoon(root); }, prefs.autosaveMs); };
+addEventListener('pagehide', () => { flushRecent(); });
 bus.on('project', (e) => { if (!e?.live) autosave(); });
 bus.on('media', autosave);
 // Proxy tự động: video ≥ 1080p được tạo bản nháp 540p chạy nền (bật sẵn trên máy yếu)
@@ -440,6 +443,7 @@ bus.on('export', (on) => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     player.pause();
+    flushRecent();
     clearInterval(chipTimer);
     if (!exporting) hiddenTimer = setTimeout(() => { if (!exporting) { releaseAudio(); preview.comp.gc(0); } }, 30000);
   } else {

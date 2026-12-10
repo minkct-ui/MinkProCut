@@ -23,12 +23,31 @@ function snapshot() {
 
 /** Ghi dự án vào danh sách gần đây (bỏ qua dự án trống) */
 export async function saveRecent(project) {
-  if (!project?.tracks || !clipCount(project)) return;
-  const old = await dbGet('projects', KEY(project.id));
-  const thumb = snapshot() || old?.thumb || null;
+  if (!project?.tracks || !clipCount(project)) return false;
+  const thumb = snapshot() || (await dbGet('projects', KEY(project.id)))?.thumb || null;
   await dbPut('projects', KEY(project.id), { project, thumb, modified: Date.now(), clips: clipCount(project), duration: projectDuration(project) });
+  // chỉ nạp cả danh sách khi thật sự phải cắt bớt (trước đây mỗi lần tự lưu đều đọc lại mọi dự án gần đây)
+  const n = (await dbKeys('projects')).filter((k) => String(k).startsWith('recent:')).length;
+  if (n <= MAX_RECENT) return true;
   const all = await listRecent();
   for (const r of all.slice(MAX_RECENT)) await deleteRecent(r.project.id, true);
+  return true;
+}
+
+// Tự lưu gọi rất dày (0,8 s sau mỗi lần dừng chỉnh); danh sách gần đây (kèm ảnh nhỏ JPEG) chỉ cần cập nhật thưa:
+// tối đa một lần / RECENT_EVERY, và ngay khi rời dự án (đổi dự án, mở trang chủ, ẩn / đóng cửa sổ) qua flushRecent().
+const RECENT_EVERY = 30000;
+let pendingRecent = null, lastRecent = 0, recentTimer = 0;
+export function saveRecentSoon(project) {
+  pendingRecent = project;
+  clearTimeout(recentTimer);
+  recentTimer = setTimeout(flushRecent, Math.max(0, lastRecent + RECENT_EVERY - Date.now()));
+}
+export async function flushRecent() {
+  clearTimeout(recentTimer);
+  const p = pendingRecent; pendingRecent = null;
+  if (!p) return;
+  if (await saveRecent(p)) lastRecent = Date.now(); // dự án trống không chiếm lượt 30 s
 }
 
 export async function listRecent() {
@@ -66,6 +85,7 @@ export function closeHome() { el?.remove(); el = null; document.body.classList.r
 
 export async function openHome() {
   if (el) return;
+  await flushRecent();
   el = h('div', { id: 'home', class: 'home' });
   document.body.append(el); document.body.classList.add('home-open');
   await renderHome();
