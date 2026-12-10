@@ -76,5 +76,5 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   ok(extJs.length === 0, 'E: không tải JavaScript từ mạng · ' + (extJs.join(' ') || 'ra ngoài: ' + [...new Set(ext.map((u) => new URL(u).host))].join(', ')));
   ok(R.Ebad === 'từ chối', 'E: WASM sai mã SHA-256 bị từ chối · ' + R.Ebad);
   ok(errs.length === 0, 'không lỗi trang ' + errs.join(' | '));
-  await b.close(); srv.close();
+  await b.close(); srv.closeAllConnections?.(); srv.close();
 })();
