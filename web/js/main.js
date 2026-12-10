@@ -1,5 +1,5 @@
 // Khởi động MinkProCut
-import { state, bus, commit, undo, redo, canUndo, canRedo, loadProject, select, toast, rootProject, scopeTrail } from './core/store.js';
+import { state, bus, commit, undo, redo, canUndo, canRedo, loadProject, select, toast, rootProject, scopeTrail, liveMediaMaps } from './core/store.js';
 import { createProject, migrateProject, projectDuration, ASPECTS } from './core/model.js';
 import { dbGet, dbPut } from './core/db.js';
 import { $, h, fmtTime } from './core/util.js';
@@ -384,6 +384,13 @@ bus.on('media', () => {
     loadProject(state.project);
   }
   syncTop();
+  // dọn file media không còn dự án nào dùng (xoá khỏi thư viện, dự án đã rời danh sách gần đây…) — lúc này lịch sử hoàn tác còn trống
+  try {
+    const { collectGarbage, holdAppLock, fmtBytes } = await import('./core/storage.js');
+    const g = await collectGarbage({ live: liveMediaMaps() });
+    holdAppLock();
+    if (g.removed) console.info(`Dọn bộ nhớ: ${g.removed} file media không còn dùng (${fmtBytes(g.bytes)})`);
+  } catch (e) { console.warn('Dọn bộ nhớ:', e); }
   let openedFile = false;
   if (isDesktop()) {
     const path = await window.__TAURI__.core.invoke('take_open_file').catch(() => null);

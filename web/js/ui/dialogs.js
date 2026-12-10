@@ -1,6 +1,6 @@
 // Hộp thoại: xuất video, cài đặt dự án, giao diện (theme), trợ giúp
 import { toSRT } from '../tools/subtitles.js';
-import { state, commit, toast, bus, scopeDepth } from '../core/store.js';
+import { state, commit, toast, bus, scopeDepth, liveMediaMaps } from '../core/store.js';
 import { h, fmtTime } from '../core/util.js';
 import { pickSaveTarget, saveBlob, revealFile, isDesktop } from '../core/native.js';
 import { PRO_PRESETS, DEFAULT_PRO, ffmpegStatus, ffmpegInstall, ffmpegCancel, ffmpegUninstall, ffmpegCommand, whyNot, proExport } from '../engine/ffmpeg.js';
@@ -427,6 +427,26 @@ export function settingsDialog() {
 }
 
 // ---------- Cài đặt chung (global settings) ----------
+function storageRow() {
+  const info = h('span', { class: 'storage-info dim' }, 'Đang đo…');
+  const refresh = async () => {
+    const { storageInfo, collectGarbage, fmtBytes } = await import('../core/storage.js');
+    const [{ usage, quota }, g] = await Promise.all([storageInfo(), collectGarbage({ live: liveMediaMaps(), selfHolds: true, dryRun: true })]);
+    info.textContent = `Đang dùng ${fmtBytes(usage)}${quota ? ` · tối đa ${fmtBytes(quota)}` : ''}${g.removed ? ` · ${g.removed} file không còn dùng (${fmtBytes(g.bytes)})` : ''}`;
+  };
+  const btn = h('button', { class: 'btn small', onclick: async () => {
+    btn.disabled = true;
+    try {
+      const { collectGarbage, fmtBytes } = await import('../core/storage.js');
+      const g = await collectGarbage({ live: liveMediaMaps(), selfHolds: true });
+      toast(g.skipped || (g.removed ? `Đã dọn ${g.removed} file không còn dùng · giải phóng ${fmtBytes(g.bytes)}` : 'Không có file nào cần dọn'), g.skipped ? 'warn' : 'ok');
+      await refresh();
+    } finally { btn.disabled = false; }
+  } }, '🧹 Dọn file không còn dùng');
+  refresh().catch(() => { info.textContent = 'Không đo được'; });
+  return h('span', {}, info, ' ', btn);
+}
+
 export function globalSettingsDialog() {
   const body = h('div', {});
   const row = (label, ctl, hint) => h('div', { class: 'row' }, h('label', {}, label), h('div', { class: 'ctl' }, ctl), hint ? h('div', { class: 'hint' }, hint) : null);
@@ -464,7 +484,8 @@ export function globalSettingsDialog() {
     h('h4', {}, 'Lưu & bộ nhớ'),
     row('Tự lưu sau khi dừng chỉnh', sel('autosaveMs', [[800, '0,8 giây'], [3000, '3 giây'], [15000, '15 giây'], [60000, '1 phút']], Number)),
     h('div', { class: 'hint' }, 'Dự án đang làm luôn tự lưu trong trình duyệt; “Lưu file” để xuất .mink mang đi nơi khác.'),
-    row('Bộ nhớ đệm', cacheBtn));
+    row('Bộ nhớ đệm', cacheBtn),
+    row('Bộ nhớ ứng dụng', storageRow(), 'Media đã nhập được lưu một bản trong bộ nhớ ứng dụng để mở lại dự án. File không còn dự án nào dùng (đã xoá khỏi thư viện, dự án đã rời danh sách gần đây) được dọn tự động mỗi lần mở ứng dụng.'));
   openDialog('Cài đặt chung', body, [h('button', { class: 'btn', onclick: () => { resetPrefs(); dlg().close(); toast('Đã đặt lại cài đặt chung', 'ok'); } }, '↺ Mặc định'), h('button', { class: 'btn primary', onclick: () => dlg().close() }, 'Xong')]);
 }
 

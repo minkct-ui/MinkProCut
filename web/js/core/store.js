@@ -133,6 +133,15 @@ function restore(snap) {
 /** Bỏ mọi thay đổi chưa ghi lịch sử (quay về trạng thái của lần commit gần nhất) */
 export function discardChanges() { restore(lastSnap); }
 
+/** Mọi thư viện media còn có thể xuất hiện lại trong phiên: dự án đang mở (mọi tầng clip lồng) + từng ảnh chụp hoàn tác / làm lại — để dọn bộ nhớ không xoá file mà Ctrl+Z còn cần */
+export function liveMediaMaps() {
+  const out = [rootProject().media, state.project.media];
+  const snaps = [lastSnap, ...undoStack, ...redoStack];
+  for (const sc of scopes) { out.push(sc.outer.media); snaps.push(sc.hist.lastSnap, ...sc.hist.undo, ...sc.hist.redo); }
+  for (const s of snaps) { try { out.push(JSON.parse(s).media); } catch {} }
+  return out;
+}
+
 export const canUndo = () => undoStack.length > 0;
 export const canRedo = () => redoStack.length > 0;
 
