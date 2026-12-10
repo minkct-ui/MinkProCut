@@ -4,7 +4,7 @@ import { createProject, migrateProject, projectDuration, ASPECTS } from './core/
 import { dbGet, dbPut } from './core/db.js';
 import { $, h, fmtTime } from './core/util.js';
 import { mergeCaptions } from './core/captions.js';
-import { saveBlob, isDesktop } from './core/native.js';
+import { saveBlob, isDesktop, openProjectSource } from './core/native.js';
 import { importFiles, restoreMedia, runtime, unloadMedia, releaseAudio } from './media/library.js';
 import { requestProxy, restoreProxies, proxyWorthy, removeProxy } from './media/proxy.js';
 import {
@@ -16,7 +16,7 @@ import { joinSelection, closeGaps, removeRange, smoothAudioJoins, appendUnusedMe
 import { audioToolDialog } from './ui/audiotool.js';
 import { openCutMenu } from './ui/cutmenu.js';
 import { multicamDialog } from './ui/multicam.js';
-import { packProject, unpackProject } from './core/projectfile.js';
+import { packProject, unpackProject, resolveBlob } from './core/projectfile.js';
 import { matchAction } from './ui/shortcuts.js';
 import { adoptFont, restoreFonts } from './media/fonts.js';
 import { player } from './engine/playback.js';
@@ -146,8 +146,8 @@ $('#projInput').addEventListener('change', async (e) => {
 async function openProjectFile(f) {
   try {
     const { project, blobs, fonts = [] } = await unpackProject(f);
-    for (const ft of fonts) await adoptFont(ft.name, await ft.blob.arrayBuffer());
-    for (const [id, b] of Object.entries(blobs)) { runtime.delete(id); await dbPut('blobs', id, b); }
+    for (const ft of fonts) await adoptFont(ft.name, await (await resolveBlob(ft.blob)).arrayBuffer());
+    for (const [id, b] of Object.entries(blobs)) { runtime.delete(id); await dbPut('blobs', id, await resolveBlob(b)); } // từng media một: RAM chỉ cỡ một khúc
     migrateProject(project);
     await flushRecent();
     await restoreMedia(project);
@@ -162,8 +162,7 @@ async function openProjectFile(f) {
 // Bản Windows: mở file .mink khi nhấp đúp (lúc khởi động hoặc khi ứng dụng đang chạy)
 async function openProjectPath(path) {
   try {
-    const buf = await window.__TAURI__.core.invoke('read_project', { path });
-    await openProjectFile(new File([buf], path.split(/[\\/]/).pop()));
+    await openProjectFile(await openProjectSource(path)); // đọc theo khúc, không nạp cả file .mink vào RAM
   } catch (e) { toast('Không mở được file dự án: ' + (e.message || e), 'error'); }
 }
 if (isDesktop()) {

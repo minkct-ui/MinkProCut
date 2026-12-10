@@ -109,3 +109,25 @@ export async function revealFile(path) {
   if (!isDesktop() || !path) return;
   try { await T().opener.revealItemInDir(path); } catch (e) { console.warn(e); }
 }
+
+/**
+ * Nguồn đọc theo khúc cho file .mink ở đường dẫn `path` (bản Windows): đọc phần đầu + từng media qua lệnh `read_project_range`,
+ * thay vì nạp cả file (có thể vài GB) vào RAM rồi chép qua IPC như `read_project`.
+ */
+export async function openProjectSource(path) {
+  const invoke = T().core.invoke;
+  const size = await invoke('project_size', { path });
+  const CH = 32 * 1048576;
+  const read = async (a, b) => new Uint8Array(await invoke('read_project_range', { path, offset: a, len: Math.max(0, b - a) }));
+  const src = {
+    name: path.split(/[\\/]/).pop(), size,
+    slice: (a, b) => ({ arrayBuffer: async () => (await read(a, Math.min(b, size))).buffer, text: async () => new TextDecoder().decode(await read(a, Math.min(b, size))) }),
+    /** Blob của [a, b) ghép từ các khúc 32 MB (Chromium giữ Blob lớn ở tiến trình trình duyệt / ổ đĩa, không ở bộ nhớ trang) */
+    async readBlob(a, b, type = '') {
+      const parts = [];
+      for (let o = a; o < b; o += CH) parts.push(new Blob([await read(o, Math.min(b, o + CH))]));
+      return new Blob(parts, { type });
+    },
+  };
+  return src;
+}

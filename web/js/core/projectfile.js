@@ -28,19 +28,28 @@ export async function packProject(project) {
   return new Blob([MAGIC, len, header, ...blobs], { type: 'application/octet-stream' });
 }
 
+/**
+ * Mở file dự án. `file` là File / Blob, hoặc nguồn đọc theo khúc { size, slice(a,b) → {arrayBuffer(), text()}, readBlob(a,b,type) }
+ * (bản Windows mở bằng nhấp đúp: core/native.js openProjectSource — không nạp cả file vào RAM).
+ * blobs[id] là Blob, hoặc hàm async trả về Blob (đọc lười từng media khi người gọi cần).
+ */
 export async function unpackProject(file) {
   const head = new TextDecoder().decode(await file.slice(0, 8).arrayBuffer());
   if (head !== MAGIC) {
     // cũng chấp nhận JSON thuần (không có media)
-    const txt = await file.text();
+    const txt = await file.slice(0, file.size).text();
     const j = JSON.parse(txt);
     return { project: j.project || j, blobs: {} };
   }
   const n = new DataView(await file.slice(8, 12).arrayBuffer()).getUint32(0, true);
   const { project, entries, fonts = [] } = JSON.parse(new TextDecoder().decode(await file.slice(12, 12 + n).arrayBuffer()));
   const base = 12 + n;
+  const part = (a, b, type) => (file.readBlob ? () => file.readBlob(a, b, type) : file.slice(a, b, type));
   const blobs = {};
-  for (const e of entries) blobs[e.id] = file.slice(base + e.offset, base + e.offset + e.size, e.type);
-  const fontList = fonts.map((f) => ({ name: f.name, blob: file.slice(base + f.offset, base + f.offset + f.size) }));
+  for (const e of entries) blobs[e.id] = part(base + e.offset, base + e.offset + e.size, e.type);
+  const fontList = fonts.map((f) => ({ name: f.name, blob: part(base + f.offset, base + f.offset + f.size) }));
   return { project, blobs, fonts: fontList };
 }
+
+/** Blob hoặc hàm trả về Blob → Blob */
+export const resolveBlob = async (b) => (typeof b === 'function' ? b() : b);

@@ -81,13 +81,46 @@ fn take_open_file(app: tauri::AppHandle, st: State<'_, Startup>) -> Option<Strin
     p
 }
 
-/// Đọc file dự án .mink (trả về nhị phân thô, không qua JSON)
-#[tauri::command]
-async fn read_project(app: tauri::AppHandle, path: String) -> Result<tauri::ipc::Response, String> {
-    if !path.to_lowercase().ends_with(".mink") || !app.fs_scope().is_allowed(&path) {
+/// Chỉ file .mink nằm trong phạm vi người dùng đã chọn (hộp thoại / nhấp đúp)
+fn check_project(app: &tauri::AppHandle, path: &str) -> Result<(), String> {
+    if !path.to_lowercase().ends_with(".mink") || !app.fs_scope().is_allowed(path) {
         return Err("Không có quyền đọc file này".into());
     }
+    Ok(())
+}
+
+/// Đọc cả file dự án .mink (giữ cho tương thích; file lớn dùng project_size + read_project_range)
+#[tauri::command]
+async fn read_project(app: tauri::AppHandle, path: String) -> Result<tauri::ipc::Response, String> {
+    check_project(&app, &path)?;
     let data = std::fs::read(&path).map_err(|e| format!("Không đọc được file: {e}"))?;
+    Ok(tauri::ipc::Response::new(data))
+}
+
+/// Kích thước file dự án (byte)
+#[tauri::command]
+async fn project_size(app: tauri::AppHandle, path: String) -> Result<u64, String> {
+    check_project(&app, &path)?;
+    std::fs::metadata(&path).map(|m| m.len()).map_err(|e| format!("Không đọc được file: {e}"))
+}
+
+/// Đọc một khúc [offset, offset+len) của file dự án — mở file vài GB mà không phải nạp cả file vào RAM (tối đa 64 MB mỗi lần)
+#[tauri::command]
+async fn read_project_range(app: tauri::AppHandle, path: String, offset: u64, len: u64) -> Result<tauri::ipc::Response, String> {
+    check_project(&app, &path)?;
+    if len > 64 * 1024 * 1024 {
+        return Err("Khúc đọc quá lớn".into());
+    }
+    let data = tauri::async_runtime::spawn_blocking(move || -> Result<Vec<u8>, String> {
+        use std::io::Read;
+        let mut f = File::open(&path).map_err(|e| format!("Không đọc được file: {e}"))?;
+        f.seek(SeekFrom::Start(offset)).map_err(|e| e.to_string())?;
+        let mut buf = Vec::with_capacity(len as usize);
+        f.take(len).read_to_end(&mut buf).map_err(|e| e.to_string())?;
+        Ok(buf)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
     Ok(tauri::ipc::Response::new(data))
 }
 
@@ -247,7 +280,7 @@ pub fn run() {
         .manage(Sinks::default())
         .manage(FfJob::default())
         .manage(Startup(Mutex::new(mink_arg(&std::env::args().collect::<Vec<_>>()))))
-        .invoke_handler(tauri::generate_handler![sink_open, sink_write, sink_close, take_open_file, read_project, ffmpeg_status, ffmpeg_install, ffmpeg_cancel, ffmpeg_uninstall, temp_file, temp_remove, ffmpeg_transcode])
+        .invoke_handler(tauri::generate_handler![sink_open, sink_write, sink_close, take_open_file, read_project, project_size, read_project_range, ffmpeg_status, ffmpeg_install, ffmpeg_cancel, ffmpeg_uninstall, temp_file, temp_remove, ffmpeg_transcode])
         .run(tauri::generate_context!())
         .expect("không khởi động được MinkProCut");
 }
