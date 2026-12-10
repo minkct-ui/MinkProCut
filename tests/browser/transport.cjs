@@ -28,5 +28,12 @@ const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html'
  await pg.evaluate(async()=>{ const S=await import('/js/core/store.js'); S.state.time=200; S.bus.emit('time'); }); await pg.waitForTimeout(400); out.homeVisibleFar=await vis();
  await pg.click('#tlHomeBtn'); await pg.waitForTimeout(300); out.afterHome=await T(); out.scrollL=await pg.evaluate(()=>document.getElementById('timeline').scrollLeft); out.homeVisibleNear=await vis();
  await pg.screenshot({path:process.env.SHOT||'/tmp/transport.png',clip:{x:0,y:560,width:1500,height:340}});
- out.errs=errs; console.log(JSON.stringify(out)); await b.close();
+ out.errs=errs; console.log(JSON.stringify(out));
+ const ok=(c,m)=>console.log((c?'OK ':'FAIL ')+m); const J=JSON.stringify;
+ ok(out.hasStop&&out.playing&&out.tPlaying>30,'đang phát từ giây 30');
+ ok(out.afterStop1===30&&!out.playingAfter,'Dừng lần 1 → về chỗ bắt đầu phát');
+ ok(out.afterStop2===0,'Dừng lần 2 → về 0');
+ ok(out.afterShiftK===50,'Shift+K dừng và quay về chỗ bắt đầu');
+ ok(out.homeVisibleFar&&out.afterHome===0&&out.scrollL===0&&!out.homeVisibleNear,'nút về đầu hiện khi xa, bấm → về 0');
+ await b.close();
 })().catch(e=>{console.log('FAIL',e.message.slice(0,600)); process.exit(1)});

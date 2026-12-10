@@ -23,5 +23,12 @@ const MIME={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html'
  out.newProject=await pg.evaluate(async()=>{ const S=await import('/js/core/store.js'); return [S.state.project.width,S.state.project.height]; });
  await pg.reload(); await pg.waitForTimeout(2000);
  out.afterReload=await pg.evaluate(async()=>{ const S=await import('/js/core/store.js'); return { snap:S.state.snap, q:S.state.previewQuality, qsel:document.querySelector('#qualitySel').value, tSnap:document.querySelector('#tSnap').classList.contains('on') }; });
- console.log(JSON.stringify({...out,errs})); await b.close(); process.exit(0);
+ console.log(JSON.stringify({...out,errs}));
+ const ok=(c,m)=>console.log((c?'OK ':'FAIL ')+m); const J=JSON.stringify;
+ ok(out.rows.includes('Tốc độ khung')&&out.rows.includes('Bộ nhớ ứng dụng'),'hộp Cài đặt chung đủ mục');
+ ok(out.stored.imageDur===7&&out.stored.newAspect==='9:16'&&out.stored.quality===0.75&&out.stored.snap===false,'lưu cài đặt vào localStorage');
+ ok(out.imgDur===7,'ảnh mới dài 7 s theo cài đặt');
+ ok(J(out.newProject)==='[1080,1920]','dự án mới theo tỉ lệ 9:16');
+ ok(out.afterReload.snap===false&&out.afterReload.q===0.75&&out.afterReload.qsel==='0.75'&&!out.afterReload.tSnap,'tải lại vẫn giữ cài đặt');
+ await b.close(); process.exit(0);
 })().catch(e=>{console.log('FAIL',e.message.slice(0,600)); process.exit(1)});
