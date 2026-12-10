@@ -29,7 +29,7 @@ Quy ước cần nhớ:
 - **Clip lồng nhau**: người dùng thấy 1 clip `type:'compound'` với `inner.tracks`; engine luôn dùng `engineProject(project)` (track ảo `engineOnly`, giờ tuyệt đối, `win`, `gainMul`, `cfade`). Mọi chỗ duyệt clip để phát / xuất phải đi qua nó; `projectDuration` bỏ qua track `engineOnly`.
 - **GL**: `UNPACK_FLIP_Y` + alpha nhân sẵn, nên không lật thêm ở shader.
 - Chuỗi giao diện bằng **tiếng Việt**; giữ giọng văn hiện có.
-- Mô hình AI tải từ CDN / Hugging Face lúc dùng (transformers.js 3.8.1 từ jsdelivr, onnxruntime-web 1.18.0), lưu cache trình duyệt; không đóng gói vào bộ cài.
+- Mã JavaScript của AI đều đóng gói sẵn (`web/vendor/transformers` cho Whisper / dịch, `web/vendor/onnx` cho Demucs / Piper / tăng độ phân giải, `web/vendor/mediapipe`). Lúc dùng chỉ tải **mô hình** (Hugging Face) và vài tệp **WASM** lớn (jsDelivr) — WASM chỉ được dùng khi khớp SHA-256 ghi trong `web/js/core/verified.js`; tất cả lưu cache trình duyệt. Bản Windows bật CSP chặt (`src-tauri/tauri.conf.json`), CI chạy toàn bộ bài thử dưới CSP này (`CSP=1`).
 
 ## Kiểm thử
 Xem `tests/README.md`. Chạy tất cả: `NODE_PATH=$(npm root -g) node tests/run_all.cjs` (60 kịch bản; CI chạy lệnh này cho mọi PR). **22 trong 60 bài có assert tự kiểm**; 35 bài còn lại “đạt” nghĩa là không lỗi trang / không lỗi JSON, chứ chưa chứng minh kết quả đúng — vẫn phải so tay với kỳ vọng ghi trong file khi sửa phần liên quan. Nhớ `.mjs` phải trả MIME `text/javascript` khi tự phục vụ file, và phải dùng `http://localhost` (secure context) để WebCodecs hoạt động — nếu không, xuất sẽ lặng lẽ rơi về MediaRecorder và test cho kết quả sai.

@@ -1,5 +1,16 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành — Thực hiện các đề xuất của bản rà soát 10/12/2026
+- **🧹 Bộ nhớ ứng dụng:** lúc khởi động tự xoá file media / proxy / dạng sóng không dự án nào (kể cả lịch sử hoàn tác, dự án gần đây) còn dùng; không dọn khi đang mở ở cửa sổ khác (Web Locks). Cài đặt chung có dòng “Bộ nhớ ứng dụng” (đang dùng / tối đa / số file thừa) và nút **Dọn file không còn dùng** (`core/storage.js`).
+- **Tự lưu nhẹ hơn:** danh sách dự án gần đây (kèm ảnh thu nhỏ) ghi tối đa 1 lần / 30 s và khi rời dự án / ẩn cửa sổ, không còn đọc lại mọi dự án gần đây ở mỗi lần tự lưu (43 lần đọc → 1).
+- **🔒 Không còn tải mã JavaScript từ CDN:** transformers.js 3.8.1 (Whisper, dịch) đóng gói ở `web/vendor/transformers/`; Demucs và giọng đọc Piper dùng onnxruntime-web đóng gói sẵn; bỏ đường tải MediaPipe dự phòng từ jsDelivr. Tệp WASM lớn còn tải lúc chạy (transformers 21,6 MB, piper-phonemize) chỉ được dùng khi **khớp mã SHA-256** ghi trong `core/verified.js`.
+- **🔒 CSP chặt cho bản Windows** (`tauri.conf.json`: `script-src 'self' 'wasm-unsafe-eval' blob:`, chỉ kết nối tới Hugging Face / jsDelivr / Google Storage để tải mô hình, `object-src 'none'`…). CI chạy toàn bộ bài thử dưới đúng CSP này (`CSP=1`, `tests/csp_preload.cjs`): vi phạm CSP = hỏng.
+- **Mở `.mink` lớn không còn đọc cả tệp vào RAM:** lệnh Rust `project_size` + `read_project_range`, giao diện đọc từng khối 32 MB.
+- **🎞 Tốc độ khung 23.976 / 29.97 / 59.94** cho dự án, cài đặt chung và hộp thoại xuất. MP4 dùng timescale 24000/30000/60000 (trước đây mp4-muxer từ chối fps không nguyên), khung khoá ~2 giây/lần tính theo số khung nguyên.
+- **Dự án lớn (≥ 400 clip):** timeline chỉ dựng clip trong vùng nhìn; lịch sử hoàn tác dùng chung chuỗi của clip không đổi → 2000 clip vẫn giữ đủ 120 bước (trước ~10), commit 189 → ~20 ms, chỉnh trực tiếp 58 → < 1 ms; tệp `.mink` bỏ thuộc tính clip trùng mặc định (2000 clip: 3 MB → 155 KB).
+- **CI:** `windows.yml` mặc định chỉ đọc, quyền ghi chỉ ở job phát hành; mọi action ghim theo SHA commit; thêm ESLint (`eslint.config.mjs`, 0 lỗi); 5 bài thử trước chỉ kiểm lỗi trang nay có assert.
+- Kiểm thử mới: `storage_gc`, `autosave`, `mink_range`, `fps_ntsc`, `big_project`, `vendor_ai` (cần Internet, `ONLINE=1`).
+
 ## Chưa phát hành — Rà soát chuyên sâu 10/12/2026: sửa 4 lỗi mất dữ liệu / tham chiếu treo
 - **Ctrl+Z làm mất file vừa nhập khỏi thư viện:** nhập vài file → thêm một clip → Ctrl+Z thì *mọi* file nhập sau lần commit trước biến khỏi thư viện (thư viện media nằm trong ảnh chụp hoàn tác); sửa thêm một thao tác nữa là mất hẳn (blob còn nằm lại trong IndexedDB, không ai dọn). Nay `store.restore()` giữ thư viện media đang có và chỉ lấy lại media có trong ảnh chụp (hoàn tác “Xoá media” vẫn trả lại media + clip). Thời lượng ảnh (`Infinity`) không còn bị JSON biến thành `null` sau hoàn tác.
 - **Clip lồng: media nhập sau một lần hoàn tác bên trong bị mất khi thoát / lưu** — dự án-nhìn có thư viện riêng sau hoàn tác, `leaveScope` không chép lại → clip trỏ tới media không tồn tại. Nay `relink()` trỏ mọi dự án ngoài vào cùng thư viện media (cả tự lưu khi đang ở trong).

@@ -9,7 +9,15 @@ node tests/run_all.cjs scopes tracker   # chỉ vài bài
 ```
 `run_all.cjs` phân loại từng bài: **PASS [assert]** (có dòng `OK`), **PASS [chỉ lỗi]** (không lỗi trang, nhưng bài chưa có assert nên chưa chứng minh kết quả đúng), **FAIL**, **SKIP** (`store_sheet` chỉ để xem ảnh, `translate_ui` cần Internet, `face` cần `FACE_IMG`). Thoát mã 1 nếu có bài hỏng. Biến: `JOBS`, `TIMEOUT` (giây), `SKIP=a,b`, `JSON=` (ghi kết quả). CI `.github/workflows/test.yml` chạy lệnh này cho mọi pull request và mỗi lần đẩy vào `main`.
 
+Kết quả lần chạy đầy đủ ngày 10/12/2026 dưới CSP (`CSP=1`, container Chromium + SwiftShader, 72 bài): 67 đạt (37 có assert, 30 chỉ kiểm lỗi), 0 hỏng, 5 bỏ qua (`store_sheet`, `translate_ui` / `vendor_ai` cần `ONLINE=1`, `face` / `face_local` cần ảnh chân dung). `ONLINE=1` riêng `vendor_ai`: 7/7 đạt.
+
 Kết quả lần chạy đầy đủ cho 1.16.0 trên CI (Chromium + SwiftShader, 60 bài): 58 đạt (22 có assert, 36 chỉ kiểm lỗi), 0 hỏng, 2 bỏ qua (`store_sheet`, `translate_ui`); trong container không có ảnh chân dung nên `face` cũng bỏ qua. Lưu ý: `interp` từng hỏng ở mục D “khung xem trước không đen” trên CI vì chờ cố định 1,8 s trong khi khung video đầu chưa giải mã xong; nay chờ có giới hạn (tối đa ~10 s) mà không hạ ngưỡng, đạt cả khi chạy 4 bản song song. `ort_threads` (so tốc độ đa luồng, ngưỡng ≥ 25%) và `interp` đo thời gian nên hỏng chập chờn khi tranh CPU: `run_all.cjs` nay luôn chạy riêng hai bài này SAU các bài song song (khi `JOBS` > 1), không nới ngưỡng; `hdr` tự bỏ qua nếu ffmpeg trong máy không ghi được thẻ màu HDR vào WebM.
+
+### Dưới CSP của bản Windows
+```bash
+CSP=1 NODE_PATH=$(npm root -g) node tests/run_all.cjs
+```
+`CSP=1` nạp `tests/csp_preload.cjs`: mọi trang trong bài thử nhận đúng header CSP lấy từ `src-tauri/tauri.conf.json`; vi phạm CSP in `CSPVIOLATION …` và bài đó tính là **FAIL**. CI luôn chạy kiểu này. Bài cần Internet (`translate_ui`, `vendor_ai`) chỉ chạy khi đặt `ONLINE=1`.
 
 ## Chạy một bài
 ```bash
@@ -21,6 +29,12 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 | File | Kiểm tra |
 |---|---|
 | `media_undo.cjs` | Thư viện media và hoàn tác: Ctrl+Z không làm mất file vừa nhập, ảnh giữ thời lượng Infinity, clip lồng (hoàn tác bên trong rồi nhập) không mất media khi thoát / tự lưu, xoá media gỡ cả clip con trong clip lồng, hoàn tác “Xoá media”, `migrateProject` cho clip con, ghi IndexedDB thất bại → cảnh báo |
+| `storage_gc.cjs` | Dọn bộ nhớ: lúc khởi động xoá file media / proxy / dạng sóng không dự án nào dùng, giữ file mà Ctrl+Z còn cần, không dọn khi có phiên khác đang mở (Web Locks), dòng dung lượng + nút Dọn trong Cài đặt chung |
+| `autosave.cjs` | Tự lưu: danh sách dự án gần đây ghi tối đa 1 lần / 30 s và khi rời dự án, không đọc lại mọi dự án gần đây mỗi lần lưu |
+| `mink_range.cjs` | Mở `.mink` theo khối (giả lập `__TAURI__`): đọc bằng `read_project_range` từng khối 32 MB, không gọi `read_project` đọc cả tệp |
+| `fps_ntsc.cjs` | Tốc độ khung 23.976 / 29.97 / 59.94: chuẩn hoá, nhãn, MP4 xuất ra có timescale 30000, mỗi khung 1001, đúng số khung, khung khoá mỗi 60 khung |
+| `big_project.cjs` | Dự án 2000 clip: đủ 120 bước hoàn tác và hoàn tác / làm lại đúng, timeline chỉ dựng vùng nhìn (cuộn tới đâu dựng tới đó, kéo khung chọn vẫn chạy), commit / touch nhanh, `.mink` ghi gọn mở lại đúng |
+| `vendor_ai.cjs` | **Cần Internet** (`ONLINE=1`): Piper, Whisper, dịch, Demucs chạy bằng mã đóng gói sẵn; không có request `.js` nào ra ngoài; WASM sai SHA-256 bị từ chối. `DEMUCS=1` chạy cả mô hình 180 MB (rất lâu trên CPU) |
 | `timeline_ux.cjs`, `timeline_ux2.cjs` | Timeline kiểu CapCut: chuyển cảnh ở điểm nối (thêm / kéo mép / Delete / thả gần điểm nối / hoàn tác / thu phóng / hình pha trộn thật), menu chuột phải, thẻ hiệu ứng, hộp chọn co dãn tự do, chọn nhiều (tô vùng, Shift, Ctrl+A, thư viện media), nút ‹ của thanh tab |
 | `ai_gpu.cjs` | AI WebGPU: bỏ qua GPU phần mềm, ép GPU khớp CPU, GPU lỗi giữa chừng → CPU, không có WebGPU → CPU, GPU quá chậm → CPU (không đo được tốc độ GPU thật) |
 | `ort_threads.cjs` | AI đa luồng: `tauri.conf.json` có COOP + COEP; có header → cô lập chéo nguồn, > 1 luồng, suy luận đúng, nhanh hơn rõ; không header → 1 luồng vẫn chạy |
