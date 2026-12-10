@@ -96,7 +96,7 @@ Bản Windows có thêm:
 
 ### Biên tập cơ bản
 - Timeline nhiều lớp (video / ảnh / chữ / nhãn dán / âm thanh), kéo thả, hít dính, chọn vùng, cắt / tỉa / tách / nhân bản / dồn khoảng trống
-- Hoàn tác / làm lại không giới hạn, sao chép / dán, mốc, điểm In / Out
+- Hoàn tác / làm lại tối đa 120 bước (dự án rất lớn: ít hơn, do giới hạn dung lượng lịch sử), sao chép / dán, mốc, điểm In / Out
 - Khung hình 16:9, 9:16 (TikTok / Reels / Shorts), 1:1, 4:5, 21:9…; nền màu trơn hoặc **nền làm mờ**
 - Biến đổi: vị trí, tỉ lệ, xoay, độ mờ, lật, cắt khung; **keyframe** cho mọi thuộc tính với 8 kiểu easing
 - Tốc độ 0.1× đến 10×, **phát ngược** (hình + tiếng, xuất đúng từng khung), đóng băng khung hình, tách âm thanh khỏi video

@@ -45,7 +45,13 @@ export const scopeTrail = () => scopes.map((s) => ({ id: s.clip.id, name: s.clip
 export const scopeClip = () => scopes.at(-1)?.clip || null;
 /** Chiều dài (giây) nội dung bên trong lúc vừa mở, để biết lúc đóng có nên kéo dài clip lồng */
 export const scopeOpenEnd = () => scopes.at(-1)?.openEnd ?? 0;
-const relink = () => { if (scopes.length) scopes.at(-1).clip.inner.tracks = state.project.tracks; };
+const relink = () => {
+  if (!scopes.length) return;
+  scopes.at(-1).clip.inner.tracks = state.project.tracks;
+  // thư viện media dùng chung cho mọi tầng: hoàn tác bên trong clip lồng thay state.project.media bằng đối tượng mới → trỏ lại các dự án ngoài vào đó,
+  // nếu không, file nhập sau lần hoàn tác chỉ nằm ở dự án-nhìn và mất khi thoát / lưu (clip còn tham chiếu nhưng media không còn)
+  for (const s of scopes) s.outer.media = state.project.media;
+};
 
 export function enterScope(clip, openEnd = 0) {
   const outer = state.project;
@@ -110,7 +116,13 @@ export function redo() {
 
 function restore(snap) {
   bumpProjectRev();
+  const live = state.project.media || {};
   state.project = JSON.parse(snap);
+  // Thư viện media không bị hoàn tác cuốn theo: giữ mọi media đang có (file vừa nhập sau lần commit trước không biến mất khi Ctrl+Z),
+  // và lấy lại media có trong ảnh chụp (hoàn tác “Xoá media”). Ưu tiên đối tượng đang sống: JSON làm mất Infinity (thời lượng ảnh) → null.
+  const media = Object.assign(state.project.media || {}, live);
+  for (const m of Object.values(media)) if (m.type === 'image' && m.duration == null) m.duration = Infinity;
+  state.project.media = media;
   relink();
   state.selection = state.selection.filter((id) => state.project.tracks.some((t) => t.clips.some((c) => c.id === id)));
   bus.emit('project', { label: 'history' });

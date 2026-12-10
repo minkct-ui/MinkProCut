@@ -25,7 +25,13 @@ async function tx(store, mode, fn) {
   });
 }
 
-export const dbPut = (store, key, val) => tx(store, 'readwrite', (s) => s.put(val, key)).catch((e) => console.warn('dbPut', e));
+/** Ghi; trả về true/false. Lỗi (ổ đầy, hết hạn mức của WebView2…) không ném ra nhưng phát sự kiện `mink-db-error` để giao diện báo cho người dùng —
+ * trước đây chỉ ghi console, người dùng chỉ biết khi mở lại thấy “Thiếu N file media”. */
+export const dbPut = (store, key, val) => tx(store, 'readwrite', (s) => s.put(val, key)).then(() => true, (e) => {
+  console.warn('dbPut', e);
+  dispatchEvent(new CustomEvent('mink-db-error', { detail: { store, key, error: e } }));
+  return false;
+});
 export const dbGet = (store, key) => tx(store, 'readonly', (s) => s.get(key)).catch(() => undefined);
 export const dbDel = (store, key) => tx(store, 'readwrite', (s) => s.delete(key)).catch(() => undefined);
 export const dbKeys = (store) => tx(store, 'readonly', (s) => s.getAllKeys()).catch(() => []);

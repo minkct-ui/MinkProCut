@@ -379,7 +379,9 @@ export function migrateProject(p) {
   p.background ||= { type: 'color', color: '#000000', blur: 40 };
   p.ducking ||= { enabled: true, amount: 12, attack: 0.25 };
   p.markers ||= [];
-  for (const t of p.tracks) for (const c of t.clips) {
+  p.media ||= {};
+  for (const m of Object.values(p.media)) if (m.type === 'image' && m.duration == null) m.duration = Infinity; // JSON (.mink) ghi Infinity thành null
+  for (const c of allClips(p)) { // kể cả clip con bên trong clip lồng
     const d = createClip(c.type);
     for (const k of Object.keys(d)) if (c[k] === undefined) c[k] = d[k];
     if (c.type === 'text') c.style = Object.assign(DEFAULT_TEXT_STYLE(), c.style);
@@ -438,6 +440,18 @@ export function engineProject(p) {
   }
   expandCache.set(p, { rev: projRev, value });
   return value;
+}
+
+/** Gỡ mọi clip (kể cả bên trong clip lồng) thoả `pred`; trả về số clip đã gỡ */
+export function removeClipsDeep(p, pred) {
+  let n = 0;
+  for (const t of p.tracks) {
+    const before = t.clips.length;
+    t.clips = t.clips.filter((c) => !pred(c));
+    n += before - t.clips.length;
+    for (const c of t.clips) if (c.type === 'compound' && c.inner) n += removeClipsDeep(c.inner, pred);
+  }
+  return n;
 }
 
 /** Mọi clip kể cả clip con bên trong clip lồng (để quét phông chữ, media đang dùng…) */

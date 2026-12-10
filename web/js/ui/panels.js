@@ -12,7 +12,7 @@ import { POPULAR_EFFECTS, EFFECT_CAT_ORDER } from '../render/fxlib.js';
 import { TEXT_CATS, TEXT_FX_PACKS } from '../core/textpresets.js';
 import { TEXT_ANIM_IN, TEXT_ANIM_LOOP, groupAnims } from '../core/textanim.js';
 import { catalog } from './catalog.js';
-import { ASPECTS, findClip } from '../core/model.js';
+import { ASPECTS, findClip, removeClipsDeep } from '../core/model.js';
 import { VI_VOICES, speakersOf, isVoiceCached, systemVoicePreview, clearVoiceCache } from '../tts/piper.js';
 import { synthesizeScript, placeNarration, scriptToVideo } from '../tts/narration.js';
 import { parseSRT, toSRT, toVTT, toChapters } from '../tools/subtitles.js';
@@ -216,9 +216,10 @@ export class Panels {
     el.addEventListener('dblclick', () => addMediaClip(m.id));
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      const used = state.project.tracks.some((t) => t.clips.some((c) => c.mediaId === m.id));
+      const usedBy = (c) => c.mediaId === m.id || (c.type === 'compound' && c.inner?.tracks.some((t) => t.clips.some(usedBy)));
+      const used = state.project.tracks.some((t) => t.clips.some(usedBy));
       if (confirm(used ? `“${m.name}” đang được dùng. Xoá khỏi thư viện và timeline?` : `Xoá “${m.name}” khỏi thư viện?`)) {
-        for (const t of state.project.tracks) t.clips = t.clips.filter((c) => c.mediaId !== m.id);
+        removeClipsDeep(state.project, (c) => c.mediaId === m.id); // cả clip con trong clip lồng, không để tham chiếu treo
         cancelProxy(m.id);
         delete state.project.media[m.id];
         unloadMedia(m.id);

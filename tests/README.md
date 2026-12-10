@@ -20,6 +20,7 @@ NODE_PATH=$(npm root -g) node tests/browser/smoke.cjs     # mở app đầy đ�
 
 | File | Kiểm tra |
 |---|---|
+| `media_undo.cjs` | Thư viện media và hoàn tác: Ctrl+Z không làm mất file vừa nhập, ảnh giữ thời lượng Infinity, clip lồng (hoàn tác bên trong rồi nhập) không mất media khi thoát / tự lưu, xoá media gỡ cả clip con trong clip lồng, hoàn tác “Xoá media”, `migrateProject` cho clip con, ghi IndexedDB thất bại → cảnh báo |
 | `timeline_ux.cjs`, `timeline_ux2.cjs` | Timeline kiểu CapCut: chuyển cảnh ở điểm nối (thêm / kéo mép / Delete / thả gần điểm nối / hoàn tác / thu phóng / hình pha trộn thật), menu chuột phải, thẻ hiệu ứng, hộp chọn co dãn tự do, chọn nhiều (tô vùng, Shift, Ctrl+A, thư viện media), nút ‹ của thanh tab |
 | `ai_gpu.cjs` | AI WebGPU: bỏ qua GPU phần mềm, ép GPU khớp CPU, GPU lỗi giữa chừng → CPU, không có WebGPU → CPU, GPU quá chậm → CPU (không đo được tốc độ GPU thật) |
 | `ort_threads.cjs` | AI đa luồng: `tauri.conf.json` có COOP + COEP; có header → cô lập chéo nguồn, > 1 luồng, suy luận đúng, nhanh hơn rõ; không header → 1 luồng vẫn chạy |

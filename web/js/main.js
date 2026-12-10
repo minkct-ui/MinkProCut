@@ -346,6 +346,18 @@ addEventListener('keydown', (e) => {
   RUN[id]();
 });
 
+// Ghi IndexedDB thất bại (thường do ổ đĩa đầy): báo ngay, mỗi loại tối đa một lần / 30 giây
+let dbErrAt = { blobs: 0, projects: 0 };
+addEventListener('mink-db-error', (e) => {
+  const { store, error } = e.detail || {}, now = Date.now();
+  if (now - (dbErrAt[store] || 0) < 30000) return;
+  dbErrAt[store] = now;
+  const full = error?.name === 'QuotaExceededError' || /quota|space/i.test(error?.message || '');
+  const why = full ? 'ổ đĩa / bộ nhớ ứng dụng đã đầy' : (error?.message || 'lỗi không rõ');
+  if (store === 'blobs') toast(`⚠️ Không lưu được file media vào bộ nhớ ứng dụng (${why}). File vẫn dùng được trong phiên này nhưng sẽ mất khi mở lại — hãy bấm Lưu dự án (.mink) và giải phóng ổ đĩa.`, 'error', 12000);
+  else if (store === 'projects') toast(`⚠️ Tự lưu thất bại (${why}). Hãy bấm Lưu dự án (.mink) để không mất việc.`, 'error', 12000);
+});
+
 // ---------- Tự động lưu ----------
 let autosaveTimer = 0;
 const autosave = () => { clearTimeout(autosaveTimer); autosaveTimer = setTimeout(() => { const root = rootProject(); dbPut('projects', 'current', root); saveRecent(root); }, prefs.autosaveMs); };
